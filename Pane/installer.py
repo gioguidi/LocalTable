@@ -20,9 +20,10 @@ import configure
 
 LABEL = configure.IDENTIFIER
 MARKER = ".localtable-install"
-PYTHON = ["/usr/bin/python3", "-I", "-B"]
-IDENTITY = {"localhost.pem", "localhost.key", "token"}
-REMOVE = "Run localtable remove or Remove Sidebar.command, then reinstall."
+FINGERPRINT = ".localhost.sha256"
+IDENTITY = {"localhost.pem", "localhost.key", "token", FINGERPRINT}
+FALLBACK = "LocalTable.fallback.xlam"
+RENEW_BEFORE = 30 * 24 * 60 * 60
 
 
 class Problem(Exception):
@@ -70,6 +71,26 @@ def write_atomic(path, data):
             tmp.unlink(missing_ok=True)
 
 
+def certificate_hash(cert):
+    if regular(cert):
+        try:
+            raw = ssl.PEM_cert_to_DER_cert(cert.read_text("ascii"))
+            if raw:
+                return hashlib.sha256(raw).hexdigest().upper()
+        except ValueError:
+            pass
+    return None
+
+
+def saved_hash(root):
+    path = root / FINGERPRINT
+    if regular(path):
+        value = path.read_bytes().strip().upper()
+        if re.fullmatch(rb"[0-9A-F]{64}", value):
+            return value.decode("ascii")
+    return None
+
+
 class Mac:
     """System operations are isolated so tests never launch or trust anything."""
     def __init__(self, home):
@@ -98,21 +119,49 @@ class Mac:
     def start(self, agent):
         subprocess.run(["/bin/launchctl", "bootstrap", self.domain, agent], check=True)
 
+    def validate_stage(self, stage):
+        from integrity import verify_runtime
+        verify_runtime(stage)
+
     def validate(self, root):
-        subprocess.run(PYTHON + [root / "second_reader.py", "--self-test"], check=True)
+        from integrity import verify_installed
+        verify_installed(root, HERE.parent / "dist/pane/stage")
+        subprocess.run(configure.python_command(root) + [root / "second_reader.py", "--self-test"],
+                       check=True, timeout=30)
+
+    def migrate_reader(self, previous, root, offline):
+        from setup_third_reader import prepare_upgrade
+        try:
+            prepare_upgrade(previous, root, offline=offline)
+        except SystemExit as error:
+            raise Problem(f"Optional reader migration failed. {error}") from error
+        except (OSError, subprocess.SubprocessError) as error:
+            raise Problem("Could not prepare the optional reader. Check local assets or use --offline DIR.") from error
 
     def create(self, root):
         subprocess.run([HERE / "new_certificate.sh", root], check=True)
 
-    def validate_identity(self, root):
+    def needs_certificate(self, root):
+        cert = root / "localhost.pem"
+        key = root / "localhost.key"
+        if not regular(cert) or not regular(key):
+            return True
+        fingerprint = certificate_hash(cert)
+        if not fingerprint or saved_hash(root) not in (None, fingerprint):
+            return True
         try:
             ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER).load_cert_chain(
-                root / "localhost.pem", root / "localhost.key", password="")
+                cert, key, password="")
         except (OSError, ValueError):
-            raise Problem("The LocalTable certificate and private key do not match. " + REMOVE)
-        if subprocess.run(["/usr/bin/openssl", "x509", "-in", root / "localhost.pem",
-                           "-noout", "-checkend", "0"], capture_output=True).returncode:
-            raise Problem("The LocalTable certificate has expired. " + REMOVE)
+            return True
+        return bool(subprocess.run(["/usr/bin/openssl", "x509", "-in", cert,
+                                    "-noout", "-checkend", str(RENEW_BEFORE)],
+                                   capture_output=True, timeout=5).returncode)
+
+    def validate_identity(self, root):
+        if self.needs_certificate(root):
+            raise Problem("The new LocalTable certificate or key is invalid. Rerun installation.")
+        return certificate_hash(root / "localhost.pem")
 
     def trust(self, cert):
         check = ["/usr/bin/security", "verify-cert", "-L", "-p", "ssl", "-n", "localhost", "-c", cert]
@@ -129,30 +178,42 @@ class Mac:
 
     def untrust(self, cert):
         # Match the exact certificate. Other accounts or installations can use the same CN.
-        try:
-            raw = ssl.PEM_cert_to_DER_cert(cert.read_text("ascii"))
-            fingerprint = hashlib.sha256(raw).hexdigest().upper()
-        except (ValueError, UnicodeError):
-            raise Problem("LocalTable's certificate is damaged. Its keychain entry could not be identified.")
+        fingerprint = saved_hash(cert.parent) or certificate_hash(cert)
+        if not fingerprint:
+            print("Could not identify the old LocalTable certificate. No keychain entry was deleted. "
+                  "Check for a leftover ‘LocalTable on localhost’ certificate in Keychain Access.",
+                  file=sys.stderr)
+            return
         result = subprocess.run(["/usr/bin/security", "find-certificate", "-a", "-Z", "-c",
                                  "LocalTable on localhost", self.keychain], capture_output=True)
         if result.returncode == 44:  # errSecItemNotFound
             return
         if result.returncode:
             raise Problem("Could not inspect the login keychain. Unlock it and try again.")
-        if fingerprint.encode() in result.stdout.upper():
+        hashes = re.findall(rb"(?im)^\s*(?:SHA-256 hash:\s*)?([0-9a-f]{64})\s*$", result.stdout)
+        if fingerprint.encode() in (value.upper() for value in hashes):
             subprocess.run(["/usr/bin/security", "delete-certificate", "-t", "-Z",
                             fingerprint, self.keychain], check=True)
 
+    def ready(self, root):
+        # Keep the rollback copy until the new login helper actually answers.
+        try:
+            subprocess.run(configure.python_command(root) + [HERE / "check_install.py", root, "--ready"],
+                           check=True, timeout=20)
+        except (subprocess.TimeoutExpired, subprocess.CalledProcessError):
+            raise Problem("The new LocalTable helper did not pass its startup check. Rerun installation.") from None
+
     def verify(self, root):
-        subprocess.run(PYTHON + [HERE / "check_install.py", root], check=True)
+        subprocess.run(configure.python_command(root) + [HERE / "check_install.py", root, "--sample"],
+                       check=True, timeout=230)
 
 
 class Registration:
-    def __init__(self, home, source, mac):
+    def __init__(self, home, source, mac, *, offline=None):
         self.home = home
         self.source = source
         self.mac = mac
+        self.offline = offline
         self.stage = source / "dist/pane/stage"
         support = home / "Library/Application Support"
         self.root = support / "LocalTable"
@@ -174,7 +235,7 @@ class Registration:
                     reject_link(part)
 
     @contextmanager
-    def locked(self):
+    def locked(self, *, recover=True):
         self.check_paths()
         self.work.mkdir(mode=0o700, parents=True, exist_ok=True)
         owner = False
@@ -183,7 +244,7 @@ class Registration:
             try:
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
-                raise Problem("Another LocalTable installation or removal is running. Wait for it to finish.")
+                raise Problem("Another LocalTable setup is running. Wait for it to finish.")
             if not os.path.samestat(os.fstat(fd), self.work.stat()):
                 raise Problem("LocalTable setup just finished in another process. Try again.")
             info = os.fstat(fd)
@@ -191,9 +252,12 @@ class Registration:
                 raise Problem("The LocalTable setup directory is not private.")
             owner = True
             if regular(self.journal):
-                print("Restoring the prior registration after interrupted setup…", flush=True)
-                self.rollback()
-            self.cleanup()
+                if not recover:
+                    raise Problem("LocalTable setup was interrupted. Rerun the installer before changing readers.")
+                print("Recovering interrupted LocalTable setup…", flush=True)
+                self.recover()
+            if recover:
+                self.cleanup()
             yield
         finally:
             if owner and not self.journal.exists():
@@ -211,10 +275,17 @@ class Registration:
         # deletion must not leave an unmarked "previous" directory.
         reject_link(self.recycle)
         reject_link(self.work / ".deleting")
+
+        def discard():
+            # Homebrew and old staged runtimes can contain read-only folders.
+            for folder, _, _ in os.walk(self.recycle):
+                Path(folder).chmod(0o700)
+            shutil.rmtree(self.recycle)
+
         if self.recycle.exists():
             if not regular(self.work / ".deleting"):
                 raise Problem("Unrecognized files in the setup directory.")
-            shutil.rmtree(self.recycle)
+            discard()
         for folder in (self.new, self.old):
             reject_link(folder)
             if folder.exists():
@@ -225,7 +296,7 @@ class Registration:
                     raise Problem(f"Unrecognized setup directory at {folder}.")
                 (self.work / ".deleting").touch(mode=0o600)
                 folder.rename(self.recycle)
-                shutil.rmtree(self.recycle)
+                discard()
         (self.work / ".deleting").unlink(missing_ok=True)
 
     def previous(self):
@@ -245,47 +316,64 @@ class Registration:
         check_tree(self.stage)
         if (not (self.stage / "bin/LocalTableOCR").is_file()
                 or not os.access(self.stage / "bin/LocalTableOCR", os.X_OK)
+                or not (self.stage / "server.py").is_file()
                 or not (self.stage / "public/office/index.js").is_file()):
             raise Problem("Missing runtime files. Run ./Pane/stage.sh or reinstall the Homebrew formula.")
-        if any((self.stage / name).exists() for name in IDENTITY | {MARKER, "third-vendor"}):
+        private = IDENTITY | {MARKER, FALLBACK, "third-vendor", self.agent.name, self.wef.name}
+        if any((self.stage / name).exists() for name in private):
             raise Problem("The build contains a private identity or an unexpected optional reader.")
+        self.mac.validate_stage(self.stage)
+        # Start from a clean release. Overlaying a new distribution on an old
+        # one can retain obsolete scripts, native libraries, or Python modules.
         self.new.mkdir(mode=0o700)
         (self.new / MARKER).touch(mode=0o600)
-        if exists:
-            shutil.copytree(self.root, self.new, dirs_exist_ok=True)
         shutil.copytree(self.stage, self.new, dirs_exist_ok=True)
         self.new.chmod(0o700)
         self.mac.validate(self.new)
-        cert, key, token = (self.new / name for name in ("localhost.pem", "localhost.key", "token"))
-        # A 1.4.0 installation may have stopped between generating the key,
-        # certificate and token. Repair only a never-registered identity.
-        initialized = any(regular(self.new / p.name) for p in self.descriptors)
-        valid_token = regular(token) and re.fullmatch(rb"[a-f0-9]{64}", token.read_bytes().strip())
-        fresh = not regular(cert)
-        if not fresh and not initialized and not valid_token:
-            try:
-                ssl.PEM_cert_to_DER_cert(cert.read_text("ascii"))
-            except ValueError:
-                # Legacy setup wrote certificate bytes before it generated the
-                # token. A truncated, never-registered PEM cannot be trusted.
-                cert.unlink()
-                fresh = True
+        if exists:
+            if regular(self.root / FALLBACK):
+                shutil.copy2(self.root / FALLBACK, self.new / FALLBACK)
+            if (self.root / "third-vendor").exists():
+                self.mac.migrate_reader(self.root, self.new, self.offline)
+        fresh = not exists or self.mac.needs_certificate(self.root)
         if fresh:
-            if initialized or valid_token:
-                raise Problem("The saved LocalTable certificate is missing. " + REMOVE)
-            key.unlink(missing_ok=True)
+            if exists:
+                print("Preparing a replacement localhost certificate…", flush=True)
             self.mac.create(self.new)
-        if not regular(key):
-            raise Problem("Missing LocalTable private key. " + REMOVE)
-        self.mac.validate_identity(self.new)
-        if not regular(token) or not re.fullmatch(rb"[a-f0-9]{64}", token.read_bytes().strip()):
-            if initialized:
-                raise Problem("Missing or invalid LocalTable identity. " + REMOVE)
-            write_atomic(token, (secrets.token_hex(32) + "\n").encode())
-        token.chmod(0o600)
-        key.chmod(0o600)
+        else:
+            for name in ("localhost.pem", "localhost.key"):
+                write_atomic(self.new / name, (self.root / name).read_bytes())
+        fingerprint = self.mac.validate_identity(self.new)
+        write_atomic(self.new / FINGERPRINT, (fingerprint + "\n").encode("ascii"))
+        old_token = self.root / "token"
+        if exists and regular(old_token) and re.fullmatch(rb"[a-f0-9]{64}", old_token.read_bytes().strip()):
+            write_atomic(self.new / "token", old_token.read_bytes())
+        elif not regular(self.new / "token"):
+            write_atomic(self.new / "token", (secrets.token_hex(32) + "\n").encode())
+        for name in IDENTITY:
+            (self.new / name).chmod(0o600)
         configure.configure(self.new, destination=self.root)
         return fresh
+
+    def recover(self):
+        state = json.loads(self.journal.read_bytes())
+        if state.get("committed"):
+            self.retire_certificate()
+        else:
+            self.rollback()
+
+    def retire_certificate(self):
+        # The new login service is already healthy. A failed or interrupted
+        # keychain cleanup must never roll back to a possibly untrusted helper.
+        reject_link(self.old)
+        if not regular(self.old / MARKER):
+            raise Problem("Missing prior certificate backup. Recovery stopped.")
+        try:
+            self.mac.untrust(self.old / "localhost.pem")
+        except (OSError, Problem, subprocess.SubprocessError) as exc:
+            raise Problem("The updated helper is running. Unlock the login keychain and rerun setup "
+                          "to finish removing the prior certificate.") from exc
+        self.journal.unlink()
 
     def rollback(self):
         # This is restartable at every step. The two original descriptors are
@@ -337,7 +425,8 @@ class Registration:
             dest.parent.mkdir(parents=True, exist_ok=True)
         fresh = self.prepare(exists)
         self.check_paths()
-        self.previous()
+        if self.previous() != exists or self.mac.loaded() != loaded:
+            raise Problem("The registration changed during preparation. Rerun installation.")
         files = {d.name: [digest(d), digest(self.new / d.name)] for d in self.descriptors}
         write_atomic(self.journal, json.dumps(dict(files=files, loaded=loaded, fresh=fresh)).encode())
         self.mac.trust(self.new / "localhost.pem")
@@ -352,13 +441,20 @@ class Registration:
                 raise Problem(f"The registration at {dest} changed during installation.")
             write_atomic(dest, (self.root / dest.name).read_bytes())
         self.mac.start(self.agent)
-        self.journal.unlink()  # Commit before the potentially long Vision check.
+        self.mac.ready(self.root)
+        # Retirement is separate from rollback. Never remove the prior trust
+        # while we could still need to restore its login service.
+        if fresh and exists:
+            write_atomic(self.journal, b'{"committed":true}')
+            self.retire_certificate()
+        else:
+            self.journal.unlink()
 
     def install(self):
         try:
             self.register()
         except BaseException:
-            if regular(self.journal):
+            if regular(self.journal) and not json.loads(self.journal.read_bytes()).get("committed"):
                 print("Registration interrupted. Restoring the prior setup…", flush=True)
                 self.rollback()
             raise
@@ -368,13 +464,13 @@ class Registration:
                / "Startup.localized/Excel/LocalTable.xlam")
         bundled = self.source / "dist/LocalTable.xlam"
         if bundled.is_file() and not vba.is_symlink() and vba.is_file() and digest(bundled) == digest(vba):
-            fallback = self.root / "LocalTable.fallback.xlam"
+            fallback = self.root / FALLBACK
             if not fallback.exists():
                 vba.rename(fallback)
         print("Sidebar registered. Checking the helper with a sample…", flush=True)
         try:
             self.mac.verify(self.root)
-        except (KeyboardInterrupt, subprocess.CalledProcessError):
+        except (KeyboardInterrupt, OSError, subprocess.SubprocessError):
             raise Problem("Registration completed. Run localtable check or rerun the installer to finish verification.")
         print("LocalTable is ready. Reopen Excel and choose Home → LocalTable.")
 
@@ -385,26 +481,58 @@ class Registration:
         trash = self.home / ".Trash"
         reject_link(trash)
         trash.mkdir(mode=0o700, exist_ok=True)
+        loaded = self.mac.loaded()
+        if loaded and not regular(self.agent):
+            raise Problem("Cannot identify the running login helper. Check the LocalTable login item.")
         archive = Path(tempfile.mkdtemp(prefix="LocalTable-", dir=trash))
-        cert = self.root / "localhost.pem"
-        if regular(cert):
-            self.mac.untrust(cert)
-        if self.mac.loaded():
-            self.mac.stop()
-        for dest in self.descriptors:
-            if regular(dest):
-                if digest(dest) != digest(self.root / dest.name):
-                    raise Problem(f"Unexpected registration changed at {dest}.")
-                dest.rename(archive / dest.name)
-        self.root.rename(archive / "support")
+        try:
+            if loaded:
+                self.mac.stop()
+            try:
+                # Check that both destinations can actually be moved before
+                # changing trust. Excel container access can be denied here.
+                for dest in self.descriptors:
+                    if regular(dest):
+                        if digest(dest) != digest(self.root / dest.name):
+                            raise Problem(f"Unexpected registration changed at {dest}.")
+                        dest.rename(archive / dest.name)
+                self.mac.untrust(self.root / "localhost.pem")
+            except Exception:
+                for dest in self.descriptors:
+                    backup = archive / dest.name
+                    if regular(backup) and not regular(dest):
+                        backup.rename(dest)
+                if (loaded and digest(self.agent) == digest(self.root / self.agent.name)
+                        and not self.mac.loaded()):
+                    self.mac.start(self.agent)
+                raise
+            # The support tree moves last. Even after an abrupt stop, a retry
+            # can identify every remaining file and repeat the keychain lookup.
+            self.root.rename(archive / "support")
+        except BaseException:
+            if not any(archive.iterdir()):
+                archive.rmdir()
+            raise
         print("Removed LocalTable’s sidebar. Restart Excel to refresh the ribbon.")
+
+
+@contextmanager
+def setup_lock(home):
+    """Serialize optional reader changes with registration, without recovering an old install."""
+    with Registration(home, HERE.parent, Mac(home)).locked(recover=False):
+        yield
 
 
 def main():
     os.umask(0o077)
-    registration = Registration(Path.home(), HERE.parent, Mac(Path.home()))
-    if sys.argv[1:] not in (["install"], ["remove"]):
-        raise Problem("Expected install or remove.")
+    offline = None
+    if sys.argv[1:3] == ["install", "--offline"] and len(sys.argv) == 4:
+        offline = Path(sys.argv[3])
+        if not offline.is_dir():
+            raise Problem("Expected an offline reader assets directory.")
+    elif sys.argv[1:] not in (["install"], ["remove"]):
+        raise Problem("Expected install [--offline DIR] or remove.")
+    registration = Registration(Path.home(), HERE.parent, Mac(Path.home()), offline=offline)
     with registration.locked():
         if sys.argv[1] == "install":
             registration.install()
@@ -419,5 +547,5 @@ if __name__ == "__main__":
         sys.exit("LocalTable setup was interrupted. Rerun the same command to resume.")
     except Problem as error:
         sys.exit(str(error))
-    except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
+    except (ValueError, KeyError, OSError, subprocess.SubprocessError) as error:
         sys.exit(f"LocalTable setup failed ({type(error).__name__}). Check file access and rerun the same command.")

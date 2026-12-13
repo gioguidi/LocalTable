@@ -15,6 +15,8 @@ extension LocalTableOCR {
         }
         var tables: [[String: Any]] = []
         var preview: String?
+        var pagePreviews: [String: String] = [:]
+        var previewBudget = 12_000_000
         var skipped: [Int] = []
         var firstRaster: CGImage?
         var capacity = 30_000
@@ -30,12 +32,22 @@ extension LocalTableOCR {
                     skipped.append(index + 1)
                     return
                 }
-                if preview == nil {
+                // Keep the first table's preview in the original field. Share
+                // each additional page image across all tables on that page.
+                if tables.isEmpty || previewBudget > 0 {
                     let image = raster.image
                     let reduced = max(image.width, image.height) > 1600 ? try thumbnail(image) : image
-                    preview = png(reduced).map { "data:image/png;base64," + $0 }
-                    firstRaster = nil
+                    if let encoded = png(reduced) {
+                        let url = "data:image/png;base64," + encoded
+                        if tables.isEmpty {
+                            preview = url
+                        } else if url.utf8.count <= previewBudget {
+                            pagePreviews[String(index + 1)] = url
+                            previewBudget -= url.utf8.count
+                        }
+                    }
                 }
+                firstRaster = nil
                 for cells in grids {
                     capacity -= cells.count * cells[0].count
                     guard capacity >= 0 else { return }
@@ -53,6 +65,7 @@ extension LocalTableOCR {
         }
         var result: [String: Any] = ["tables": tables, "pageCount": count, "skippedPages": skipped]
         result["preview"] = preview
+        if !pagePreviews.isEmpty { result["pagePreviews"] = pagePreviews }
         return result
     }
 }
@@ -192,6 +205,11 @@ private struct PageRaster {
         var amount: Bool {
             text.contains(where: \.isNumber) && !text.contains(where: \.isLetter)
         }
+
+        func distance(to other: Piece) -> CGFloat {
+            min(abs(box.minX - other.box.minX), abs(box.midX - other.box.midX),
+                abs(box.maxX - other.box.maxX))
+        }
     }
 
     func tables(on page: PDFPage) -> [[[String]]] {
@@ -259,9 +277,38 @@ private struct PageRaster {
         guard cellCount >= runs else { return [] }
         // Never return a partial page after an ambiguous table failed alignment.
         var grids: [[[String]]] = []
-        for block in blocks where block.filter({ $0.count >= 2 }).count >= 2 {
-            guard let cells = Self.grid(block, height: height) else { return [] }
-            grids.append(cells)
+        for (index, block) in blocks.enumerated() {
+            if block.filter({ $0.count >= 2 }).count >= 2 {
+                guard let cells = Self.grid(block, height: height) else { return [] }
+                grids.append(cells)
+            } else {
+                // Recognize a possible row even when a currency code or
+                // scale suffix makes the individual pieces non-numeric.
+                let possibleRow = block.contains { line in
+                    if line.count > 1 {
+                        return line.contains {
+                            $0.text.contains(where: \.isNumber) || ["-", "−", "–", "—"].contains($0.text)
+                        }
+                    }
+                    guard index > 0, let item = line.first, item.amount,
+                          let prior = blocks[index - 1].last?.first else { return false }
+                    return prior.box.midY - item.box.midY <= 10 * height
+                }
+                guard possibleRow else { continue }
+                // Whitespace above a total can put it in a block of its own.
+                // Only attach a trailing row when every column lines up.
+                // Otherwise use the raster path or mark the page as skipped.
+                guard index > 0, index == blocks.count - 1, block.count == 1,
+                      let row = block.first, let width = grids.last?.first?.count,
+                      width == row.count, !row[0].amount, row.dropFirst().allSatisfy(\.amount),
+                      let prior = blocks[index - 1].last?.first,
+                      prior.box.midY - row[0].box.midY <= 10 * height else { return [] }
+                let full = blocks[index - 1].filter { $0.count == width }
+                guard full.count >= 2, zip(row, full[full.count / 2]).allSatisfy({
+                    $0.distance(to: $1) < height
+                }) else { return [] }
+                grids[grids.count - 1].append(row.map(\.text))
+            }
         }
         return grids
     }
@@ -289,9 +336,7 @@ private struct PageRaster {
             var matches = 0
             for (i, piece) in row.enumerated() {
                 func distance(_ column: Int) -> CGFloat {
-                    let other = anchors[column].box
-                    return min(abs(piece.box.minX - other.minX), abs(piece.box.midX - other.midX),
-                               abs(piece.box.maxX - other.maxX))
+                    piece.distance(to: anchors[column])
                 }
                 let limit = anchors.count - row.count + i
                 guard let column = (next...limit).min(by: { distance($0) < distance($1) }) else { return nil }

@@ -1,4 +1,4 @@
-"""Unit checks: /usr/bin/python3 -I -B Pane/test_third_reader.py
+"""Unit checks: python3.13 -I -B -S Pane/test_third_reader.py
 
 Optional on-device benchmark: add --benchmark /path/to/installed/LocalTable
 to exercise real isolated imports against the bundled synthetic inputs.
@@ -7,6 +7,7 @@ import argparse
 import base64
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -43,7 +44,7 @@ class ThirdReaderTests(unittest.TestCase):
             self.assertLessEqual(call["timeout"], third_reader.TIMEOUT)
             self.assertNotIn("4:", str(call["input"]))
             self.assertEqual(json.loads(call["input"]), ["eA=="] * third_reader.MAX_CROPS)
-            self.assertEqual(worker.call_args.args[0][:3], ["/usr/bin/python3", "-I", "-B"])
+            self.assertEqual(worker.call_args.args[0][:4], [sys.executable, "-I", "-B", "-S"])
 
     @patch.object(third_reader, "available", return_value=True)
     def test_timeout_and_alignment(self, _):
@@ -64,6 +65,91 @@ class ThirdReaderTests(unittest.TestCase):
                 setup_third_reader.populate(root / "test", root)
             fetch.assert_not_called()
             self.assertFalse((root / "test/.ready").exists())
+
+
+class MigrationTests(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.home = Path(scratch.name)
+        self.previous = self.home / "previous"
+        self.staged = self.home / "staged"
+        self.staged.mkdir()
+        self.vendor = self.previous / "third-vendor"
+        self.vendor.mkdir(parents=True)
+        (self.vendor / ".version").write_text(setup_third_reader.LEGACY_VERSION)
+        (self.vendor / "old.so").touch()
+        self.ready = self.vendor / ".ready"
+
+    @staticmethod
+    def rebuild(vendor, offline, previous):
+        vendor.mkdir()
+        (vendor / ".version").write_text(setup_third_reader.VERSION)
+
+    def test_legacy_rebuild_preserves_ready(self):
+        assets = self.home / "assets"
+        for enabled in (False, True):
+            stage = self.staged / str(enabled)
+            stage.mkdir()
+            if enabled:
+                self.ready.touch()
+            with self.subTest(enabled=enabled), \
+                    patch.dict(os.environ, {"LOCALTABLE_THIRD_ASSETS": str(assets)}), \
+                    patch.object(setup_third_reader, "populate", side_effect=self.rebuild) as rebuild, \
+                    patch.object(setup_third_reader, "verify") as verify:
+                setup_third_reader.prepare_upgrade(self.previous, stage)
+                self.assertEqual(rebuild.call_args.args[1:], (assets, self.vendor))
+                verify.assert_called_once()
+                new = stage / "third-vendor"
+                self.assertEqual(setup_third_reader.state(new), (setup_third_reader.VERSION, enabled))
+                self.assertFalse((new / "old.so").exists())
+                self.assertTrue((self.vendor / "old.so").exists())
+                self.assertEqual(self.ready.exists(), enabled)
+
+    def test_migration_failure_preserves_live_reader(self):
+        self.ready.touch()
+        with patch.object(setup_third_reader, "populate", side_effect=self.rebuild), \
+                patch.object(setup_third_reader, "verify", side_effect=SystemExit("test failed")), \
+                self.assertRaisesRegex(SystemExit, "test failed"):
+            setup_third_reader.prepare_upgrade(self.previous, self.staged)
+        self.assertEqual(setup_third_reader.state(self.vendor), (setup_third_reader.LEGACY_VERSION, True))
+        self.assertEqual(list(self.staged.iterdir()), [])
+
+    def test_current_reader_reuses_assets_when_disabled(self):
+        (self.vendor / ".version").write_text(setup_third_reader.VERSION)
+        with patch.object(setup_third_reader, "populate") as rebuild, \
+                patch.object(setup_third_reader, "verify") as verify:
+            setup_third_reader.prepare_upgrade(self.previous, self.staged)
+            rebuild.assert_not_called()
+            verify.assert_called_once()
+            self.assertFalse((self.staged / "third-vendor/.ready").exists())
+
+    def test_unrecognized_or_linked_vendor_rejected(self):
+        (self.vendor / ".version").write_text("0" * 64)
+        with self.assertRaisesRegex(SystemExit, "Unsupported"):
+            setup_third_reader.prepare_upgrade(self.previous, self.staged)
+        self.ready.symlink_to(self.home / "outside")
+        with self.assertRaisesRegex(SystemExit, "Unrecognized"):
+            setup_third_reader.prepare_upgrade(self.previous, self.staged)
+        self.assertEqual(list(self.staged.iterdir()), [])
+
+    def test_altered_payload_is_not_executed(self):
+        (self.vendor / ".version").write_text(setup_third_reader.VERSION)
+        self.ready.touch()
+        with patch.object(subprocess, "run") as worker, self.assertRaisesRegex(SystemExit, "pinned release"):
+            setup_third_reader.prepare_upgrade(self.previous, self.staged)
+        worker.assert_not_called()
+        self.assertTrue(self.ready.exists())
+        self.assertEqual(list(self.staged.iterdir()), [])
+
+    def test_cli_respects_shared_lock(self):
+        import installer
+        with installer.setup_lock(self.home), patch.object(Path, "home", return_value=self.home), \
+                patch.object(sys, "argv", ["setup_third_reader.py", "--disable"]), \
+                patch.object(os, "umask"), patch.object(setup_third_reader, "setup") as run:
+            with self.assertRaisesRegex(SystemExit, "Another LocalTable setup"):
+                setup_third_reader.main()
+            run.assert_not_called()
 
 
 def benchmark(root):

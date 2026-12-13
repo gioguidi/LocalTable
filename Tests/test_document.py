@@ -111,6 +111,33 @@ class DocumentTests(unittest.TestCase):
         self.assert_raster_only(uncertain)
         self.assert_raster_only(uncertain + "\n" + table(110))
 
+    def test_detached_total_is_restored_or_the_whole_page_is_declined(self):
+        rows = [["Item", "2025", "2024"], ["East", "11", "13"], ["West", "14", "17"]]
+        total = ["Total", "25", "30"]
+        head = grid(rows) + "\n"
+        aligned = head + grid([total], top=156)
+        shifted = head + grid([total], (20, 228, 320), top=156)
+        sparse = head + grid([["Total", "", "30"]], top=156)
+        too_far = head + grid([total], top=52)
+        scaled = head + grid([["Total", "25M", "30M"]], top=156)
+        currency = head + grid([["Total", "USD 25", "USD 30"]], top=156)
+        isolated = head + grid([["", "", "30"]], top=156)
+        result = document(pdf(aligned, shifted, sparse, too_far, scaled, currency, isolated))
+        self.assertEqual(result["skippedPages"], [2, 3, 4, 5, 6, 7])
+        self.assertEqual([t["cells"] for t in result["tables"]], [rows + [total]])
+        self.assert_raster_only(shifted)
+
+    def test_previews_follow_table_pages_not_table_indices(self):
+        blank = "0 g 20 20 140 40 re f"
+        first = table() + "\n" + table(110)
+        second = grid([["Quarter", "Sales"], ["Q1", "123"]])
+        reply = document(pdf(blank, first, blank, second))
+        self.assertEqual([t["page"] for t in reply["tables"]], [2, 2, 4])
+        self.assertEqual(reply["skippedPages"], [1, 3])
+        self.assertEqual(reply["preview"], document(pdf(first))["preview"])
+        self.assertEqual(reply["pagePreviews"], {"4": document(pdf(second))["preview"]})
+        self.assertNotEqual(reply["preview"], reply["pagePreviews"]["4"])
+
     def test_skipped_pages_are_explicit(self):
         blank = "0 g 20 20 140 40 re f"
         mixed = document(pdf(blank, table(), blank))

@@ -8,7 +8,9 @@ import time
 import xml.etree.ElementTree as ET
 from xml.parsers.expat import ExpatError
 
-from configure import IDENTIFIER
+import configure
+
+IDENTIFIER = configure.IDENTIFIER
 
 
 REINSTALL = "Quit Excel and run localtable install or Install Sidebar.command."
@@ -34,7 +36,7 @@ def _registered(root, destination, name):
 def _manifest_version(root, template, manifest):
     token = _read(root / "token", "LocalTable identity").strip()
     if not re.fullmatch(b"[a-f0-9]{64}", token):
-        raise ValueError("Invalid LocalTable identity. Remove the sidebar and reinstall.")
+        raise ValueError("Invalid LocalTable identity. " + REINSTALL)
     source = _read(template, "manifest template").replace(b"\r\n", b"\n")
     try:
         version = ET.fromstring(source).findtext("{*}Version", "")
@@ -103,7 +105,7 @@ def verify(root: Path, template: Path) -> str:
             plistlib.InvalidFileException, ExpatError, RecursionError):
         info = None
     directory = str(root.resolve())
-    arguments = ["/usr/bin/python3", "-I", "-B", str(root.resolve() / "server.py")]
+    arguments = configure.python_command(root) + [str(root.resolve() / "server.py")]
     if (not isinstance(info, dict) or info.get("Label") != IDENTIFIER
             or info.get("ProgramArguments") != arguments or info.get("WorkingDirectory") != directory
             or info.get("Program", arguments[0]) != arguments[0]
@@ -115,8 +117,7 @@ def verify(root: Path, template: Path) -> str:
         check = subprocess.run(["/usr/bin/security", "verify-cert", "-L", "-p", "ssl", "-n",
                                 "localhost", "-c", str(cert)], capture_output=True, timeout=10)
         if check.returncode:
-            raise ValueError("Localhost certificate trust failed. Unlock your login keychain and "
-                             "reinstall the sidebar. If the certificate expired, remove it with localtable remove first.")
+            raise ValueError("Localhost certificate trust failed. Unlock your login keychain. " + REINSTALL)
         if not _running(agent, arguments, directory):
             raise ValueError("The installed LocalTable login helper is not running as registered. " + REINSTALL)
     except (OSError, subprocess.SubprocessError):

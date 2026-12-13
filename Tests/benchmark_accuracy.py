@@ -1,6 +1,6 @@
 """Measure local OCR and automatic Excel conversion using synthetic screenshots only.
 
-Run with /usr/bin/python3 -I -B Tests/benchmark_accuracy.py [dist/pane/stage] [--details].
+Run with python3.13 -I -B -S Tests/benchmark_accuracy.py [dist/pane/stage] [--details].
 No network, clipboard access, live workbook, or persisted images. Times exclude resizing
 the stress fixtures. Each case runs once, including the first call with no warm-up.
 """

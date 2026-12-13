@@ -1,4 +1,4 @@
-"""Run /usr/bin/python3 -I -B Pane/test_structured.py. No real clipboard access."""
+"""Run python3.13 -I -B -S Pane/test_structured.py. No real clipboard access."""
 import base64
 from pathlib import Path
 import sys
@@ -101,6 +101,42 @@ class ClipboardTests(unittest.TestCase):
                                          ["", "", "", ""], ["End", "", "", "05"]])
         self.assertNotIn("secret", str(item))
         self.assertNotIn("_ink", str(item))
+
+    def test_removed_row_consumes_rowspan_before_visible_rows_are_numbered(self):
+        plain = "Region\tQuarter\t2025\nNorth\tQ1\t10\nSouth\tQ1\t30"
+        for attribute in ("hidden", 'style="display:none"', 'style="mso-hide:all"'):
+            raw = ("<table><tr><th>Region<th>Quarter<th>2025<tr><td rowspan=2>North<td>Q1<td>10"
+                   "<tr " + attribute + "><td>Q2<td>20<tr><td>South<td>Q1<td><b>30</b></table>")
+            for text in (None, plain):
+                item, = html("<!--StartFragment-->" + raw + "<!--EndFragment-->", text)["tables"]
+                self.assertEqual(item["cells"], [row.split("\t") for row in plain.splitlines()])
+                self.assertEqual(item["styles"][-1], {"r": 2, "c": 2, "bold": True})
+        raw = ("<table><tr><th>A<th>B<tbody hidden><tr><td>hidden<td>11</tbody>"
+               "<tbody><tr><td>visible<td>22</tbody></table>")
+        self.assertEqual(html(raw)["tables"][0]["cells"], [["A","B"],["visible","22"]])
+
+    def test_fragment_cannot_override_conflicting_figure_or_lose_a_sign(self):
+        raw = "<!--StartFragment--><table><tr><th>Item<th>Amount<tr><td>Return<td>{}</table><!--EndFragment-->"
+        plain = "Item\tAmount\nReturn\t−125"
+        for figure in ("125", "−1250", "−125%", "−12.5"):
+            self.assertIsNone(html(raw.format(figure), plain))
+        for figure in ('<span aria-hidden="true">−</span>125', '125<span aria-hidden=true>%</span>',
+                       '<span style="visibility:hidden"><span style="visibility:visible">125</span></span>'):
+            for text in (None, plain):
+                self.assertIsNone(html(raw.format(figure), text))
+        item, = html(raw.format('<span>−</span>125'), plain)["tables"]
+        self.assertEqual(item["cells"][1][1], "−125")
+
+    def test_controls_and_footnotes_cannot_become_amounts(self):
+        raw = "<table><tr><th>Item<th>Amount<tr><td>Return<td>{}</table>"
+        for figure in ("125<sup>1</sup>", "125<sub>2</sub>", '125<span style="vertical-align:super">1</span>',
+                       '<input value="125">', "<textarea>125</textarea>", '<progress value="125"></progress>',
+                       "<select><option>125</option></select>"):
+            for text in (None, "Item\tAmount\nReturn\t1251"):
+                with self.subTest(figure=figure, tsv=bool(text)):
+                    self.assertIsNone(html(raw.format(figure), text))
+        item, = html(raw.format('<input type=hidden value="10"><div>125</div>1'))["tables"]
+        self.assertEqual(item["cells"][1][1], "125\n1")
 
     def test_unresolved_visibility_never_falls_through_to_tsv(self):
         text = "Label\t2024\nA\t18"

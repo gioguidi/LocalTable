@@ -141,11 +141,11 @@ public enum Workbook {
         }
         // Currency can sit inside or outside the sign, e.g. $ (126) or ($126).
         func takeCurrency() -> String {
-            if let symbol = s.first, "$€£".contains(symbol) {
+            if let symbol = s.first, "$€£¥".contains(symbol) {
                 s = s.dropFirst().trimmingCharacters(in: .whitespaces)
                 return String(symbol)
             }
-            if let symbol = s.last, "$€£".contains(symbol) {
+            if let symbol = s.last, "$€£¥".contains(symbol) {
                 s = s.dropLast().trimmingCharacters(in: .whitespaces)
                 return String(symbol)
             }
@@ -156,7 +156,7 @@ public enum Workbook {
         if parens { s = String(s.dropFirst().dropLast()).trimmingCharacters(in: .whitespaces) }
 
         var minus = parens
-        if !parens, let sign = s.first, "+-−".contains(sign) {
+        if !parens, let sign = s.first, "+-−‒–".contains(sign) {
             minus = sign != "+"
             s = s.dropFirst().trimmingCharacters(in: .whitespaces)
         }
@@ -168,8 +168,22 @@ public enum Workbook {
             currency = takeCurrency()
         }
         s = s.trimmingCharacters(in: .whitespaces)
-        guard s.filter(\.isNumber).count <= 15 else { return nil }
+        // Count the implicit zero too, so .25 and 0.25 have identical
+        // precision limits and never ask Excel for 15 decimal places.
+        let leadingDecimal = s.hasPrefix(".") || s.hasPrefix(",")
+        guard s.filter(\.isNumber).count <= (leadingDecimal ? 14 : 15) else { return nil }
 
+        // A space is a thousands separator only between complete groups.
+        // Do not concatenate split cells or strip a misplaced space.
+        let spaces = " \u{00a0}\u{2009}\u{202f}"
+        let spaced = s.contains(where: spaces.contains)
+        if spaced {
+            let grouped = String(s.map { spaces.contains($0) ? Character(" ") : $0 })
+            guard grouped.wholeMatch(of: /[1-9][0-9]{0,2}(?: [0-9]{3})+(?:[.,][0-9]+)?/) != nil
+            else { return nil }
+            s = grouped.filter { $0 != " " }
+        }
+        if leadingDecimal { s = "0" + s }
         let us = mode != .italian && s.wholeMatch(of: /(?:0|[1-9][0-9]*|[1-9][0-9]{0,2}(?:,[0-9]{3})+)(?:\.[0-9]+)?/) != nil
         let it = mode != .us && s.wholeMatch(of: /(?:0|[1-9][0-9]*|[1-9][0-9]{0,2}(?:\.[0-9]{3})+)(?:,[0-9]+)?/) != nil
         guard us || it else { return nil }
@@ -181,7 +195,7 @@ public enum Workbook {
         let decimal: Character = useUS ? "." : ","
         let parts = s.filter { $0 != group }.split(separator: decimal)
         let fraction = parts.count == 2 ? String(parts[1]) : ""
-        let mask = (currency.isEmpty ? "" : "&quot;\(currency)&quot;") + (s.contains(group) ? "#,##0" : "0")
+        let mask = (currency.isEmpty ? "" : "&quot;\(currency)&quot;") + (spaced || s.contains(group) ? "#,##0" : "0")
             + (fraction.isEmpty ? "" : "." + String(repeating: "0", count: fraction.count)) + (percent ? "%" : "")
         var value = String(parts[0])
         if percent {

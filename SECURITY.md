@@ -14,4 +14,10 @@ Use [GitHub private vulnerability reporting](https://github.com/gioguidi/LocalTa
 
 ## Build and update
 
-The build fetches pinned dependencies over HTTPS and verifies their hashes. Optional model setup is separate. The installed sidebar uses local files and receives updates when you rebuild and reinstall. Review [dependency notices](THIRD_PARTY_NOTICES.md) and [installation details](docs/INSTALL.md) before distributing any derived build.
+Starting with 1.5.0, release tags include a signed SHA-256 inventory of the source files. The release key is separate from the local HTTPS certificate. Its public key file has SHA-256 fingerprint `1be714bda045f5d827ea4079fba4ceb968f7a16668d479a246eddf4afa09e2da`. Keep an independently trusted copy of that fingerprint and the [verification script](script/verify_source.sh). An untrusted download cannot establish its own authenticity.
+
+Homebrew checks the source archive, pinned key, signature, and source files before building. For a manual build, use a trusted copy of the verifier in a clean release directory. The inventory covers the tracked source, excluding the inventory itself and its detached signature. Use a fresh directory so local build caches cannot affect results.
+
+Build downloads have pinned digests. The installer checks the staged runtime file inventory and compares the installed copy against the local package. This catches drift after compilation. The compiled Swift worker varies by build environment. The source signature does not attest to the local compiler or machine. Optional reader setup verifies its own assets separately.
+
+The sidebar does not make periodic update requests. Reinstall after upgrading the package. Run `localtable check` to verify the registered helper, serving files, and a sample import. Review [dependency notices](THIRD_PARTY_NOTICES.md) and [installation details](docs/INSTALL.md) before distributing any derived build.

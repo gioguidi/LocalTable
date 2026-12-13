@@ -1,5 +1,5 @@
-import {assessment as scanAssessment, sourceName, Corrections, decorate} from "/policy.js";
-import {applyReports, validationWarning} from "/validation.js";
+import {assessment as scanAssessment, sourceName, Corrections, decorate, material} from "/policy.js";
+import {applyReports, validationWarning, numericWarnings, warningKey} from "/validation.js";
 
 function assessment(t) {
   const [level,message] = scanAssessment(t);
@@ -8,10 +8,12 @@ function assessment(t) {
 }
 
 const corrections = new Corrections();
+const displayedInputs = new Map();
 const $ = id => document.getElementById(id);
 const token = location.pathname.split("/")[1];
 let excel, address = "", pending = null, tables = [], selected = 0, writing = false;
 let isExcel = false, selectionRevision = 0;
+let confirmation = null;
 // Auto-insert is opt-in for this open pane. No restored state can trigger a write.
 $("autoInsert").checked = false;
 $("stack").checked = false;
@@ -33,6 +35,7 @@ $("forget").onclick = () => {
 };
 $("undo").onclick = async () => {
   if (writing || pending || !excel?.canUndo?.()) return;
+  confirmation = null;
   writing = true;
   refresh();
   try {
@@ -62,7 +65,8 @@ function refresh() {
   $("stackOption").hidden = !$("autoInsert").checked && tables.length < 2;
   $("stack").disabled = !!pending || writing;
   $("insert").disabled = !address || !tables.length || !!pending || writing || !isExcel;
-  $("insert").textContent = writing ? "Inserting…" : importingAll() ? "Insert all tables" : "Insert table";
+  $("insert").textContent = writing ? "Inserting…" : confirmation ? "Insert anyway" :
+    importingAll() ? "Insert all tables" : "Insert table";
   $("review").inert = writing;
   $("undo").hidden = !excel?.canUndo?.();
   $("undo").disabled = !!pending || writing;
@@ -81,7 +85,11 @@ async function post(route, body, signal) {
   if (response.status === 504) throw new Error("Recognition took too long. Please retry with a smaller crop.");
   if (!response.ok) throw new Error("LocalTable couldn’t process this request. Check that the Mac helper is running.");
   const result = await response.json();
-  if (result.error) throw new Error(result.error);
+  if (result.error) {
+    const error = new Error(result.error);
+    error.allowImageFallback = route === "paste" && result.allowImageFallback === true;
+    throw error;
+  }
   return result;
 }
 function columnName(n) {
@@ -129,13 +137,21 @@ function prepareReview(table) {
   return table;
 }
 function uncertainCount(table) {
-  return table.flags.filter(item => item.uncertain).length;
+  return table.flags.filter(item => item.uncertain || item.contested || material(item)).length;
 }
 function showTotals(table) {
   const report = table.arithmetic;
   const summary = $("totals");
-  const caution = report?.caution || [];
-  summary.hidden = !report || !(report.exact + report.rounded + report.different + caution.length + (report.ambiguous?.length || 0));
+  const marked = new Set();
+  for (const key of numericWarnings) {
+    for (const [r,c] of report?.[key] || []) marked.add(r+":"+c);
+  }
+  for (const key of table.marked || []) {
+    if (!marked.has(key)) displayedInputs.get(key)?.parentElement.classList.remove("numericWarning");
+  }
+  for (const key of marked) displayedInputs.get(key)?.parentElement.classList.add("numericWarning");
+  table.marked = marked;
+  summary.hidden = !report || !(report.exact || report.rounded || report.different || marked.size);
   summary.textContent = "";
   if (summary.hidden) return;
   const parts = [];
@@ -145,22 +161,46 @@ function showTotals(table) {
     const where = report.issues.map(([r,c]) => columnName(c)+(r+1)).join(", ");
     parts.push(report.different + " outside rounding (" + where + ")");
   }
-  if (caution.length) parts.push("Check " + caution.map(([r,c]) => columnName(c)+(r+1)).join(", "));
-  if (report.ambiguous?.length) parts.push("Kept as text (" +
-    report.ambiguous.slice(0,8).map(([r,c])=>columnName(c)+(r+1)).join(", ") +
-    (report.ambiguous.length>8 ? ", …" : "") + ")");
-  summary.classList.toggle("warn",report.different > 0 || !!caution.length || !!report.ambiguous?.length);
+  for (const [key,label] of [["caution","Check close-up"],["ambiguous","Ambiguous separators"],
+       ["unconverted","Kept as text"],["mixedPercent","Mixed percentage units"]]) {
+    const coordinates = report[key];
+    if (coordinates?.length) parts.push(label + " (" +
+      coordinates.slice(0,8).map(([r,c])=>columnName(c)+(r+1)).join(", ") +
+      (coordinates.length>8 ? ", …" : "") + ")");
+  }
+  summary.classList.toggle("warn",report.different > 0 || !!marked.size);
   summary.textContent = parts.join(" · ");
+}
+
+function stackStatus(table, level) {
+  const summary = $("stackWarnings");
+  summary.replaceChildren();
+  summary.hidden = true;
+  if (!importingAll() || tables.some(t=>t.checking)) return level;
+  for (const [i,t] of tables.entries()) {
+    if (t===table) continue;
+    const [severity, message] = assessment(t);
+    if (severity==="ready") continue;
+    if (severity==="review" || level==="ready") level=severity;
+    const jump=summary.appendChild(document.createElement("button"));
+    jump.className="link";
+    jump.textContent="Table "+(i+1)+(t.page ? " · Page "+t.page : "")+" · "+message;
+    jump.onclick=()=>selectTable(i);
+    summary.hidden=false;
+  }
+  return level;
 }
 function showSummary(table) {
   showTotals(table);
   const [level, message] = assessment(table);
   const status = $("confidence");
-  status.dataset.level=level;
+  const combined=stackStatus(table,level);
+  status.dataset.level=combined;
   const title=document.createElement("strong");
-  title.textContent = ({ready:"Ready",check:"Check",review:"Review needed"})[level] +
-    " · " + sourceName(table) + (table.page ? " · Page " + table.page : "");
-  status.replaceChildren(title, document.createTextNode(message +
+  title.textContent = ({ready:"Ready",check:"Check",review:"Review needed"})[combined] +
+    (combined!==level ? " · Stacked tables" : " · " + sourceName(table) + (table.page ? " · Page " + table.page : ""));
+  status.replaceChildren(title, document.createTextNode((combined!==level ?
+    "Select a warning below to inspect that table." : message) +
     (table.thirdChecks ? " PP-OCRv5 checked "+table.thirdChecks+(table.thirdChecks===1 ? " cell." : " cells.") : "") +
     (table.reused?.size ? " Applied "+table.reused.size+" saved label edits." : "")));
   const count = table.flags.length;
@@ -211,7 +251,8 @@ function showDifference(reveal) {
   if (!item) return;
   const count = table.flags.length;
   $("difference").textContent = columnName(item.c) + (item.r + 1) + " · " + (table.cursor + 1) + " of " + count;
-  $("decisionReason").textContent = (item.uncertain ? "Uncertain. " : "") + item.reason;
+  $("decisionReason").textContent = (material(item) ? "Conflicting figures. " :
+    item.uncertain ? "Uncertain. " : "") + item.reason;
   for (const [i,id] of ["useVision","useTesseract"].entries()) {
     $(id).querySelector("span").textContent = table.labels[i];
     $(id).setAttribute("aria-pressed", table.cells[item.r][item.c] === (i ? item.second : item.vision));
@@ -293,6 +334,7 @@ $("keepRemaining").onclick = () => {
 };
 function renderTable() {
   const table = tables[selected];
+  showOriginal(table);
   const issues = new Map(table.flags.map(item => [item.key, item]));
   const {cells} = table;
   const width = cells[0].length;
@@ -300,6 +342,7 @@ function renderTable() {
   $("hint").textContent = table.flags.length ? "Orange marks different readings. Review is optional." : "Click a cell to edit it.";
   const grid = $("grid");
   grid.replaceChildren();
+  displayedInputs.clear();
   const head = grid.createTHead().insertRow();
   addHeading(head, "");
   for (let c = 0; c < width; c++) {
@@ -312,6 +355,7 @@ function renderTable() {
     addHeading(tr, r + 1);
     row.forEach((raw, c) => {
       const input = tr.insertCell().appendChild(document.createElement("input"));
+      displayedInputs.set(r+":"+c,input);
       input.value = input.title = raw;
       input.setAttribute("aria-label", columnName(c) + (r + 1));
       input.autocomplete = "off";
@@ -333,7 +377,7 @@ function renderTable() {
         input.setAttribute("aria-describedby","summary");
         input.title = table.labels[0] + " · " + (item.vision || "Blank") +
           "\n" + table.labels[1] + " · " + (item.second || "Blank") +
-          "\n" + (item.uncertain ? "Uncertain. " : "") + item.reason;
+          "\n" + (material(item) ? "Conflicting figures. " : item.uncertain ? "Uncertain. " : "") + item.reason;
         input.setAttribute("aria-description", input.title);
       } else if (table.checked && typeof table.checks?.[r]?.[c] !== "string") {
         input.parentElement.classList.add("unchecked");
@@ -371,6 +415,20 @@ function setExpanded(expanded) {
   $("original").hidden = !expanded;
   $("zoom").hidden = !expanded;
 }
+function showOriginal(table) {
+  $("picture").removeAttribute("src");
+  if (table.preview) $("picture").src=table.preview;
+  $("originalLabel").textContent="Original" +
+    (table.page || table.skippedPages?.length ? " · Page "+(table.page || 1) : "");
+  $("toggle").hidden=!table.preview;
+  $("missingPage").hidden=!!table.preview || !table.page;
+  $("missingPage").textContent=table.page && !table.preview ?
+    "Check page "+table.page+" in the source PDF. No preview available." : "";
+  $("original").classList.remove("big");
+  $("zoom").title = "Enlarge original";
+  $("zoom").setAttribute("aria-label", $("zoom").title);
+  setExpanded(!!table.preview && (!table.flags.length || innerHeight >= 720));
+}
 // A scan may contain several vertical table blocks. Write one rectangular range
 // with a blank separator row, so Excel can check the entire destination first.
 function importingAll() {
@@ -390,7 +448,8 @@ function combinedCells(sources) {
 }
 function conversionBody(sources, numbers) {
   const blockHeights = sources.length > 1 ? sources.map(t=>t.cells.length) : undefined;
-  return JSON.stringify({cells:combinedCells(sources), numbers, blockHeights});
+  const redacted = sources.map(table=>Array.from(table.masks));
+  return JSON.stringify({cells:combinedCells(sources), numbers, blockHeights, redacted});
 }
 let previewTimer, previewRequest;
 function cancelPreview() {
@@ -406,8 +465,11 @@ function cancelPreview() {
 // A late check for an old draft or locale must never authorize a write.
 function scheduleChecks(delay=200) {
   cancelPreview();
+  if (confirmation) notice();
+  confirmation = null;
   const table = tables[selected];
   if (!table) return;
+  refresh();
   const sources = importingAll() ? tables : [table];
   const numbers = $("format").value;
   for (const source of sources) {
@@ -431,7 +493,7 @@ function scheduleChecks(delay=200) {
     } finally {
       if (previewRequest === request) {
         previewRequest = null;
-        showSummary(table);
+        showSummary(tables[selected]);
       }
     }
   },delay);
@@ -446,8 +508,25 @@ function autoBlock(table, anchor, revision) {
   if (revision !== selectionRevision || (address && address !== anchor.address)) return "The selection changed.";
   return "";
 }
+async function readSource(source, signal) {
+  if (source === "clipboard") return post("clipboard", null, signal);
+  if (source === "example") source = await (await fetch("/example.png", {signal})).blob();
+  if (source.pasted) {
+    try { return await post("paste",source.pasted,signal); }
+    catch (error) {
+      if (!source.image || !error.allowImageFallback || signal.aborted) throw error;
+      source = source.image;
+    }
+  }
+  return post("read", source, signal);
+}
+async function captureAnchor() {
+  try { return {anchor:await excel.capture()}; }
+  catch (error) { return {captureError:error.message || "Choose one blank starting cell."}; }
+}
 async function read(source) {
   if (writing || pending) return;
+  confirmation = null;
   cancelPreview();
   const work = new AbortController();
   const auto = source !== "example" && isExcel && $("autoInsert").checked;
@@ -458,15 +537,11 @@ async function read(source) {
   notice();
   refresh();
   try {
-    let anchor, captureError;
-    if (auto) {
-      try { anchor = await excel.capture(); }
-      catch (error) { captureError = error.message || "Choose one blank starting cell."; }
-      if (pending !== work) return;
-    }
-    if (source === "example") source = await (await fetch("/example.png", {signal:work.signal})).blob();
-    const result = source === "clipboard"
-      ? await post("clipboard", null, work.signal) : await post("read", source, work.signal);
+    // Dispatch the snapshot in the click handler, before any asynchronous
+    // selection lookup. Never re-read the system clipboard after a delay.
+    const [result, {anchor,captureError}] = await Promise.all([
+      readSource(source,work.signal),auto ? captureAnchor() : {}
+    ]);
     if (pending !== work) return;
     const incoming = result.tables;
     if (!incoming?.length || incoming.some(t => !t.cells?.length || !t.cells[0]?.length ||
@@ -475,14 +550,11 @@ async function read(source) {
     if (incoming.some(t => t.cells.length * t.cells[0].length > 30000)) throw new Error("Try cropping to fewer than 30,000 cells.");
     tables = incoming.map(prepareReview);
     selected = 0;
-    const preview = result.preview?.startsWith("data:image/png;base64,");
-    $("picture").removeAttribute("src");
-    if (preview) $("picture").src = result.preview;
-    $("originalLabel").textContent = tables.some(t=>t.source==="pdf" || t.skippedPages?.length)
-      ? "Original · Page " + (tables[0].page || 1) : "Original";
-    $("toggle").hidden = !preview;
-    $("original").classList.remove("big");
-    setExpanded(!!preview && (!tables[0].flags.length || innerHeight >= 720));
+    for (const t of tables) {
+      const pageImage = result.pagePreviews?.[t.page] ??
+        (t.page === tables[0].page ? result.preview : undefined);
+      t.preview = typeof pageImage==="string" && pageImage.startsWith("data:image/png;base64,") ? pageImage : null;
+    }
     $("tablePicker").replaceChildren(...tables.map((t,i) => new Option("Table " + (i+1) + " of " + tables.length,i)));
     $("tablePicker").hidden = tables.length === 1;
     $("reviewTitle").hidden = tables.length > 1;
@@ -508,6 +580,8 @@ async function read(source) {
 }
 function clear() {
   cancelPreview();
+  confirmation = null;
+  displayedInputs.clear();
   tables = [];
   selected = 0;
   showDifference(false);
@@ -516,8 +590,15 @@ function clear() {
   notice();
   refresh();
 }
+function selectionChanged() {
+  selectionRevision++;
+  if (!confirmation) return;
+  confirmation = null;
+  notice("Selection changed. Check the new start cell.",true);
+  refresh();
+}
 function updateAddress(value) {
-  if (value !== address) selectionRevision++;
+  if (value !== address) selectionChanged();
   address = value;
   refresh();
 }
@@ -545,7 +626,15 @@ $("zoom").onclick = () => {
   $("zoom").setAttribute("aria-label", $("zoom").title);
   $("original").scrollTo(0,0);
 };
-$("tablePicker").onchange = event => { selected = Number(event.target.value); renderTable(); notice(); scheduleChecks(0); };
+function selectTable(index) {
+  selected = index;
+  $("tablePicker").value = String(index);
+  renderTable();
+  document.querySelector("main").scrollTop = 0;
+  if (!confirmation) notice();
+  if (!importingAll()) scheduleChecks(0);
+}
+$("tablePicker").onchange = event => selectTable(Number(event.target.value));
 $("format").onchange = () => {
   $("numberNote").hidden = $("format").value !== "automatic";
   notice();
@@ -565,8 +654,26 @@ async function insertTable(expected, numbers, auto) {
     if (auto && pending !== auto.work) return;
     const newWarning = applyReports(sources,data);
     showSummary(table);
-    if (!auto && newWarning)
-      return notice("Check the number warnings. Click Insert again to keep these values.",true);
+    if (!auto) {
+      const warnings = sources.filter(t=>assessment(t)[0]==="review");
+      // A background validation of a hidden table is not an acknowledgement.
+      // A second click must still refer to the same draft, findings and selection.
+      if (newWarning || (sources.length>1 && warnings.length)) {
+        const key=JSON.stringify([expected,selectionRevision,numbers,
+          sources.map(t=>[assessment(t),warningKey(t.arithmetic)])]);
+        if (confirmation!==key) {
+          confirmation=key;
+          const first = warnings[0];
+          if (first && first!==table) selectTable(tables.indexOf(first));
+          const indices = warnings.map(t=>tables.indexOf(t)+1);
+          const where = sources.length>1 && indices.length ?
+            "Check "+(indices.length===1 ? "table " : "tables ")+indices.join(", ")+". " :
+            "Check the number warnings. ";
+          return notice(where+"Choose Insert anyway to keep these values.",true);
+        }
+      }
+      confirmation=null;
+    }
     decorate(data,sources,$("formatting").checked,$("fit").checked);
     if (!$("highlight").checked) delete data.highlights;
     if (auto) {
@@ -585,12 +692,16 @@ async function insertTable(expected, numbers, auto) {
     const differences = sources.reduce((sum,t) => sum + (t.arithmetic?.different || 0),0);
     const flags = sources.some(t => t.arithmetic?.caution?.length);
     const ambiguous = data.ambiguous || 0;
+    const unconverted = sources.some(t=>t.arithmetic?.unconverted?.length);
+    const mixed = sources.some(t=>t.arithmetic?.mixedPercent?.length);
     notice("Inserted in " + range + "." +
       (differences ? " Check differences outside rounding tolerance." : "") +
       (flags ? " A close-up disagreed. Check the preview." : "") +
       (ambiguous ? " " + ambiguous + " ambiguous " + (ambiguous===1 ? "number kept" : "numbers kept") + " as text." : "") +
+      (unconverted ? " Some figures remain text." : "") +
+      (mixed ? " Check mixed percentage units." : "") +
       (weak ? " " + weak + " uncertain " + (weak === 1 ? "choice." : "choices.") : "") +
-      (masked ? " Redacted cells left blank." : ""), !!weak || !!differences || flags || !!ambiguous);
+      (masked ? " Redacted cells left blank." : ""), !!weak || !!differences || flags || !!ambiguous || unconverted || mixed);
   } catch (error) {
     if (auto?.work.signal.aborted) return;
     for (const t of importingAll() ? tables : [table]) {
@@ -608,11 +719,45 @@ async function insertTable(expected, numbers, auto) {
 $("insert").onclick = () => {
   if (!$("insert").disabled) insertTable(address, $("format").value);
 };
+// The paste event exposes a snapshot only during this handler. Never fall
+// through to the later contents of the Mac clipboard, even on a retry.
+function pasteSource(clipboard) {
+  const files = [...(clipboard?.files || [])];
+  if (files.length>1) throw new Error("Paste one table, image or PDF at a time.");
+  const file = files[0];
+  const html = clipboard?.getData?.("text/html") || "";
+  const text = clipboard?.getData?.("text/plain") || "";
+  if (!html && [...(clipboard?.types || [])].includes("text/html")) {
+    if (file?.type.startsWith("image/")) return file;
+    throw new Error("The visible clipboard selection is unavailable. Try From Clipboard.");
+  }
+  if (/<table\b/i.test(html) || text.includes("\t")) {
+    const data = {};
+    if (html) {
+      if (html.length > 2000000) throw new Error("Paste a smaller table or capture it as an image.");
+      const bytes = new TextEncoder().encode(html);
+      if (bytes.length > 2000000) throw new Error("Paste a smaller table or capture it as an image.");
+      let binary = "";
+      for (let i=0; i<bytes.length; i+=16384)
+        binary += String.fromCharCode(...bytes.subarray(i,i+16384));
+      data.clipboardHTML=btoa(binary);
+    }
+    if (text.includes("\t")) {
+      if (text.length > 2000000 || new TextEncoder().encode(text).length > 2000000)
+        throw new Error("Paste a smaller table or capture it as an image.");
+      data.clipboardTSV=text;
+    }
+    return {pasted:JSON.stringify(data), image:file?.type.startsWith("image/") ? file : null};
+  }
+  if (supported(file)) return file;
+  throw new Error("No table or image in this paste. Try From Clipboard.");
+}
 document.addEventListener("paste", event => {
   if (event.target.closest?.("input[type=text], #grid input, textarea, [contenteditable=true]")) return;
-  const file = [...(event.clipboardData?.files || [])].find(supported);
-  if (isExcel) { event.preventDefault(); read("clipboard"); }
-  else if (file) { event.preventDefault(); read(file); }
+  event.preventDefault();
+  if (writing || pending) return;
+  try { read(pasteSource(event.clipboardData)); }
+  catch (error) { notice(error.message, true); }
 });
 document.addEventListener("dragover", event => { event.preventDefault(); document.body.classList.add("drag"); });
 document.addEventListener("dragleave", event => { if (!event.relatedTarget) document.body.classList.remove("drag"); });
@@ -621,7 +766,8 @@ document.addEventListener("drop", event => {
   event.preventDefault();
   document.body.classList.remove("drag");
   const file = event.dataTransfer.files[0];
-  if (supported(file)) read(file);
+  if (event.dataTransfer.files.length>1) notice("Drop one file at a time.",true);
+  else if (supported(file)) read(file);
   else notice("Drop an image or PDF here.", true);
 });
 async function connect() {
@@ -633,7 +779,7 @@ async function connect() {
   $("connection").hidden = isExcel;
   refresh();
   if (!isExcel) return;
-  try { await excel.watch(updateAddress); }
+  try { await excel.watch(updateAddress, selectionChanged); }
   catch {
     updateAddress(await excel.destination().catch(() => ""));
     document.addEventListener("focusin", async () => {

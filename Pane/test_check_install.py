@@ -1,9 +1,12 @@
 """Exercise cold-start checks without a certificate, model load, or network."""
 import json
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_install
 from check_install import sample, Busy
 
 
@@ -43,6 +46,89 @@ class PreparationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Apple Vision"):
             self.run_case([{"tables":[]},{"preparing":False},{"error":"not ready"}])
         self.assertEqual(self.calls.count("/api/read"),2)
+
+
+class ReadinessTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.page = b"<title>LocalTable</title>"
+        self.files = {"/example.png": b"example", "/fake/taskpane.html?source=file": self.page}
+        public = self.root / "public"
+        public.mkdir()
+        (public / "taskpane.html").write_bytes(self.page)
+        for name in check_install.ASSETS:
+            path = public / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            self.files["/" + name] = name.encode()
+            path.write_bytes(name.encode())
+        self.calls = []
+        self.preparing = True
+        self.converted = ["Milan", 1250, 750, 0.4]
+        self.integrity = self.start(patch("integrity.verify_installed"))
+        self.registration = self.start(patch("registration.verify", return_value="1.5.0"))
+        self.helper = self.start(patch("check_install.Helper")).return_value
+        self.helper.token = "fake"
+        self.helper.request.side_effect = self.request
+
+    def start(self, patcher):
+        self.addCleanup(patcher.stop)
+        return patcher.start()
+
+    def request(self, path, body=None):
+        self.calls.append(path)
+        if path == "/api/status":
+            self.assertEqual(body, b"")
+            return json.dumps({"preparing": self.preparing})
+        if path == "/api/read":
+            self.assertEqual(body, b"example")
+            cells = [["Milan", "1250", "750", "40%"]] * 5
+            return json.dumps({"tables": [{"cells": cells, "checks": cells, "decisions": [],
+                                           "checkStatus": "complete"}]})
+        if path == "/api/convert":
+            self.assertEqual(json.loads(body)["cells"][1], ["Milan", "1250", "750", "40%"])
+            return json.dumps({"values": [[], self.converted], "percent": [[], [True]], "reports": [{}]})
+        return self.files[path]
+
+    def test_precommit_check_handles_cold_vision_without_a_read(self):
+        check_install.check(self.root, "--ready")
+        self.registration.assert_called_once()
+        self.assertEqual(self.calls[-2:], ["/api/status", "/api/convert"])
+        self.assertNotIn("/api/read", self.calls)
+        self.assertNotIn("/api/clipboard", self.calls)
+
+    def test_probe_rejects_unexpected_responses(self):
+        self.preparing = None
+        with self.assertRaisesRegex(ValueError, "startup status"):
+            check_install.check(self.root, "--ready")
+        self.preparing = False
+        self.converted[1] = "1250"
+        with self.assertRaisesRegex(ValueError, "number conversion"):
+            check_install.check(self.root, "--ready")
+        self.files["/excel.js"] = b"previous release"
+        with self.assertRaisesRegex(ValueError, "scripts"):
+            check_install.check(self.root, "--ready")
+        self.files["/fake/taskpane.html?source=file"] += b"old"
+        with self.assertRaisesRegex(ValueError, "sidebar page"):
+            check_install.check(self.root, "--ready")
+
+    def test_postcommit_sample_only_and_full_check(self):
+        check_install.check(self.root, "--sample")
+        self.registration.assert_not_called()
+        self.assertEqual(self.calls, ["/example.png", "/api/read", "/api/convert"])
+        self.calls.clear()
+        check_install.check(self.root)
+        self.registration.assert_called_once()
+        self.integrity.assert_called_once_with(self.root, check_install.HERE.parent / "dist/pane/stage")
+        self.assertEqual(self.calls.count("/api/read"), 1)
+        self.assertEqual(self.calls.count("/api/convert"), 2)
+
+    def test_full_check_stops_before_requesting_modified_runtime(self):
+        self.integrity.side_effect = ValueError("changed release")
+        with self.assertRaisesRegex(ValueError, "changed release"):
+            check_install.check(self.root)
+        self.assertFalse(self.calls)
 
 
 if __name__ == "__main__":

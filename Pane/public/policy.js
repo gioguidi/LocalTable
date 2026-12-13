@@ -43,33 +43,51 @@ export class Corrections {
   }
 }
 
-// Compare the original readings, independently of the retry's confidence.
-// Never parse a figure into a float here. Separators and leading zeros matter.
-const compact = s => (s || "").normalize("NFKC").replace(/\s/g,"")
-  .replace(/[−‐‑‒–—]/g,"-").replace(/’/g,"'");
-const amount = s => s.replace(/[$£€¥]/g,"").replace(/^\((.+)\)$/,"-$1");
-const numeric = s => /^(?:[A-Z]{3})?[+-]?(?:\d[\d.,']*|[.,]\d+)(?:E[+-]?\d+|[%‰×XKMBT]|MM|BN|BPS?)?$/i.test(s);
-const markers = s => s.replace(/\(\)/g,"").replace(/[^()+%‰\-]/g,"");
-function material(item) {
+// Compare printed tokens before financial conversion, in parallel with
+// choose_reading.py. Preserve superscript notes through Unicode normalization.
+const compact = s => (s || "").replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹₀-₉]+)/g,"[$1]")
+  .normalize("NFKC").replace(/(\d)\s+(?=\d)(?!\d{3}(?!\d))/g,"$1|")
+  .replace(/\s/g,"").replace(/[−‐‑‒–—]/g,"-").replace(/’/g,"'");
+const amount = s => s.replace(/^([(+\-]?)[$£€¥]/,"$1").replace(/[$£€¥](\)?)$/,"$1")
+  .replace(/^\((.+)\)$/,"-$1");
+const symbols = s => (s.match(/\p{Sc}/gu)||[]).join("");
+function unit(s) {
+  const token = (/\(([^()]+)\)$/.exec(s)?.[1] || s).toLowerCase();
+  return token!=="in" && /^(?:[()+%‰$£€¥\-]+|(?:in)?(?:usd|eur|gbp|jpy|cny|cad|aud|chf|inr|[$£€¥])?(?:%|‰|bps?|pct|[kmbt]|mm|mn|bn|thousands?|millions?|billions?|trillions?)?)$/.test(token) ? token : "";
+}
+const markers = s => s.replace(/[^()+%‰\-]/g,"");
+const digits = s => /\p{Nd}/u.test(s);
+
+// A damaged leading glyph may obscure part of the number. A separate reader
+// must confirm the plain figure, including every surviving digit in the crop.
+function damagedPrefix(figure, noisy) {
+  if (/^\(\)[.,]\d+$/.test(noisy)) return figure==="0"+noisy.slice(2);
+  const tail = /^[OoIlP](\d{2,})$/.exec(noisy)?.[1];
+  return !!tail && figure.endsWith(tail) && /^(?:\d|19|20)$/.test(figure.slice(0,-tail.length));
+}
+export function material(item) {
   const first = compact(item.vision), second = compact(item.second);
-  const a = amount(first), b = amount(second);
-  if (!/\d/.test(a+b)) return false;
-  const left = first.match(/[$£€¥]/)?.[0], right = second.match(/[$£€¥]/)?.[0];
+  if (first===second) return false;
+  if (!first || !second) {
+    if (!digits(first+second)) return false;
+    return !!item.contested || !!item.uncertain && !item.corroborated &&
+      !/^0([.,]0+)?$/.test(amount(first+second));
+  }
+  const left = symbols(first), right = symbols(second);
   if (left && right && left!==right) return true;
+  const a = amount(first), b = amount(second);
+  if (!digits(a+b)) {
+    const u = unit(first), v = unit(second);
+    return !!u && !!v && u!==v;
+  }
   if (a===b) return false;
   if (item.contested) return true;
-  if (!a || !b) return item.uncertain && !item.corroborated && !/^0([.,]0+)?$/.test(a+b);
-  if (/^[-+%‰]+$/.test(a) || /^[-+%‰]+$/.test(b)) return true;
-  const figureA = numeric(a), figureB = numeric(b);
-  if (figureA && figureB) return true;
-  if (figureA || figureB) {
-    if (markers(a)!==markers(b)) return true;
-    // A separate reader may confirm an amount over a garbled token, but
-    // never waive a different plausible figure or a missing sign or unit.
-    const confirmed = item.corroborated && item.chosen===(figureA ? item.vision : item.second);
-    return !confirmed && /\d/.test(figureA ? b : a);
-  }
-  return item.uncertain && /\d/.test(a) && /\d/.test(b);
+  if (!digits(a) || !digits(b)) return !!unit(first) || !!unit(second) || markers(a)!==markers(b);
+  if (item.corroborated && !left && !right &&
+      ((item.chosen===item.vision && damagedPrefix(a,b)) ||
+       (item.chosen===item.second && damagedPrefix(b,a)))) return false;
+  // Suffixes, annotations and fiscal periods need not parse as Excel numbers.
+  return a.toLowerCase()!==b.toLowerCase() || /\d[kmbt]$/i.test(a);
 }
 export function assessment(t) {
   if (t.skippedPages?.length) return ["review","Skipped PDF pages "+t.skippedPages.join(", ")+". Check the source file."];
@@ -80,7 +98,7 @@ export function assessment(t) {
   if ((t.estimated && !t.recovered) || t.fallback) return ["review","Only an estimated layout is available."];
   if (t.checkStatus !== "complete" || t.checked + t.masks.size !== t.cells.length*t.cells[0].length ||
       t.flags.some(f=>!f.decided)) return ["review","Some cells could not be checked."];
-  if (t.flags.some(material)) return ["review","The readers disagree on a figure."];
+  if (t.flags.some(material)) return ["review","The readers disagree on a figure or unit."];
   if (t.reused?.size || t.flags.some(f=>f.uncertain || f.contested)) return ["check","Yellow marks cells to check in Excel."];
   if (t.estimated) return ["check","The table layout was reconstructed."];
   return ["ready","No unresolved conflicts."];
@@ -91,14 +109,14 @@ export function assessment(t) {
 export function numberFormat(raw, value, isPercent, places) {
   if (typeof value !== "number") return;
   const s = raw.normalize("NFKC").trim();
-  const currency = s.match(/[$€£]/)?.[0];
+  const currency = s.match(/[$€£¥]/)?.[0];
   const accounting = s.includes("(") && s.includes(")");
   const digits = s.replace(/[^\d,.]/g,"");
   const decimal = /[.,](\d+)$/.exec(digits);
   const grouped = decimal?.[1].length===3 && Math.abs(value)>=1000 &&
     Number(digits.replace(/[.,]/g,""))===Math.abs(value);
   const precision = Math.min(14,isPercent ? places : grouped ? 0 : decimal?.[1].length || 0);
-  const grouping = grouped || (digits.match(/[.,]/g)||[]).length>1;
+  const grouping = grouped || (digits.match(/[.,]/g)||[]).length>1 || /\d \d{3}(?!\d)/.test(s);
   if (!currency && !accounting && !precision && !grouping && !isPercent) return;
   const format = (currency ? '"'+currency+'"' : "") + (grouping ? "#,##0" : "0") +
     (precision ? "."+"0".repeat(precision) : "") + (isPercent ? "%" : "");
@@ -112,7 +130,8 @@ export function decorate(data,sources,formatting,fit) {
     const marked = new Set([...table.flags.filter(f=>f.uncertain || f.contested || material(f)).map(f=>f.key),
       ...(table.reused || [])]);
     for (const [r,c] of [...(table.arithmetic?.issues||[]),...(table.arithmetic?.caution||[]),
-                         ...(table.arithmetic?.ambiguous||[])])
+                         ...(table.arithmetic?.ambiguous||[]),...(table.arithmetic?.unconverted||[]),
+                         ...(table.arithmetic?.mixedPercent||[])])
       marked.add(coordinate(r,c));
     const mapped = new Map((table.styles||[]).map(s=>[coordinate(s.r,s.c),s]));
     const head = table.cells.length>1 && table.cells[0].every(v=>

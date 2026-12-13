@@ -1,4 +1,4 @@
-"""Check a staged or relocated runtime with /usr/bin/python3 -I -B."""
+"""Check a staged or relocated runtime with python3.13 -I -B -S."""
 import io
 import sys
 from pathlib import Path
@@ -11,8 +11,8 @@ from PIL import Image, ImageOps
 assert Path(tesserocr.__file__).resolve().is_relative_to(root)
 assert Path(Image.__file__).resolve().is_relative_to(root)
 assert not any(path.is_symlink() for path in root.rglob("*"))
-assert tesserocr.__version__ == "2.12.0" and Image.__version__ == "11.3.0"
-assert "tesseract 5.5.3" in tesserocr.tesseract_version()
+assert tesserocr.__version__ == "2.13.0" and Image.__version__ == "13.0.0"
+assert "tesseract 5.5.4" in tesserocr.tesseract_version()
 assert (root / "licenses/Tesseract-and-tessdata_fast.txt").is_file()
 
 # Use the synthetic example's first numeric cell for an end-to-end test.

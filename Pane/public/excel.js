@@ -56,15 +56,21 @@ function singleCell(range) {
 
 async function capture() {
   try {
-    return await Excel.run(async context => {
+    const snapshot = await Excel.run(async context => {
       const {range, sheet} = loadSelection(context.workbook, true);
       const merged = range.getMergedAreasOrNullObject();
       await context.sync();
       if (!singleCell(range) || !merged.isNullObject || !range.address || !sheet.id)
         throw new ReviewError(selectionHint);
       // Never retain an Office proxy across the time spent reading a picture.
-      return Object.freeze({address: range.address, sheetId: sheet.id});
+      const anchor = Object.freeze({address: range.address, sheetId: sheet.id});
+      // Only the starting cell is known until recognition returns the grid.
+      capturedCell = {anchor, sheetId: sheet.id, row: range.rowIndex, col: range.columnIndex,
+        height: 1, width: 1};
+      return anchor;
     });
+    await observeEdits();
+    return snapshot;
   } catch {
     throw new ReviewError(selectionHint);
   }
@@ -72,23 +78,30 @@ async function capture() {
 
 // Subscribe to both cell changes and switching sheets. A slow response for
 // a previous selection must not replace a more recent address.
-async function watch(callback) {
+let selectionEvents = 0;
+async function watch(callback, onSelectionEvent) {
   let revision = 0;
   async function update() {
     const current = ++revision;
     const address = await destination().catch(() => "");
     if (current === revision) callback(address);
   }
+  function changed() {
+    selectionEvents++;
+    onSelectionEvent?.();
+    return update();
+  }
   try {
     await Excel.run(async context => {
       const sheets = context.workbook.worksheets;
-      sheets.onSelectionChanged.add(update);
-      sheets.onActivated.add(update);
+      sheets.onSelectionChanged.add(changed);
+      sheets.onActivated.add(changed);
       await context.sync();
     });
   } catch {
     throw new ReviewError("Excel couldn’t follow the selection. Reopen the pane to refresh it.");
   }
+  refreshUndo = update;
   await update();
 }
 
@@ -122,8 +135,71 @@ function cellsForExcel({values, percent, percentDigits}) {
 
 // One in-memory undo record for the open pane. Never keep live Excel proxy
 // objects, add helper sheets, or roll back unrelated work via a global Undo.
-let lastInsert = null, busy = false;
-function canUndo() { return !!lastInsert && !busy; }
+let lastInsert = null, busy = false, pendingEdit = null, refreshUndo = null, capturedCell = null;
+let eventsRegistered = false;
+function canUndo() { return !!lastInsert && !lastInsert.changed && !busy; }
+
+// Event addresses are worksheet-relative A1 ranges. Unknown addresses on the
+// affected sheet invalidate the operation rather than guessing they are safe.
+function overlaps(area, event) {
+  if (event.worksheetId && event.worksheetId !== area.sheetId) return false;
+  if (typeof event.address !== "string" || !event.address) return true;
+  const bottom = area.row + area.height, right = area.col + area.width;
+  const column = letters => [...letters].reduce((n,ch) => 26*n + ch.charCodeAt(0)-64, 0);
+  const type = event.changeType || "";
+  return event.address.replace(/'(?:[^']|'')*'!/g,"").split(",").some(part => {
+    const range = part.slice(part.lastIndexOf("!")+1).trim().toUpperCase().replace(/\$/g,"");
+    const m = /^([A-Z]{0,3})(\d{0,7})(?::([A-Z]{0,3})(\d{0,7}))?$/.exec(range);
+    if (!m || (!m[1] && !m[2]) || (m[3] === undefined && !(m[1] && m[2]))) return true;
+    const firstRow = Number(m[2]) || 1, firstCol = column(m[1]) || 1;
+    const lastRow = Number(m[4] ?? m[2]) || 1048576;
+    const lastCol = column(m[3] ?? m[1]) || 16384;
+    if (firstRow > lastRow || firstCol > lastCol) return true;
+    const rows = firstRow <= bottom && lastRow > area.row;
+    const cols = firstCol <= right && lastCol > area.col;
+    // A row insertion above a range can move it without touching its old address.
+    if (/Inserted|Deleted/.test(type)) {
+      if (type.startsWith("Row")) return firstRow <= bottom;
+      if (type.startsWith("Column")) return firstCol <= right;
+      return (rows && firstCol <= right) || (cols && firstRow <= bottom);
+    }
+    return rows && cols;
+  });
+}
+
+function noteChange(event, formatting) {
+  if (event.source !== "Remote" && event.triggerSource === "ThisLocalAddin") return;
+  for (const area of [capturedCell, pendingEdit, lastInsert]) {
+    if (!area || area.changed) continue;
+    // Format events lack triggerSource on some hosts. Our own formatting may
+    // arrive after sync. Verify local styles via readback and the undo snapshot.
+    if (formatting && event.source !== "Remote" && area.submitted) continue;
+    if (!overlaps(area,event)) continue;
+    area.changed = true;
+    if (area === lastInsert && !busy && refreshUndo) refreshUndo().catch(() => {});
+  }
+}
+
+// Keep the handlers for this pane's lifetime, not one pair per insertion.
+// Notifications complement snapshots. Office does not make the read and
+// mutation batches atomic, and a coauthor event can arrive after the write.
+async function observeEdits() {
+  if (eventsRegistered) return;
+  eventsRegistered = true;
+  try {
+    await Excel.run(async context => {
+      const sheets = context.workbook.worksheets;
+      if (sheets.onChanged?.add) {
+        sheets.onChanged.add(event => noteChange(event, false));
+        await context.sync();
+      }
+      if (sheets.onFormatChanged?.add) {
+        sheets.onFormatChanged.add(event => noteChange(event, true));
+        await context.sync();
+      }
+    });
+  } catch { /* Older hosts can still use the range and formatting checks. */ }
+}
 
 function presentation(data, height, width) {
   const invalid = new ReviewError("Invalid formatting. Retry without picture formatting.");
@@ -165,7 +241,7 @@ function presentation(data, height, width) {
     const {r,c,bold,indent,numFormat} = item;
     if (numFormat != null) {
       // The text of an image can never introduce arbitrary Excel directives.
-      if (typeof numFormat !== "string" || !/^((?:"[$£€]")?(?:#,##)?0(?:\.0{1,14})?%?)(?:;\(\1\))?$/.test(numFormat)) throw invalid;
+      if (typeof numFormat !== "string" || !/^((?:"[$£€¥]")?(?:#,##)?0(?:\.0{1,14})?%?)(?:;\(\1\))?$/.test(numFormat)) throw invalid;
       if (Number.isFinite(data.values[r][c]) && numFormat.includes("%") === data.percent[r][c])
         numbers[r][c] = numFormat;
     }
@@ -193,6 +269,38 @@ function presentation(data, height, width) {
   // calculated value. Ask Excel to disambiguate that case in the same batch.
   const formulaLikeText = data.values.some(row => row.some(v => typeof v === "string" && v.startsWith("=")));
   return {numbers:numbers.some(row => row.some(Boolean)) ? numbers : null, formats, widths, formulaLikeText};
+}
+
+// A blank cell may already display ordinary amounts as percentages, dates,
+// scaled thousands, or nothing at all. Keep compatible numeric templates.
+function compatibleAmount(code, value) {
+  if (/^general$/i.test(code)) return true;
+  const parts = code.split(";");
+  const section = (value < 0 ? parts[1] : value === 0 ? parts[2] : undefined) ?? parts[0];
+  const mask = section.replace(/^\[(?:black|blue|cyan|green|magenta|red|white|yellow|color\d+)\]/i,"")
+    .replace(/_./g,"").replace(/\* /g,"").replace(/"([$£€¥])"|\\([$£€¥()])/g,"$1$2").trim();
+  const match = /^[-() $£€¥]*(?:#,##)?[0#]+(?:\.([0#]+))?[-() $£€¥]*$/.exec(mask);
+  if (!match || (value === 0 && !mask.includes("0"))) return false;
+  if (value < 0 && parts.length > 1 && !/[-(]/.test(mask)) return false;
+  if (value > 0 && /[-(]/.test(mask)) return false;
+  return Number(value.toFixed(Math.min(15,match[1]?.length || 0))) === value;
+}
+
+function checkInheritedFormats(target, cells, plan, automatic) {
+  const existing = target.numberFormat;
+  cells.forEach((row,r) => row.forEach((cell,c) => {
+    if (cell.type !== "Double") return;
+    const code = existing?.[r]?.[c];
+    if (typeof code !== "string" || !code)
+      throw new ReviewError("Excel couldn’t verify the destination number formats. Choose a different area.");
+    if (plan.numbers?.[r][c] || compatibleAmount(code,cell.basicValue)) return;
+    if (automatic) throw new ReviewError(
+      "The destination format could misrepresent these numbers. Select a blank area or click Insert to use General for those cells.");
+    // Manual insert replaces only the conflicting numeric masks. The original
+    // format is included in the same undo record as a source-supplied one.
+    plan.numbers ??= cells.map(row => row.map(() => null));
+    plan.numbers[r][c] = "General";
+  }));
 }
 
 // Range.getCellProperties reads the entire rectangle in a single batch. Select
@@ -255,7 +363,7 @@ function queueSnapshot(target, plan) {
 
 // Only arm Undo for the literals we actually sent. A formula entered during
 // the write can produce exactly the requested number, string, or empty value.
-function matchesInsert(after, address, cells) {
+function matchesInsert(after, address, cells, plan, currentFormats) {
   if (after.address !== address || after.hasFormulas) return false;
   const width = cells[0].length;
   if ([after.values, after.types, after.formulas].some(rows =>
@@ -268,9 +376,33 @@ function matchesInsert(after, address, cells) {
     if (!Number.isFinite(value) || !(type === "Double" || (type === "Integer" && Number.isInteger(value))))
       return false;
     const expected = cell.basicValue;
+    const code = currentFormats?.[r]?.[c];
+    if (!plan.numbers?.[r][c] && (typeof code !== "string" || !compatibleAmount(code,expected))) return false;
     return value === expected || (!Number.isInteger(expected) &&
       Math.abs(value - expected) <= Math.abs(expected) * Number.EPSILON);
   }));
+}
+
+// Only take ownership of a formatting change if it matches our request.
+// Excel may quantize widths or return equivalent quoted currency symbols.
+function matchesPresentation(plan, before, after) {
+  function matches(expected, actual) {
+    if (expected && typeof expected === "object")
+      return !!actual && Object.keys(expected).every(key => matches(expected[key],actual[key]));
+    if (typeof expected === "string" && expected[0] === "#")
+      return typeof actual === "string" && expected.toUpperCase() === actual.toUpperCase();
+    return expected === actual;
+  }
+  const numberCode = code => typeof code === "string" &&
+    code.replace(/"([$£€¥])"|\\([$£€¥()])/g,"$1$2").toLowerCase();
+  if (plan.numbers && !plan.numbers.every((row,r) => row.every((code,c) =>
+    !code || numberCode(code) === numberCode(after.numbers[r][c])))) return false;
+  if (plan.formats && !matches(plan.formats, after.formats)) return false;
+  return plan.widths.every((points,c) => {
+    const actual = after.widths[c].points;
+    if (before.widths[c].points <= 0) return actual === before.widths[c].points;
+    return Number.isFinite(actual) && actual > 0 && Math.abs(actual-points) <= 0.75;
+  });
 }
 
 function applyFormats(target, {numbers, formats, widths}) {
@@ -287,11 +419,12 @@ function applyFormats(target, {numbers, formats, widths}) {
 async function insert(data, expectedAddress, snapshot) {
   if (!expectedAddress) throw new ReviewError(selectionHint);
   const automatic = snapshot !== undefined;
-  const sheetId = snapshot?.sheetId;
+  let sheetId = snapshot?.sheetId;
+  const selectionVersion = selectionEvents;
   if (automatic && (!sheetId || snapshot.address !== expectedAddress)) throw new ReviewError(changedHint);
   function verify({range, sheet}) {
-    if (range.address !== expectedAddress ||
-        (automatic && (!singleCell(range) || sheet.id !== sheetId))) throw new ReviewError(changedHint);
+    if (range.address !== expectedAddress || !sheet.id || (sheetId && sheet.id !== sheetId) ||
+        (automatic && (!singleCell(range) || selectionVersion !== selectionEvents))) throw new ReviewError(changedHint);
   }
   const cells = cellsForExcel(data);
   const height = cells.length;
@@ -301,22 +434,29 @@ async function insert(data, expectedAddress, snapshot) {
   busy = true;
   let writing = false;
   try {
+    await observeEdits();
     return await Excel.run(async context => {
       const book = context.workbook;
       const start = loadSelection(book, automatic);
       await context.sync();
 
       verify(start);
+      if (automatic && capturedCell?.anchor === snapshot && capturedCell.changed)
+        throw new ReviewError("The starting cell changed during the scan. Check the sheet before inserting.");
       const {range: anchor, sheet} = start;
-      if (anchor.rowIndex + height > 1048576 || anchor.columnIndex + width > 16384) {
+      sheetId = sheet.id;
+      const row = anchor.rowIndex, col = anchor.columnIndex;
+      if (row + height > 1048576 || col + width > 16384) {
         throw new ReviewError("This table would extend beyond the edge of the worksheet.");
       }
 
       // Pin the write to a sheet ID and coordinates. Never write through a
       // live selection that could move while Excel checks the destination.
-      const fixed = book.worksheets.getItem(sheet.id);
-      if (automatic) fixed.load("id");
-      const target = fixed.getRangeByIndexes(anchor.rowIndex, anchor.columnIndex, height, width);
+      pendingEdit = {sheetId, row, col, height, width};
+      capturedCell = null;
+      const fixed = book.worksheets.getItem(sheetId);
+      fixed.load("id");
+      const target = fixed.getRangeByIndexes(row, col, height, width);
       const merged = target.getMergedAreasOrNullObject();
       const current = loadSelection(book, automatic);
       const protection = fixed.protection;
@@ -328,7 +468,10 @@ async function insert(data, expectedAddress, snapshot) {
       await context.sync();
 
       verify(current);
-      if (automatic && fixed.id !== sheetId) throw new ReviewError(changedHint);
+      if (fixed.id !== sheetId || current.range.rowIndex !== row || current.range.columnIndex !== col)
+        throw new ReviewError(changedHint);
+      if (pendingEdit.changed)
+        throw new ReviewError("The destination changed while Excel was checking it. Check the sheet and try again.");
       if (book.readOnly !== false || protection.protected !== false ||
           workbookProtection.protected !== false) {
         throw new ReviewError("Choose a writable, unprotected sheet.");
@@ -341,9 +484,10 @@ async function insert(data, expectedAddress, snapshot) {
         throw new ReviewError(occupiedHint);
       }
 
+      checkInheritedFormats(target, cells, plan, automatic);
       const before = snapshotBefore();
       const address = before.address;
-      const row = anchor.rowIndex, col = anchor.columnIndex;
+      pendingEdit.submitted = true;
       target.valuesAsJson = cells;
       applyFormats(target, {...plan, widths:plan.widths.map((points,c) =>
         ({points:before.widths[c].points > 0 ? points : 0, standard:false}))});
@@ -354,9 +498,11 @@ async function insert(data, expectedAddress, snapshot) {
       writing = true;
       await context.sync();
       const after = snapshotAfter();
-      if (!matchesInsert(after, address, cells))
+      if (pendingEdit.changed || !matchesInsert(after, address, cells, plan, target.numberFormat) ||
+          !matchesPresentation(plan,before,after))
         throw new ReviewError("The inserted range changed. Undo is unavailable. Check the sheet before retrying.");
-      lastInsert = {sheetId:sheet.id, row, col, height, width, before, after, plan};
+      lastInsert = {...pendingEdit, before, after, plan};
+      pendingEdit = null;
       return address;
     });
   } catch (error) {
@@ -364,15 +510,18 @@ async function insert(data, expectedAddress, snapshot) {
     if (writing) throw new ReviewError("Excel couldn’t confirm the insert. Check the sheet before retrying.");
     throw new ReviewError("Excel couldn’t check the range. Select a single cell in a blank area and try again.");
   } finally {
+    pendingEdit = null;
     busy = false;
   }
 }
 
 async function undo() {
+  if (lastInsert?.changed) throw new ReviewError("The inserted range changed. Undo stopped to preserve your edits.");
   if (!canUndo()) throw new ReviewError("There is no insert to undo in this pane.");
   busy = true;
   let restoring = false;
-  const {sheetId, row, col, height, width, before, after, plan} = lastInsert;
+  const record = lastInsert;
+  const {sheetId, row, col, height, width, before, after, plan} = record;
   try {
     return await Excel.run(async context => {
       const book = context.workbook;
@@ -392,13 +541,15 @@ async function undo() {
       if (active.id !== sheetId || sheet.id !== sheetId) throw new ReviewError("Switch to the worksheet where you inserted the table.");
       if (book.readOnly !== false || book.protection.protected !== false || sheet.protection.protected !== false)
         throw new ReviewError("Undo requires a writable, unprotected sheet.");
-      if (!merged.isNullObject || JSON.stringify(snapshotNow()) !== JSON.stringify(after))
+      if (record.changed || !merged.isNullObject || JSON.stringify(snapshotNow()) !== JSON.stringify(after))
         throw new ReviewError("The inserted cells or formatting changed. Undo stopped to preserve your edits.");
+      pendingEdit = record;
+      lastInsert = null;
+      restoring = true;
       target.clear("Contents");
       applyFormats(target, before);
-      restoring = true;
-      lastInsert = null;
       await context.sync();
+      if (record.changed) throw new ReviewError("Another edit overlapped Undo. Check the affected cells before continuing.");
       return before.address;
     });
   } catch (error) {
@@ -406,6 +557,7 @@ async function undo() {
     throw new ReviewError(restoring ? "Excel couldn’t confirm the undo. Check the sheet." :
       "Excel couldn’t verify the last insert. Nothing was cleared.");
   } finally {
+    pendingEdit = null;
     busy = false;
   }
 }

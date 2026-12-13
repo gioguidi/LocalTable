@@ -4,7 +4,7 @@
 
 ## From clipboard to cells
 
-1. Excel loads the [manifest](../Pane/manifest.xml.in) and the [task pane](../Pane/public/taskpane.html) from a local HTTPS service. The Home command opens an idle pane. An explicit clipboard request asks the Swift worker for one snapshot
+1. Excel loads the [manifest](../Pane/manifest.xml.in) and the [task pane](../Pane/public/taskpane.html) from a local HTTPS service. The Home command opens an idle pane. The clipboard button starts one native snapshot alongside destination capture. ⌘V uses the paste event’s own data, including its image fallback
 2. [Structured input](../Pane/structured.py) reads rectangular tab-separated cells or the visible fragment of a copied HTML table. Where both exist, hidden cells and selection boundaries take precedence over the plain text. A rejected HTML selection can use an image fallback. Raw HTML never runs in the pane. The [Swift worker](../Sources/LocalTableOCR) also extracts simple text-based PDF tables with PDFKit, checks placement against the rendered page, and reports skipped pages
 3. For images, Apple Vision identifies cells. [Tesseract](../Pane/second_reader.py) reads the same regions with a separate local model. A small or dense image can be enlarged, and [layout recovery](../Pane/fast_layout.py) can split nearby blocks. A fallback using two Tesseract passes requires manual insertion
 4. [Reading selection](../Pane/choose_reading.py) weighs the observed strings, close-ups, and surrounding formats. The optional [third reader](../Pane/third_reader.py) checks up to 24 disputed crops with a 1.4-second timeout within the recognition budget. It can support or contest an existing reading. The pipeline has no generative model
@@ -23,7 +23,7 @@ The [preview checks](../Pane/public/validation.js) use the same local conversion
 - The main Vision request has a five-second timeout. Subsequent checks, fallback, rendering, and conversion add time. A background warm-up uses the bundled example when necessary
 - Image layout can merge cells, lose a spanning title, or group nearby tables incorrectly. English OCR can struggle with unfamiliar scripts. Both readers can share an error
 - PDF imports support simple layouts. Hidden content, annotations, or complex drawing operations can prevent direct extraction. Use a tightly cropped screenshot if the original and the preview disagree
-- The sidebar’s formatting is approximate. Undo tracks the most recent import while the pane is open. It does not implement a workbook-wide undo stack
+- The sidebar’s formatting is approximate. Undo tracks the most recent import while the pane is open. Events and range snapshots help detect overlapping edits. A change that arrives after Excel accepts a write or clear cannot retroactively cancel it
 
 ## Development checks
 
@@ -32,28 +32,30 @@ Use an Apple silicon Mac and the [build dependencies](INSTALL.md#dependencies). 
 ```sh
 set -e
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+source Pane/python.sh
 ./Pane/stage.sh
 xcrun swift test
+"$PYTHON" -I -B -S Pane/package.py
 for test_file in Pane/test_*.py Tests/test_*.py; do
-  /usr/bin/python3 -I -B "$test_file"
+  "$PYTHON" -I -B -S "$test_file"
 done
 node --test Pane/test_*.js
 ```
 
-The tests exercise Swift recognition and conversion, synthetic PDF generation, clipboard parsing, financial checks, reader policy, local HTTPS behavior, and Excel insertion against a simulated workbook. The tests use no personal clipboard input. Stage the worker first so image tests can load the isolated native libraries.
+The tests exercise Swift recognition and conversion, synthetic PDF generation, clipboard parsing, financial checks, reader policy, local HTTPS behavior, and Excel insertion against a simulated workbook. Build the ZIP before running the Python tests. The packaged installer test uses a temporary profile and simulated macOS registration to check installation, rejection of modified files, upgrade, rollback, and removal. The [macOS workflow](../.github/workflows/ci.yml) runs these checks on pushes and pull requests and verifies signatures on release tags.
 
 ## Benchmark
 
 Run against the default two-reader staged build, or omit the path to test your installed configuration.
 
 ```sh
-/usr/bin/python3 -I -B Tests/benchmark_accuracy.py dist/pane/stage --details
-/usr/bin/python3 -I -B Tests/benchmark_accuracy.py --details
+python3.13 -I -B -S Tests/benchmark_accuracy.py dist/pane/stage --details
+python3.13 -I -B -S Tests/benchmark_accuracy.py --details
 ```
 
 The [benchmark](../Tests/benchmark_accuracy.py) reads the ten [reader examples](../Tests/ReaderFixtures) and five [holdout examples](../Tests/AutomaticFixtures) once each. It also tests eight of those images at 60% width and height. Expected values stay outside the OCR requests. Timing includes local processing and conversion, excludes resizing and any Excel write, and does not measure installation.
 
-One run of version 1.4.1 on an Apple M1 Pro with the optional third reader enabled produced the following results.
+One run of the staged 1.5.0 build on an Apple M1 Pro with the optional third reader enabled produced the following results.
 
 | Measure | Original sizes | Reduced sizes |
 | --- | ---: | ---: |
@@ -63,17 +65,17 @@ One run of version 1.4.1 on an Apple M1 Pro with the optional third reader enabl
 | Numeric strings after normalizing full-width parentheses | 435 / 435 | 231 / 231 |
 | Correctly typed financial values and percent flags | 361 / 382 | 224 / 224 |
 | Financial values retained as text | 21 | 0 |
-| Median recognition time | 1.40 s | 2.22 s |
-| Median including conversion | 1.43 s | 2.24 s |
+| Median recognition time | 2.01 s | 2.31 s |
+| Median including conversion | 2.03 s | 2.33 s |
 
 The conversion score excludes headers, identifiers, multiples, and the timetable. The 21 values left as text include ambiguous three-decimal quotes and currency-prefixed strings. Four reduced-size mismatches involved parentheses, one was a label, and one a missing dash. The small group overlaps with the original group. These synthetic examples cannot establish general accuracy or the incremental effect of the optional reader.
 
 For an installed-service check, run the following from the repository root.
 
 ```sh
-/usr/bin/python3 -I -B Pane/check_install.py "$HOME/Library/Application Support/LocalTable"
-/usr/bin/python3 -I -B Pane/verify_readers.py "$HOME/Library/Application Support/LocalTable"
-/usr/bin/python3 -I -B Pane/verify_readers.py "$HOME/Library/Application Support/LocalTable" --fixtures Tests/AutomaticFixtures
+python3.13 -I -B -S Pane/check_install.py "$HOME/Library/Application Support/LocalTable"
+python3.13 -I -B -S Pane/verify_readers.py "$HOME/Library/Application Support/LocalTable"
+python3.13 -I -B -S Pane/verify_readers.py "$HOME/Library/Application Support/LocalTable" --fixtures Tests/AutomaticFixtures
 ```
 
 ### Test in Excel
@@ -83,9 +85,10 @@ Use a disposable local workbook. Open the pane, verify it stays idle, and follow
 ## Release checklist
 
 1. Update the manifest, installation instructions, and changelog. Run the development checks from a clean copy and review the files being published. Exclude local identities, private installers, and personal samples
-2. Push the reviewed source and version tag. Verify the GitHub source archive against the tag and update the [tap formula](https://github.com/gioguidi/homebrew-tap/blob/main/Formula/localtable.rb) with its URL and SHA-256 checksum. Check that new runtime and setup files are included
-3. Test the packaged command, audit the formula, and publish the stable GitHub release. Check that the release, tag, and public tap agree
-4. On the publishing Mac, update the existing installation with `brew upgrade gioguidi/tap/localtable` and `localtable install`. If the command is already current, still check the registered sidebar. Verify `localtable --version` and `localtable check` against the release. Confirm the existing identity and optional reader are preserved. Leave open Excel sessions alone and let the user reopen Excel when convenient
+2. Stage the reviewed files. On the signing Mac run `./script/sign_source.sh`, review both staged checksum files, commit, and run `./script/verify_source.sh` in a clean checkout. Signing uses the existing Keychain identity and the private installation of [ReleaseSigner](../script/ReleaseSigner.swift). If either is unavailable, stop and arrange a documented key rotation. Never silently replace a key or edit a published version tag
+3. Push main, confirm the macOS checks pass, and publish the version tag. Verify the downloaded source archive against the tag and the signature. Update the [tap formula](https://github.com/gioguidi/homebrew-tap/blob/main/Formula/localtable.rb) with the archive URL and SHA-256 checksum. Check dependency pins, helper files, and the public key against the previously trusted release key
+4. Review and push the tap. Refresh the publishing Mac’s tap and run `brew upgrade gioguidi/tap/localtable`, `brew test gioguidi/tap/localtable`, and `brew audit --formula gioguidi/tap/localtable`. Confirm the version, tagged build, and public tap agree
+5. As part of **every release**, run `localtable install` on the publishing Mac. Verify `localtable --version` and `localtable check` against the release, including the registered sidebar, existing identity, and optional reader. Leave open Excel sessions alone and let the user reopen Excel when convenient. Publish the GitHub release with the signed checksums and confirm the release URL. No daily update job is needed
 
 ## Other targets
 

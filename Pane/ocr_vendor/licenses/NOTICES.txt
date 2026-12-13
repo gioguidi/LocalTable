@@ -6,18 +6,18 @@ This software is based in part on the work of the Independent JPEG Group.
 The second reader uses unmodified files from the following binary wheels
 and English recognition data. Their corresponding license files follow.
 
-• Pillow 11.3.0 (MIT-CMU) — Pillow.txt
-  https://pypi.org/project/pillow/11.3.0/
+• Pillow 13.0.0 (MIT-CMU) — Pillow.txt
+  https://pypi.org/project/pillow/13.0.0/
   Includes the wheel's notices for libtiff, libjpeg, OpenJPEG, Xau and XCB,
   among other upstream components. Several optional codecs are omitted.
 
-• tesserocr 2.12.0 (MIT) — tesserocr.txt
-  https://pypi.org/project/tesserocr/2.12.0/
-  Includes Tesseract 5.5.3 and Leptonica 1.87.0.
+• tesserocr 2.13.0 (MIT) — tesserocr.txt
+  https://pypi.org/project/tesserocr/2.13.0/
+  Includes Tesseract 5.5.4 and Leptonica 1.87.0.
 
-• Tesseract 5.5.3 and tessdata_fast 4.1.0 (Apache 2.0)
+• Tesseract 5.5.4 and tessdata_fast 4.1.0 (Apache 2.0)
   Tesseract-and-tessdata_fast.txt
-  https://github.com/tesseract-ocr/tesseract/blob/5.5.3/LICENSE
+  https://github.com/tesseract-ocr/tesseract/blob/5.5.4/LICENSE
   https://github.com/tesseract-ocr/tessdata_fast/blob/4.1.0/LICENSE
 
 Other bundled library notices
@@ -30,10 +30,10 @@ Zstandard · zstd.txt
 https://github.com/facebook/zstd/blob/v1.5.7/LICENSE
 
 libjpeg-turbo · jpeg.txt and README.ijg
-https://github.com/libjpeg-turbo/libjpeg-turbo/tree/3.2.0
+https://github.com/libjpeg-turbo/libjpeg-turbo/tree/3.2.1
 
 libpng · png.txt
-https://github.com/pnggroup/libpng/blob/v1.6.58/LICENSE
+https://github.com/pnggroup/libpng/blob/v1.6.59/LICENSE
 
 WebP and SharpYUV · webp.txt
 https://github.com/webmproject/libwebp/blob/v1.6.0/COPYING

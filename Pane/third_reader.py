@@ -25,7 +25,8 @@ TIMEOUT = 1.4
 
 def available():
     """The optional local package must have passed the installer's smoke test."""
-    return (not VENDOR.is_symlink() and (VENDOR / ".ready").is_file()
+    ready = VENDOR / ".ready"
+    return (not VENDOR.is_symlink() and not ready.is_symlink() and ready.is_file()
             and MODEL.is_file() and not MODEL.is_symlink())
 
 
@@ -50,7 +51,7 @@ def confirm(crops, deadline):
         return {}
     try:
         job = subprocess.run(
-            ["/usr/bin/python3", "-I", "-B", str(HERE / "third_reader.py"), "--worker"],
+            [sys.executable, "-I", "-B", "-S", str(HERE / "third_reader.py"), "--worker"],
             input=json.dumps(images).encode(), stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL, timeout=seconds, check=True,
             env={"PATH": "/usr/bin:/bin", "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"},
@@ -131,7 +132,20 @@ def _read(session, images):
     return readings
 
 
-if __name__ == "__main__" and sys.argv[1:] == ["--worker"] and available():
+def _self_test(vendor):
+    """Check the pinned graph using the same Pillow and runtime as a real scan."""
+    session = _session(vendor)
+    from PIL import Image
+    with Image.open(HERE / "public/example.png", formats=["PNG"]) as sample:
+        value = sample.convert("L").crop((300, 121, 558, 202))
+    data = BytesIO()
+    value.save(data, "PNG")
+    print(_read(session, [base64.b64encode(data.getvalue()).decode("ascii")])[0])
+
+
+if __name__ == "__main__" and len(sys.argv) == 3 and sys.argv[1] == "--self-test":
+    _self_test(Path(sys.argv[2]))
+elif __name__ == "__main__" and sys.argv[1:] == ["--worker"] and available():
     try:
         payload = sys.stdin.buffer.read(MAX_BYTES + 1024)
         inputs = json.loads(payload)

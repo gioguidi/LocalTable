@@ -37,6 +37,11 @@ class AmountTests(unittest.TestCase):
             ("1,000", US, "1000", ".5", ""),
             ("1,000", IT, "1", ".0005", ""),
             ("+4.105%", US, "4.105", ".0005", "%"),
+            ("–120", AUTO, "-120", ".5", ""),
+            ("(¥1 200)", AUTO, "-1200", ".5", "¥"),
+            ("1 234,50 €", AUTO, "1234.50", ".005", "€"),
+            ("$.50", AUTO, ".50", ".005", "$"),
+            ("–,25%", AUTO, "-.25", ".005", "%"),
         ]:
             with self.subTest(raw=raw, mode=mode):
                 self.assertEqual(parse(raw, mode), (Decimal(number), Decimal(half), unit))
@@ -329,19 +334,41 @@ class FormatTests(unittest.TestCase):
         self.assertEqual(hints(rows, [2, 2, 3])["rowModes"],
                          [[US, US]]*2 + [[AUTO, AUTO]] + [["text", IT]]*2 + [[AUTO, AUTO]]*4)
 
-    def test_only_compatible_companion_tables_can_borrow_a_style(self):
+    def test_year_headings_alone_do_not_justify_borrowing_a_style(self):
         first = [["Value", "1,024.80"], ["", ""]]
-        for companion, expected in [
-            ([["Item", "2024"], ["A", "1,234"], ["B", "2,300"]], US),
-            ([["Item", "2024"], ["A", "1,234"]], AUTO),
-            ([["Item", "Price"], ["A", "1,234"], ["B", "2,300"]], AUTO),
-            ([["Item", "2024"], ["A", "1.234"], ["B", "2.300"]], AUTO),
-            ([["Item", "2024"], ["A", "1,234"], ["B", "2,300"], ["C", "12,20"]], AUTO),
-            ([["ID", "2024"], ["1,234", "2,300"]], AUTO),
+        for companion in [
+            [["Item", "2024"], ["A", "1,234"], ["B", "2,300"]],
+            [["Item", "2024"], ["A", "1,234"]],
+            [["Item", "Price"], ["A", "1,234"], ["B", "2,300"]],
+            [["Item", "2024"], ["A", "1.234"], ["B", "2.300"]],
+            [["Item", "2024"], ["A", "1,234"], ["B", "2,300"], ["C", "12,20"]],
+            [["ID", "2024"], ["1,234", "2,300"]],
         ]:
             with self.subTest(companion=companion):
                 result = hints(first + companion, [1, len(companion)])
-                self.assertEqual(result["rowModes"][-1][-1], expected)
+                self.assertEqual(result["rowModes"][-1][-1], AUTO)
+
+    def test_annual_accounting_line_uses_its_own_evidence(self):
+        rows = [["Item","2022","2023","2024"],["Operating income","8,540","13,430","10,500"]]
+        self.assertEqual(infer(rows)[1:], [US]*3)
+        for name in ("Net margin","Revenue per unit","USD/JPY","Exchange rate","Other"):
+            rows[1][0] = name
+            self.assertEqual(infer(rows)[1:], [AUTO]*3)
+
+    def test_same_column_different_currency_and_id_rows(self):
+        for rows in [
+                [["Price","Cost"],["A","$1,200.00"],["B","€1.250"]],
+                [["Currency","Cost"],["USD","1,200.00"],["EUR","1.250"]],
+                [["Product","Currency","Cost"],["A","USD","1,200.00"],["B","EUR","1.250"]]]:
+            self.assertEqual(infer(rows)[-1], AUTO)
+        rows = [["Item","2023","2024"],["Code","1.200","1.100"],["Price","$1,200.00","$1,300.00"]]
+        self.assertEqual(hints(rows,None)["rowModes"][1], ["text"]*3)
+
+    def test_invalid_masks_cannot_reach_conversion(self):
+        rows = [["Item","2025"],["A",""]]
+        for masks in [[],[1],[["1:2"]],[["1:0"]],[["-1:1"]],[["1:1"],[]]]:
+            with self.subTest(masks=masks), self.assertRaises(ValueError):
+                hints(rows,None,masks)
 
     def test_boundaries_must_match_blank_separators(self):
         for sizes in [[1, 1], [True, 1], [0, 2], [1, 2], "abc"]:
@@ -374,6 +401,24 @@ class ConvertedTests(unittest.TestCase):
             rows = [["Metric","2024"],["A",raw],["B","2.00"],["Total","3.56"]]
             report, = self.reports(rows,values)
             self.assertEqual(report[expected],1)
+
+    def test_warn_on_mixed_rate_scales_in_columns_and_rows(self):
+        for rows, values, warning in [
+            ([["Fund","Yield"],["A","4%"],["B","5"]], [["Fund","Yield"],["A",.04],["B",5]], [[2,1]]),
+            ([["Period","2023","2024"],["Growth","4%","5"]],
+             [["Period",2023,2024],["Growth",.04,5]], [[1,2]]),
+            ([["Fund","NAV","1M","3M","6M","1Y"],["A","105","2%","3%","4%","5%"]],
+             [["Fund","NAV","1M","3M","6M","1Y"],["A",105,.02,.03,.04,.05]], []),
+        ]:
+            flags = [["%" in s for s in row] for row in rows]
+            self.assertEqual(self.reports(rows,values,percent=flags)[0]["mixedPercent"], warning)
+
+    def test_unconverted_markers_exclude_codes_and_preserve_source(self):
+        rows = [["ID","Amount"],["0001","1 20"],["2002","$2.003.00"],["003","—"]]
+        report, = self.reports(rows,rows)
+        self.assertEqual(report["unconverted"],[[1,1],[2,1]])
+        report, = self.reports(rows,rows,"text")
+        self.assertFalse(report["unconverted"] or report["mixedPercent"])
 
     def test_rate_storage_fraction_and_display_precision(self):
         rows = [["P&L","2024","2025"],["Sales","100.00","150.00"],
@@ -416,6 +461,8 @@ class ConvertedTests(unittest.TestCase):
             self.reports(rows, values, heights=[4,4])
 
     def test_invalid_shapes_and_modes(self):
+        with self.assertRaises(ValueError):
+            validate_converted([[""]],[[0]],[[False]],AUTO,redacted=[["0:0"]])
         for data,flags,mode,heights in [
             ([[""]],[[False]],"bad",None), ([[1]],[[False]],US,[True]),
             ([],[[False]],US,None), ([[1]],[[0]],US,None), ([[1,2]],[[False]],US,None),

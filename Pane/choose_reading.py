@@ -15,29 +15,54 @@ def is_number(text):
     return bool(re.fullmatch(r"(?:[A-Z]{3}\s+)?[+\-($€£¥\s]*\d[\d.,'’\s]*(?:[%xX×$€£¥])?\)?", text))
 
 
-def numeric_conflict(first, second):
-    """Keep conflicting printed figures uncertain even when retries agree."""
-    def compact(raw):
-        text = re.sub(r"\s", "", clean(raw)).replace("’", "'")
-        text = re.sub(r"[‐‑‒–—]", "-", text)
-        symbol = re.search(r"[$£€¥]", text)
-        figure = re.sub(r"[$£€¥]", "", text)
-        return re.sub(r"^\((.+)\)$", r"-\1", figure), symbol and symbol[0]
+def _compact(raw):
+    # Preserve the distinction between an annotation and a printed digit
+    # before NFKC turns e.g. "12²" into "122".
+    raw = re.sub(r"([⁰¹²³⁴⁵⁶⁷⁸⁹₀-₉]+)", r"[\1]", raw)
+    # Preserve a split between digits unless it is a thousands group.
+    text = re.sub(r"(\d)\s+(?=\d)(?!\d{3}(?!\d))", r"\1|", clean(raw))
+    text = re.sub(r"\s", "", text).replace("’", "'")
+    return re.sub(r"[‐‑‒–—]", "-", text)
 
-    a, left = compact(first)
-    b, right = compact(second)
-    if not re.search(r"\d", a+b):
+
+def _amount(text):
+    # Ignore a detached symbol only at the edge of a value, never inside it.
+    text = re.sub(r"^([(+\-]?)[$£€¥]", r"\1", text)
+    text = re.sub(r"[$£€¥](\)?)$", r"\1", text)
+    return re.sub(r"^\((.+)\)$", r"-\1", text)
+
+
+def _unit(text):
+    # Units can be standalone or attached to a heading, e.g. Sales ($mm).
+    suffix = re.search(r"\(([^()]+)\)$", text)
+    token = (suffix[1] if suffix else text).lower()
+    if re.fullmatch(r"[()+%‰$£€¥\-]+|(?:in)?(?:usd|eur|gbp|jpy|cny|cad|aud|chf|inr|[$£€¥])?"
+                    r"(?:%|‰|bps?|pct|[kmbt]|mm|mn|bn|thousands?|millions?|billions?|trillions?)?", token):
+        return token if token != "in" else ""
+    return ""
+
+
+def numeric_conflict(first, second):
+    """Keep conflicting figures uncertain even when retries agree. See policy.js."""
+    first, second = _compact(first), _compact(second)
+    if not first or not second or first == second:
         return False
+    left, right = ("".join(ch for ch in s if unicodedata.category(ch) == "Sc")
+                   for s in (first, second))
     if left and right and left != right:
         return True
-    if not a or not b or a == b:
+    a, b = _amount(first), _amount(second)
+    if not re.search(r"\d", a+b):
+        unit_a, unit_b = _unit(first), _unit(second)
+        return bool(unit_a and unit_b and unit_a != unit_b)
+    if a == b:
         return False
-    # Keep the original text intact. A leading decimal, scale suffix or dash
-    # may be meaningful even if it cannot be converted to an Excel number.
-    figure = r"(?:[A-Z]{3})?[+-]?(?:\d[\d.,']*|[.,]\d+)(?:E[+-]?\d+|[%‰×XKMBT]|MM|BN|BPS?)?"
-    if re.fullmatch(figure, a, re.I) or re.fullmatch(figure, b, re.I):
-        return bool(re.search(r"[\d()+%‰-]", b) and re.search(r"[\d()+%‰-]", a))
-    return False
+    if not re.search(r"\d", a) or not re.search(r"\d", b):
+        return (bool(_unit(first) or _unit(second))
+                or re.sub(r"[^()+%‰\-]", "", a) != re.sub(r"[^()+%‰\-]", "", b))
+    # Compare tokens as printed. Financial periods, footnotes and unfamiliar
+    # scales (e.g. 2024E, 12.5(a), 4m/s) need not parse as Excel numbers.
+    return a.casefold() != b.casefold() or bool(re.search(r"\d[kmbt]$", a, re.I))
 
 
 def record_confirmation(choice, first, second, reading):
@@ -63,7 +88,7 @@ def choose(vision, second, confidence, retry=None, retry_conf=0, local=None,
     passes = int(retry is not None) + int(local is not None)
 
     def pick(value, reason, weak=False):
-        uncertain = weak or fallback or numeric_conflict(a, b)
+        uncertain = weak or fallback or numeric_conflict(vision, second)
         return dict(value=value, reason=reason, uncertain=bool(uncertain), passes=passes)
 
     if not a or not b:
@@ -81,6 +106,8 @@ def choose(vision, second, confidence, retry=None, retry_conf=0, local=None,
         return pick(vision, "The close-up was inconclusive.", True)
 
     if a == b:
+        if numeric_conflict(vision, second):
+            return pick(vision, "A raised or lowered digit may be a note.", True)
         return pick(second if a == second else vision, "The readings use equivalent characters.")
     if ((a in MONTHS) != (b in MONTHS) and sum(p in MONTHS for p in peers)>=2):
         return pick(vision if a in MONTHS else second,"This reading matches the month column.")

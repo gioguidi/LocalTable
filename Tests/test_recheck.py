@@ -1,4 +1,4 @@
-"""Run /usr/bin/python3 -I -B Tests/test_recheck.py after building the worker and OCR vendor."""
+"""Run python3.13 -I -B -S Tests/test_recheck.py after building the worker and OCR vendor."""
 import base64
 import io
 import json

@@ -39,3 +39,19 @@ test("each block needs its own result before Auto-insert",async()=>{
   assert.equal(validationWarning(drafts[0]),"");
   assert.match(validationWarning(drafts[1]),/Ambiguous/);
 });
+
+test("new warning kinds, positions and invalid coordinates invalidate prior review",async()=>{
+  const {applyReports,validationWarning}=await validation;
+  const draft={cells:[["A","B"],["10%","20"]],edited:new Set()};
+  const apply=extra=>applyReports([draft],{reports:[{...exact,...extra}]});
+  assert.equal(apply({mixedPercent:[[1,1]]}),true);
+  assert.match(validationWarning(draft),/percentage/);
+  assert.equal(apply({mixedPercent:[[1,1]]}),false);
+  assert.equal(apply({mixedPercent:[[1,0]]}),true);
+  assert.equal(apply({unconverted:[[1,0]]}),true);
+  assert.match(validationWarning(draft),/inserted as text/);
+  for (const bad of [null,[0,1],[[1,2]],[[-1,1]],[[0,"1"]],[[1,0,1]]])
+    assert.throws(()=>apply({unconverted:bad}),/verify/);
+  assert.equal(apply({}),false);
+  assert.equal(validationWarning(draft),"");
+});

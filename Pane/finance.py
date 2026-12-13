@@ -6,35 +6,43 @@ import re
 US, IT, AUTO = "us", "italian", "automatic"
 AMOUNT = re.compile(r"(?:0|[1-9][0-9]*|[1-9][0-9]{0,2}(?:,[0-9]{3})+)(?:\.[0-9]+)?")
 SWAP = str.maketrans(".,", ",.")
-SIGNS = str.maketrans("（）−－＋％０１２３４５６７８９，．＄", "()--+%0123456789,.$")
+SIGNS = str.maketrans("（）−－‒–＋％０１２３４５６７８９，．＄￥￡", "()----+%0123456789,.$¥£")
+MONEY = "$€£¥"
+SPACED = re.compile(r"[1-9][0-9]{0,2}(?:[ \u00a0\u2009\u202f][0-9]{3})+(?:[.,][0-9]+)?")
 IDS = re.compile(r"(?:id|identifier|code|codice|invoice(?: no\.?| number| id| #)?|fattura|sku|lot|account (?:no\.?|number|id)|zip|postal code|cusip|isin)")
 UNIT = Decimal("0.5")
 
 
 def parse(raw, mode):
     """Return signed value in printed units, half the last place, and unit marker."""
-    if not raw or len(raw) > 64 or mode == "text":
+    if not raw or len(raw) > 64 or len(raw.encode("utf-8")) > 64 or mode == "text":
         return None
     s = raw.strip().translate(SIGNS)
     currency = ""
-    if s and s[0] in "$€£":
+    if s and s[0] in MONEY:
         currency, s = s[0], s[1:].strip()
-    elif s and s[-1] in "$€£":
+    elif s and s[-1] in MONEY:
         currency, s = s[-1], s[:-1].strip()
     negative = s.startswith("(") and s.endswith(")")
     if negative:
         s = s[1:-1].strip()
     elif s.startswith(("-", "+")):
         negative, s = s[0] == "-", s[1:].strip()
-    if not currency and s and s[0] in "$€£":
+    if not currency and s and s[0] in MONEY:
         currency, s = s[0], s[1:].strip()
-    if not currency and s and s[-1] in "$€£%":
+    if not currency and s and s[-1] in MONEY + "%":
         currency, s = s[-1], s[:-1].strip()
-    if not s or sum(ch.isdigit() for ch in s) > 15:
+    if not s or sum(ch.isdigit() for ch in s) > (14 if s.startswith((".",",")) else 15):
         return None
     if mode == AUTO:
         us, it = parse(raw, US), parse(raw, IT)
         return None if us and it and us != it else us or it
+    # Keep the grammar in sync with Workbook.numeric. A space between
+    # arbitrary digits is not enough evidence to join them into one amount.
+    if SPACED.fullmatch(s):
+        s = "".join(s.split())
+    if s.startswith((".", ",")):
+        s = "0" + s
     if mode == IT:
         s = s.translate(SWAP)
     if not AMOUNT.fullmatch(s):
@@ -358,6 +366,40 @@ def convention(rows, equations):
         return next(iter(wins))
 
 
+_CURRENCY = re.compile(r"[$€£¥]|\b(?:USD|EUR|GBP|JPY|CNY|CAD|AUD|CHF|INR)\b", re.I)
+_SYMBOLS = {"$":"USD", "€":"EUR", "£":"GBP", "¥":"JPY"}
+_FX = re.compile(r"\b(?:[A-Z]{3}\s*/\s*[A-Z]{3}|exchange rates?|fx(?: rates?)?)\b", re.I)
+
+
+def _units(text):
+    if _FX.search(text):
+        return {"fx"}
+    return {_SYMBOLS.get(m, m.upper()) for m in _CURRENCY.findall(text)}
+
+
+def _annual_amounts(rows):
+    """A standalone statement line needs its own evidence for grouping.
+
+    Require at least three year columns and repeated large figures on an
+    explicitly monetary line, never a ratio or a generic list of numbers.
+    """
+    for r,row in enumerate(rows[:4]):
+        years = [i for i,v in enumerate(row) if i and _YEAR.fullmatch(label(v))]
+        if len(years) < 3:
+            continue
+        for line in rows[r+1:]:
+            name = label(line[0])
+            if (not re.search(r"\b(?:income|expenses?|profits?|taxes|revenue|sales|assets|liabilities|cash)\b",name)
+                    or re.search(r"\b(?:rates?|ratio|per|growth|margin|yield|change|eps)\b|%",name)
+                    or _FX.search(name)):
+                continue
+            figures = [line[c].strip().translate(SIGNS) for c in years]
+            if all(re.fullmatch(r"\(?[1-9]\d{0,2},\d{3}\)?",s) and parse(s,US) for s in figures) and sum(
+                    bool(re.match(r"\(?\d{2,},",s)) for s in figures) >= 2:
+                return US
+    return None
+
+
 def infer(rows, equations=None):
     """Infer conventions from independent numeric evidence. A lone 1,234 is ambiguous."""
     width = len(rows[0])
@@ -367,30 +409,46 @@ def infer(rows, equations=None):
     # A decimal rate and a grouped amount can share a row. A monetary column
     # formatted as 1.234,00 does not establish that 4.105% means 4105%.
     unsafe_rate = set()
-    currencies = {}
+    currencies = [_units(s) for s in rows[0]]
+    currency_columns = [c for c,s in enumerate(rows[0]) if label(s) in ("currency","ccy","valuta")]
+    rates, amounts = set(), set()
+    rate_votes = [Counter() for _ in range(width)]
     dollars = groups = 0
     foreign = False
-    for row in rows:
+    for r,row in enumerate(rows):
+        if r and IDS.fullmatch(label(row[0])):
+            continue
+        row_units = _units(row[0]) if r else set()
+        for c in currency_columns:
+            row_units.update(_units(row[c]))
         for c,raw in enumerate(row):
-            if c in ids or len(raw)>64 or not any(mark in raw for mark in ".$,€£，．＄"):
+            if c in ids or len(raw)>64 or not any(mark in raw for mark in ".$,€£¥，．＄￥￡%％"):
                 continue
             raw = raw.translate(SIGNS)
             us, it = parse(raw,US), parse(raw,IT)
             if not us and not it:
                 continue
             dollars += int("$" in raw)
-            foreign |= "€" in raw or "£" in raw
+            foreign |= any(ch in raw for ch in "€£¥")
             unit = (us or it)[2]
-            if unit == "%" and us and it and us != it:
-                unsafe_rate.add((c, US if "," in raw else IT))
-            if unit and unit != "%":
-                currencies.setdefault(c,set()).add(unit)
-            groups += int(bool(us) and "," in raw and unit != "%")
+            if unit == "%":
+                rates.add(c)
+                if us and it and us != it:
+                    unsafe_rate.add((c, US if "," in raw else IT))
+            else:
+                amounts.add(c)
+                currencies[c].update(row_units)
+                if unit:
+                    currencies[c].add(_SYMBOLS[unit])
+                groups += int(bool(us) and "," in raw)
             if bool(us) != bool(it):
                 mode = US if us else IT
                 weight = 2 if raw.count(",")+raw.count(".") >= 2 else 1
-                votes[mode] += weight
-                per_column[c][mode] += weight
+                if unit == "%":
+                    rate_votes[c][mode] += weight
+                else:
+                    votes[mode] += weight
+                    per_column[c][mode] += weight
 
     def strong(counts):
         if len(counts) == 1 and max(counts.values()) >= 2:
@@ -400,6 +458,8 @@ def infer(rows, equations=None):
         common = convention(rows, equations if equations is not None else relations(rows))
         if not common and dollars and groups >= 2 and not foreign:
             common = US
+        if not common and not foreign:
+            common = _annual_amounts(rows)
         # A cash roll-forward with ordinary whole payments mixed with
         # grouped payments can corroborate a thousands separator. Never
         # assume a blank operating line was a zero in order to get a tie.
@@ -415,10 +475,16 @@ def infer(rows, equations=None):
                 elif all("." in s for s in grouped):
                     common = IT
     modes = []
-    mixed_currency = len(set().union(*currencies.values())) > 1
+    mixed_currency = len(set().union(*currencies)) > 1
     for c, column in enumerate(per_column):
-        borrowed = None if (mixed_currency and c in currencies) else common
+        # A column mixing units cannot safely use one blanket convention.
+        # Unambiguous amounts still parse normally with an automatic hint.
+        borrowed = None if mixed_currency or "fx" in currencies[c] else common
         mode = strong(column) or borrowed or AUTO
+        if c in rates and c not in amounts:
+            mode = strong(rate_votes[c]) or mode
+        if len(currencies[c]) > 1:
+            mode = AUTO
         if (c,mode) in unsafe_rate:
             mode = AUTO
         modes.append("text" if c in ids else mode)
@@ -440,32 +506,38 @@ def _blocks(cells, sizes):
         offset += n+1
 
 
-def hints(cells, sizes):
+def _masked_blocks(cells, sizes, redacted):
+    blocks = list(_blocks(cells,sizes))
+    if redacted is None:
+        redacted = [[] for _ in blocks]
+    if not isinstance(redacted,list) or len(redacted) != len(blocks):
+        raise ValueError("Invalid table masks")
+    for (offset,block), keys in zip(blocks, redacted):
+        if not isinstance(keys,list) or len(keys) > len(block)*len(block[0]):
+            raise ValueError("Invalid table mask")
+        masked = set()
+        for key in keys:
+            if not isinstance(key,str) or not re.fullmatch(r"[0-9]{1,5}:[0-9]{1,5}",key):
+                raise ValueError("Invalid masked cell")
+            r,c = map(int,key.split(":"))
+            if r >= len(block) or c >= len(block[r]) or block[r][c] != "":
+                raise ValueError("Masked cells must remain blank")
+            masked.add((r,c))
+        yield offset, block, masked
+
+
+def hints(cells, sizes, redacted=None):
     """Keep separate grids independent when a single Excel range stacks several."""
-    if sizes is None:
-        return {"columnModes":infer(cells)}
     width = len(cells[0])
-    groups = [(block,infer(block)) for _,block in _blocks(cells,sizes)]
-    # A companion grid may consist solely of years and grouped figures. Share
-    # the document's convention only for repeated groups in that same layout.
-    known = {m for _,modes in groups for m in modes if m in (US,IT)}
     row_modes = []
-    for block,modes in groups:
+    for _,block,masked in _masked_blocks(cells,sizes,redacted):
+        modes = infer(block,relations(block,{r for r,c in masked}))
         if row_modes:
             row_modes.append([AUTO]*width)
-        if len(known)==1 and not any(m in (US,IT) for m in modes):
-            style = next(iter(known))
-            separator = "," if style == US else "."
-            amounts = [s.translate(SIGNS) for row in block for c,s in enumerate(row)
-                       if modes[c] != "text" and len(s)<=64]
-            ambiguous = [s for s in amounts if parse(s,US) and parse(s,IT)
-                         and ("." in s or "," in s)]
-            if (len(ambiguous) >= 2 and all(separator in s and "%" not in s for s in ambiguous)
-                    and not any(parse(s, IT if style==US else US) and not parse(s,style) for s in amounts)
-                    and not any("€" in s or "£" in s for row in block for s in row)
-                    and any(re.fullmatch(r"(?:19|20)[0-9]{2}",s) for s in block[0])):
-                modes = [style if m==AUTO else m for m in modes]
-        row_modes.extend([modes]*len(block))
+        for r,row in enumerate(block):
+            row_modes.append(["text"]*width if r and IDS.fullmatch(label(row[0])) else modes)
+    if sizes is None and all(m is row_modes[0] for m in row_modes):
+        return {"columnModes":row_modes[0]}
     return {"rowModes":row_modes}
 
 
@@ -512,7 +584,58 @@ def _converted_reading(raw, value, percent, numbers):
     return number, printed[1], printed[2]
 
 
-def validate_converted(cells, values, percent, numbers, block_heights=None):
+_RATE_LABEL = re.compile(r"%|\b(?:yield|growth|margin|irr|yoy|rates?|returns?|percentage|percent|rendimento)\b",re.I)
+_NUMBER_TEXT = re.compile(r"[\d\s.,'’()+−‐‑‒–—%‰$€£¥₹₩₽¢-]+")
+
+
+def _numeric_text(raw):
+    # Do not warn for intentional codes, ordinary dates, or a dash by itself.
+    if not raw or len(raw)>128:
+        return False
+    s = raw.strip().translate(SIGNS)
+    if not re.search("[0-9]",s) or re.fullmatch(r"0\d+",s):
+        return False
+    if re.fullmatch(r"\d{1,2}\.\d{1,2}\.\d{4}",s):
+        return False
+    return bool(_NUMBER_TEXT.fullmatch(_CURRENCY.sub("",s)))
+
+
+def _conversion_warnings(rows, values, percent, numbers, ids):
+    warnings = {"ambiguous":[], "unconverted":[], "mixedPercent":[]}
+    if numbers == "text":
+        return warnings
+    columns = [[] for _ in rows[0]]
+    mixed = set()
+    for r,row in enumerate(rows):
+        if r and IDS.fullmatch(label(row[0])):
+            continue
+        numeric = []
+        for c,raw in enumerate(row):
+            if c in ids or not raw:
+                continue
+            value = values[r][c]
+            if isinstance(value,str):
+                if _numeric_text(raw):
+                    us,it = parse(raw,US),parse(raw,IT)
+                    key = "ambiguous" if numbers == AUTO and us and it and us != it else "unconverted"
+                    warnings[key].append([r,c])
+            elif type(value) in (int,float) and (r or not _YEAR.fullmatch(label(raw))):
+                columns[c].append(r)
+                if c:
+                    numeric.append(c)
+        # A row explicitly identified as a rate may run across fiscal years.
+        if _RATE_LABEL.search(row[0]) and any(percent[r][c] for c in numeric):
+            mixed.update((r,c) for c in numeric if not percent[r][c])
+    for c,positions in enumerate(columns):
+        rates = sum(percent[r][c] for r in positions)
+        if 0 < rates < len(positions) and (
+                _RATE_LABEL.search(rows[0][c]) or rates >= len(positions)*.8):
+            mixed.update((r,c) for r in positions if not percent[r][c])
+    warnings["mixedPercent"] = [list(point) for point in sorted(mixed)]
+    return warnings
+
+
+def validate_converted(cells, values, percent, numbers, block_heights=None, redacted=None):
     """Recheck the exact Excel payload, preserving the source's rounding intervals.
 
     Return one arithmetic report per table. Coordinates are zero-based within
@@ -533,12 +656,11 @@ def validate_converted(cells, values, percent, numbers, block_heights=None):
         raise ValueError("Invalid printed cells or percentage flags")
 
     reports = []
-    for offset,rows in _blocks(cells,block_heights):
+    for offset,rows,masked in _masked_blocks(cells,block_heights,redacted):
         if offset and (any(v not in ("",None) for v in values[offset-1]) or any(percent[offset-1])):
             raise ValueError("Nonempty converted separator")
-        if numbers == "text":
-            reports.append(_report((), None))
-            continue
+        if any(values[offset+r][c] != "" or percent[offset+r][c] for r,c in masked):
+            raise ValueError("Converted masked cells must remain blank")
         ids = {c for c,s in enumerate(rows[0]) if IDS.fullmatch(label(s))}
         cache = {}
 
@@ -550,7 +672,11 @@ def validate_converted(cells, values, percent, numbers, block_heights=None):
                                                percent[offset+r][c], numbers)
             return cache[r,c]
 
-        reports.append(_report(relations(rows), lambda eq: _evaluate(eq, reading)))
+        equations = () if numbers == "text" else relations(rows,{r for r,c in masked})
+        report = _report(equations, lambda eq: _evaluate(eq, reading))
+        report.update(_conversion_warnings(rows,values[offset:offset+len(rows)],
+                                           percent[offset:offset+len(rows)],numbers,ids))
+        reports.append(report)
     return reports
 
 

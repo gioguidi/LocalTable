@@ -480,3 +480,222 @@ test("undo survives rejected writes and touches neither other sheets nor unrelat
   assert.equal(f.target.numbers[1][1],"0.00");
   assert.equal(f.api.canUndo(),false);
 });
+
+test("manual insert rejects a replacement sheet even if its name and address match", async () => {
+  for (const replacement of ["selection", "lookup"]) {
+    const f = fixture();
+    const other = {...f.sheet, id:"new-id"};
+    if (replacement === "selection") {
+      let first = true;
+      f.book.getSelectedRange = () => {
+        if (first) { first = false; return f.selection; }
+        return {...f.selection, worksheet:other};
+      };
+    } else f.book.worksheets.getItem = () => other;
+    await assert.rejects(f.api.insert(data,"Sheet1!B7"), /changed/);
+    assert.equal(f.target.valuesAsJson, undefined);
+  }
+});
+
+test("a rapid selection change and return cannot authorize automatic insertion", async () => {
+  const f = fixture();
+  let events = 0;
+  await f.api.watch(() => {}, () => { events++; });
+  assert.equal(events,0);
+  const anchor = await f.api.capture();
+  let interrupted = false;
+  f.context.sync = async () => {
+    if (interrupted) return;
+    interrupted = true;
+    f.selection.address = "Sheet1!C8";
+    const away = f.changes.fire();
+    f.selection.address = "Sheet1!B7";
+    const back = f.changes.fire();
+    assert.equal(events,2);
+    await Promise.all([away,back]);
+  };
+  await assert.rejects(f.api.insert(data,anchor.address,anchor),/changed/);
+  assert.equal(f.target.valuesAsJson,undefined);
+});
+
+test("incompatible inherited masks stop auto-insert and manual repair is undoable", async () => {
+  for (const code of ["0%", "mm/dd/yyyy", ";;;","0,,", "0", "0.0;0.0", "0.0%", "0.0 \"m\""]) {
+    const f = fixture();
+    f.target.numbers[3][1] = code;
+    const anchor = await f.api.capture();
+    await assert.rejects(f.api.insert(data,anchor.address,anchor),/destination format/,code);
+    assert.equal(f.target.valuesAsJson,undefined);
+    assert.equal(f.target.numbers[3][1],code);
+    await f.api.insert(data,anchor.address);
+    assert.equal(f.target.numbers[3][1],"General");
+    assert.equal(f.target.numbers[2][1],"0.00%");
+    await f.api.undo();
+    assert.equal(f.target.numbers[3][1],code);
+  }
+});
+
+test("compatible templates stay intact and yen formats are accepted", async () => {
+  for (const code of ["0.00", "#,##0.0", "0.00;[Red](0.00)", '"¥"#,##0.00']) {
+    const f = fixture();
+    f.target.numbers[3][1] = code;
+    const anchor = await f.api.capture();
+    await f.api.insert(data,anchor.address,anchor);
+    assert.equal(f.target.lastNumberPatch[3][1], null,code);
+    assert.equal(f.target.numbers[3][1],code);
+  }
+  const f = fixture(), yen = '"¥"#,##0.00;("¥"#,##0.00)';
+  await f.api.insert({...data,styles:[{r:3,c:1,numFormat:yen}]},"Sheet1!B7");
+  assert.equal(f.target.numbers[3][1],yen);
+  await f.api.undo();
+  assert.equal(f.target.numbers[3][1],"General");
+});
+
+test("a concurrent format or width change cannot become an undo baseline", async () => {
+  for (const alter of [
+    t => { t.numbers[2][1] = '"new-format-"0.0%'; },
+    t => { t.columns[1].format.columnWidth = 175; },
+    t => { t.formats[0][0].format.fill.color = "#FACADE"; },
+    t => { t.formats[0][0].format.font.bold = false; },
+    t => { t.formats[1][0].format.indentLevel = 4; },
+    t => { t.formats[3][1].format.borders.top.style = "Dash"; }
+  ]) {
+    const f = fixture();
+    // Resolve the format result from the host when sync has returned.
+    f.target.getCellProperties = () => ({get value() { return structuredClone(f.target.formats); }});
+    let syncs = 0;
+    f.context.sync = async () => { if (++syncs === 3) alter(f.target); };
+    await assert.rejects(f.api.insert(styled,"Sheet1!B7"),/Undo is unavailable/);
+    assert.equal(f.api.canUndo(),false);
+    await assert.rejects(f.api.undo(),/no insert/);
+    assert.equal(f.target.cleared,undefined);
+  }
+});
+
+test("a new incompatible inherited format is detected during readback", async () => {
+  const f = fixture();
+  let syncs = 0;
+  f.context.sync = async () => { if (++syncs === 3) f.target.numbers[3][1] = "0%"; };
+  await assert.rejects(f.api.insert(data,"Sheet1!B7"),/Undo is unavailable/);
+  assert.equal(f.api.canUndo(),false);
+});
+
+// Deliver independent edits between the snapshot request and sync completion.
+// No Office process, clipboard, or workbook is accessed by these tests.
+function withEvents() {
+  const f = fixture();
+  const handler = () => ({
+    registrations:0,
+    add(fn) { this.fire = fn; this.registrations++; }
+  });
+  const worksheets = f.book.worksheets;
+  f.dataEvent = worksheets.onChanged = handler();
+  f.styleEvent = worksheets.onFormatChanged = handler();
+  f.event = (address,opts={}) => ({address,worksheetId:f.sheet.id,source:"Remote",...opts});
+  let batched = false, batch = 0;
+  f.target.load = () => { batched = true; };
+  f.context.sync = async () => {
+    if (!batched) return;
+    batched = false;
+    f.onRead?.(++batch);
+  };
+  return f;
+}
+
+test("a coauthor editing the starting cell during recognition stops auto-insert", async () => {
+  const f = withEvents();
+  const anchor = await f.api.capture();
+  f.dataEvent.fire(f.event("B7"));
+  await assert.rejects(f.api.insert(data,anchor.address,anchor),/starting cell changed/);
+  assert.equal(f.target.valuesAsJson,undefined);
+});
+
+test("overlapping coauthor edits stop manual and automatic preflight", async () => {
+  for (const automatic of [false,true]) {
+    for (const [address,options] of [
+      ["C10",{}], ["'Cost, year'!$A$4:$B$7",{}], ["A1,D8,C8",{}],
+      ["7:7",{}], ["B:C",{}], ["2:2",{changeType:"RowInserted"}],
+      ["A:A",{changeType:"ColumnDeleted"}], ["",{changeType:"Unknown"}]
+    ]) {
+      const f = withEvents();
+      const anchor = automatic ? await f.api.capture() : undefined;
+      f.onRead = batch => { if (batch===1) f.dataEvent.fire(f.event(address,options)); };
+      await assert.rejects(f.api.insert(styled,"Sheet1!B7",anchor),/destination changed/,address);
+      assert.equal(f.target.valuesAsJson,undefined);
+      assert.equal(f.api.canUndo(),false);
+    }
+  }
+});
+
+test("event guards ignore other sheets, disjoint ranges, and this add-in's own events", async () => {
+  const f = withEvents();
+  f.onRead = () => {
+    for (const address of ["B6","A8","D7","C11","AA10:AB11","A1:A3,D6:D10"]) {
+      f.dataEvent.fire(f.event(address));
+    }
+    f.dataEvent.fire(f.event("B7",{worksheetId:"different-sheet"}));
+    f.dataEvent.fire(f.event("B7:C10",{source:"Local",triggerSource:"ThisLocalAddin"}));
+  };
+  for (let i=0;i<2;i++) {
+    await f.api.insert(styled,"Sheet1!B7");
+    f.styleEvent.fire(f.event("B7:C10",{source:"Local"}));
+    assert.equal(f.api.canUndo(),true);
+    await f.api.undo();
+  }
+  assert.equal(f.dataEvent.registrations,1);
+  assert.equal(f.styleEvent.registrations,1);
+});
+
+test("an already submitted write cannot promise undo after an overlapping remote edit", async () => {
+  const f = withEvents();
+  f.onRead = batch => { if (batch===2) f.styleEvent.fire(f.event("B:B")); };
+  await assert.rejects(f.api.insert(styled,"Sheet1!B7"),/Undo is unavailable/);
+  assert.equal(f.api.canUndo(),false);
+  assert.equal(f.target.cleared,undefined);
+});
+
+test("changing a cell back to its old value does not rearm undo", async () => {
+  for (const source of ["Local","Remote"]) {
+    const f = withEvents();
+    await f.api.insert(data,"Sheet1!B7");
+    f.dataEvent.fire(f.event("C9",{source,triggerSource:"Unknown"}));
+    assert.equal(f.api.canUndo(),false);
+    await assert.rejects(f.api.undo(),/changed/);
+    assert.equal(f.target.cleared,undefined);
+  }
+});
+
+test("changed events during the undo check stop the clear even for a stale readback", async () => {
+  const f = withEvents();
+  await f.api.insert(styled,"Sheet1!B7");
+  f.onRead = () => f.dataEvent.fire(f.event("B7"));
+  await assert.rejects(f.api.undo(),/changed/);
+  assert.equal(f.target.cleared,undefined);
+  assert.equal(f.api.canUndo(),false);
+});
+
+test("a remote change during an already submitted clear warns instead of claiming success", async () => {
+  const f = withEvents();
+  await f.api.insert(data,"Sheet1!B7");
+  const clear = f.target.clear.bind(f.target), sync = f.context.sync;
+  let queued;
+  f.target.clear = what => { queued = what; };
+  f.context.sync = async () => {
+    await sync();
+    if (queued) {
+      f.dataEvent.fire(f.event("C8"));
+      clear(queued);
+    }
+  };
+  await assert.rejects(f.api.undo(),/overlapped Undo/);
+  assert.equal(f.target.cleared,true);
+  assert.equal(f.api.canUndo(),false);
+});
+
+test("unavailable event subscription leaves the static snapshot guards in place", async () => {
+  const f = withEvents();
+  f.dataEvent.add = () => { throw new Error("Unsupported"); };
+  await f.api.insert(data,"Sheet1!B7");
+  f.target.values[1][0] = "edited";
+  await assert.rejects(f.api.undo(),/changed/);
+  assert.equal(f.target.cleared,undefined);
+});

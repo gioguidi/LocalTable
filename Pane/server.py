@@ -1,4 +1,4 @@
-"""Offline Excel task pane. Run /usr/bin/python3 -I -B server.py from the install."""
+"""Offline Excel task pane. Run python3.13 -I -B -S server.py from the install."""
 import base64
 import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -20,7 +20,8 @@ import finance
 import structured
 
 PORT = 43827
-LIMITS = {"/api/clipboard": 0, "/api/read": 80_000_000, "/api/convert": 8_000_000, "/api/status": 0}
+LIMITS = {"/api/clipboard": 0, "/api/paste": 6_000_000, "/api/read": 80_000_000,
+          "/api/convert": 8_000_000, "/api/status": 0}
 MIME = {
     "html": "text/html; charset=utf-8", "css": "text/css; charset=utf-8",
     "js": "text/javascript; charset=utf-8", "json": "application/json",
@@ -72,7 +73,7 @@ def add_second_reading(root, result, raw):
         # Native libraries stay outside the service. A crash or a timeout leaves
         # the original OCR editable, with an explicit warning in the task pane.
         job = subprocess.run(
-            ["/usr/bin/python3", "-I", "-B", str(root / "second_reader.py")],
+            [sys.executable, "-I", "-B", "-S", str(root / "second_reader.py")],
             input=raw, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             timeout=11, check=True,
         )
@@ -163,6 +164,13 @@ def direct_result(result):
         out["tables"].append(table)
     if isinstance(result.get("preview"),str) and result["preview"].startswith("data:image/png;base64,"):
         out["preview"] = result["preview"]
+    pages = result.get("pagePreviews")
+    if isinstance(pages, dict):
+        valid = {str(t["page"]) for t in out["tables"] if t.get("source") == "pdf" and "page" in t}
+        safe = {k:v for k,v in pages.items() if k in valid and isinstance(v,str)
+                and v.startswith("data:image/png;base64,")}
+        if safe and sum(map(len,safe.values())) <= 12_000_000:
+            out["pagePreviews"] = safe
     return out
 
 
@@ -198,6 +206,18 @@ def execute(root, command, body, timeout):
             raise ValueError()
         return result
 
+    if command == "paste":
+        # Use the original event. A later native read could pick up a different copy.
+        sample = decode(body)
+        if (not sample or set(sample) - {"clipboardHTML","clipboardTSV"}
+                or any(not isinstance(v,str) for v in sample.values())):
+            return {"error":"Unsupported paste data. Copy the visible table again."}
+        direct = structured.extract(sample)
+        if direct and direct.get("tables"):
+            return direct_result(direct)
+        return {"error":"Couldn’t verify the copied cells. Paste a screenshot instead.",
+                "allowImageFallback":True}
+
     # Read the clipboard only once, even if a slow Vision model needs a fallback.
     snapshot = None
     pdf = command == "read" and body.startswith(b"%PDF-")
@@ -221,7 +241,7 @@ def execute(root, command, body, timeout):
         command = "read"
     if command == "convert":
         request = json.loads(body)
-        sizes = None
+        sizes = redacted = None
         if isinstance(request,dict) and "cells" in request:
             rows = request.get("cells")
             if (not isinstance(rows,list) or not rows or not isinstance(rows[0],list)
@@ -230,30 +250,20 @@ def execute(root, command, body, timeout):
                                and all(isinstance(s,str) for s in row) for row in rows)):
                 return {"error":"Check the size and shape of the table."}
             sizes = request.pop("blockHeights",None)
+            redacted = request.pop("redacted",None)
             request.pop("rowModes",None)
             request.pop("columnModes",None)
             if request.get("numbers") == "automatic":
-                request.update(finance.hints(rows, sizes))
+                request.update(finance.hints(rows, sizes, redacted))
             body = json.dumps(request,ensure_ascii=False).encode()
         converted = decode(run(command,body))
         if not isinstance(converted.get("values"), list):
             return converted
         # Validate the final Excel values in every mode, including user overrides.
         reports = finance.validate_converted(rows, converted["values"], converted["percent"],
-                                             request["numbers"], sizes)
+                                             request["numbers"], sizes, redacted)
         converted["reports"] = reports
         if request["numbers"] == "automatic":
-            def unresolved(r,c,value):
-                if not isinstance(value,str) or not any(mark in value for mark in ",.，．"):
-                    return False
-                hints = request["rowModes"][r] if "rowModes" in request else request["columnModes"]
-                return (hints[c]=="automatic" and finance.parse(value,"us") is not None
-                        and finance.parse(value,"italian") is not None)
-            offset = 0
-            for report, height in zip(reports, sizes or [len(rows)]):
-                report["ambiguous"] = [[r,c] for r in range(height)
-                    for c,v in enumerate(converted["values"][offset+r]) if unresolved(offset+r,c,v)]
-                offset += height + 1
             converted["ambiguous"] = sum(len(report["ambiguous"]) for report in reports)
         return converted
     if command != "read":
@@ -263,7 +273,7 @@ def execute(root, command, body, timeout):
     if (len(body)>24 and body.startswith(b"\x89PNG\r\n\x1a\n")
             and max(struct.unpack(">II",body[16:24]))<=800):
         try:
-            enlarged = subprocess.run(["/usr/bin/python3","-I","-B",str(root/"second_reader.py"),"--enlarge"],
+            enlarged = subprocess.run([sys.executable,"-I","-B","-S",str(root/"second_reader.py"),"--enlarge"],
                 input=body, capture_output=True, check=True, timeout=1.5).stdout
         except (OSError,subprocess.SubprocessError):
             pass

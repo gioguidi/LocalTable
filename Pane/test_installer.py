@@ -1,9 +1,10 @@
-"""No real user profile, login items, certificates or networking. Run with /usr/bin/python3 -I -B."""
-from contextlib import redirect_stdout
+"""No real user profile, login items, certificates or networking. Run with python3.13 -I -B -S."""
+from contextlib import redirect_stderr, redirect_stdout
 import hashlib
 import io
 from pathlib import Path
 import plistlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -17,7 +18,9 @@ import installer as app
 class MockMac:
     def __init__(self):
         self.running = False
-        self.trusted = False
+        self.trusted = set()
+        self.expired = set()
+        self.generation = 0
         self.events = []
         self.fail_start = False
 
@@ -39,29 +42,47 @@ class MockMac:
             raise OSError("interrupted launch")
         self.running = True
 
+    def validate_stage(self, stage):
+        assert (stage / "server.py").is_file()
+
     def validate(self, root):
         assert (root / "bin/LocalTableOCR").is_file()
 
+    def migrate_reader(self, previous, root, offline):
+        shutil.copytree(previous / "third-vendor", root / "third-vendor")
+
+    def needs_certificate(self, root):
+        cert = root / "localhost.pem"
+        key = root / "localhost.key"
+        return (not cert.is_file() or not cert.read_text().startswith("synthetic")
+                or app.digest(cert) in self.expired or not key.is_file() or key.read_text() != "private")
+
     def validate_identity(self, root):
-        assert (root / "localhost.key").read_text() == "private"
+        assert not self.needs_certificate(root)
+        return app.digest(root / "localhost.pem").upper()
 
     def create(self, root):
         self.events.append("create")
-        (root / "localhost.pem").write_text("synthetic")
+        self.generation += 1
+        (root / "localhost.pem").write_text(f"synthetic-{self.generation}")
         (root / "localhost.key").write_text("private")
         (root / "token").write_text("1" * 64)
 
     def trust(self, cert):
         self.events.append("trust")
-        self.trusted = True
+        self.trusted.add(app.digest(cert).upper())
 
     def untrust(self, cert):
-        assert cert.read_text() == "synthetic"
         self.events.append("untrust")
-        self.trusted = False
+        self.trusted.discard(app.saved_hash(cert.parent) or (app.digest(cert) or "").upper())
+
+    def ready(self, root):
+        assert self.running and app.digest(root / "localhost.pem").upper() in self.trusted
+        self.events.append("ready")
 
     def verify(self, root):
         assert self.trusted and self.running
+        self.events.append("verify")
 
 
 class InstallerTests(unittest.TestCase):
@@ -107,7 +128,8 @@ class InstallerTests(unittest.TestCase):
         for d in r.descriptors:
             d.parent.mkdir(parents=True, exist_ok=True)
             d.write_bytes((r.root / d.name).read_bytes())
-        self.mac.trusted = self.mac.running = True
+        self.mac.trust(r.root / "localhost.pem")
+        self.mac.running = True
         self.mac.events.clear()
 
     def test_new_install_and_remove(self):
@@ -125,9 +147,23 @@ class InstallerTests(unittest.TestCase):
     def test_upgrade_preserves_private_identity_optional_reader_and_other_addins(self):
         self.legacy()
         r = self.reg
+        (r.root / "server.py").chmod(0o444)
+        (r.root / app.FALLBACK).write_bytes(b"original fallback")
+        (r.root / "obsolete.py").touch()
+        (r.root / "ocr-vendor").mkdir()
+        (r.root / "ocr-vendor/stale.so").touch()
+        (r.root / "ocr-vendor").chmod(0o555)
+        (r.stage / "ocr-vendor").mkdir()
+        (r.stage / "ocr-vendor/current.so").touch()
+        (r.stage / "ocr-vendor").chmod(0o555)
         other = r.wef.with_name("Unrelated.xml")
         other.write_text("private")
         self.install()
+        (r.stage / "ocr-vendor").chmod(0o755)
+        self.assertEqual((r.root / app.FALLBACK).read_bytes(), b"original fallback")
+        self.assertFalse((r.root / "obsolete.py").exists())
+        self.assertFalse((r.root / "ocr-vendor/stale.so").exists())
+        self.assertTrue((r.root / "ocr-vendor/current.so").is_file())
         self.assertEqual((r.root/"server.py").read_text(),"new")
         self.assertEqual((r.root/"token").read_text(),"b"*64)
         self.assertTrue((r.root/"third-vendor/.ready").is_file())
@@ -142,6 +178,12 @@ class InstallerTests(unittest.TestCase):
                 with self.assertRaisesRegex(app.Problem, "Another LocalTable"):
                     self.install()
             self.assertTrue(self.reg.work.exists())
+            with self.assertRaisesRegex(app.Problem, "Another LocalTable"), app.setup_lock(self.reg.home):
+                self.fail("reader setup acquired the install lock")
+        with app.setup_lock(self.reg.home):
+            with self.assertRaisesRegex(app.Problem, "Another LocalTable"):
+                self.remove()
+        self.assertFalse(self.reg.work.exists())
 
     def test_failed_bootstrap_restores_old_agent_and_files(self):
         self.legacy()
@@ -153,6 +195,152 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual((self.reg.root/"server.py").read_text(),"old")
         self.assertFalse(self.reg.work.exists())
         self.install()
+
+    def test_integrity_failure_and_reader_migration_failure_leave_the_live_profile_alone(self):
+        self.legacy()
+        r = self.reg
+        r.offline = r.source / "offline inputs"
+        with patch.object(self.mac, "validate_stage", side_effect=ValueError("bad release")):
+            with self.assertRaisesRegex(ValueError, "bad release"):
+                self.install()
+        self.assertFalse(r.work.exists())
+        with patch.object(self.mac, "migrate_reader", side_effect=app.Problem("bad model")) as migration:
+            with self.assertRaisesRegex(app.Problem, "bad model"):
+                self.install()
+            migration.assert_called_once_with(r.root, r.new, r.offline)
+        self.assertTrue(self.mac.running and self.mac.trusted)
+        self.assertFalse(r.work.exists())
+        self.assertEqual(self.mac.events, [])
+        self.assertEqual((r.root / "server.py").read_text(), "old")
+        self.assertTrue((r.root / "third-vendor/.ready").exists())
+
+    def test_private_files_cannot_be_staged(self):
+        for name in (app.FINGERPRINT, app.FALLBACK, self.reg.agent.name, self.reg.wef.name, "token"):
+            staged = self.reg.stage / name
+            staged.touch()
+            with self.assertRaisesRegex(app.Problem, "private identity"):
+                self.install()
+            staged.unlink()
+        self.assertFalse(self.reg.root.exists())
+        self.assertEqual(self.mac.events, [])
+
+    def test_bootstrapped_but_unhealthy_helper_is_rolled_back_before_the_sample(self):
+        self.legacy()
+        r = self.reg
+        initial = set(self.mac.trusted)
+        self.mac.expired.add(app.digest(r.root / "localhost.pem"))
+
+        def not_ready(root):
+            self.assertTrue(self.mac.running and r.old.exists() and r.journal.exists())
+            self.assertEqual((root / "server.py").read_text(), "new")
+            self.assertEqual(len(self.mac.trusted), 2)
+            raise app.Problem("not responding")
+
+        with patch.object(self.mac, "ready", not_ready), self.assertRaisesRegex(app.Problem, "not responding"):
+            self.install()
+        self.assertNotIn("verify", self.mac.events)
+        self.assertTrue(self.mac.running)
+        self.assertEqual(self.mac.trusted, initial)
+        self.assertEqual((r.root / "server.py").read_text(), "old")
+        self.assertEqual(r.wef.read_text(), "old manifest")
+        self.assertFalse(r.work.exists())
+
+    def test_fresh_failed_readiness_reverts_files_and_trust(self):
+        with patch.object(self.mac, "ready", side_effect=KeyboardInterrupt()), self.assertRaises(KeyboardInterrupt):
+            self.install()
+        self.assertFalse(self.mac.running or self.mac.trusted)
+        self.assertFalse(any(p.exists() for p in (self.reg.root, *self.reg.descriptors, self.reg.work)))
+
+    def test_expiring_certificate_rotates_only_after_readiness_and_preserves_token(self):
+        self.legacy()
+        r = self.reg
+        cert = r.root / "localhost.pem"
+        old = app.digest(cert)
+        self.mac.expired.add(old)
+        self.install()
+        self.assertNotEqual(app.digest(cert), old)
+        self.assertEqual(self.mac.trusted, {app.digest(cert).upper()})
+        self.assertLess(self.mac.events.index("ready"), self.mac.events.index("untrust"))
+        self.assertLess(self.mac.events.index("untrust"), self.mac.events.index("verify"))
+        self.assertEqual(app.saved_hash(r.root), app.digest(cert).upper())
+        self.assertEqual((r.root / "token").read_text(), "b" * 64)
+        self.mac.events.clear()
+        self.install()
+        self.assertNotIn("create", self.mac.events)
+        self.assertNotIn("untrust", self.mac.events)
+
+    def test_missing_pem_and_damaged_key_are_repaired_without_changing_token(self):
+        self.install()
+        r = self.reg
+        for name in ("localhost.pem", "localhost.key"):
+            old = app.saved_hash(r.root)
+            (r.root / name).unlink()
+            self.install()
+            self.assertNotEqual(app.saved_hash(r.root), old)
+            self.assertEqual(self.mac.trusted, {app.saved_hash(r.root)})
+            self.assertEqual((r.root / "token").read_text(), "1" * 64)
+
+    def test_interrupted_retirement_is_resumed_without_rolling_back_the_healthy_helper(self):
+        self.legacy()
+        r = self.reg
+        self.mac.expired.add(app.digest(r.root / "localhost.pem"))
+        with patch.object(self.mac, "untrust", side_effect=KeyboardInterrupt()), self.assertRaises(KeyboardInterrupt):
+            self.install()
+        self.assertTrue(self.mac.running and r.old.exists() and r.journal.exists())
+        self.assertEqual(len(self.mac.trusted), 2)
+        self.mac.events.clear()
+        with r.locked():
+            self.assertEqual((r.root / "server.py").read_text(), "new")
+            self.assertEqual(self.mac.events, ["untrust"])
+            self.assertEqual(self.mac.trusted, {app.saved_hash(r.root)})
+            self.assertFalse(r.journal.exists() or r.old.exists())
+
+    def test_failure_stopping_or_untrusting_keeps_previous_registration(self):
+        self.legacy()
+        r = self.reg
+        for operation in ("stop", "untrust"):
+            with patch.object(self.mac, operation, side_effect=OSError("busy")), self.assertRaises(OSError):
+                self.remove()
+            self.assertTrue(self.mac.running and self.mac.trusted)
+            self.assertEqual(r.wef.read_text(), "old manifest")
+            self.assertTrue(r.agent.is_file() and r.root.exists())
+            self.assertEqual(list((r.home / ".Trash").iterdir()), [])
+        self.remove()
+
+    def test_retry_removal_after_interrupted_descriptor_move(self):
+        self.legacy()
+        r = self.reg
+        rename = Path.rename
+        def move(source, target):
+            if source == r.wef:
+                raise KeyboardInterrupt()
+            return rename(source, target)
+        with patch.object(Path, "rename", move), self.assertRaises(KeyboardInterrupt):
+            self.remove()
+        self.assertFalse(r.agent.exists() or self.mac.running)
+        self.assertTrue(self.mac.trusted)
+        self.assertTrue(r.wef.exists() and r.root.exists())
+        self.remove()
+        self.assertFalse(r.wef.exists() or r.root.exists() or self.mac.trusted)
+        for name in (r.agent.name, r.wef.name, "support/token"):
+            self.assertEqual(len(list((r.home / ".Trash").glob("*/" + name))), 1)
+
+    def test_denied_excel_container_access_does_not_remove_trust_or_agent(self):
+        self.legacy()
+        r = self.reg
+        rename = Path.rename
+        def move(source, target):
+            if source == r.wef:
+                raise PermissionError("Excel container unavailable")
+            return rename(source, target)
+        with patch.object(Path, "rename", move), self.assertRaises(PermissionError):
+            self.remove()
+        self.assertTrue(self.mac.trusted and self.mac.running)
+        self.assertNotIn("untrust", self.mac.events)
+        self.assertEqual(r.agent.read_bytes(), (r.root / r.agent.name).read_bytes())
+        self.assertEqual(r.wef.read_text(), "old manifest")
+        self.assertFalse(any((r.home / ".Trash").iterdir()))
+        self.remove()
 
     def test_fresh_failure_cleans_only_new_identity(self):
         self.mac.fail_start = True
@@ -175,6 +363,9 @@ class InstallerTests(unittest.TestCase):
             r.register()
         self.assertTrue(r.journal.exists())
         self.assertEqual((r.root/"server.py").read_text(),"new")
+        with self.assertRaisesRegex(app.Problem, "interrupted"), app.setup_lock(r.home):
+            self.fail("reader setup would bypass an interrupted install")
+        self.assertTrue(r.journal.exists())
         with r.locked():
             self.assertTrue(self.mac.running)
             self.assertEqual((r.root/"server.py").read_text(),"old")
@@ -208,8 +399,7 @@ class InstallerTests(unittest.TestCase):
         (r.root/app.MARKER).touch()
         self.mac.create(r.root)
         (r.root/"token").unlink()
-        with patch.object(app.ssl,"PEM_cert_to_DER_cert",return_value=b"data"):
-            self.install()
+        self.install()
         self.assertRegex((r.root/"token").read_text(),"^[a-f0-9]{64}")
 
     def test_setup_cancelled_before_key_generation(self):
@@ -282,6 +472,54 @@ class InstallerTests(unittest.TestCase):
         with patch.object(subprocess,"run",side_effect=[response(0,fingerprint.encode()),response(0)]) as run:
             mac.untrust(cert)
             self.assertEqual(run.call_args.args[0][-2],fingerprint)
+
+    def test_recovery_uses_saved_fingerprint_or_warns_without_deleting_by_name(self):
+        mac = app.Mac(self.reg.home)
+        root = self.reg.root
+        root.mkdir(parents=True)
+        cert = root / "localhost.pem"
+        cert.write_text("truncated")
+        with patch.object(app.subprocess, "run") as cmd, redirect_stderr(io.StringIO()) as warning:
+            mac.untrust(cert)
+            cmd.assert_not_called()
+            self.assertIn("Keychain Access", warning.getvalue())
+        expected = "B" * 64
+        (root / app.FINGERPRINT).write_text(expected)
+        cert.unlink()
+        with patch.object(app.subprocess, "run", return_value=subprocess.CompletedProcess(
+                [], 0, stdout=b"SHA-256 hash: " + expected.encode())) as cmd:
+            mac.untrust(cert)
+            self.assertEqual(cmd.call_args.args[0][-2], expected)
+        with patch.object(app.subprocess, "run", return_value=subprocess.CompletedProcess(
+                [], 0, stdout=b"SHA-256 hash: " + b"A" * 64)) as cmd:
+            mac.untrust(cert)
+            self.assertEqual(cmd.call_count, 1)
+
+    def test_renewal_window_covers_thirty_days_and_rejects_mismatched_keys(self):
+        root = self.reg.root
+        root.mkdir(parents=True)
+        mac = app.Mac(self.reg.home)
+        (root / "localhost.pem").write_text("-----BEGIN CERTIFICATE-----\nYWJj\n-----END CERTIFICATE-----\n")
+        (root / "localhost.key").touch()
+        with patch.object(app.ssl, "SSLContext") as context, patch.object(app.subprocess, "run") as cmd:
+            cmd.return_value.returncode = 0
+            self.assertFalse(mac.needs_certificate(root))
+            self.assertEqual(cmd.call_args.args[0][-2:], ["-checkend", "2592000"])
+            cmd.return_value.returncode = 1
+            self.assertTrue(mac.needs_certificate(root))
+            cmd.reset_mock()
+            context.return_value.load_cert_chain.side_effect = OSError("key mismatch")
+            self.assertTrue(mac.needs_certificate(root))
+            cmd.assert_not_called()
+
+    def test_ready_child_uses_bounded_timeout_and_isolated_python(self):
+        mac = app.Mac(self.reg.home)
+        with patch.object(subprocess, "run", side_effect=subprocess.TimeoutExpired("child", 20)) as cmd:
+            with self.assertRaisesRegex(app.Problem, "startup check"):
+                mac.ready(self.reg.root)
+            self.assertLessEqual(cmd.call_args.kwargs["timeout"], 20)
+            self.assertEqual(cmd.call_args.args[0][-1], "--ready")
+            self.assertEqual(cmd.call_args.args[0][1:4], ["-I", "-B", "-S"])
 
 
 if __name__ == "__main__":

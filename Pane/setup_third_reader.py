@@ -1,15 +1,14 @@
 """Explicit, optional setup for LocalTable's offline PP-OCRv5 crop reader.
 
 Run after installing the sidebar:
-    /usr/bin/python3 -I -B Pane/setup_third_reader.py --install
-    /usr/bin/python3 -I -B Pane/setup_third_reader.py --disable
+    python3.13 -I -B -S Pane/setup_third_reader.py --install
+    python3.13 -I -B -S Pane/setup_third_reader.py --disable
 
 To avoid network access even during setup, append --offline DIR where DIR
 contains the four files listed by --sources. No pip or global packages.
 """
 import argparse
 import hashlib
-import importlib.util
 import os
 from pathlib import Path
 import platform
@@ -21,14 +20,14 @@ from zipfile import ZipFile
 
 SUPPORT = Path.home() / "Library/Application Support/LocalTable"
 ASSETS = (
-    ("numpy-2.0.2-cp39-cp39-macosx_14_0_arm64.whl",
-     "https://files.pythonhosted.org/packages/96/ff/06d1aa3eeb1c614eda245c1ba4fb88c483bee6520d361641331872ac4b82/"
-     "numpy-2.0.2-cp39-cp39-macosx_14_0_arm64.whl",
-     "2b2955fa6f11907cf7a70dab0d0755159bca87755e831e47932367fc8f2f2d0b"),
-    ("onnxruntime-1.19.2-cp39-cp39-macosx_11_0_universal2.whl",
-     "https://files.pythonhosted.org/packages/52/33/52f81d9a10a027e77f139bab93213702002785c41d6ca254b90d83d7c525/"
-     "onnxruntime-1.19.2-cp39-cp39-macosx_11_0_universal2.whl",
-     "006c8d326835c017a9e9f74c9c77ebb570a71174a1e89fe078b29a557d9c3848"),
+    ("numpy-2.5.5-cp313-cp313-macosx_14_0_arm64.whl",
+     "https://files.pythonhosted.org/packages/03/bd/a1a721ab8da5632c811caf56b7735646a440eddbbf6e57817ae1a900c9c9/"
+     "numpy-2.5.5-cp313-cp313-macosx_14_0_arm64.whl",
+     "e0cf407a83118faf0463ade48a4533982f1737c7c58aac29e08855f7d9ad2977"),
+    ("onnxruntime-1.32.0-cp313-cp313-macosx_14_0_arm64.whl",
+     "https://files.pythonhosted.org/packages/f1/0c/97eb4ac42266545d7630e8231f8cc969f5c3f144d2ee6cb568ef45f81360/"
+     "onnxruntime-1.32.0-cp313-cp313-macosx_14_0_arm64.whl",
+     "27bf5dad46355a8a435c9c4e1556464d99ca834ea44e0f452909712068b8821b"),
     ("en_PP-OCRv5_rec_mobile.onnx",
      "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/"
      "en_PP-OCRv5_rec_mobile.onnx",
@@ -37,27 +36,37 @@ ASSETS = (
      "https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/release/3.2/LICENSE",
      "3840c5c0c61c294264d2dd77b8777be6ddd90121ef4e0e64abcd22edea581d6e"),
 )
+# Only this known LocalTable 1.4 native runtime is eligible for migration.
+LEGACY_VERSION = "76612ca9834243eb75a1e55397e7d5b48158005e16410819771c4ec796517efa"
 VERSION = hashlib.sha256(repr(ASSETS).encode("ascii")).hexdigest()
+# Computed over the two verified wheels' file entries plus the model and license.
+# Recheck before loading a previously installed runtime during setup or upgrade.
+UNPACKED_SHA256 = "3fbf3f51fd2f65cfb3795fa50157b66501b97b01a3f6d465bd92676463bb7055"
 ATTRIBUTION = """PP-OCRv5 English mobile recognition model
 Developed by PaddleOCR contributors, exported as ONNX by RapidOCR.
 Unmodified model, distributed under the Apache License 2.0.
 See PaddleOCR-LICENSE.txt and https://rapidai.github.io/RapidOCRDocs/latest/en/model_licenses/
 
-NumPy 2.0.2 (BSD-3-Clause and bundled licenses)
-See numpy-2.0.2.dist-info/LICENSE.txt
+NumPy 2.5.5 (BSD-3-Clause and bundled licenses)
+See numpy-2.5.5.dist-info/licenses/LICENSE.txt
 
-ONNX Runtime 1.19.2 (MIT and third-party notices)
+ONNX Runtime 1.32.0 (MIT and third-party notices)
 See onnxruntime/LICENSE and onnxruntime/ThirdPartyNotices.txt
 """
 
 
-def populate(vendor, offline):
+def populate(vendor, offline, previous=None):
     """Unpack only the exact, verified archives into a new private folder."""
     vendor.mkdir(mode=0o700)
     for name, url, digest in ASSETS:
         target = vendor / name
-        if offline is not None:
-            source = offline / name
+        source = offline / name if offline is not None else None
+        if previous is not None and not name.endswith(".whl") and (source is None or not source.exists()):
+            old = previous / name
+            if (not old.is_symlink() and old.is_file() and old.stat().st_size <= 30_000_000
+                    and hashlib.sha256(old.read_bytes()).hexdigest() == digest):
+                source = old
+        if source is not None:
             if not source.is_file() or source.is_symlink() or source.stat().st_size > 30_000_000:
                 raise SystemExit("Missing or invalid offline asset " + name)
             shutil.copyfile(source, target)
@@ -80,53 +89,118 @@ def populate(vendor, offline):
     (vendor / ".version").write_text(VERSION)
 
 
-def verify(root, vendor):
-    """Load the pinned CPU graph and recognize an embedded synthetic test value."""
-    spec = importlib.util.spec_from_file_location("localtable_third", root / "third_reader.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    session = module._session(vendor)
-    from PIL import Image
-    from io import BytesIO
-    import base64
+def verify_payload(vendor):
+    """Hash paths and contents, excluding only LocalTable metadata and Finder files."""
+    files = {}
+    for path in vendor.rglob("*"):
+        if path.is_symlink() or not (path.is_file() or path.is_dir()):
+            raise SystemExit("Unexpected link or special file in the optional reader.")
+        name = path.relative_to(vendor).as_posix()
+        if path.is_dir() or name in {".version", ".ready", "NOTICES.txt"} or path.name == ".DS_Store":
+            continue
+        with path.open("rb") as stream:
+            files[name] = hashlib.file_digest(stream, "sha256").hexdigest()
+    digest = hashlib.sha256()
+    for name, key in sorted(files.items()):
+        digest.update(f"{key}  {name}\n".encode("utf-8"))
+    if digest.hexdigest() != UNPACKED_SHA256:
+        raise SystemExit("The optional reader files differ from the pinned release.")
 
-    with Image.open(root / "public/example.png", formats=["PNG"]) as sample:
-        value = sample.convert("L").crop((300, 121, 558, 202))
-    data = BytesIO()
-    value.save(data, "PNG")
-    if module._read(session, [base64.b64encode(data.getvalue()).decode()]) != ["1250"]:
-        raise SystemExit("The optional model failed to read the bundled example.")
+
+def verify(root, vendor):
+    """Exercise the staged model in a fresh interpreter before changing anything live."""
+    verify_payload(vendor)
+    result = subprocess.run(
+        [sys.executable, "-I", "-B", "-S", str(root / "third_reader.py"), "--self-test", str(vendor)],
+        capture_output=True, timeout=45,
+    )
+    if result.returncode or result.stdout.strip() != b"1250":
+        raise SystemExit("The optional reader failed its local sample. Check the sidebar version and assets.")
+
+
+def runtime_check():
+    if (sys.platform, platform.machine(), sys.implementation.cache_tag) != ("darwin", "arm64", "cpython-313"):
+        raise SystemExit("Requires Apple silicon and arm64 CPython 3.13 on macOS.")
+
+
+def state(vendor):
+    """Reject unknown installations before modifying or executing their contents."""
+    if vendor.is_symlink():
+        raise SystemExit("Unexpected third-vendor link.")
+    if not vendor.exists():
+        return None, False
+    marker = vendor / ".version"
+    ready = vendor / ".ready"
+    if (not vendor.is_dir() or marker.is_symlink() or not marker.is_file()
+            or marker.stat().st_size != 64 or ready.is_symlink()
+            or (ready.exists() and not ready.is_file())):
+        raise SystemExit("Unrecognized third-vendor folder. No changes made.")
+    version = marker.read_bytes()
+    if version not in (VERSION.encode(), LEGACY_VERSION.encode()):
+        raise SystemExit("Unsupported third-vendor version. No changes made.")
+    return version.decode("ascii"), ready.is_file()
+
+
+def asset_folder(offline):
+    if offline is not None:
+        return Path(offline)
+    location = os.environ.get("LOCALTABLE_THIRD_ASSETS")
+    return Path(location) if location else None
+
+
+def prepare_upgrade(previous_root, staged_root, *, offline=None):
+    """Called by the locked installer, entirely before its registration swap."""
+    if previous_root.resolve() == staged_root.resolve():
+        raise SystemExit("Reader upgrades require a separate staging directory.")
+    previous = previous_root / "third-vendor"
+    version, enabled = state(previous)
+    if version is None:
+        return
+    runtime_check()
+    staged = staged_root / "third-vendor"
+    if staged.is_symlink() or staged.exists():
+        raise SystemExit("Unexpected optional reader in the staging directory.")
+
+    # Never overlay native extensions or modify the live reader.
+    with tempfile.TemporaryDirectory(dir=staged_root, prefix=".third-upgrade-") as scratch:
+        vendor = Path(scratch) / "third-vendor"
+        if version == VERSION:
+            shutil.copytree(previous, vendor, symlinks=True)
+        else:
+            populate(vendor, asset_folder(offline), previous)
+            if enabled:
+                (vendor / ".ready").touch(mode=0o600)
+        verify(staged_root, vendor)
+        vendor.rename(staged)
 
 
 def setup(root, offline=None, disable=False):
-    if (root.is_symlink() or not (root / ".localtable-install").is_file()
-            or not (root / "third_reader.py").is_file()):
+    marker, worker = root / ".localtable-install", root / "third_reader.py"
+    if (root.is_symlink() or marker.is_symlink() or not marker.is_file()
+            or worker.is_symlink() or not worker.is_file()):
         raise SystemExit("Install the updated LocalTable sidebar first.")
     destination = root / "third-vendor"
-    if destination.is_symlink():
-        raise SystemExit("Unexpected third-vendor link.")
-    if destination.exists() and (not (destination / ".version").is_file()
-                                 or (destination / ".version").read_text() != VERSION):
-        raise SystemExit("An unrecognized third-vendor folder exists. No changes made.")
+    version, _ = state(destination)
     if disable:
         (destination / ".ready").unlink(missing_ok=True)
         print("Third reader disabled. The next scan uses the standard readers.")
         return
-    if platform.machine() != "arm64" or sys.version_info[:2] != (3, 9) or sys.platform != "darwin":
-        raise SystemExit("Requires Apple silicon and arm64 Python 3.9 on macOS.")
-    if destination.exists():
+    runtime_check()
+    if version == LEGACY_VERSION:
+        raise SystemExit("Upgrade the LocalTable sidebar first to migrate the optional reader.")
+    if version == VERSION:
         verify(root, destination)
     else:
         with tempfile.TemporaryDirectory(dir=root, prefix=".third-setup-") as scratch:
             vendor = Path(scratch) / "third-vendor"
-            populate(vendor, offline)
+            populate(vendor, asset_folder(offline))
             verify(root, vendor)
             vendor.rename(destination)
     (destination / ".ready").touch(mode=0o600)
     print("PP-OCRv5 passed the local sample check and is enabled for future scans.")
 
 
-if __name__ == "__main__":
+def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -138,5 +212,17 @@ if __name__ == "__main__":
     if options.sources:
         for filename, source, digest in ASSETS:
             print(filename, source, digest, sep="\n")
-    else:
-        setup(SUPPORT, options.offline, options.disable)
+        return
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import installer
+    try:
+        with installer.setup_lock(Path.home()):
+            setup(SUPPORT, options.offline, options.disable)
+    except installer.Problem as error:
+        raise SystemExit(str(error)) from error
+    except (OSError, subprocess.SubprocessError) as error:
+        raise SystemExit(f"Optional reader setup failed. {error}") from error
+
+
+if __name__ == "__main__":
+    main()

@@ -1,61 +1,102 @@
-LocalTable 1.4.1 for Excel on Mac
+LocalTable 1.5.0 for Excel on Mac
 
-This folder is a personal offline build. Keep the files together. A source
-download from GitHub must first be built with ./Pane/stage.sh as described
-at https://github.com/gioguidi/LocalTable#install-on-mac
+This folder is a personal installer. Keep its files together. Use an Apple
+silicon Mac running macOS 26 or later, Excel for Mac with ExcelApi 1.16
+and local add-ins enabled, and standard arm64 CPython 3.13.
 
-Requirements
-Apple silicon, macOS 26 or later, Excel for Mac with ExcelApi 1.16 and
-local add-ins allowed, and Apple's arm64 Python 3.9 at /usr/bin/python3.
+Choose your installation method
+* Personal ZIP. If Python 3.13 is missing, install it before going offline
+  with "brew install python@3.13". Then follow the steps below
+* Homebrew. The formula installs CPython 3.13 automatically. Quit Excel,
+  run "brew install gioguidi/tap/localtable && localtable install", and
+  continue at step 3. You do not need this ZIP
+* GitHub source. The source tarball needs a build. Check the release key
+  and run ./script/verify_source.sh before ./Pane/stage.sh. See the
+  verification instructions and key fingerprint in the installation guide
+  at https://github.com/gioguidi/LocalTable/blob/v1.5.0/docs/INSTALL.md
 
-Install
-1. Save work and quit Excel with Command + Q. Expand your personal ZIP.
-2. Double-click Install Sidebar.command. The installer adds a per-user
-   login helper and registers the add-in in your Excel profile.
-3. If prompted, trust the LocalTable certificate in your login keychain.
-   The certificate is valid for one year for SSL on localhost only.
-4. Wait for "LocalTable is ready." First-time setup can take longer while
-   macOS prepares Vision on an included sample. No clipboard data is needed.
-   If registration is interrupted, rerun the installer to recover and retry.
+Install from the personal ZIP
+1. Save your work, quit Excel with Command + Q, and expand the ZIP.
+2. Double-click Install Sidebar.command. If you already have the optional
+   third reader and need an offline upgrade, use the command below instead.
+3. If prompted, approve "LocalTable on localhost" in your login keychain.
+   Its certificate is valid for one year for SSL on localhost only.
+4. Wait for "LocalTable is ready." Setup checks the new helper and number
+   conversion before committing the update. A failed startup restores the
+   previous registration. Rerun the same command after an interruption.
+   The separate sample picture test can take longer while macOS prepares
+   Vision. It leaves your clipboard and workbooks alone.
 5. Reopen Excel and a workbook. If LocalTable is missing from Home, choose
    Home > Add-ins > Developer Add-ins > LocalTable once.
 
 Try it
 1. Select C3 in an empty sheet. Open Home > LocalTable. The pane starts idle.
-2. Click Try a sample table. Choose Insert table. C3:F7 should contain five
-   rows and four columns. F4 should display 40%. Choose Undo to restore the
-   empty range before editing it. Clear only discards the preview.
-3. For a real table, use Control + Shift + Command + 4 and drag around it.
-   Click From Clipboard. Or copy cells, open a picture or PDF, or drop a
-   file in the sidebar. Choose a single empty starting cell before scanning.
+2. Click Try a sample table, then Insert table. C3:F7 should contain five
+   rows and four columns. D4 should contain 1250 and F4 should display 40%.
+   Choose Undo before editing to restore the empty range. Clear only
+   discards the preview.
+3. For a real table, select one empty start cell. Press Control + Shift +
+   Command + 4, drag around the table, and click From Clipboard. You can
+   also paste copied cells or open an image or PDF in the sidebar.
 
 Import controls
-* Turn on Auto-insert for this pane session to write checked tables after
-  each scan. Stack all tables adds a blank row between blocks.
-* Green Ready and amber Check are eligible. Inspect yellow highlights and
-  check the column alignment. Red Review needed stops automatic insertion.
-  Review the source before manually inserting. A change of selection or
-  occupied cells also stops an automatic write.
-* Select Review choices or an orange cell to compare the two readings with
-  a close-up. Click the reading you want or edit the preview directly.
-* Numbers handles US and Italian separators. Ambiguous numbers may stay text.
-  Totals allow rounding of the inputs and the result. A difference outside
-  the allowance requires manual review. Editing the draft or changing the
-  number format reruns these checks. Double-check consequential figures.
+* Auto-insert applies to this pane session. Stack all tables adds a blank
+  row between blocks. Changing the selection or choosing occupied cells
+  stops an automatic write
+* Green Ready and amber Check are eligible for automatic insertion.
+  Inspect yellow highlights and check the column alignment. Red Review
+  needed stops automatic insertion. Check the source before continuing
+* Select Review choices or an orange cell to compare readings against
+  a close-up. Click the reading you want or edit the preview directly
+* Numbers handles US and Italian separators. Ambiguous numbers may stay
+  as text. Editing the draft or changing the number format reruns checks.
+  Double-check consequential figures
 * Keep formatting approximates the original. Fit widths changes entire
-  worksheet columns. Remember corrected labels is optional for this session.
+  worksheet columns. Remember corrected labels is optional for this session
 * One Undo is available in the same pane on the original sheet, provided
-  the inserted cells and tracked formatting have not changed.
+  the inserted cells and tracked formatting have not changed
+
+Optional reader and offline upgrades
+The included Apple Vision and Tesseract readers work locally. PP-OCRv5
+is optional. If you used it with 1.4.x, setup preserves its enabled or
+disabled state and needs updated Python 3.13 dependencies. It can download
+them during setup. To avoid those downloads, run this from the expanded
+1.5.0 folder and obtain the four listed files in advance.
+
+    python3.13 -I -B -S Pane/setup_third_reader.py --sources
+
+For an offline upgrade, replace the path with the folder containing the
+files and run one of these commands in Terminal.
+
+    ./Install\ Sidebar.command --offline "/path/to/verified-files"
+
+For Homebrew after the formula upgrade, use this command instead.
+
+    localtable install --offline "/path/to/verified-files"
+
+Checks and renewal
+No daily check is needed. To troubleshoot or repeat a timed-out sample,
+use "localtable check" with Homebrew. For this ZIP, open Terminal in the
+expanded folder and run the following.
+
+    python3.13 -I -B -S Pane/check_install.py "$HOME/Library/Application Support/LocalTable"
+
+To renew a certificate with 30 days or less remaining, quit Excel and
+rerun Install Sidebar.command or "localtable install". The installer
+also replaces an expired certificate or a damaged key. It keeps your
+valid token and a healthy certificate with more than 30 days remaining.
 
 Privacy and removal
-Apple Vision and Tesseract work locally. The Python helper listens on
-127.0.0.1:43827. A local Office.js copy connects the pane to Excel.
-Workbook sync, clipboard sync, and Excel's own network settings still apply.
-The optional PP-OCRv5 setup is separate. See the README for its one-time
-downloads. Scanning never installs or downloads models.
+The Python helper listens on 127.0.0.1:43827. A local Office.js copy
+connects the sidebar to Excel. Scanning never downloads models. Workbook
+sync, clipboard sync, and Excel's network settings still apply.
 
-For removal or certificate renewal, quit Excel and use Remove Sidebar.command.
-Reinstall for a new certificate. Keep the installer private. Microsoft does
-not maintain, update, or support LocalTable. See THIRD_PARTY_NOTICES.md,
-dist/pane/stage/public/office/LICENSE.md, and dist/pane/stage/ocr-vendor/licenses.
-This software is based in part on the work of the Independent JPEG Group.
+To remove the sidebar, quit Excel and use Remove Sidebar.command or
+"localtable remove". This stops the helper, removes the matching trust,
+and moves your installation files to Trash. Keep the installer and
+trashed credentials private.
+
+Microsoft does not maintain, update, or support LocalTable. See
+THIRD_PARTY_NOTICES.md, dist/pane/stage/public/office/LICENSE.md, and
+dist/pane/stage/ocr-vendor/licenses. This software is based in part on
+the work of the Independent JPEG Group.

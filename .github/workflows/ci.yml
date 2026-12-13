@@ -1,0 +1,60 @@
+name: macOS checks
+
+'on':
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sidebar:
+    runs-on: macos-26
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the Apple silicon toolchain
+        run: |
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          xcrun swift --version
+          node --version
+          test -x /opt/homebrew/opt/python@3.13/bin/python3.13 || brew install python@3.13
+
+      - name: Verify the signed release source
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: ./script/verify_source.sh
+
+      - name: Stage the Swift worker, OCR libraries, and Excel pane
+        run: |
+          source Pane/python.sh
+          "$PYTHON" --version
+          ./Pane/stage.sh
+
+      - name: Run Swift tests
+        run: xcrun swift test
+
+      - name: Run JavaScript tests
+        run: node --test Pane/test_*.js
+
+      - name: Build the offline installer
+        run: |
+          source Pane/python.sh
+          "$PYTHON" -I -B -S Pane/package.py
+
+      - name: Run Python tests including the isolated installer lifecycle
+        run: |
+          source Pane/python.sh
+          for test_file in Pane/test_*.py Tests/test_*.py; do
+            echo "Running $test_file"
+            "$PYTHON" -I -B -S "$test_file"
+          done

@@ -1,4 +1,4 @@
-"""Run with /usr/bin/python3 -I -B Pane/test_fast_layout.py after staging."""
+"""Run with python3.13 -I -B -S Pane/test_fast_layout.py after staging."""
 import json
 from pathlib import Path
 import sys

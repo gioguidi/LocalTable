@@ -16,9 +16,9 @@ Microsoft [documents local references for internal use, development, and debuggi
 
 | Component | Terms |
 | --- | --- |
-| [Pillow 11.3.0](https://pypi.org/project/pillow/11.3.0/) | MIT-CMU, with additional notices in the wheel |
-| [tesserocr 2.12.0](https://pypi.org/project/tesserocr/2.12.0/) | MIT |
-| [Tesseract 5.5.3](https://github.com/tesseract-ocr/tesseract/blob/5.5.3/LICENSE) and [tessdata_fast 4.1.0](https://github.com/tesseract-ocr/tessdata_fast/blob/4.1.0/LICENSE) English recognition data | [Apache License 2.0](Pane/ocr_vendor/licenses/Tesseract-and-tessdata_fast.txt) |
+| [Pillow 13.0.0](https://pypi.org/project/pillow/13.0.0/) | MIT-CMU, with additional notices in the wheel |
+| [tesserocr 2.13.0](https://pypi.org/project/tesserocr/2.13.0/) | MIT |
+| [Tesseract 5.5.4](https://github.com/tesseract-ocr/tesseract/blob/5.5.4/LICENSE) and [tessdata_fast 4.1.0](https://github.com/tesseract-ocr/tessdata_fast/blob/4.1.0/LICENSE) English recognition data | [Apache License 2.0](Pane/ocr_vendor/licenses/Tesseract-and-tessdata_fast.txt) |
 | Leptonica 1.87.0 | [Leptonica license](Pane/ocr_vendor/licenses/leptonica.txt) |
 
 This software is based in part on the work of the Independent JPEG Group. See the [JPEG notices](Pane/ocr_vendor/licenses/jpeg.txt) and [IJG acknowledgment](Pane/ocr_vendor/licenses/README.ijg).
@@ -29,8 +29,8 @@ The [macro build script](Excel/build_addin.py) uses [pyOpenVBA 6.6.0](https://py
 
 ## Optional third reader
 
-The [separate installer](Pane/setup_third_reader.py) verifies the model, license, and wheels against pinned SHA-256 hashes. These files are downloaded only during explicit setup. They are absent from the source repository.
+The [separate installer](Pane/setup_third_reader.py) verifies the model, license, and wheels against pinned SHA-256 hashes. Setup and upgrades of an existing optional reader can fetch these files or load them from a verified local folder. Scanning never downloads a dependency. They are absent from the source repository.
 
 - [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) English PP-OCRv5 mobile text recognition model, ONNX export from [RapidOCR](https://rapidai.github.io/RapidOCRDocs/latest/en/model_licenses/), Apache 2.0. See the installed `PaddleOCR-LICENSE.txt`
-- [ONNX Runtime 1.19.2](https://pypi.org/project/onnxruntime/1.19.2/), MIT, Microsoft and contributors. The wheel includes its license and third-party notices
-- [NumPy 2.0.2](https://pypi.org/project/numpy/2.0.2/), BSD-3-Clause, NumPy Developers and additional bundled licenses in the wheel
+- [ONNX Runtime 1.32.0](https://pypi.org/project/onnxruntime/1.32.0/), MIT, Microsoft and contributors. The wheel includes its license and third-party notices
+- [NumPy 2.5.5](https://pypi.org/project/numpy/2.5.5/), BSD-3-Clause, NumPy Developers and additional bundled licenses in the wheel

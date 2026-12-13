@@ -33,6 +33,9 @@ class RegistrationTests(unittest.TestCase):
                                  '<SourceLocation DefaultValue="https://localhost:43827/@TOKEN@/taskpane.html"/>'
                                  '</OfficeApp>')
         self.start(patch.object(configure, "TEMPLATE", self.template))
+        self.interpreter = "/example/python@3.13/bin/python3.13"
+        self.start(patch.object(configure, "python_command",
+                                return_value=[self.interpreter, "-I", "-B", "-S"]))
         configure.configure(self.root)
         for dest in (self.wef, self.agent):
             dest.parent.mkdir(parents=True)
@@ -40,11 +43,12 @@ class RegistrationTests(unittest.TestCase):
         self.status = f"""gui/{os.getuid()}/{configure.IDENTIFIER} = {{
     path = {self.agent}
     state = running
-    program = /usr/bin/python3
+    program = {self.interpreter}
     arguments = {{
-        /usr/bin/python3
+        {self.interpreter}
         -I
         -B
+        -S
         {self.root}/server.py
     }}
     working directory = {self.root}
@@ -120,8 +124,8 @@ class RegistrationTests(unittest.TestCase):
 
     def test_wrong_service_identity_or_stopped_job(self):
         original = self.status
-        for value in ("state = running", f"path = {self.agent}", "program = /usr/bin/python3",
-                      "-I", "server.py", f"working directory = {self.root}"):
+        for value in ("state = running", f"path = {self.agent}", f"program = {self.interpreter}",
+                      "-I", "-S", "server.py", f"working directory = {self.root}"):
             self.status = original.replace(value, value + "x")
             self.rejects("login helper")
         self.status = ""

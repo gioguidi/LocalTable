@@ -12,6 +12,8 @@ _MAX_COLUMNS = 16_384
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 _VOID = set("area base br col embed hr img input link meta param source track wbr".split())
 _SKIP = set("script style noscript template iframe svg object head canvas title datalist rp".split())
+_ROW_TAGS = {"tr", "thead", "tbody", "tfoot"}
+_CONTROLS = {"input", "textarea", "button", "meter", "progress", "output"}
 _MARKER = re.compile(rb"<!--\s*(start|end)fragment\s*-->", re.I)
 _SAFE_CSS = re.compile(
     r"(?:background(?:-color)?|color|font-(?:size|weight|style|family)|border(?:-[a-z-]+)?|"
@@ -80,18 +82,24 @@ def _appearance(tag, attrs, inherited):
     _check(re.fullmatch(r"[1-9][0-9]*(?:\.\d+)?(?:px|pt|em|rem|%)|(?:x-)?(?:small|medium|large)",
                         css.get("font-size", "medium")))
     _check(re.fullmatch(r"\d{1,4}(?:\.\d+)?(?:px|pt|em|rem)?", css.get("text-indent", "0")))
-    removed = "hidden" in attrs or css.get("display") == "none" or css.get("mso-hide") == "all"
+    removed = ("hidden" in attrs or css.get("display") == "none" or css.get("mso-hide") == "all"
+               or (tag == "input" and attrs.get("type","").lower() == "hidden"))
     concealed = (removed or attrs.get("aria-hidden", "").strip().lower() == "true" or
                  css.get("visibility") in ("hidden", "collapse") or
                  not css.get("opacity", "1").startswith("1"))
     if tag in ("col", "colgroup"):
         _check(not concealed and not {"background", "background-color", "color"}.intersection(css)
                and "bgcolor" not in attrs)
-    if removed and tag not in ("td", "th"):
+    if removed and tag not in _ROW_TAGS and tag not in ("td", "th"):
         return None
     style = inherited.copy()
+    _check(not (style.get("_concealed") and css.get("visibility") == "visible"))
+    if removed and tag in _ROW_TAGS:
+        style["_removedRow"] = True
     if concealed:
         style["_concealed"] = True
+    if tag in ("sup", "sub") or css.get("vertical-align") in ("super","sub"):
+        style["_raised"] = True
     foreground = css.get("color", attrs.get("text" if tag == "body" else "color", "").strip().lower())
     if foreground:
         style["_ink"] = _fill(foreground)
@@ -132,7 +140,7 @@ def _expand(rows, remaining):
     occupied, styles = {}, []
     width = 0
     top, left, bottom, right = height, _MAX_COLUMNS, 0, 0
-    for r, row in enumerate(rows):
+    for r, (row, removed) in enumerate(rows):
         c = 0
         for value, down, across, style, selected in row:
             while (r, c) in occupied:
@@ -143,7 +151,7 @@ def _expand(rows, remaining):
                 for j in range(c, c + across):
                     _check((i, j) not in occupied)
                     occupied[i, j] = ""
-            if selected:
+            if selected and not removed:
                 top, left = min(top, r), min(left, c)
                 bottom, right = max(bottom, r + down), max(right, c + across)
                 occupied[r, c] = value
@@ -156,10 +164,13 @@ def _expand(rows, remaining):
     remaining -= width * height
     if sum(bool(v.strip()) for v in occupied.values()) < 2:
         return None, remaining
-    # Crop only after resolving spans, including those crossing a selection edge.
-    cells = [[occupied.get((r, c), "") for c in range(left, right)] for r in range(top, bottom)]
+    # A hidden row still consumes a rowspan. Remove it only after placing
+    # every cell, including spans crossing a selection edge.
+    visible = [r for r in range(top, bottom) if not rows[r][1]]
+    positions = {r: i for i, r in enumerate(visible)}
+    cells = [[occupied.get((r, c), "") for c in range(left, right)] for r in visible]
     for style in styles:
-        style["r"] -= top
+        style["r"] = positions[style["r"]]
         style["c"] -= left
     return {"source": "html", "cells": cells, "styles": styles}, remaining
 
@@ -184,7 +195,10 @@ class _Tables(HTMLParser):
                     tag, style = self.stack.pop()
                     if style is None or self.rows is None:
                         continue
-                    if tag in ("td", "th") and self.parts is not None:
+                    if (tag in ("div", "p") and self.active and self.parts
+                            and self.parts[-1] != "\0" and not style.get("_concealed")):
+                        self.parts.append("\0")
+                    elif tag in ("td", "th") and self.parts is not None:
                         text = "".join(self.parts)
                         lines = [re.sub(r"\s+", " ", line).strip() for line in text.split("\0")]
                         self.row.append((_cell("\n".join(lines).strip()), *self.span,
@@ -192,7 +206,7 @@ class _Tables(HTMLParser):
                         self.parts = None
                     elif tag == "tr" and self.row is not None:
                         _check(len(self.rows) < self.remaining)
-                        self.rows.append(self.row)
+                        self.rows.append((self.row, bool(style.get("_removedRow"))))
                         self.row = None
                     elif tag == "table":
                         table, self.remaining = _expand(self.rows, self.remaining)
@@ -240,7 +254,10 @@ class _Tables(HTMLParser):
                 self.formatting = style.copy()
                 self.span = (_span(attrs.get("rowspan", "1")), _span(attrs.get("colspan", "1")))
             elif self.parts is not None and self.active and not style.get("_concealed"):
-                if tag == "br" or (tag in ("div", "p") and self.parts):
+                # The displayed value of a form control can differ from its
+                # initial HTML attributes, or be absent from the text nodes.
+                _check(tag not in _CONTROLS)
+                if tag == "br" or (tag in ("div", "p") and self.parts and self.parts[-1] != "\0"):
                     self.parts.append("\0")
                 self.formatting.update(style)
 
@@ -270,7 +287,13 @@ class _Tables(HTMLParser):
             # from the enclosing cell. Do not expose concealment metadata.
             if (style.get("_concealed") or
                     style.get("_ink", "#000000") == style.get("fill", "#FFFFFF")):
+                # Accessibility markup can suppress a visible inline minus,
+                # percent sign or digit. Never join the remaining pieces.
+                if not self.formatting.get("_concealed") and tag not in ("td", "th"):
+                    _check(not re.search(r"[\d+−–—()%‰$€£¥-]", data))
                 return
+            # A footnote digit adjoining an amount is not another digit of it.
+            _check(not (style.get("_raised") and data.strip()))
             self.parts.append(data)
 
 
@@ -353,7 +376,9 @@ def extract(snapshot):
             if all(v.split() == t.split() for v, t in pairs):
                 if truncated or visible != plain:
                     return {"tables": [text]}
-            elif not fragment and any(v and v.split() != t.split() for v, t in pairs):
+            # Fragment boundaries determine the selected cells. They do not
+            # resolve disagreements about the values in those same cells.
+            elif any(v and v.split() != t.split() for v, t in pairs):
                 return None
         elif not fragment:
             return None

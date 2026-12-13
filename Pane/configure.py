@@ -11,6 +11,17 @@ IDENTIFIER = "local.gguidi.LocalTable"
 TEMPLATE = Path(__file__).with_name("manifest.xml.in")
 
 
+def python_command(root: Path) -> list[str]:
+    """Preserve the stable interpreter path used to launch setup."""
+    binary = Path(sys.executable)
+    # The macOS framework launcher sometimes expands opt to a versioned Cellar path.
+    for location in (os.environ.get("LOCALTABLE_PYTHON"), "/opt/homebrew/opt/python@3.13/bin/python3.13"):
+        if location and Path(location).is_absolute() and Path(location).resolve() == binary.resolve():
+            binary = Path(location)
+            break
+    return [str(binary), "-I", "-B", "-S"]
+
+
 def configure(root, *, destination=None):
     """Write descriptors in staging, using the final location for launchd."""
     if root.is_symlink() or any((root/name).is_symlink() for name in
@@ -35,7 +46,7 @@ def configure(root, *, destination=None):
     (root / "LocalTable.xml").chmod(0o600)
     descriptor = {
         "Label": IDENTIFIER,
-        "ProgramArguments": ["/usr/bin/python3", "-I", "-B", str(target / "server.py")],
+        "ProgramArguments": python_command(target) + [str(target / "server.py")],
         "WorkingDirectory": str(target),
         "RunAtLoad": True,
         "KeepAlive": True,

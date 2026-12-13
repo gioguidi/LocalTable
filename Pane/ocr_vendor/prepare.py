@@ -1,4 +1,4 @@
-"""Build the isolated OCR runtime for Apple's arm64 CPython 3.9."""
+"""Build the isolated OCR runtime for Apple's arm64 CPython 3.13."""
 import hashlib
 import platform
 import shutil
@@ -14,14 +14,14 @@ CACHE = ROOT / ".build/ocr-cache"
 DEST = ROOT / "dist/pane/ocr-vendor"
 
 PILLOW = (
-    "https://files.pythonhosted.org/packages/b5/a9/5749930caf674695867eb56a581e78eb5f524b7583ff10b01b6e5048acb3/"
-    "pillow-11.3.0-cp39-cp39-macosx_11_0_arm64.whl",
-    "7aee118e30a4cf54fdd873bd3a29de51e29105ab11f9aad8c32123f58c8f8081",
+    "https://files.pythonhosted.org/packages/98/c8/ccede3dcc4f274b80fb49199eed1ef34ba05566c8b71976b9d1f111da2e3/"
+    "pillow-13.0.0-cp313-cp313-macosx_11_0_arm64.whl",
+    "f11a3c1358bb3c68012a7b1f41b223c3db9f7bfde90b481df028cfe1c3363313",
 )
 TESSEROCR = (
-    "https://files.pythonhosted.org/packages/fe/6e/4745cc865eed71975fdafeaa6fb73ee82a7a53e700e5a2580f2cc0600904/"
-    "tesserocr-2.12.0-cp39-cp39-macosx_15_0_arm64.whl",
-    "ff36296a7e8f3a65694ce7680561c61363033cfb1f3fd1561cbb91bb17d4be5f",
+    "https://files.pythonhosted.org/packages/07/ca/2108ae8a173048080bf0e282d72c94faa58e81466320757b3988b1272981/"
+    "tesserocr-2.13.0-cp313-cp313-macosx_15_0_arm64.whl",
+    "99ab3cca8197b15a5bea31bd1bcabf60577f7ec5252c20b0a7eb7ffbcd72a1c3",
 )
 ENGLISH = (
     "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0/eng.traineddata",
@@ -38,7 +38,7 @@ PaletteFile PngImagePlugin BmpImagePlugin GifImagePlugin JpegImagePlugin
 JpegPresets PpmImagePlugin
 """.split()
 PIL_LIBS = """
-libjpeg.62.4.0 libopenjp2.2.5.3 libtiff.6 liblzma.5 libz.1.3.1.zlib-ng
+libjpeg.62.4.0 libopenjp2.2.5.4 libtiff.6 liblzma.5 libz.1.3.1.zlib-ng
 libxcb.1.1.0 libXau.6
 """.split()
 
@@ -65,27 +65,27 @@ def populate(root):
     shutil.copyfile(cached(ENGLISH), root / "eng.traineddata")
     with ZipFile(cached(PILLOW)) as wheel:
         modules = [f"PIL/{m}.py" for m in PIL_MODULES]
-        modules += [f"PIL/{m}.cpython-39-darwin.so" for m in ("_imaging", "_imagingmath")]
+        modules += [f"PIL/{m}.cpython-313-darwin.so" for m in ("_imaging", "_imagingmath")]
         modules += [f"PIL/.dylibs/{lib}.dylib" for lib in PIL_LIBS]
         for name in modules:
             wheel.extract(name, root)
-        (root / "licenses/Pillow.txt").write_bytes(wheel.read("pillow-11.3.0.dist-info/licenses/LICENSE"))
+        (root / "licenses/Pillow.txt").write_bytes(wheel.read("pillow-13.0.0.dist-info/licenses/LICENSE"))
     with ZipFile(cached(TESSEROCR)) as wheel:
         for name in wheel.namelist():
             if name.startswith("tesserocr/") and name.endswith((".py", ".so", ".dylib")):
                 wheel.extract(name, root)
-        (root / "licenses/tesserocr.txt").write_bytes(wheel.read("tesserocr-2.12.0.dist-info/licenses/LICENSE"))
+        (root / "licenses/tesserocr.txt").write_bytes(wheel.read("tesserocr-2.13.0.dist-info/licenses/LICENSE"))
 
 
 def main():
-    if (platform.system(), platform.machine(), sys.version_info[:2]) != ("Darwin", "arm64", (3, 9)):
-        raise SystemExit("The current OCR wheels require arm64 macOS with CPython 3.9.")
+    if (sys.platform, platform.machine(), sys.implementation.cache_tag) != ("darwin", "arm64", "cpython-313"):
+        raise SystemExit("The current OCR wheels require arm64 macOS with CPython 3.13.")
     CACHE.mkdir(parents=True, exist_ok=True)
     DEST.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=DEST.parent) as tmp:
         stage = Path(tmp) / "ocr-vendor"
         populate(stage)
-        subprocess.run(["/usr/bin/python3", "-I", "-B", str(HERE / "check.py"), str(stage)], check=True)
+        subprocess.run([sys.executable, "-I", "-B", "-S", str(HERE / "check.py"), str(stage)], check=True)
         if DEST.exists():
             shutil.rmtree(DEST)
         stage.rename(DEST)

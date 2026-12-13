@@ -65,6 +65,7 @@
     </section>
     <section id="review" hidden>
       <div id="confidence" role="status"></div>
+      <div id="stackWarnings" aria-label="Other tables to check" role="group" hidden></div>
       <div class="heading">
         <button id="toggle" aria-expanded="true" aria-controls="original" class="link">
           <svg viewBox="0 0 16 16"><path d="m3 6 5 5 5-5"/></svg> <span id="originalLabel">Original</span>
@@ -75,6 +76,7 @@
         </div>
       </div>
       <div id="original"><img id="picture" alt="Source table"></div>
+      <p id="missingPage" hidden></p>
       <div class="heading space">
         <h2 id="reviewTitle">Table preview</h2>
         <select aria-label="Recognized table" id="tablePicker" hidden></select>

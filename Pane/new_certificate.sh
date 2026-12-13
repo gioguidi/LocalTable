@@ -4,7 +4,7 @@ set -euo pipefail
 umask 077
 [[ ! -L "$1" ]] || exit 1
 cd "$1"
-for f in localhost.key localhost.pem token; do
+for f in localhost.key localhost.pem token .localhost.sha256; do
     [[ ! -e "$f" && ! -L "$f" ]] || { echo 'Identity already exists.' >&2; exit 1; }
 done
 scratch="$(mktemp -d .identity.XXXXXXXX)"

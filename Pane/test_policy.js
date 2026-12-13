@@ -39,7 +39,15 @@ test("a retry or a third reader cannot clear conflicting printed figures",async(
   const conflicts=[["14","(14)"],["14","14%"],["36","39"],["120","1200"],
     ["12","−12"],[".2","2"],[".2%","2%"],["5.10","5,10"],["012","12"],
     ["12","12M"],["5x","5"],["10","10 bps"],["£4","$4"],["—","0"],["-","16"],
-    ["–","(16)"],["-","-16"],["%","14%"]];
+    ["–","(16)"],["-","-16"],["%","14%"],
+    ["10m²","10m2"],["12¹","121"],["24.5*","25.5*"],["1.2(a)","(1.2)(a)"],
+    ["12.4%[1]","12.4[1]"],["2.50†","2.50"],["34–","34+"],["10 25","1025"],
+    ["12 million","12 billion"],["12m/s","12km/s"],["15 bps*","15%*"],["5M","5m"],
+    ["FY 2024A","FY 2024E"],["2024F","2024"],["2025E","2026E"],["Q1 2025","Q2 2025"],
+    ["USD 100","EUR 100"],["4 CAD","4 AUD"],["¥ 4","$ 4"],["₹40","¥40"],["1$2","12"],
+    ["USD","EUR"],["$mm","$bn"],["%","bps"],["−","+"],["£","€"],["¥","¥14"],
+    ["Sales ($mm)","Sales ($bn)"],["(in millions)","(in thousands)"],
+    ["2022","M22"],["2022","P23"],["2.2","().2"]];
   for (const [a,b] of conflicts) for (const [vision,second] of [[a,b],[b,a]]) {
     for (const extra of [{},{corroborated:true},{contested:true}]) {
       const table=sample();
@@ -54,7 +62,8 @@ test("equivalent printed formats and independently confirmed blanks remain autom
   const level=(vision,second,extra={})=>assessment({...sample(),
     flags:[{vision,second,chosen:vision,decided:true,...extra}]})[0];
   for (const [a,b] of [["$ 4","4"],["$ (14)","−14"],["(12%)","-12%"],["１４","14"],
-                       ["1 245.88","1245.88"],["1’234","1'234"]]) {
+                       ["1 245.88","1245.88"],["1’234","1'234"],["1 250 000","1250000"],
+                       ["￥ (12)","-12"],["(4£)","−4"],["FY 2024A","fy2024a"],["A 103","A103"]]) {
     assert.equal(level(a,b,{uncertain:false}),"ready");
     assert.equal(level(a,b,{uncertain:true}),"check");
   }
@@ -117,5 +126,20 @@ test("sheet coordinates include the blank row and preserve displayed precision",
   assert.equal(payload.styles.find(s=>s.r===4&&s.c===1).numFormat,"#,##0;(#,##0)");
   assert.equal(numberFormat("4.105%",.04105,true,3),"0.000%");
   assert.equal(numberFormat("$ (1,024.50)",-1024.5,false,0),'"$"#,##0.00;("$"#,##0.00)');
+  assert.equal(numberFormat("￥ (1,024)",-1024,false,0),'"¥"#,##0;("¥"#,##0)');
+  assert.equal(numberFormat("1 234,50",1234.5,false,0),"#,##0.00");
   assert.equal(numberFormat("=1+2","=1+2",false,0),undefined);
+});
+test("conversion warnings highlight only unmasked cells at stacked worksheet positions",async()=>{
+  const {decorate}=await policy;
+  const a=sample(),b=sample();
+  a.arithmetic={unconverted:[[1,1]],ambiguous:[[1,1]]};
+  b.arithmetic={mixedPercent:[[0,1],[1,1]],unconverted:[[1,0]]};
+  b.masks.add("0:1");
+  const values=[...a.cells,["",""],...b.cells];
+  for(const formatting of [true,false]){
+    const payload={values,percent:values.map(()=>[false,false])};
+    decorate(payload,[a,b],formatting,false);
+    assert.deepEqual(payload.highlights,[{r:1,c:1},{r:4,c:0},{r:4,c:1}]);
+  }
 });

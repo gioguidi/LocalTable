@@ -5,7 +5,7 @@ We generated all ten images for LocalTable using synthetic financial data and ma
 Run from the project root with the local sidebar helper already running.
 
 ```sh
-/usr/bin/python3 -I -B Pane/verify_readers.py "$HOME/Library/Application Support/LocalTable"
+python3.13 -I -B -S Pane/verify_readers.py "$HOME/Library/Application Support/LocalTable"
 ```
 
 For a staged helper, pass its install directory and `--port PORT`. The script uses the directory's token and pinned certificate to send each PNG to the loopback helper. It reads the matching JSON locally for scoring. The engines never receive the expected answers or the renderer's geometry.

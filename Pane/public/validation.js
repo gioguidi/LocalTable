@@ -1,10 +1,23 @@
 // Reconcile the exact worksheet payload, keeping pixel evidence independent.
 function coordinate([r,c]) { return r+":"+c; }
+export const numericWarnings = ["issues","caution","ambiguous","unconverted","mixedPercent"];
+
+// Bind any manual confirmation to the exact findings, including their positions.
+export function warningKey(report) {
+  return JSON.stringify([report?.different || 0,...numericWarnings.map(key=>report?.[key] || [])]);
+}
+function validReport(report, table) {
+  if (!report || !["exact","rounded","different"].every(k=>Number.isInteger(report[k]) && report[k]>=0) ||
+      !Array.isArray(report.issues)) return false;
+  return numericWarnings.every(key => report[key] === undefined || (Array.isArray(report[key]) &&
+    report[key].every(pair => Array.isArray(pair) && pair.length===2 &&
+      pair.every(n=>Number.isInteger(n) && n>=0) && (!table.cells || pair[1]<table.cells[pair[0]]?.length))));
+}
+
 export function applyReports(sources, data) {
   const reports = data.reports;
   if (!Array.isArray(reports) || reports.length !== sources.length ||
-      reports.some(r=>!r || !["exact","rounded","different"].every(k=>Number.isInteger(r[k]) && r[k]>=0) ||
-        !Array.isArray(r.issues) || !Array.isArray(r.ambiguous || [])))
+      reports.some((r,i)=>!validReport(r,sources[i])))
     throw new Error("Couldn’t verify these numbers. Update the sidebar and try again.");
   let newWarning = false;
   sources.forEach((table,i)=>{
@@ -19,9 +32,8 @@ export function applyReports(sources, data) {
       result.different = Math.max(scan.different, result.different);
       result.issues = [...new Map([...scan.issues,...result.issues].map(p=>[coordinate(p),p])).values()];
     }
-    if ((result.different && (!before?.different ||
-          JSON.stringify(before.issues)!==JSON.stringify(result.issues))) ||
-        (result.ambiguous?.length && !before?.ambiguous?.length)) newWarning = true;
+    if ((result.different || numericWarnings.some(key=>result[key]?.length)) &&
+        warningKey(before)!==warningKey(result)) newWarning = true;
     table.arithmetic = result;
     table.checking = false;
     table.validationError = "";
@@ -32,6 +44,10 @@ export function applyReports(sources, data) {
 export function validationWarning(t) {
   if (t.validationError) return t.validationError;
   if (t.checking) return "Checking the selected number format…";
+  if (t.arithmetic?.mixedPercent?.length)
+    return "This column mixes percentages and plain numbers. Check the units before inserting.";
+  if (t.arithmetic?.unconverted?.length)
+    return "Some figures would be inserted as text. Check the number format.";
   if (t.arithmetic?.ambiguous?.length)
     return "Ambiguous separators. Choose a number format or insert these cells as text.";
   return "";

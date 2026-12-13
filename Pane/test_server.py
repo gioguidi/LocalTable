@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import secrets
 import ssl
+import sys
 import subprocess
 import tempfile
 import threading
@@ -18,6 +19,26 @@ spec.loader.exec_module(server)
 
 
 class InputRoutingTests(unittest.TestCase):
+    def test_paste_is_bound_to_event_and_never_reads_clipboard(self):
+        source = {"clipboardTSV":"Item\tCost\nSales\t5"}
+        with patch.object(server.subprocess, "run") as native:
+            def post(payload):
+                return server.execute(Path(__file__).parent, "paste", json.dumps(payload).encode(), 5)
+            result = post(source)
+            self.assertEqual(result["tables"][0]["cells"][1], ["Sales", "5"])
+            self.assertTrue(post(dict(source,clipboardHTML="bad"))["allowImageFallback"])
+            self.assertIn("error",post(dict(source,private="unexpected")))
+            self.assertIn("error",post({"clipboardHTML":123}))
+            native.assert_not_called()
+
+    def test_pdf_previews_are_scoped_to_detected_pages(self):
+        url = "data:image/png;base64,AAAA"
+        data = {"tables":[{"source":"pdf","page":2,"cells":[["Item","Revenue"]]}],
+                "pagePreviews":{"1":url,"2":url,"3":"bad"}}
+        self.assertEqual(server.direct_result(data)["pagePreviews"],{"2":url})
+        data["pagePreviews"]["2"] = "other"
+        self.assertNotIn("pagePreviews",server.direct_result(data))
+
     def test_unavailable_selection_cannot_fall_back_to_unselected_text(self):
         raw = json.dumps({"clipboardHTMLUnavailable":True, "clipboardTSV":"A\tB\nEast\t12",
                           "tables":[{"source":"pdf", "cells":[["East","12"]]}]}).encode()
@@ -60,7 +81,7 @@ class ServerTests(unittest.TestCase):
         (root / "token").write_text(cls.token + "\n")
         (root / "bin").mkdir()
         worker = root / "bin/LocalTableOCR"
-        worker.write_text("""#!/usr/bin/python3 -I
+        worker.write_text("#!"+sys.executable+" -I\n"+"""
 import json, sys, time
 payload = sys.stdin.buffer.read()
 if payload == b'broken':
@@ -138,6 +159,9 @@ print(json.dumps({'command': sys.argv[1:], 'size': len(payload)}))
             self.assertNotIn("Access-Control-Allow-Origin", headers)
 
     def test_origin_token_and_limits(self):
+        self.assertEqual(self.request("/api/paste", "POST", b"{}")[0], 403)
+        over = {**self.headers,"Content-Length":"6000001"}
+        self.assertEqual(self.request("/api/paste", "POST", b"", over)[0], 413)
         for headers in [{}, {"Origin": "null"}, {"Origin": "https://example.invalid"},
                         {"X-LocalTable-Token": "no"}, {"Host": "127.0.0.1"}]:
             opts = {**self.headers, **headers} if headers else {}

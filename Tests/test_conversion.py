@@ -1,4 +1,4 @@
-"""Run /usr/bin/python3 -I -B Tests/test_conversion.py after building LocalTableOCR."""
+"""Run python3.13 -I -B -S Tests/test_conversion.py after building LocalTableOCR."""
 import json
 from pathlib import Path
 import subprocess
@@ -15,6 +15,21 @@ def convert(cells, numbers="automatic", **hints):
 
 
 class ConversionTests(unittest.TestCase):
+    def test_printed_signs_fractional_amounts_and_grouped_spaces(self):
+        samples = [["–120", "‒800", "(¥1 250)", "￥３５０", "1 250,40", "£1 200.50"],
+                   ["$.50", "-.30", "(.50%)", ",25", "1 000 000", "1 234,567"]]
+        result = convert(samples)
+        self.assertEqual(result["values"], [[-120, -800, -1250, 350, 1250.4, 1200.5],
+                                              [0.5, -0.3, -0.005, 0.25, 1000000, 1234.567]])
+        self.assertTrue(result["percent"][1][2])
+        self.assertEqual(result["percentDigits"][1][2], 2)
+        self.assertEqual(convert(samples, "text")["values"], samples)
+
+    def test_incomplete_groups_never_concatenate(self):
+        cells = [["1 2", "11 22", "1 23 456", "12  300", "2–3", "–", "00 123", "12.34 567",
+                  ".123456789012345%"]]
+        self.assertEqual(convert(cells)["values"], cells)
+
     def test_typed_columns(self):
         cells = [["Lot", "Total", "Yield", "Cost", "Reference"],
                  ["0011", "1,234", "4.105%", "1.200", "＝２＋３"],

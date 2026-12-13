@@ -78,11 +78,19 @@ def sample(request, picture, deadline, *, clock=time.monotonic, pause=time.sleep
     raise ValueError("Apple Vision is not ready. " + RETRY)
 
 
-def check(root):
+def check_conversion(request, grid):
+    data = json.dumps({"numbers": "automatic", "cells": grid}).encode()
+    converted = json.loads(request("/api/convert", data))
+    if (converted["values"][1] != ["Milan", 1250, 750, 0.4] or
+            not converted["percent"][1][-1] or len(converted.get("reports", [])) != 1):
+        raise ValueError("The helper did not verify number conversion. Reinstall the sidebar.")
+
+
+def ready(root, helper):
+    """Probe the registered service and Swift conversion without starting OCR."""
     from registration import verify
     version = verify(root, HERE / "manifest.xml.in")
     print(f"LocalTable {version} registration, login helper and certificate verified.", flush=True)
-    helper = Helper(root)
     request = helper.request
     for _ in range(20):
         try:
@@ -92,12 +100,19 @@ def check(root):
             time.sleep(.25)
     else:
         raise ValueError("LocalTable did not start. Rerun the sidebar installer.")
-    if b"<title>LocalTable</title>" not in page:
+    if b"<title>LocalTable</title>" not in page or page != (root / "public/taskpane.html").read_bytes():
         raise ValueError("Unexpected sidebar page. Reinstall LocalTable.")
     for name in ASSETS:
         if request("/" + name) != (root / "public" / name).read_bytes():
             raise ValueError("Local scripts do not match. Reinstall the sidebar.")
-    print("Local scripts and styles verified. Checking an example picture…", flush=True)
+    if not isinstance(json.loads(request("/api/status", b"")).get("preparing"), bool):
+        raise ValueError("The LocalTable helper did not return its startup status.")
+    check_conversion(request, [["City", "Sales", "Cost", "Margin"], ["Milan", "1250", "750", "40%"]])
+    print("Local scripts, styles, and number conversion verified.", flush=True)
+
+
+def check_sample(helper):
+    request = helper.request
     table = sample(request, request("/example.png"), helper.deadline)
     grid = table.get("cells") or []
     checks = table.get("checks") or []
@@ -107,17 +122,31 @@ def check(root):
         raise ValueError("The bundled Tesseract reader did not pass its sample. Reinstall LocalTable.")
     if len(grid) != 5 or grid[1] != ["Milan", "1250", "750", "40%"]:
         raise ValueError("Apple Vision could not verify the sample table. " + RETRY)
-    data = json.dumps({"numbers":"automatic", "cells":grid}).encode()
-    converted = json.loads(request("/api/convert", data))
-    if (converted["values"][1] != ["Milan", 1250, 750, 0.4] or
-            not converted["percent"][1][-1] or len(converted.get("reports", [])) != 1):
-        raise ValueError("The helper did not verify number conversion. Reinstall the sidebar.")
+    check_conversion(request, grid)
     print("Local HTTPS, Vision, Tesseract, and cell conversion passed.")
+
+
+def check(root, mode=None):
+    if mode not in (None, "--ready", "--sample"):
+        raise ValueError("Expected a LocalTable installation and optional --ready or --sample.")
+    if mode is None:
+        # Install already verifies staging and the copy immediately before launch.
+        from integrity import verify_installed
+        verify_installed(root, HERE.parent / "dist/pane/stage")
+    helper = Helper(root)
+    if mode != "--sample":
+        if mode == "--ready":
+            helper.deadline = time.monotonic() + 17
+        ready(root, helper)
+    if mode != "--ready":
+        check_sample(helper)
 
 
 if __name__ == "__main__":
     try:
-        check(Path(sys.argv[1]))
+        if len(sys.argv) not in (2, 3):
+            raise ValueError("Run localtable check to verify the installation.")
+        check(Path(sys.argv[1]), sys.argv[2] if len(sys.argv) == 3 else None)
     except Busy:
         sys.exit("LocalTable is busy. " + RETRY)
     except ValueError as exc:

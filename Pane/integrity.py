@@ -1,0 +1,89 @@
+"""Bind the staged runtime to this build and verify the separate Excel copy.
+
+Public source authenticity is checked by script/verify_source.sh before build.
+The Swift executable is compiled locally, so this second manifest detects drift
+relative to that package. It is not a substitute for the release signature.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import stat
+import sys
+import xml.etree.ElementTree as ET
+
+MANIFEST = "release-manifest.json"
+VERSION = ET.parse(Path(__file__).with_name("manifest.xml.in")).findtext("{*}Version")
+STATE = {"localhost.pem", "localhost.key", "token", "LocalTable.xml", "local.gguidi.LocalTable.plist",
+         ".localtable-install", ".localhost.sha256", "LocalTable.fallback.xlam"}
+ESSENTIAL = {"bin/LocalTableOCR", "server.py", "second_reader.py", "third_reader.py",
+             "public/excel.js", "public/pane.js", "public/validation.js", "public/policy.js",
+             "public/taskpane.html", "public/office/index.js", "ocr-vendor/eng.traineddata"}
+
+
+def _regular(file):
+    if not stat.S_ISREG(file.lstat().st_mode):
+        raise ValueError("Unexpected link or special file in LocalTable.")
+
+
+def _inventory(root, installed=False):
+    if root.is_symlink() or not root.is_dir():
+        raise ValueError("Expected a LocalTable runtime directory.")
+    hashes = {}
+    def collect(directory):
+        for item in directory.iterdir():
+            name = item.relative_to(root).as_posix()
+            if item.is_symlink():
+                raise ValueError("Unexpected link in LocalTable.")
+            if item.is_dir():
+                if installed and name == "third-vendor":
+                    continue  # Optional, separately provisioned and verified.
+                collect(item)
+                continue
+            _regular(item)
+            if name == MANIFEST or installed and name in STATE:
+                continue
+            if (name.split("/")[0] in STATE | {"third-vendor"} or item.suffix in (".key",".pem",".pyc")
+                    or item.name in ("token", ".DS_Store")):
+                raise ValueError("Private files must stay outside the runtime package.")
+            with item.open("rb") as stream:
+                hashes[name] = hashlib.file_digest(stream, "sha256").hexdigest()
+    collect(root)
+    if not ESSENTIAL <= hashes.keys() or not os.access(root / "bin/LocalTableOCR",os.X_OK):
+        raise ValueError("Incomplete LocalTable build. Restage or reinstall the package.")
+    return {"version":VERSION, "files":hashes}
+
+
+def create_manifest(stage):
+    payload = _inventory(stage)
+    with (stage / MANIFEST).open("x", encoding="utf-8") as out:
+        json.dump(payload, out, sort_keys=True, indent=2)
+        out.write("\n")
+
+
+def verify_runtime(stage):
+    path = stage / MANIFEST
+    _regular(path)
+    if path.stat().st_size > 1_000_000:
+        raise ValueError("Unexpected runtime manifest size.")
+    expected = json.loads(path.read_bytes())
+    if expected != _inventory(stage):
+        raise ValueError("Runtime differs from the packaged build. Restage or reinstall LocalTable.")
+    return expected
+
+
+def verify_installed(root, stage):
+    expected = verify_runtime(stage)
+    _regular(root / MANIFEST)
+    if ((root / MANIFEST).read_bytes() != (stage / MANIFEST).read_bytes()
+            or _inventory(root, installed=True) != expected):
+        raise ValueError("Installed files differ from the LocalTable package. Run the installer again.")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3 or sys.argv[1] not in ("create","verify"):
+        sys.exit("Usage: integrity.py create|verify STAGE")
+    stage = Path(sys.argv[2])
+    if sys.argv[1] == "create":
+        create_manifest(stage)
+    verify_runtime(stage)

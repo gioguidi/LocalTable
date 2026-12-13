@@ -341,6 +341,9 @@ if __name__ == "__main__":
                     img.convert("RGBA").resize((factor*img.width,factor*img.height),
                         Image.Resampling.LANCZOS).save(sys.stdout.buffer,format="PNG",compress_level=1)
     elif sys.argv[1:] == ["--self-test"]:
+        for module in (Image, tesserocr):
+            if not Path(module.__file__).resolve().is_relative_to(VENDOR):
+                raise SystemExit("Local OCR requires its staged Python dependencies.")
         with tesserocr.PyTessBaseAPI(path=str(VENDOR), lang="eng") as api:
             assert "eng" in api.GetLoadedLanguages()
         print("Local Tesseract and English model ready.")

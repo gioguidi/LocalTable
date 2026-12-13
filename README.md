@@ -13,7 +13,7 @@ Windows, Intel Macs, and Excel for the web are currently unsupported.
 
 ## Install on Mac
 
-You need an **Apple silicon Mac**, **macOS 26 or later**, and desktop **Excel for Mac** with ExcelApi 1.16 and local add-ins enabled. You also need Apple’s developer tools with Swift 6.2 or newer and the arm64 Python 3.9 interpreter at `/usr/bin/python3`. The [installation guide](docs/INSTALL.md) includes checks for each dependency.
+You need an **Apple silicon Mac**, **macOS 26 or later**, desktop **Excel for Mac** with ExcelApi 1.16 and local add-ins enabled, and Apple’s developer tools with Swift 6.2 or newer. Homebrew installs arm64 Python 3.13 for you. See the [installation guide](docs/INSTALL.md) for dependency checks and offline setup.
 
 ### Homebrew
 
@@ -36,12 +36,13 @@ brew upgrade gioguidi/tap/localtable && localtable install
 <details>
 <summary><strong>Install manually without Homebrew</strong></summary>
 
-1. **Prepare the tools.** If `xcode-select -p` fails, run `xcode-select --install` in Terminal and wait for installation to finish
+1. **Prepare the tools.** If `xcode-select -p` fails, run `xcode-select --install` and wait for installation to finish. Install arm64 CPython 3.13 and check the [release signing key](SECURITY.md#build-and-update) before trusting a download
 2. **Build your copy.** Run the following in Terminal. The first build downloads and verifies Office.js, the image libraries, and English OCR data. Normal scans work offline
 
 ```sh
-git clone https://github.com/gioguidi/LocalTable.git
+git clone --branch v1.5.0 --depth 1 https://github.com/gioguidi/LocalTable.git
 cd LocalTable
+./script/verify_source.sh
 ./Pane/stage.sh
 ```
 
@@ -93,7 +94,7 @@ Try the built-in example before using a real document.
 
 Choose a single empty cell and turn on **Auto-insert** before clicking **From Clipboard**. The option resets when you reopen the pane. It also turns on **Stack all tables**, which you can turn off. Opening the ribbon button never starts a scan.
 
-LocalTable checks the destination again before writing. A selection change, occupied cell, formula, merged range, or protected destination can stop insertion. Choose a new empty area and insert the existing draft without rescanning.
+LocalTable checks the destination again before writing. A selection change, occupied cell, formula, merged range, or protected destination can stop insertion. An inherited format that could change how an amount displays also pauses Auto-insert. Choose an empty area with General formatting, or insert manually to reset conflicting numeric formats to General. Undo includes those format changes. On a shared sheet, another edit can still land between Excel’s last check and the write.
 
 ### When to review
 
@@ -114,18 +115,18 @@ LocalTable checks the destination again before writing. A selection change, occu
 
 Orange cells in the draft indicate that two readings differed. **Review choices** shows the original crop when available. A difference can already have a confident resolution. Yellow highlights in Excel mark remaining uncertainties by default. A green result cannot rule out an error shared by multiple readers.
 
-If two readers give different plausible numbers (e.g., `14` and `(14)`), the pane suggests a value and waits for you. Unresolved separators also pause Auto-insert. You can correct the draft or insert it manually without scanning again.
+If two readers give different plausible numbers (e.g., `14` and `(14)`), the pane suggests a value and waits for you. Unresolved separators, mixed percentage conventions, and unexpected numbers stored as text also pause Auto-insert. For stacked tables, check every flagged table. Choose **Insert anyway** only if you want to keep the flagged values. You can edit the draft without scanning again.
 
 ### Numbers, formatting, and corrections
 
-- **Numbers → Automatic** looks at the column and table before interpreting separators. A lone `1,234` can remain text. Choose **US** for `1,234.56`, **Italian** for `1.234,56`, or **Keep as text** for identifiers
+- **Numbers → Automatic** interprets separators within each table and separates evidence by currency and unit. A lone `1,234` can remain text. Choose **US** for `1,234.56`, **Italian** for `1.234,56`, or **Keep as text** for identifiers
 - **Keep formatting** approximates headers, fills, rules, indentation, and number formats. **Fit widths** resizes entire worksheet columns and may affect data outside the inserted range
 - **Remember corrected labels** reuses an edited label after a manual insert when the original label, heading, and column match. It never learns numbers. Click **Forget corrections**, turn the option off, or close the pane to forget the edits
 - **Redactions** detected as solid bars are left blank. Never rely on OCR to sanitize a document. Inspect the source before sharing the resulting sheet
 
 ### PDFs and multiple tables
 
-Select one detected table from the picker or use **Stack all tables** to separate blocks by a blank row. PDF text extraction estimates columns from text positions. The original image shows the first page with an extracted table, labeled with its page number. Check other pages in your PDF viewer.
+Select one detected table from the picker or use **Stack all tables** to separate blocks by a blank row. PDF text extraction estimates columns from text positions. The preview follows the selected table’s page when available. Check the original PDF if that page could not fit in the preview or the layout looks unusual.
 
 Clipped text, ruling lines, or columns that run together can prevent direct PDF import. If no page yields a text table, LocalTable tries image recognition on page one only. Skipped pages block automatic insertion. For a scanned PDF, capture each remaining table separately. A table split across pages may need manual alignment.
 
@@ -137,11 +138,11 @@ Apple Vision locates rows and columns. Tesseract reads the cells independently. 
 
 **Rounded figures are allowed.** Three items printed as `33` can legitimately total `100`. LocalTable allows half a unit in the last displayed place for each term and for the total. It never fills in a missing value by subtracting the other rows. Editing a value or changing the number format reruns the checks on the values Excel would receive, without repeating OCR.
 
-In [one reproducible local test](docs/DEVELOPMENT.md#benchmark), the median time through number conversion was **1.43 seconds** for 15 synthetic tables and **2.24 seconds** for eight smaller versions. The small images included a missed dash and a misread label. Hardware, image quality, and first-time model preparation affect results. These timings exclude writing to Excel.
+In [one reproducible 1.5.0 test](docs/DEVELOPMENT.md#benchmark), the median time through number conversion was **2.03 seconds** for 15 synthetic tables and **2.33 seconds** for eight smaller versions. The small images included a missed dash and a misread label. Hardware, image quality, and first-time model preparation affect results. These timings exclude writing to Excel.
 
 ## What stays local
 
-The sidebar talks to a per-user helper on `127.0.0.1:43827`. The helper serves a local Office.js copy, checks the requesting origin and a random installation token, and processes scans in memory. LocalTable does not poll the clipboard, send tables to a remote OCR service, or save a scan history.
+The sidebar talks to a per-user helper on `127.0.0.1:43827`. The helper serves a local Office.js copy, checks the requesting origin and a random installation token, and processes scans in memory. LocalTable does not poll the clipboard, send tables to a remote OCR service, save a scan history, or check for updates in the background.
 
 **Excel and macOS have their own sync settings.** For sensitive work, use a local workbook outside synced folders. Open a local image file if you want to avoid Universal Clipboard or clipboard managers. Keep generated manifests, keys, and installers private. See [installation details](docs/INSTALL.md#what-gets-installed) and the [security policy](SECURITY.md).
 
