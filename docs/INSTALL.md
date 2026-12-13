@@ -1,8 +1,29 @@
 # Install LocalTable on Mac
 
-[Back to the walkthrough](../README.md) · [Dependencies](#dependencies) · [Build and install](#build-and-install) · [Optional reader](#optional-third-reader) · [Update](#update) · [Remove](#remove) · [Troubleshooting](#troubleshooting)
+[Back to the walkthrough](../README.md) · [Homebrew](#homebrew) · [Dependencies](#dependencies) · [Manual install](#build-and-install) · [Optional reader](#optional-third-reader) · [Update](#update) · [Remove](#remove) · [Troubleshooting](#troubleshooting)
 
-The GitHub release is source code. Build a personal copy once on a compatible Mac. The first build needs an internet connection for dependencies. The installer and normal recognition run locally. An optional third reader has its own one-time setup.
+Choose Homebrew or a manual source build. Both use the same local sidebar and require an internet connection for the first build. An optional third reader has its own one-time setup.
+
+## Homebrew
+
+Check the [requirements](#dependencies) below. If you have [Homebrew](https://brew.sh), save your work, quit Excel with **⌘Q**, and run the following in Terminal.
+
+```sh
+brew install gioguidi/tap/localtable && localtable install
+```
+
+1. **Homebrew builds LocalTable.** The fully qualified name selects the project’s [formula](https://github.com/gioguidi/homebrew-tap/blob/main/Formula/localtable.rb). Homebrew adds the [tap](https://github.com/gioguidi/homebrew-tap), verifies the release and four resources, compiles the Swift worker, and installs the `localtable` command. See [Homebrew’s formula trust guide](https://docs.brew.sh/Tap-Trust)
+2. **LocalTable registers the sidebar.** The command after `&&` runs only when the build succeeds. If prompted, approve the **LocalTable on localhost** certificate in your login keychain. Setup tests a synthetic image and may take longer while macOS prepares Vision
+3. **Open Excel.** Wait for **LocalTable is ready**. Choose **Home → LocalTable**. If the button is missing, load it once from **Home → Add-ins**. Follow the [sample walkthrough](../README.md#your-first-import)
+
+Already installed manually? The command updates the same sidebar and reuses its identity. If you ran only `brew install`, quit Excel and run `localtable install` to finish. Skip the manual build instructions below.
+
+| Command | What it does |
+| --- | --- |
+| `localtable --version` | Prints the version installed by Homebrew |
+| `localtable check` | Tests the registered helper, local HTTPS connection, OCR, and conversion using the sample |
+| `brew test gioguidi/tap/localtable` | Tests the packaged command and readers without registering the add-in |
+| `localtable --help` | Lists available commands |
 
 ## Dependencies
 
@@ -14,7 +35,7 @@ The GitHub release is source code. Build a personal copy once on a compatible Ma
 | Apple arm64 CPython 3.9 at `/usr/bin/python3` | Installer and login helper | Check the interpreter below. The native wheels target this specific architecture and Python version |
 | Git | Cloning or updating the source | `git --version`. You can also use a source ZIP |
 
-The standard sidebar uses macOS Vision, PDFKit, and AppKit. It builds its Swift worker from the included package. The build scripts fetch [Office.js 2.0.0](../Pane/office/prepare.sh), [Pillow 11.3.0, tesserocr 2.12.0, and English tessdata_fast 4.1.0](../Pane/ocr_vendor/prepare.py) from the npm registry, Python package hosting, and GitHub. Tesseract 5.5.3 is included in the native reader. The scripts verify hashes before extraction and keep packages inside the build tree. No global `pip install`, Node.js, Homebrew, API key, or Excel macro is needed.
+The sidebar uses macOS Vision, PDFKit, and AppKit. The build uses [Office.js 2.0.0](../Pane/office/prepare.sh), [Pillow 11.3.0, tesserocr 2.12.0, and English tessdata_fast 4.1.0](../Pane/ocr_vendor/prepare.py) from the npm registry, Python package hosting, and GitHub. Tesseract 5.5.3 is included in the native reader. The build verifies hashes before extraction. Homebrew is optional. No global `pip install`, Node.js, API key, or Excel macro is needed.
 
 ### Check your Mac
 
@@ -83,7 +104,9 @@ Select **C3** and click **Try a sample table → Insert table**. Confirm **D4** 
 
 The default installation uses Apple Vision and Tesseract. Enable the PP-OCRv5 English mobile recognizer if you want another opinion on difficult numeric crops. This adds a small amount of work on disputed scans. It does not replace a value with a new prediction. It can miss signs or punctuation.
 
-After the main installation, run this from the project directory.
+For **Homebrew**, run `localtable third-reader --install`. Use `localtable third-reader --sources` to inspect the downloads or `localtable third-reader --disable` to turn it off. For offline setup, add `--offline "/path/to/verified-files"` to the install command.
+
+For a **manual installation**, run this from the project directory.
 
 ```sh
 /usr/bin/python3 -I -B Pane/setup_third_reader.py --install
@@ -125,7 +148,14 @@ Expand `dist/LocalTable-Mac.zip` and keep its contents together. Run **Install S
 
 ## Update
 
-Save work and quit Excel. For a clean clone on `main`, run the following from the project folder.
+Save work and quit Excel. **Homebrew** manages the packaged files. Run `localtable install` after upgrading to refresh the copy registered with Excel.
+
+```sh
+brew update
+brew upgrade gioguidi/tap/localtable && localtable install
+```
+
+For a **manual installation** from a clean clone on `main`, run the following from the project folder.
 
 ```sh
 git pull --ff-only
@@ -136,7 +166,15 @@ For a tagged checkout or source ZIP, get the desired [release](https://github.co
 
 ## Remove
 
-Quit Excel and run the removal script from your source or installer folder.
+Quit Excel. For **Homebrew**, remove the sidebar first, then the formula.
+
+```sh
+localtable remove && brew uninstall gioguidi/tap/localtable
+```
+
+Optionally run `brew untap gioguidi/tap` if you no longer use this tap. If you uninstalled the formula first, reinstall it with `brew install gioguidi/tap/localtable` to restore the removal command.
+
+For a **manual installation**, run the removal script from your source or installer folder.
 
 ```sh
 ./Remove\ Sidebar.command
@@ -148,6 +186,8 @@ It unloads the helper, removes the matching certificate and trust, and moves mat
 
 | Symptom | What to do |
 | --- | --- |
+| `brew` is missing | See [Homebrew installation](https://brew.sh) or use the [manual source build](#build-and-install) |
+| `localtable` is missing after a build | Check `brew list --versions gioguidi/tap/localtable`. If installed, run `"$(brew --prefix gioguidi/tap/localtable)/bin/localtable" install` |
 | “Missing files” | Confirm you are in the project root. Run `./Pane/stage.sh` successfully before the installer |
 | Incompatible Python or architecture | Run the preflight above in a native Terminal session. The current wheels require arm64 and Python 3.9. Avoid substituting a different interpreter |
 | Download or checksum error | Check the network and retry staging. Never bypass a checksum. A managed network may block a dependency host |
@@ -158,7 +198,7 @@ It unloads the helper, removes the matching certificate and trust, and moves mat
 | Partial image or PDF | Crop to one table including its headers. For scanned PDFs, capture each page separately. Skipped pages stop automatic insertion |
 | A large table fails | Limit an import to 30,000 cells. For formatting or highlighting, use blocks of up to 2,000 cells. Fit widths supports up to 128 columns |
 
-Check the installation using the bundled example, without opening a workbook or reading the clipboard.
+Check the installation using the bundled example, without opening a workbook or reading the clipboard. For Homebrew, run `localtable check`. For a source checkout, run the following.
 
 ```sh
 /usr/bin/python3 -I -B Pane/check_install.py "$HOME/Library/Application Support/LocalTable"

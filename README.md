@@ -15,6 +15,21 @@ Windows, Intel Macs, and Excel for the web are currently unsupported.
 
 You need an **Apple silicon Mac**, **macOS 26 or later**, and desktop **Excel for Mac** with ExcelApi 1.16 and local add-ins enabled. You also need Apple’s developer tools with Swift 6.2 or newer and the arm64 Python 3.9 interpreter at `/usr/bin/python3`. The [installation guide](docs/INSTALL.md) includes checks for each dependency.
 
+### Homebrew
+
+If you have [Homebrew](https://brew.sh), save your work, quit Excel with **⌘Q**, and paste this line into Terminal.
+
+```sh
+brew install gioguidi/tap/localtable && localtable install
+```
+
+Homebrew builds the [published formula](https://github.com/gioguidi/homebrew-tap/blob/main/Formula/localtable.rb) on your Mac. The second command sets up the sidebar for your account. If prompted, approve the LocalTable certificate for `localhost` in your login keychain. First-time setup downloads verified dependencies and prepares recognition with a sample. Scans work offline.
+
+When Terminal says **LocalTable is ready**, reopen Excel and click **Home → LocalTable**. If necessary, load it once from **Home → Add-ins**. Try the [sample](#your-first-import) or run `localtable check` to test the helper. See [Homebrew setup](docs/INSTALL.md#homebrew), [updates](docs/INSTALL.md#update), and [removal](docs/INSTALL.md#remove).
+
+<details>
+<summary><strong>Install manually without Homebrew</strong></summary>
+
 1. **Prepare the tools.** If `xcode-select -p` fails, run `xcode-select --install` in Terminal and wait for installation to finish
 2. **Build your copy.** Run the following in Terminal. The first build downloads and verifies Office.js, the image libraries, and English OCR data. Normal scans work offline
 
@@ -33,7 +48,11 @@ cd LocalTable
 4. **Approve the local connection.** If prompted, trust the LocalTable certificate for `localhost` in your login keychain. The installer registers a helper for your user account and checks a bundled example
 5. **Open Excel.** Wait for `LocalTable is ready`, reopen a workbook, and choose **Home → LocalTable**. If the button is missing, choose **Home → Add-ins → LocalTable** once. It may appear under **Developer Add-ins**
 
-The GitHub ZIP contains source. Build it before running the installer. [See the ZIP instructions, optional third reader, offline installer, update steps, and removal guide](docs/INSTALL.md). The Excel sidebar does not require macros, a cloud account for OCR, Homebrew, Node.js, or a separate Python package installation.
+The GitHub ZIP contains source. Build it before running the installer. [See the ZIP and offline installer instructions](docs/INSTALL.md).
+
+</details>
+
+Neither method requires Excel macros, a cloud account for OCR, Node.js, or a separate Python package installation.
 
 ## Your first import
 
