@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="495" viewBox="0 0 1200 495" role="img" aria-labelledby="title description">
+  <title id="title">LocalTable in Excel for Mac · Workflow mockup</title>
+  <desc id="description">From Clipboard in the LocalTable sidebar imports a four-column regional results table into cells C3 through F7. Auto-insert and Keep formatting are checked. The sidebar shows Ready and offers Undo.</desc>
+  <defs>
+    <linearGradient id="backdrop" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#e7f5ed"/><stop offset="1" stop-color="#cfe6df"/>
+    </linearGradient>
+    <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fbfcfc"/><stop offset="1" stop-color="#f2f4f4"/>
+    </linearGradient>
+    <clipPath id="window"><rect x="20" y="14" width="1160" height="464" rx="14"/></clipPath>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; fill: #20342e; font-size: 16px; font-variant-numeric: tabular-nums }
+      .meta { font-size: 14px; fill: #52655e }
+      .bar { font-weight: 500; fill: #374640 }
+      .label { font-weight: 600; font-size: 15px }
+      .green { fill: #106b46; font-weight: 600 }
+      .grid text { fill: #596961; font-size: 14px; text-anchor: middle }
+      .grid .selected { fill: #0e6844; font-weight: 650 }
+      .data text { font-size: 19px; fill: #18342c }
+      .data .th { fill: #fff; font-size: 18px; font-weight: 600 }
+      .stroke { fill: none; stroke: #556962; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+      .white { fill: #fff }
+    </style>
+  </defs>
+  <rect width="1200" height="495" rx="18" fill="url(#backdrop)"/>
+  <rect x="17" y="18" width="1166" height="466" rx="17" fill="#144336" opacity=".04"/>
+  <rect x="20" y="17" width="1160" height="464" rx="14" fill="#144336" opacity=".10"/>
+  <g clip-path="url(#window)">
+    <rect x="20" y="14" width="1160" height="464" fill="#fff"/>
+    <rect x="20" y="14" width="1160" height="39" fill="url(#chrome)"/>
+    <circle cx="43" cy="34" r="6" fill="#f76b61"/><circle cx="63" cy="34" r="6" fill="#f5bf4f"/><circle cx="83" cy="34" r="6" fill="#53bd6e"/>
+    <g class="stroke"><path d="M113 27v14m13-10h9a5 5 0 0 1 0 10h-2m-3-14-4 4 4 4"/><path d="M173 31h-9a5 5 0 0 0 0 10h2m3-14 4 4-4 4" opacity=".5"/></g>
+    <text x="599" y="39" text-anchor="middle" class="label">Regional results</text>
+    <g class="stroke"><path d="m673 32 4 4 4-4"/><circle cx="1148" cy="32" r="6"/><path d="m1153 37 5 5"/></g>
+    <!-- Compact Home ribbon -->
+    <path d="M20 53.5H1180M20 109.5H1180" stroke="#d7dfdb"/>
+    <text x="40" y="87" class="green">Home</text>
+    <path d="M40 101h44" stroke="#138251" stroke-width="3" stroke-linecap="round"/>
+    <g class="bar">
+      <text x="111" y="87">Insert</text><text x="180" y="87">Formulas</text>
+      <text x="275" y="87">Data</text><text x="339" y="87">Review</text><text x="420" y="87">View</text>
+    </g>
+    <path d="M484 68v27M799 68v27M979 68v27" stroke="#d8dfdb"/>
+    <rect x="508.5" y="67.5" width="128" height="28" rx="5" stroke="#cdd7d1" fill="#fff"/>
+    <rect x="645.5" y="67.5" width="53" height="28" rx="5" stroke="#cdd7d1" fill="#fff"/>
+    <text x="521" y="87" class="bar">Aptos</text><text x="655" y="87" class="bar">11</text>
+    <path d="m615 80 4 4 4-4m56 0 4 4 4-4" class="stroke"/>
+    <text x="720" y="88" style="font-size:19px;font-weight:700">B</text>
+    <text x="760" y="88" style="font-size:19px;font-family:Georgia,serif;font-style:italic">I</text>
+    <g class="stroke"><path d="M826 75h17m-17 6h11m-11 6h17M869 75h17m-14 6h11m-14 6h17M912 75h17m-11 6h11m-17 6h17"/></g>
+    <rect x="999.5" y="63.5" width="159" height="36" rx="7" fill="#e5f5eb" stroke="#98c9ac"/>
+    <g fill="none" stroke="#0b7246" stroke-width="1.7" stroke-linejoin="round">
+      <rect x="1019" y="72" width="21" height="19" rx="3"/><path d="M1019 78h21m-21 6h21m-14-6v13"/>
+      <path d="M1022 75h15" stroke-width="3"/>
+    </g>
+    <text x="1053" y="87" class="green">LocalTable</text>
+    <!-- Worksheet -->
+    <rect x="20" y="110" width="806" height="30" fill="#f4f6f5"/>
+    <rect x="20" y="140" width="45" height="306" fill="#f4f6f5"/>
+    <path fill="#d8eee1" d="M184 110h528v30H184zM20 208h45v170H20z"/>
+    <path d="M38 132h17v-16Z" fill="#b6c3bc"/>
+    <g stroke="#dce4df" fill="none">
+      <path d="M65.5 110v336m60-336v336m59-336v336m139-336v336m138-336v336m126-336v336m125-336v336m57-336v336"/>
+      <path d="M20 140.5h806m-806 34h806m-806 34h806m-806 34h806m-806 34h806m-806 34h806m-806 34h806m-806 34h806m-806 34h806"/>
+    </g>
+    <path d="M184 139.5h528M64.5 208v170" stroke="#238c5d" stroke-width="2"/>
+    <g class="grid">
+      <text x="95" y="130">A</text><text x="155" y="130">B</text>
+      <text x="254" y="130" class="selected">C</text><text x="392" y="130" class="selected">D</text>
+      <text x="524" y="130" class="selected">E</text><text x="650" y="130" class="selected">F</text>
+      <text x="741" y="130">G</text><text x="798" y="130">H</text>
+      <text x="42" y="162">1</text><text x="42" y="196">2</text>
+      <text x="42" y="230" class="selected">3</text><text x="42" y="264" class="selected">4</text>
+      <text x="42" y="298" class="selected">5</text><text x="42" y="332" class="selected">6</text>
+      <text x="42" y="366" class="selected">7</text>
+      <text x="42" y="400">8</text><text x="42" y="434">9</text>
+    </g>
+    <rect x="184" y="208" width="528" height="170" fill="#ecf8f2"/>
+    <rect x="184" y="208" width="528" height="34" fill="#00685d"/>
+    <path d="M323.5 208v34m138-34v34m126-34v34" stroke="#60a098"/>
+    <path d="M323.5 242v136m138-136v136m126-136v136M184 276.5h528m-528 34h528m-528 34h528" fill="none" stroke="#c7ddd1"/>
+    <g class="data">
+      <text x="199" y="231" class="th">Region</text>
+      <text x="199" y="266">Milan</text><text x="199" y="300">Rome</text>
+      <text x="199" y="334">Turin</text><text x="199" y="368">Genoa</text>
+      <g text-anchor="end">
+        <text x="444" y="231" class="th">Revenue</text>
+        <text x="444" y="266">1250</text><text x="444" y="300">2400</text>
+        <text x="444" y="334">3500</text><text x="444" y="368">1500</text>
+        <text x="570" y="231" class="th">Costs</text>
+        <text x="570" y="266">750</text><text x="570" y="300">1800</text>
+        <text x="570" y="334">2450</text><text x="570" y="368">900</text>
+        <text x="696" y="231" class="th">Margin</text>
+        <text x="696" y="266">40%</text><text x="696" y="300">25%</text>
+        <text x="696" y="334">30%</text><text x="696" y="368">40%</text>
+      </g>
+    </g>
+    <rect x="184" y="208" width="528" height="170" fill="none" stroke="#0b8c52" stroke-width="3"/>
+    <rect x="707.5" y="373.5" width="9" height="9" fill="#0b8c52" stroke="#fff" stroke-width="1.5"/>
+    <!-- Sheet tabs -->
+    <rect x="20" y="446" width="806" height="32" fill="#f3f6f4"/>
+    <path d="M20 446.5h806" stroke="#dbe2de"/>
+    <path d="m50 457-5 5 5 5m22-10 5 5-5 5m161-11v12m-6-6h12" class="stroke"/>
+    <rect x="104" y="446" width="100" height="31" fill="#fff"/>
+    <text x="154" y="467" text-anchor="middle" class="green" style="font-size:14px">Sheet1</text>
+    <path d="M105 476.5h98" stroke="#118355" stroke-width="3"/>
+    <text x="805" y="467" class="meta" text-anchor="end">Workflow mockup</text>
+    <!-- Docked task pane -->
+    <rect x="826" y="110" width="354" height="368" fill="#fff"/>
+    <path d="M826.5 110v368" stroke="#c8d4ce"/>
+    <text x="849" y="143" style="font-size:21px;font-weight:650">LocalTable</text>
+    <g class="stroke" style="stroke:#19744e"><rect x="1020" y="132" width="12" height="10" rx="2"/><path d="M1023 132v-3a3 3 0 0 1 6 0v3"/></g>
+    <text x="1039" y="141" class="meta">On this Mac</text>
+    <path d="m1147 130 10 10m0-10-10 10" class="stroke"/>
+    <rect x="849" y="161" width="191" height="41" rx="7" fill="#107447"/>
+    <g class="stroke" style="stroke:#fff">
+      <rect x="873" y="171" width="9" height="5" rx="1.5"/><path d="M873 173h-3v18h15v-18h-3m-8 8h7m-7 5h4"/>
+    </g>
+    <text x="897" y="187" class="label white">From Clipboard</text>
+    <rect x="1050.5" y="161.5" width="107" height="40" rx="7" stroke="#bdcbc4" fill="#fff"/>
+    <text x="1104" y="187" class="label" text-anchor="middle">Open file</text>
+    <g fill="#107447">
+      <rect x="849" y="221" width="17" height="17" rx="4"/><rect x="992" y="221" width="17" height="17" rx="4"/>
+    </g>
+    <path d="m853 229 3.5 4 6-7m133.5 3 3.5 4 6-7" class="stroke" style="stroke:#fff;stroke-width:2"/>
+    <text x="875" y="235" class="bar" style="font-size:15px">Auto-insert</text>
+    <text x="1018" y="235" class="bar" style="font-size:15px">Keep formatting</text>
+    <rect x="849" y="257" width="309" height="53" rx="8" fill="#eaf7ef"/>
+    <circle cx="871" cy="283" r="10" fill="#177d50"/>
+    <path d="m866.5 283 3 3.5 6-7" class="stroke" style="stroke:#fff;stroke-width:2"/>
+    <text x="891" y="289" class="green">Ready</text>
+    <text x="1143" y="288" text-anchor="end" class="meta">5 rows × 4 columns</text>
+    <path d="m852 333 5 5-5 5" class="stroke"/>
+    <text x="869" y="343" class="green" style="font-size:15px">Original</text>
+    <text x="1157" y="343" class="green" style="font-size:15px" text-anchor="end">Clear</text>
+    <text x="849" y="386" class="label">Numbers</text>
+    <rect x="1020.5" y="364.5" width="137" height="32" rx="6" stroke="#ced8d2" fill="#fff"/>
+    <text x="1033" y="386" style="font-size:15px">Automatic</text>
+    <path d="m1133 379 5 5 5-5" class="stroke"/>
+    <path d="M827 414.5h353" stroke="#dce5df"/>
+    <text x="849" y="451" class="bar">Inserted in <tspan font-weight="650">C3:F7</tspan></text>
+    <rect x="1059.5" y="428.5" width="98" height="34" rx="6" stroke="#b9d6c6" fill="#f8fcf9"/>
+    <path d="M1080 444h9a5 5 0 0 1 0 10h-2m-3-14-4 4 4 4" class="stroke" style="stroke:#106b46"/>
+    <text x="1104" y="451" class="green" style="font-size:15px">Undo</text>
+  </g>
+  <rect x="20.5" y="14.5" width="1159" height="463" rx="13.5" fill="none" stroke="#aabfb5"/>
+</svg>

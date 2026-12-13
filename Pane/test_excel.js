@@ -1,0 +1,399 @@
+// node --test Pane/test_excel.js. Uses a private mock, no clipboard or live workbook.
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
+const vm = require("node:vm");
+
+const source = readFileSync(join(__dirname, "public/excel.js"), "utf8")
+  .replace('import { Office, Excel } from "/office/index.js";', "");
+
+function fixture() {
+  const selection = {
+    address: "Sheet1!B7", rowIndex: 6, columnIndex: 1, load() {},
+    rowCount: 1, columnCount: 1,
+    getCell(r, c) { assert.equal(r + c, 0); return this; },
+    getMergedAreasOrNullObject() { return {isNullObject: true}; }
+  };
+  const matrix = fn => Array.from({length:4}, (_,r) => Array.from({length:2}, (_,c) => fn(r,c)));
+  const formats = matrix(() => ({format:{
+    font:{bold:false,color:"#193140",tintAndShade:0},
+    fill:{pattern:"None"},
+    borders:{top:{style:"None"},bottom:{style:"None"}},
+    horizontalAlignment:"General",indentLevel:0
+  }}));
+  const columns = [54,72].map((points,i) => {
+    let n = points, standard = i === 0;
+    return {format:{
+      load() {},
+      get columnWidth() { return n; },
+      set columnWidth(value) { n = Math.round(value*2)/2; standard = false; },
+      get useStandardWidth() { return standard; },
+      set useStandardWidth(enabled) { if (enabled) { standard = true; n = 54; } }
+    }};
+  });
+  const target = {
+    formats, columns,
+    values:matrix(() => ""),
+    get valuesAsJson() { return this.raw; },
+    set valuesAsJson(cells) {
+      this.raw = cells;
+      this.values = cells.map(row => row.map(cell => cell.basicValue ?? ""));
+      this.valueTypes = cells.map(row => row.map(cell => cell.type));
+      this.formulas = structuredClone(this.values);
+    },
+    numbers:matrix(() => "General"),
+    get numberFormat() { return this.numbers; },
+    set numberFormat(patch) {
+      this.lastNumberPatch = patch;
+      this.numbers = matrix((r,c) => patch[r][c] ?? this.numbers[r][c]);
+    },
+    getColumn(c) { return columns[c]; },
+    getCellProperties() { return {value:structuredClone(this.formats)}; },
+    setCellProperties(patch) {
+      patch.forEach((row,r) => row.forEach(({format},c) => {
+        if (!format) return;
+        const cell = formats[r][c].format;
+        if (format.font) Object.assign(cell.font,format.font);
+        if (format.fill) cell.fill = {...format.fill};
+        if (format.borders) Object.assign(cell.borders,structuredClone(format.borders));
+        if (format.indentLevel !== undefined) cell.indentLevel = format.indentLevel;
+        if (format.horizontalAlignment) cell.horizontalAlignment = format.horizontalAlignment;
+      }));
+    },
+    clear(what) {
+      assert.equal(what, "Contents");
+      this.cleared = true;
+      this.values = matrix(() => "");
+      this.formulas = matrix(() => "");
+      this.valueTypes = matrix(() => "Empty");
+    },
+    address: "Sheet1!B7:C10", load() {},
+    getMergedAreasOrNullObject() { return {isNullObject: true}; },
+    formulas: Array.from({length: 4}, () => ["", ""]),
+    valueTypes: Array.from({length: 4}, () => ["Empty", "Empty"])
+  };
+  const sheet = {
+    id: "sheet-id", load() {},
+    protection: {load() {}, protected: false},
+    getRangeByIndexes(...args) {
+      assert.deepEqual(args, [6, 1, 4, 2]);
+      return target;
+    }
+  };
+  selection.worksheet = sheet;
+  const changes = {add(fn) { this.fire = fn; }};
+  const switches = {add(fn) { this.fire = fn; }};
+  const book = {
+    load() {}, readOnly: false, getSelectedRange() { return selection; },
+    protection: {load() {}, protected: false},
+    worksheets: {
+      getActiveWorksheet() { return sheet; },
+      getItem(id) { assert.equal(id, sheet.id); return sheet; },
+      onSelectionChanged: changes, onActivated: switches
+    }
+  };
+  const context = {workbook: book, async sync() {}};
+  const Excel = {run: callback => callback(context)};
+  const Office = {HostType: {Excel:"Excel"}, async onReady() { return {host:"Excel"}; }};
+  const window = {};
+  vm.runInNewContext(source, {window, Excel, Office, setTimeout, clearTimeout});
+  return {api: window.LTExcel, book, selection, sheet, target, changes, switches, Office, context};
+}
+const data = {
+  values: [["=1+2", "00123"], ["2026-12-15", "TRUE"], ["+99", 0.15], ["", -42.5]],
+  percent: [[false, false], [false, false], [false, true], [false, false]]
+};
+
+test("only Excel is ready", async () => {
+  const {api, Office} = fixture();
+  assert.equal(await api.ready(), true);
+  Office.onReady = async () => ({host:"Word"});
+  assert.equal(await api.ready(), false);
+  Office.onReady = async () => { throw Error("unavailable"); };
+  assert.equal(await api.ready(), false);
+});
+
+test("selection and sheet changes update the address, including invalid selections", async () => {
+  const {api, selection, changes, switches, book} = fixture();
+  const addresses = [];
+  await api.watch(address => addresses.push(address));
+  selection.address = "Sheet1!C3";
+  await changes.fire();
+  selection.address = "'My Sheet'!F11";
+  await switches.fire();
+  selection.getMergedAreasOrNullObject = () => ({isNullObject:false});
+  await changes.fire();
+  book.getSelectedRange = () => { throw Error("discontiguous"); };
+  await assert.rejects(api.destination(), /single, unmerged/);
+  assert.deepEqual(addresses, ["Sheet1!B7", "Sheet1!C3", "'My Sheet'!F11", ""]);
+});
+
+test("native cell types, blank cells, percentages, and address", async () => {
+  const {api, target} = fixture();
+  assert.equal(await api.insert(data, "Sheet1!B7"), "Sheet1!B7:C10");
+  assert.deepEqual(JSON.parse(JSON.stringify(target.valuesAsJson)), [
+    [{type:"String", basicValue:"=1+2"}, {type:"String", basicValue:"00123"}],
+    [{type:"String", basicValue:"2026-12-15"}, {type:"String", basicValue:"TRUE"}],
+    [{type:"String", basicValue:"+99"}, {type:"Double", basicValue:0.15}],
+    [{type:"Empty"}, {type:"Double", basicValue:-42.5}]
+  ]);
+  assert.equal(target.numberFormat[2][1], "0.00%");
+  assert.equal(target.lastNumberPatch.flat().filter(f => f === null).length, 7);
+  assert.equal(target.values[2][1], 0.15);
+});
+
+test("percentage formats retain each source precision without changing other cells", async () => {
+  const {api, target} = fixture();
+  const rates = {
+    values: [["Maturity", "Rate"], ["3 months", 0.04105], ["6 months", 0.0408], ["1 year", 0.04]],
+    percent: [[false, false], [false, true], [false, true], [false, true]],
+    percentDigits: [[0, 0], [0, 3], [0, 4], [0, 0]]
+  };
+  const anchor = await api.capture();
+  await api.insert(rates, anchor.address, anchor);
+  assert.equal(target.valuesAsJson[1][1].basicValue, 0.04105);
+  assert.deepEqual(target.lastNumberPatch, [[null, null], [null, "0.000%"], [null, "0.0000%"], [null, "0%"]]);
+});
+
+test("refuses occupied ranges, changed selections, merged cells, and locked sheets before writing", async () => {
+  for (const [configure, message] of [
+    [f => { f.target.valueTypes[0][1] = "Double"; }, /contains/],
+    [f => { f.target.formulas[1][1] = '=""'; }, /contains/],
+    [f => { f.target.getMergedAreasOrNullObject = () => ({isNullObject:false}); }, /merged/],
+    [f => { f.selection.address = "Sheet2!F9"; }, /changed/],
+    [f => { f.context.sync = async () => { f.selection.address = "Sheet3!A1"; }; }, /changed/],
+    [f => { f.sheet.protection.protected = true; }, /writable/],
+    [f => { f.book.readOnly = true; }, /writable/],
+    [f => { f.selection.rowIndex = 1048575; }, /edge/],
+    [f => { f.selection.columnIndex = 16383; }, /edge/]
+  ]) {
+    const f = fixture();
+    configure(f);
+    await assert.rejects(f.api.insert(data, "Sheet1!B7"), message);
+    assert.equal(f.target.valuesAsJson, undefined);
+    assert.equal(f.target.lastNumberPatch, undefined);
+  }
+});
+
+test("rejects invalid inputs", async () => {
+  for (const malformed of [
+    {values:[], percent:[]}, {...data, percent:[[true]]},
+    {...data, percentDigits:null}, {...data, percentDigits:[[0]]},
+    {...data, percentDigits:[[0,0],[0,0],[0],[0,0]]},
+    {...data, percentDigits:[[1,0],[0,0],[0,2],[0,0]]},
+    ...[-1, 15, 2.5, "0.00%", null].map(n => ({...data, percentDigits:[[0,0],[0,0],[0,n],[0,0]]})),
+    {values:[[Infinity]], percent:[[false]]},
+    {values:[["a".repeat(32768)]], percent:[[false]]}
+  ]) {
+    const {api, target} = fixture();
+    await assert.rejects(api.insert(malformed, "Sheet1!B7"));
+    assert.equal(target.valuesAsJson, undefined);
+  }
+});
+
+test("capture copies a single unmerged cell and sheet ID, with no live Office references", async () => {
+  const f = fixture();
+  const snapshot = await f.api.capture();
+  assert.ok(Object.isFrozen(snapshot));
+  f.selection.address = "Sheet1!C9";
+  f.sheet.id = "other-id";
+  assert.deepEqual({...snapshot}, {address: "Sheet1!B7", sheetId: "sheet-id"});
+  for (const configure of [
+    x => { x.selection.rowCount = 2; },
+    x => { x.selection.columnCount = 2; },
+    x => { x.selection.getMergedAreasOrNullObject = () => ({isNullObject: false}); },
+    x => { x.book.getSelectedRange = () => { throw Error("discontiguous"); }; },
+    x => { x.sheet.id = ""; }
+  ]) {
+    const x = fixture();
+    configure(x);
+    await assert.rejects(x.api.capture(), /single, unmerged/);
+  }
+});
+
+test("automatic insertion uses literal strings, numeric percentages, and the captured destination", async () => {
+  const {api, target} = fixture();
+  const anchor = await api.capture();
+  assert.equal(await api.insert(data, anchor.address, anchor), "Sheet1!B7:C10");
+  assert.equal(target.valuesAsJson[0][0].type, "String");
+  assert.equal(target.valuesAsJson[0][0].basicValue, "=1+2");
+  assert.equal(target.valuesAsJson[2][1].basicValue, 0.15);
+  assert.equal(target.numberFormat[2][1], "0.00%");
+});
+
+test("automatic insertion stops if the selection drifts before or during the range check", async () => {
+  for (const change of [
+    f => { f.sheet.id = "replacement-with-same-name"; },
+    f => { f.selection.address = "Sheet1!C7"; },
+    f => { f.selection.rowCount = 2; },
+    f => { f.selection.columnCount = 3; }
+  ]) {
+    for (const timing of [0, 1, 2]) {
+      const f = fixture();
+      const anchor = await f.api.capture();
+      if (timing === 0) change(f);
+      let syncs = 0;
+      f.context.sync = async () => { if (++syncs === timing) change(f); };
+      await assert.rejects(f.api.insert(data, anchor.address, anchor), /changed/);
+      assert.equal(f.target.valuesAsJson, undefined);
+      assert.equal(f.target.lastNumberPatch, undefined);
+    }
+  }
+});
+
+test("automatic insertion stops on invalid snapshots, locks, merges, and occupied cells", async () => {
+  for (const [configure, message] of [
+    [f => { f.snapshot = null; }, /changed/],
+    [f => { f.snapshot = {address: "Sheet1!B7"}; }, /changed/],
+    [f => { f.snapshot = {...f.snapshot, address: "Sheet1!C7"}; }, /changed/],
+    [f => { f.book.readOnly = true; }, /writable/],
+    [f => { f.sheet.protection.protected = true; }, /writable/],
+    [f => { f.book.protection.protected = true; }, /writable/],
+    [f => { f.book.worksheets.getItem = () => ({...f.sheet, id: "unexpected-id"}); }, /changed/],
+    [f => { f.target.valueTypes = []; }, /contains/],
+    [f => { f.target.formulas[0] = [""]; }, /contains/],
+    [f => { f.target.getMergedAreasOrNullObject = () => ({isNullObject: false}); }, /merged/],
+    [f => { f.target.valueTypes[3][1] = "Double"; }, /contains/],
+    [f => { f.target.formulas[3][0] = '=""'; }, /contains/],
+    [f => { f.book.getSelectedRange = () => { throw Error("discontiguous"); }; }, /check the range/]
+  ]) {
+    const f = fixture();
+    f.snapshot = await f.api.capture();
+    configure(f);
+    await assert.rejects(f.api.insert(data, "Sheet1!B7", f.snapshot), message);
+    assert.equal(f.target.valuesAsJson, undefined);
+    assert.equal(f.target.lastNumberPatch, undefined);
+  }
+});
+
+const styled = {
+  ...data,
+  styles: [
+    {r:0,c:0,bold:true,fill:"#112244",bottom:"double"},
+    {r:0,c:1,bold:true,fill:"#e3efff"},
+    {r:1,c:0,indent:2},
+    {r:2,c:1,numFormat:"0.000%"},
+    {r:3,c:1,numFormat:'"$"#,##0.00;("$"#,##0.00)',top:"single"}
+  ],
+  widths: [99.123,121.6],
+  highlights: [{r:0,c:1}]
+};
+
+test("formatting, precise numbers, confidence fills and undo restore only changed properties", async () => {
+  const {api,target} = fixture();
+  assert.equal(api.canUndo(), false);
+  target.formats[0][0].format.fill = {pattern:"Solid",color:"#1467A0",tintAndShade:0.2};
+  target.formats[3][1].format.borders.top = {style:"Dash",weight:"Medium",color:"#AB9020"};
+  target.numbers[2][1] = "0.00";
+  const before = structuredClone(target.formats);
+  await api.insert(styled,"Sheet1!B7");
+  assert.equal(api.canUndo(),true);
+  const first = target.formats[0][0].format;
+  assert.equal(first.font.bold,true);
+  assert.equal(first.fill.color,"#112244");
+  assert.equal(first.font.color,"#FFFFFF");
+  assert.equal(first.borders.bottom.style,"Double");
+  assert.equal(target.formats[0][1].format.fill.color,"#FFF2A8");
+  assert.equal(target.formats[0][1].format.font.color,"#000000");
+  assert.equal(target.formats[1][0].format.indentLevel,2);
+  assert.equal(target.formats[3][1].format.borders.top.style,"Continuous");
+  assert.equal(target.numberFormat[2][1],"0.000%");
+  assert.equal(target.values[2][1],.15);
+  assert.equal(target.numberFormat[3][1],styled.styles[4].numFormat);
+  assert.equal(target.values[3][1],-42.5);
+  assert.equal(target.getColumn(0).format.columnWidth,99);
+  assert.equal(target.getColumn(1).format.columnWidth,121.5);
+  target.formats[3][0].format.font.bold = true; // Not touched by LocalTable.
+  before[3][0].format.font.bold = true;
+  assert.equal(await api.undo(),"Sheet1!B7:C10");
+  assert.equal(api.canUndo(),false);
+  assert.ok(target.cleared);
+  assert.deepEqual(target.formats,before);
+  assert.equal(target.numberFormat[2][1],"0.00");
+  assert.equal(target.numberFormat[3][1],"General");
+  assert.equal(target.getColumn(0).format.columnWidth,54);
+  assert.equal(target.getColumn(0).format.useStandardWidth,true);
+  assert.equal(target.getColumn(1).format.columnWidth,72);
+  await assert.rejects(api.undo(),/no insert/);
+});
+
+test("undo refuses changed values, formulas, formatting, wrong sheet, locks and merges", async () => {
+  for (const [modify, error] of [
+    [f => f.target.values[1][0] = "edited", /changed/],
+    [f => f.target.formulas[1][1] = "=TRUE()", /changed/],
+    [f => f.target.formats[0][0].format.font.color = "#FACADE", /changed/],
+    [f => f.target.getColumn(1).format.columnWidth = 64, /changed/],
+    [f => f.target.numbers[3][1] = "0%", /changed/],
+    [f => f.target.getMergedAreasOrNullObject = () => ({isNullObject:false}), /changed/],
+    [f => f.book.worksheets.getActiveWorksheet = () => ({load() {},id:"other"}), /Switch/],
+    [f => f.sheet.protection.protected = true, /writable/],
+    [f => f.book.protection.protected = true, /writable/],
+    [f => f.book.readOnly = true, /writable/]
+  ]) {
+    const f=fixture();
+    await f.api.insert(styled, "Sheet1!B7");
+    modify(f);
+    await assert.rejects(f.api.undo(),error);
+    assert.equal(f.target.cleared, undefined);
+    assert.equal(f.api.canUndo(), true);
+  }
+});
+
+test("undo guards apply to plain manual and automatic inserts, with or without percentages", async () => {
+  for (const auto of [false,true]) {
+    const f=fixture();
+    const plain = {...data,percent:data.percent.map(row => row.map(() => false))};
+    await f.api.insert(plain,"Sheet1!B7",auto ? await f.api.capture() : undefined);
+    assert.equal(f.target.lastNumberPatch,undefined);
+    f.selection.address = "Sheet1!G12";
+    assert.equal(await f.api.undo(),"Sheet1!B7:C10");
+    assert.ok(f.target.cleared);
+  }
+});
+
+test("invalid styles, out-of-bounds highlights and widths cannot trigger partial writes", async () => {
+  for (const patch of [
+    {styles:[{r:0,c:1,fill:"red"}]}, {highlights:[{r:-1,c:0}]}, {widths:[25]},
+    {widths:[10,NaN]}, {styles:[{r:0,c:0,indent:300}]},
+    {styles:[{r:1,c:0,numFormat:"[Blue]0"}]}, {styles:[{r:1,c:0,numFormat:"=1+2"}]}
+  ]) {
+    const f=fixture();
+    await assert.rejects(f.api.insert({...data,...patch},"Sheet1!B7"), /formatting/);
+    assert.equal(f.target.valuesAsJson,undefined);
+    assert.equal(f.api.canUndo(),false);
+  }
+});
+
+test("oversize decoration stops before write and prompts for smaller input", async () => {
+  const f=fixture();
+  const values=Array.from({length:1001}, () => ["A","B"]);
+  const big={values,percent:values.map(() => [false,false]),highlights:[{r:0,c:0}]};
+  await assert.rejects(f.api.insert(big,"Sheet1!B7"),/2,000/);
+  assert.equal(f.target.valuesAsJson,undefined);
+  assert.equal(f.api.canUndo(),false);
+});
+
+test("hidden columns stay hidden and failed writes do not enable undo", async () => {
+  const f=fixture();
+  f.target.columns[0].format.columnWidth=0;
+  await f.api.insert(styled,"Sheet1!B7");
+  assert.equal(f.target.columns[0].format.columnWidth,0);
+  await f.api.undo();
+  assert.equal(f.target.columns[0].format.columnWidth,0);
+  let syncs=0;
+  f.context.sync=async () => { if (++syncs===3) throw Error("host unavailable"); };
+  await assert.rejects(f.api.insert(styled,"Sheet1!B7"),/confirm the insert/);
+  assert.equal(f.api.canUndo(),false);
+});
+
+test("undo survives rejected writes and touches neither other sheets nor unrelated formatting", async () => {
+  const f=fixture();
+  await f.api.insert(styled,"Sheet1!B7");
+  await assert.rejects(f.api.insert(styled,"Sheet1!B7"),/contains/);
+  assert.equal(f.api.canUndo(),true);
+  f.target.numbers[1][1]="0.00";
+  await f.api.undo();
+  assert.equal(f.target.numbers[1][1],"0.00");
+  assert.equal(f.api.canUndo(),false);
+});

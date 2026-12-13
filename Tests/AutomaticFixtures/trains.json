@@ -1,0 +1,60 @@
+{
+  "cells" : [
+    [
+      "Service",
+      "Destination",
+      "Leaves",
+      "Track",
+      "Delay",
+      "Status"
+    ],
+    [
+      "R 302",
+      "Camden",
+      "07:05",
+      "2",
+      "0",
+      "On time"
+    ],
+    [
+      "L 104",
+      "Oxford",
+      "07:18",
+      "12",
+      "8",
+      "Delayed"
+    ],
+    [
+      "R 318",
+      "Hudson",
+      "07:22",
+      "5",
+      "0",
+      "Boarding"
+    ],
+    [
+      "M 550",
+      "Belmont",
+      "07:31",
+      "",
+      "",
+      "Cancelled"
+    ],
+    [
+      "L 112",
+      "New Haven",
+      "07:45",
+      "4",
+      "15",
+      "Delayed"
+    ],
+    [
+      "R 322",
+      "Richmond",
+      "08:01",
+      "7",
+      "0",
+      "On time"
+    ]
+  ]
+}

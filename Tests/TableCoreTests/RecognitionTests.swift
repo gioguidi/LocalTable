@@ -1,0 +1,57 @@
+import Foundation
+import Testing
+@testable import TableCore
+
+struct RecognitionTests {
+    private func piece(_ text: String, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat = 30) -> TextPiece {
+        TextPiece(text: text, box: CGRect(x: x, y: y, width: width, height: 14))
+    }
+
+    @Test func sparseRowsPreservePositions() {
+        let observed = [
+            piece("99", 270, 61), piece("Fees", 10, 30), piece("$20,400", 115, 30, 65),
+            piece("Item", 10, 90), piece("2024", 130, 90, 50), piece("2025", 250, 89, 50),
+            piece("Cost of goods", 9, 60, 90), piece("75", 150, 0), piece("25", 270, 0)
+        ]
+        let expected = [
+            ["Item", "2024", "2025"], ["Cost of goods", "", "99"],
+            ["Fees", "$20,400", ""], ["", "75", "25"]
+        ]
+        #expect(TableReader.estimateGrid(observed) == expected)
+    }
+
+    @Test func unstructuredTextKeepsReadingOrder() {
+        #expect(TableReader.estimateGrid([]).isEmpty)
+        let lines = [piece("Second", 5, 20), piece("First", 8, 42), piece("", 10, 5)]
+        #expect(TableReader.estimateGrid(lines) == [["First"], ["Second"]])
+    }
+
+    @Test func cellContentCannotShiftAdjacentCells() {
+        #expect(TableReader.clean("  Gross\r\nprofit\t(USD) ") == "Gross profit (USD)")
+        #expect(TableReader.clean(" 1\u{202F}200,00 ") == "1\u{202F}200,00")
+    }
+
+    @Test func invalidImage() async {
+        await #expect(throws: CocoaError.self) {
+            _ = try await TableReader.read(Data([0xFF, 0xFF, 0xFF]))
+        }
+    }
+
+    @Test func cellCropsRoundToSharedPixelBoundaries() {
+        let image = CGSize(width: 120, height: 40)
+        let first = TableReader.pixelBox(CGRect(x: -1.2, y: 0.4, width: 61.9, height: 45), size: image)
+        let second = TableReader.pixelBox(CGRect(x: 60.7, y: -4, width: 62, height: 47), size: image)
+        #expect(first == CGRect(x: 0, y: 0, width: 61, height: 40))
+        #expect(second == CGRect(x: 61, y: 0, width: 59, height: 40))
+    }
+
+    @Test func unusableCropsStayMissing() {
+        let image = CGSize(width: 120, height: 40)
+        for bounds in [CGRect.null, .zero, CGRect(x: 120, y: 0, width: 8, height: 10),
+                       CGRect(x: 12, y: 2, width: 4, height: 13),
+                       CGRect(x: 0, y: 36, width: 60, height: 10)] {
+            #expect(TableReader.pixelBox(bounds, size: image) == nil)
+        }
+        #expect(ReadTable(cells: [["One"]], estimated: true).boxes == nil)
+    }
+}

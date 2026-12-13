@@ -1,0 +1,51 @@
+"""Run /usr/bin/python3 -I -B Tests/test_conversion.py after building LocalTableOCR."""
+import json
+from pathlib import Path
+import subprocess
+import unittest
+
+WORKER = Path(__file__).resolve().parents[1] / ".build/debug/LocalTableOCR"
+
+
+def convert(cells, numbers="automatic", **hints):
+    body = json.dumps(dict(cells=cells, numbers=numbers, **hints)).encode()
+    result = subprocess.run([str(WORKER), "convert"], input=body, check=True,
+                            capture_output=True, timeout=10)
+    return json.loads(result.stdout)
+
+
+class ConversionTests(unittest.TestCase):
+    def test_typed_columns(self):
+        cells = [["Lot", "Total", "Yield", "Cost", "Reference"],
+                 ["0011", "1,234", "4.105%", "1.200", "＝２＋３"],
+                 ["1001", "（9,098.16）", "4.080%", "(1.234,50) €", "=1+2"],
+                 ["", "0", "40%", "", "０１２"]]
+        result = convert(cells, columnModes=["text", "us", "us", "italian", "automatic"])
+        self.assertEqual(result["values"], [
+            cells[0], ["0011", 1234, 0.04105, 1200, "＝２＋３"],
+            ["1001", -9098.16, 0.0408, -1234.5, "=1+2"], ["", 0, 0.4, "", "０１２"]])
+        self.assertEqual(result["percent"], [[False] * 5] + [[False, False, True, False, False]] * 3)
+        self.assertEqual(result["percentDigits"], [[0, 0, n, 0, 0] for n in (0, 3, 3, 0)])
+
+    def test_stacked_hints_and_explicit_overrides(self):
+        cells = [["1,234"], [""], ["1,234"]]
+        hints = dict(columnModes=["text"], rowModes=[["us"], ["automatic"], ["italian"]])
+        self.assertEqual(convert(cells, **hints)["values"], [[1234], [""], [1.234]])
+        self.assertEqual(convert(cells)["values"], cells)
+        self.assertEqual(convert(cells, "text", **hints)["values"], cells)
+        self.assertEqual(convert(cells, "us", **hints)["values"], [[1234], [""], [1234]])
+        self.assertEqual(convert(cells, "italian", **hints)["values"], [[1.234], [""], [1.234]])
+        raw = [["（16）", "－001", "40%", ""]]
+        self.assertEqual(convert(raw, "text", columnModes=["us"] * 4)["values"], raw)
+
+    def test_invalid_shapes_and_unknown_modes(self):
+        for cells in ([], [[]], [["1"], ["2", "3"]]):
+            self.assertIn("error", convert(cells))
+        for hints in (dict(columnModes=[]), dict(columnModes=["unknown"]), dict(numbers="bad"),
+                      dict(rowModes=[["us", "italian"]]), dict(rowModes=[["unknown"]]),
+                      dict(rowModes=[["us"], ["us"]]), dict(rowModes=[[False]])):
+            self.assertIn("error", convert([["1"]], **hints))
+
+
+if __name__ == "__main__":
+    unittest.main()

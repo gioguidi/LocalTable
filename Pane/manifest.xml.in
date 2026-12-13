@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+    xsi:type="TaskPaneApp">
+  <Id>de5c226d-0f7d-44b0-a0fb-7fc6ac1605ec</Id>
+  <Version>1.4.0.0</Version>
+  <ProviderName>LocalTable</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="LocalTable"/>
+  <Description DefaultValue="Read a picture, PDF or copied table as editable Excel cells on this Mac."/>
+  <IconUrl DefaultValue="https://localhost:43827/icons/32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://localhost:43827/icons/64.png"/>
+  <AppDomains><AppDomain>https://localhost:43827</AppDomain></AppDomains>
+  <Hosts><Host Name="Workbook"/></Hosts>
+  <Requirements><Sets><Set Name="ExcelApi" MinVersion="1.16"/></Sets></Requirements>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://localhost:43827/@TOKEN@/taskpane.html?source=file"/>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Workbook">
+        <DesktopFormFactor>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="LocalTableGroup">
+                <Label resid="LT.Group"/>
+                <Icon>
+                  <bt:Image size="16" resid="LT.16"/>
+                  <bt:Image size="32" resid="LT.32"/>
+                  <bt:Image size="80" resid="LT.80"/>
+                </Icon>
+                <Control xsi:type="Button" id="LocalTableClipboard">
+                  <Label resid="LT.Clipboard"/>
+                  <Supertip><Title resid="LT.Clipboard"/><Description resid="LT.Help"/></Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="LT.16"/>
+                    <bt:Image size="32" resid="LT.32"/>
+                    <bt:Image size="80" resid="LT.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>LocalTablePane</TaskpaneId>
+                    <SourceLocation resid="LT.PaneUrl"/>
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="LT.16" DefaultValue="https://localhost:43827/icons/16.png"/>
+        <bt:Image id="LT.32" DefaultValue="https://localhost:43827/icons/32.png"/>
+        <bt:Image id="LT.80" DefaultValue="https://localhost:43827/icons/80.png"/>
+      </bt:Images>
+      <bt:Urls><bt:Url id="LT.PaneUrl" DefaultValue="https://localhost:43827/@TOKEN@/taskpane.html?source=file"/></bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="LT.Group" DefaultValue="LocalTable"/>
+        <bt:String id="LT.Clipboard" DefaultValue="LocalTable"/>
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="LT.Help" DefaultValue="Open LocalTable, then choose From Clipboard or Open file. All recognition runs on this Mac."/>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>

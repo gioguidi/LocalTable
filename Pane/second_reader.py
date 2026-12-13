@@ -1,0 +1,359 @@
+"""Read Vision's cell crops with the bundled Tesseract model, in memory only."""
+import base64
+from io import BytesIO
+import json
+from pathlib import Path
+import sys
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
+import time
+
+HERE = Path(__file__).resolve().parent
+VENDOR = HERE / "ocr-vendor"
+sys.path.insert(0, str(HERE))
+from choose_reading import choose
+# Runs in a short-lived, isolated Python process. No user site packages or downloads.
+sys.path.insert(0, str(VENDOR))
+from PIL import Image, ImageOps
+import tesserocr
+import fast_layout
+import finance
+import visual_style
+import third_reader
+
+# Leave time for the service to return partial results on a very large scan.
+TIME_BUDGET = 8
+MAX_EDGE = 4096
+
+
+def prepare(image, box):
+    """Return a bounded grayscale crop, or None when the bounds can't be trusted."""
+    if not isinstance(box, list) or len(box) != 4 or not all(type(n) is int for n in box):
+        return None
+    x, y, right, bottom = box
+    if not (0 <= x < right <= image.width and 0 <= y < bottom <= image.height):
+        return None
+    if right - x < 5 or bottom - y < 5:
+        return None
+    # Suppress faint ruling and avoid the two-pixel border around each cell.
+    cell = image.crop((x + 2, y + 2, right - 2, bottom - 2))
+    if cell.resize((1, 1), Image.Resampling.BOX).getpixel((0, 0)) < 100:
+        cell = ImageOps.invert(cell)
+    # Faint ink inside a pale cell may be genuine text. Reserve a narrow
+    # perimeter for gridlines, which can drift inside the predicted bounds.
+    border = min(6, cell.width // 6, cell.height // 6)
+    inside = cell.crop((border, border, cell.width - border, cell.height - border))
+    low, high = inside.getextrema()
+    if cell.getextrema()[0] > 155 and high - low >= 16:
+        cell = ImageOps.autocontrast(cell)
+    else:
+        cell = cell.point(lambda tone: 255 if tone > 155 else tone)
+    factor = min(3, MAX_EDGE / max(cell.size), (3000000 / (cell.width * cell.height)) ** .5)
+    size = tuple(max(1, round(side * factor)) for side in cell.size)
+    if size != cell.size:
+        cell = cell.resize(size, Image.Resampling.LANCZOS)
+    return ImageOps.expand(cell, border=12, fill=255)
+
+
+def recognize(api, image):
+    if image is None or image.getextrema()[0] > 200:
+        return "", 0
+    try:
+        api.SetImage(image)
+        api.SetSourceResolution(300)
+        text = " ".join(api.GetUTF8Text().strip().splitlines()).replace("\t", " ").strip()
+        return text, api.MeanTextConf()
+    except (RuntimeError, ValueError, UnicodeError):
+        return None, 0
+    finally:
+        api.Clear()
+
+
+def alternate(image, box):
+    cell = fast_layout.clean_crop(image, box)
+    if cell is None:
+        return None
+    scale = min(5 if cell.height < 26 else 3, 2100/max(cell.size),
+                (1200000 / (cell.width * cell.height)) ** .5)
+    return cell.resize(tuple(max(1, round(d * scale)) for d in cell.size), Image.Resampling.LANCZOS)
+
+
+def encode(image):
+    data = BytesIO()
+    image.save(data, "PNG", compress_level=1)
+    return base64.b64encode(data.getvalue()).decode("ascii")
+
+
+def check_crops(crops, deadline):
+    """One bounded batch in Vision's fast text mode, skipping missing or slow results."""
+    seconds = min(1.4, deadline - time.monotonic())
+    if not crops or seconds < .15:
+        return {}
+    try:
+        response = subprocess.run([str(HERE / "bin/LocalTableOCR"), "recheck"],
+            input=json.dumps({"crops":list(crops.values())}).encode(),
+            capture_output=True, check=True, timeout=seconds)
+        texts = json.loads(response.stdout)["texts"]
+        if len(texts) == len(crops):
+            return {key: record["text"] for key, record in zip(crops, texts)
+                    if isinstance(record, dict) and isinstance(record.get("text"), str)}
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        pass
+    return {}
+
+
+def recover_layout(image, request):
+    """Rescue vertically stacked or missed tables, using positions from the original scan."""
+    existing = request["tables"]
+    lines = request.get("lines", [])
+    factor = request.get("factor",1)
+    if factor != 1:
+        lines = [(text,round(x/factor),round(y/factor)) for text,x,y in lines]
+    grids = fast_layout.detect(image)
+    if not grids or sum(len(t)*len(t[0]) for t in grids) > 30000:
+        return None
+    if existing and all(not t.get("estimated") for t in existing):
+        if len(grids) <= len(existing):
+            return None
+        # Don't split a good table solely because it contains a subtotal gap.
+        if sum(len(t) for t in grids) < sum(len(t["cells"]) for t in existing) + 2:
+            return None
+    reconstructed = []
+    for bounds in grids:
+        cells = []
+        for row in bounds:
+            values = []
+            for left,top,right,bottom in row:
+                parts = sorted((x, text) for text,x,y in lines if left <= x < right and top <= y < bottom)
+                # In accounting layouts Vision sometimes groups a currency
+                # symbol with a neighboring amount or reads a detached $ as S.
+                # Keep the actual amount, without guessing any missing digits.
+                if len(parts) > 1 and any(any(ch.isdigit() for ch in t) for _,t in parts):
+                    parts = [(x,t) for x,t in parts if t not in ("S","$","€","£")]
+                text = " ".join(part for _,part in parts)
+                if text.endswith(" $") and text[:-2].endswith(")"):
+                    text = text[:-2]
+                values.append(text)
+            cells.append(values)
+        reconstructed.append({"boxes":bounds, "cells":cells, "fallback":not lines,
+                              "estimated":True, "recovered":True})
+    return reconstructed
+
+
+def scan_one(image, table, deadline, budget):
+    bounds = table.get("boxes")
+    if not bounds:
+        return None
+    first = table["cells"]
+    fallback = table.get("fallback", False)
+    recovered = table.get("recovered", False)
+    checks = [[None for _ in row] for row in first]
+    positions = [(r,c,box) for r,row in enumerate(bounds)
+                 for c,box in enumerate(row) if box]
+    # Tesseract releases the GIL. Each thread owns its own OCR instance.
+    def batch(items):
+        details = []
+        with tesserocr.PyTessBaseAPI(path=str(VENDOR), lang="eng", psm=tesserocr.PSM.SINGLE_LINE) as api:
+            for r,c,box in items:
+                if time.monotonic() > deadline:
+                    break
+                if fast_layout.redacted(image, box):
+                    first[r][c] = checks[r][c] = ""
+                    details.append((r,c,None))
+                    continue
+                # Normal cells use line suppression. Very small print benefits from
+                # preserving antialiasing, so start with a tighter, enlarged crop.
+                if recovered:
+                    crop = alternate(image, box)
+                else:
+                    crop = prepare(image, box)
+                    if crop is None:
+                        continue
+                second, conf = recognize(api, crop)
+                if fallback:
+                    first[r][c] = second or ""
+                if second is None:
+                    continue
+                rerun, retry_conf = None, 0
+                if (first[r][c] != second or fallback) and time.monotonic() < deadline:
+                    other = prepare(image, box) if recovered else alternate(image, box)
+                    rerun, retry_conf = recognize(api, other)
+                # Thin zeros sometimes read as a lone parenthesis. Verify the
+                # actual glyph at a third scale before accepting it. Blank
+                # space and masked cells must never become calculated zeros.
+                if (not fallback and not first[r][c] and second in ("(",")","()","-",".","")
+                        and (rerun=="0" or second=="-" or rerun=="-")
+                        and time.monotonic() < deadline):
+                    ink = fast_layout.clean_crop(image,box)
+                    if ink is not None and max(ink.size)<128:
+                        probe, score = recognize(api,ink.resize(tuple(3*d for d in ink.size),
+                                                              Image.Resampling.LANCZOS))
+                        if (probe=="0" and score>=85 and rerun==probe and retry_conf>=70
+                                and second!="-"):
+                            second,conf = probe,score
+                        elif probe=="-" and score>=75 and "-" in (second,rerun):
+                            second,rerun,conf = probe,probe,score
+                if fallback:
+                    second, rerun, conf, retry_conf = rerun, second, retry_conf, conf
+                checks[r][c] = second
+                if second is not None and second != first[r][c]:
+                    details.append((r, c, (conf,rerun,retry_conf)))
+        return details
+
+    count = min(3, max(1, (len(positions)+19)//20))
+    if count == 1:
+        details = batch(positions)
+    else:
+        with ThreadPoolExecutor(max_workers=count) as pool:
+            details = [item for items in pool.map(batch, [positions[i::count] for i in range(count)]) for item in items]
+    redacted, snippets, queries = [], {}, {}
+    for r,c,meta in details:
+        key = f"{r}:{c}"
+        if meta is None:
+            redacted.append(key)
+            continue
+        box = bounds[r][c]
+        if budget[0] > 0:
+            preview = image.crop(tuple(box))
+            preview.thumbnail((384,96),Image.Resampling.LANCZOS)
+            snippets[key] = "data:image/png;base64," + encode(preview)
+            budget[0] -= len(snippets[key])
+        if (len(queries)<60 and budget[1]>0 and time.monotonic()<deadline
+                and (first[r][c] and checks[r][c] or meta[1] != checks[r][c])):
+            cell = prepare(image, box)
+            if cell is not None:
+                cell.thumbnail((720,180), Image.Resampling.LANCZOS)
+                queries[key] = encode(cell)
+                budget[1] -= len(queries[key])
+    extra = check_crops(queries, deadline)
+    decisions = {}
+    for r,c,meta in details:
+        if meta is None:
+            continue
+        key = f"{r}:{c}"
+        conf, rerun, retry_conf = meta
+        peers = [row[c] for idx,row in enumerate(first[:300]) if idx != r and row[c]]
+        neighbors = [checks[r][i] for i in (c-1,c+1) if 0 <= i < len(checks[r])]
+        decisions[key] = choose(first[r][c],checks[r][c],conf,rerun,retry_conf,extra.get(key),
+                                peers,neighbors,fallback)
+
+    def closeups(targets):
+        # A shared time and crop allowance spans all tables in this screenshot.
+        # The classifier sees only a crop. It is never given the expected sum.
+        if not targets or budget[2] <= 0 or budget[3] < .03:
+            return {}
+        start = time.monotonic()
+        until = min(deadline, start+budget[3])
+        if until-start < .03:
+            return {}
+        readings = {}
+        with tesserocr.PyTessBaseAPI(path=str(VENDOR), lang="eng", psm=tesserocr.PSM.SINGLE_WORD) as api:
+            for r,c in targets:
+                if time.monotonic() >= until or budget[2] <= 0:
+                    break
+                if checks[r][c] is None or f"{r}:{c}" in redacted:
+                    continue
+                crop = alternate(image,bounds[r][c])
+                if crop is None:
+                    continue
+                # Restore thin edges (decimal points, parentheses and minus signs).
+                crop = ImageOps.autocontrast(crop)
+                readings[r,c] = recognize(api,crop)
+                budget[2] -= 1
+        budget[3] -= time.monotonic()-start
+        return readings
+
+    report = finance.reconcile(first, checks, decisions, closeups, redacted)
+    return {"checks":checks, "snippets":snippets, "decisions":decisions, "redacted":redacted,
+            "arithmetic":report}
+
+
+def corroborate(tables, results, deadline):
+    """One optional local batch for the entire picture, never a third answer."""
+    if not third_reader.available():
+        return
+    jobs = {}
+    for i,result in enumerate(results):
+        if not result or tables[i].get("fallback"):
+            continue
+        for key, decision in result["decisions"].items():
+            if not decision["uncertain"] or key not in result["snippets"]:
+                continue
+            r,c = map(int,key.split(":"))
+            a,b = tables[i]["cells"][r][c],result["checks"][r][c]
+            # Crops that differ only by a detached currency symbol provide
+            # little information. Prioritize digits, signs and percentages.
+            if not any(ch.isdigit() for ch in a+b) or a.strip(" $£€")==b.strip(" $£€"):
+                continue
+            jobs[i,key] = result["snippets"][key].split(",",1)[1]
+            if len(jobs) == third_reader.MAX_CROPS:
+                break
+        if len(jobs) == third_reader.MAX_CROPS:
+            break
+    for (i,key),reading in third_reader.confirm(jobs,deadline).items():
+        result = results[i]
+        result["thirdChecks"] = result.get("thirdChecks",0)+1
+        choice = result["decisions"][key]
+        choice["passes"] += 1
+        r,c = map(int,key.split(":"))
+        first,second = tables[i]["cells"][r][c], result["checks"][r][c]
+        if reading == choice["value"] and reading in (first,second):
+            choice["reason"] += " PP-OCRv5 agrees."
+            choice["corroborated"] = True
+            # Separate plausible amounts still need an explicit review. Do
+            # not let extra votes override the rounding-aware arithmetic.
+            if not first or not second:
+                choice["uncertain"] = False
+        elif reading in (first,second):
+            choice["reason"] += " PP-OCRv5 supports the other reading."
+            choice["contested"] = True
+
+
+def check(request):
+    deadline = time.monotonic() + TIME_BUDGET
+    with Image.open(BytesIO(base64.b64decode(request["scanPNG"], validate=True)), formats=["PNG"]) as source:
+        if max(source.size) > MAX_EDGE:
+            raise ValueError("Unexpected scan dimensions")
+        if "A" in source.getbands() or "transparency" in source.info:
+            background = Image.new("RGBA", source.size, "white")
+            background.alpha_composite(source.convert("RGBA"))
+            color = background.convert("RGB")
+        else:
+            color = source.convert("RGB")
+        image = color.convert("L")
+    try:
+        recovered = recover_layout(image,request)
+    except (ValueError,IndexError,ArithmeticError):
+        recovered = None
+    tables = recovered or request["tables"]
+    budget = [2_000_000, 5_000_000, 12, .35]
+    results = [scan_one(image, table, deadline, budget) for table in tables]
+    for table,result in zip(tables,results):
+        if result and time.monotonic()<deadline:
+            try:
+                result["styles"] = visual_style.detect(color,table)
+            except (ArithmeticError, ValueError, TypeError, IndexError):
+                pass  # Incomplete geometry cannot invalidate the transcription.
+    corroborate(tables,results,deadline)
+    if recovered:
+        return {"grids":[{"cells":table["cells"], "fallback":table["fallback"]} for table in tables],
+                "readings":results}
+    return results
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--enlarge"]:
+        # A tiny single grid benefits from larger text in both readers.
+        # Multi-table recovery maps the enlarged lines to the original crops.
+        with Image.open(BytesIO(sys.stdin.buffer.read()),formats=["PNG"]) as img:
+            if max(img.size) <= 800 and img.getexif().get(274,1) == 1:
+                factor = fast_layout.enlargement(img.convert("L"))
+                if factor > 1:
+                    img.convert("RGBA").resize((factor*img.width,factor*img.height),
+                        Image.Resampling.LANCZOS).save(sys.stdout.buffer,format="PNG",compress_level=1)
+    elif sys.argv[1:] == ["--self-test"]:
+        with tesserocr.PyTessBaseAPI(path=str(VENDOR), lang="eng") as api:
+            assert "eng" in api.GetLoadedLanguages()
+        print("Local Tesseract and English model ready.")
+    else:
+        json.dump(check(json.load(sys.stdin.buffer)), sys.stdout, separators=(",", ":"))

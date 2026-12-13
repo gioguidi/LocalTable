@@ -1,0 +1,211 @@
+"""Run python3 -I -B Pane/test_server.py. Uses a temporary fake worker and TLS leaf."""
+import http.client
+import importlib.util
+import json
+from pathlib import Path
+import secrets
+import ssl
+import subprocess
+import tempfile
+import threading
+import unittest
+from unittest.mock import patch
+import base64
+
+spec = importlib.util.spec_from_file_location("localtable", Path(__file__).with_name("server.py"))
+server = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(server)
+
+
+class InputRoutingTests(unittest.TestCase):
+    def test_direct_inputs_do_not_start_ocr_or_return_source_data(self):
+        markup = b"<table><tr><th>Item</th><th>Cost</th></tr><tr><td>A</td><td>12</td></tr></table>"
+        grid = [["Item", "Cost"], ["A", "12"]]
+        for source, fields in [
+            ("tsv", {"clipboardTSV":"Item\tCost\nA\t12"}),
+            ("html", {"clipboardHTML":base64.b64encode(markup).decode()}),
+            ("pdf", {"tables":[{"source":"pdf", "cells":grid, "page":2}], "skippedPages":[1]})
+        ]:
+            cmd, body, action = ("read", b"%PDF-1.4", "document") if source=="pdf" else ("clipboard", b"", "snapshot")
+            response = json.dumps(dict(fields, scanPNG="unused", private="unused")).encode()
+            with self.subTest(source=source), patch.object(server.subprocess,"run") as worker:
+                worker.return_value.stdout = response
+                out = server.execute(Path(__file__).resolve().parent, cmd, body, 1)
+                worker.assert_called_once()
+                self.assertEqual(worker.call_args.args[0][-1],action)
+                self.assertNotIn("unused",json.dumps(out))
+                table = out["tables"][0]
+                self.assertEqual((table["source"],table["cells"],table["checkStatus"]),(source,grid,"direct"))
+                if source=="pdf":
+                    self.assertEqual((table["page"],table["skippedPages"]),(2,[1]))
+
+
+class ServerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        sandbox = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(sandbox.cleanup)
+        root = Path(sandbox.name)
+        cls.token = secrets.token_hex(32)
+        (root / "token").write_text(cls.token + "\n")
+        (root / "bin").mkdir()
+        worker = root / "bin/LocalTableOCR"
+        worker.write_text("""#!/usr/bin/python3 -I
+import json, sys, time
+payload = sys.stdin.buffer.read()
+if payload == b'broken':
+    print('private data')
+    sys.exit(0)
+if payload == b'timeout':
+    time.sleep(2)
+print(json.dumps({'command': sys.argv[1:], 'size': len(payload)}))
+""")
+        worker.chmod(0o700)
+        public = root / "public"
+        (public / "icons").mkdir(parents=True)
+        (public / "office/excel/lib").mkdir(parents=True)
+        (public / "office/excel/lib/officebase.js").write_bytes(b"office")
+        (public / "taskpane.html").write_bytes(b"pane")
+        (public / "pane.js").write_bytes(b"script")
+        (public / "example.png").write_bytes(b"example")
+        (public / "icons/icon-32.png").write_bytes(b"icon")
+        (public / "icons/leak.png").symlink_to(root / "token")
+        (public / "office/link").symlink_to(public)
+        cert = root / "localhost.pem"
+        subprocess.run([
+            "/usr/bin/openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes",
+            "-days", "1", "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost",
+            "-addext", "basicConstraints=critical,CA:FALSE", "-addext", "extendedKeyUsage=serverAuth",
+            "-out", str(cert), "-keyout", str(root / "localhost.key"),
+        ], check=True, capture_output=True)
+        cls.context = ssl.create_default_context(cafile=str(cert))
+        cls.httpd = server.LocalServer(root, port=0)
+        cls.addClassCleanup(cls.httpd.server_close)
+        threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
+        cls.addClassCleanup(cls.httpd.shutdown)
+        cls.port = cls.httpd.server_address[1]
+        cls.headers = {"X-LocalTable-Token": cls.token, "Origin": "https://localhost:%d" % cls.port}
+
+    def request(self, path, method="GET", body=None, headers=None):
+        client = http.client.HTTPSConnection("localhost", self.port, context=self.context, timeout=5)
+        try:
+            client.request(method, path, body, headers or {})
+            response = client.getresponse()
+            return response.status, response.headers, response.read()
+        finally:
+            client.close()
+
+    def test_pane_and_policy(self):
+        self.assertEqual(self.httpd.server_address[0], "127.0.0.1")
+        for suffix in ["", "?source=clipboard", "?source=file"]:
+            status, headers, body = self.request("/%s/taskpane.html%s" % (self.token, suffix))
+            self.assertEqual((status, body), (200, b"pane"))
+            self.assertEqual(headers["Referrer-Policy"], "no-referrer")
+            self.assertEqual(headers["Cache-Control"], "no-store")
+            self.assertNotIn("Access-Control-Allow-Origin", headers)
+            self.assertIn("connect-src 'self'", headers["Content-Security-Policy"])
+            self.assertIn("default-src 'none'", headers["Content-Security-Policy"])
+            self.assertNotIn("http", headers["Content-Security-Policy"])
+
+    def test_public_assets(self):
+        for path in ["/pane.js", "/example.png", "/icons/icon-32.png", "/office/excel/lib/officebase.js"]:
+            self.assertEqual(self.request(path)[0], 200)
+            self.assertEqual(self.request(path, "HEAD")[2], b"")
+
+    def test_other_paths(self):
+        for path in ["/", "/token", "/taskpane.html", "/office/", "/icons/leak.png",
+                     "/office/link/pane.js", "/office/../pane.js", "/office/%2e%2e/pane.js",
+                     "/%s/taskpane.html?source=unknown" % self.token,
+                     "/%s/taskpane.html?source=file" % ("a" * 64)]:
+            self.assertEqual(self.request(path)[0], 404, path)
+        self.assertEqual(self.request("/pane.js", headers={"Host": "example.invalid"})[0], 403)
+
+    def test_worker_commands(self):
+        for command, body in [("clipboard", b""), ("read", b"\x00\xff"), ("convert", b'{"x":1}')]:
+            status, headers, data = self.request("/api/" + command, "POST", body, self.headers)
+            self.assertEqual(status, 200)
+            self.assertEqual(json.loads(data), {"command": [command], "size": len(body)})
+            self.assertNotIn("Access-Control-Allow-Origin", headers)
+
+    def test_origin_token_and_limits(self):
+        for headers in [{}, {"Origin": "null"}, {"Origin": "https://example.invalid"},
+                        {"X-LocalTable-Token": "no"}, {"Host": "127.0.0.1"}]:
+            opts = {**self.headers, **headers} if headers else {}
+            self.assertEqual(self.request("/api/clipboard", "POST", b"", opts)[0], 403)
+        self.assertEqual(self.request("/api/clipboard", "POST", b"x", self.headers)[0], 413)
+        self.assertEqual(self.request("/api/read", "POST", b"", self.headers)[0], 400)
+        oversized = {**self.headers, "Content-Length": "8000001"}
+        self.assertEqual(self.request("/api/convert", "POST", b"", oversized)[0], 413)
+        self.assertEqual(self.request("/api/private", "POST", b"", self.headers)[0], 404)
+
+    def test_worker_limits_and_errors(self):
+        status, _, data = self.request("/api/read", "POST", b"broken", self.headers)
+        self.assertEqual(status, 502)
+        self.assertNotIn(b"private", data)
+        with self.httpd.workers, self.httpd.workers:
+            self.assertEqual(self.request("/api/read", "POST", b"busy", self.headers)[0], 503)
+        try:
+            self.httpd.worker_timeout = 0.25
+            self.assertEqual(self.request("/api/read", "POST", b"timeout", self.headers)[0], 504)
+        finally:
+            self.httpd.worker_timeout = 180
+
+
+class ReaderTests(unittest.TestCase):
+    def sample(self):
+        return {"scanPNG": "pixels", "preview": "thumb", "tables": [
+            {"cells": [["", "A", "0"]], "estimated": False,
+             "boxes": [[[1, 2, 25, 50], None, [30, 2, 60, 50]]]},
+            {"cells": [["header"]], "estimated": True},
+        ]}
+
+    def run_readers(self, result, readings):
+        from unittest.mock import patch
+        job = subprocess.CompletedProcess(["local"], 0, json.dumps(readings).encode())
+        with patch.object(server.subprocess, "run", return_value=job) as invoked:
+            raw = json.dumps(result).encode()
+            server.add_second_reading(Path("/private/helper"), result, raw)
+            self.assertEqual(invoked.call_args.kwargs["input"], raw)
+        self.assertNotIn("scanPNG", result)
+        self.assertNotIn("boxes", result["tables"][0])
+        self.assertEqual(result["tables"][1]["checkStatus"], "estimated")
+        self.assertNotIn("checks", result["tables"][1])
+        return result["tables"][0]
+
+    def test_partial_keeps_empty_and_zero_distinct(self):
+        table = self.run_readers(self.sample(), [
+            {"checks": [["0", None, ""]], "snippets": {"0:0": "snippet"}}, None])
+        self.assertEqual(table["checkStatus"], "partial")
+        self.assertEqual(table["cells"], [["", "A", "0"]])
+        self.assertEqual(table["checks"], [["0", None, ""]])
+        self.assertEqual(table["snippets"], {"0:0": "snippet"})
+
+    def test_skip_unaligned_checks(self):
+        for data in (None, [[1, "A", "0"]], [["0", "A"]], [[]]):
+            table = self.run_readers(self.sample(), [{"checks": data}, None])
+            self.assertEqual(table["checkStatus"], "unavailable")
+            self.assertNotIn("checks", table)
+
+    def test_no_secondary_when_layout_estimated(self):
+        from unittest.mock import patch
+        result = {"tables": [{"estimated": True, "cells": [["123"]]}]}
+        with patch.object(server.subprocess, "run") as invoked:
+            server.add_second_reading(Path("/private/helper"), result, b"")
+            invoked.assert_not_called()
+        self.assertEqual(result["tables"][0]["checkStatus"], "estimated")
+
+    def test_secondary_failure_preserves_draft(self):
+        from unittest.mock import patch
+        for problem in (OSError(), subprocess.TimeoutExpired("reader", 1),
+                        subprocess.CalledProcessError(1, "reader")):
+            result = self.sample()
+            with patch.object(server.subprocess, "run", side_effect=problem):
+                server.add_second_reading(Path("/private/helper"), result, b"")
+            self.assertEqual(result["tables"][0]["checkStatus"], "unavailable")
+            self.assertEqual(result["tables"][0]["cells"], [["", "A", "0"]])
+            self.assertNotIn("scanPNG", result)
+            self.assertNotIn("boxes", result["tables"][0])
+
+
+if __name__ == "__main__":
+    unittest.main()

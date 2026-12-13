@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LocalTable</title>
+  <link rel="stylesheet" href="/pane.css">
+  <link rel="icon" href="/icons/32.png">
+  <script type="module" src="/pane.js"></script>
+</head>
+<body>
+  <header>
+    <div class="heading">
+      <h1>Import a table</h1>
+      <span class="private"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>On this Mac</span>
+    </div>
+    <div class="actions">
+      <button id="paste" class="primary">
+        <svg viewBox="0 0 24 24"><path d="M8 5H5a1 1 0 0 0-1 1v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a1 1 0 0 0-1-1h-3"/><rect x="8" y="2" width="8" height="5" rx="1.5"/><path d="M8 12h8M8 16h5"/></svg>
+        From Clipboard
+      </button>
+      <button id="choose">
+        <svg viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v1M3 19l3-8h16l-3 9H4Z"/></svg>
+        Open file
+      </button>
+      <input type="file" id="file" accept="application/pdf,image/png,image/jpeg,image/webp,image/tiff,image/heic,image/bmp,image/gif" hidden>
+    </div>
+    <div class="options">
+      <label class="auto" title="Insert checked results at the selected cell while this pane is open.">
+        <input type="checkbox" id="autoInsert" autocomplete="off" disabled>Auto-insert
+      </label>
+      <label class="auto" title="Approximate the source colors, lines, indentation and number formats">
+        <input id="formatting" type="checkbox" autocomplete="off">Keep formatting
+      </label>
+    </div>
+    <label class="auto" id="fitOption" hidden><input type="checkbox" id="fit" autocomplete="off">Fit widths <span>Entire columns</span></label>
+    <label id="stackOption" class="auto" hidden>
+      <input type="checkbox" id="stack" autocomplete="off">
+      Stack all tables <span>with a blank row</span>
+    </label>
+    <div id="notice" role="status" aria-live="polite" hidden></div>
+  </header>
+  <main>
+    <section id="empty">
+      <button id="drop">
+        <svg viewBox="0 0 52 48" class="picture" aria-hidden="true">
+          <g stroke-linejoin="round"><rect x="4" y="4" width="34" height="31" rx="4"/><circle cx="14" cy="14" r="3"/><path d="m5 30 10-9 6 6 9-11 8 7"/></g>
+          <rect x="20" y="21" width="28" height="23" rx="3" fill="var(--bg)" stroke="currentColor"/>
+          <path d="M20 29h28M20 36h28M33 29v15"/>
+        </svg>
+        <strong>Drop an image or PDF</strong>
+        <span>or paste a table with <kbd>⌘</kbd> <kbd>V</kbd></span>
+      </button>
+      <div class="tip">
+        <h2>Capture a table</h2>
+        <p>Press <kbd>⌃</kbd> <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>4</kbd> and drag around the table. Then click <b>From Clipboard</b>.</p>
+      </div>
+      <button id="example" class="link">Try a sample table <span aria-hidden="true">→</span></button>
+    </section>
+    <section id="loading" hidden>
+      <div class="spinner"></div>
+      <strong id="loadingText" role="status">Reading on this Mac…</strong>
+      <p>Most scans take a few seconds.</p>
+      <button class="link" id="cancel">Cancel</button>
+    </section>
+    <section id="review" hidden>
+      <div id="confidence" role="status"></div>
+      <div class="heading">
+        <button id="toggle" aria-expanded="true" aria-controls="original" class="link">
+          <svg viewBox="0 0 16 16"><path d="m3 6 5 5 5-5"/></svg> <span id="originalLabel">Original</span>
+        </button>
+        <div class="inline">
+          <button id="zoom" class="mini" aria-label="Enlarge original" title="Enlarge original"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M10 7v6M7 10h6"/></svg></button>
+          <button id="clear" class="link">Clear</button>
+        </div>
+      </div>
+      <div id="original"><img id="picture" alt="Source table"></div>
+      <div class="heading space">
+        <h2 id="reviewTitle">Table preview</h2>
+        <select aria-label="Recognized table" id="tablePicker" hidden></select>
+        <span id="size"></span>
+      </div>
+      <p id="hint">Click a cell to edit it.</p>
+      <div id="choicesBar" hidden>
+        <span id="summary" role="status"></span>
+        <button id="reviewChoices" class="link" aria-controls="compare" aria-expanded="false">Review choices</button>
+      </div>
+      <aside id="compare" aria-label="Compare readings" hidden>
+        <div class="heading">
+          <strong id="difference" aria-live="polite"></strong>
+          <div class="inline">
+            <button id="previous" aria-label="Previous difference"><svg viewBox="0 0 16 16"><path d="m10 3-5 5 5 5"/></svg></button>
+            <button id="next" aria-label="Next difference"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button>
+          </div>
+        </div>
+        <div id="crop" hidden><img id="snippet" alt="Original cell"></div>
+        <div id="choices">
+          <button id="useVision"><span>Apple Vision</span><bdi id="visionText"></bdi></button>
+          <button id="useTesseract"><span>Tesseract</span><bdi id="tessText"></bdi></button>
+        </div>
+        <p id="decisionReason"></p>
+        <button class="link" id="keepRemaining">Accept remaining choices</button>
+      </aside>
+      <div id="totals" role="status" hidden title="The checks allow for rounding of each printed amount and its total. Blank or masked terms are skipped."></div>
+      <div id="checked" role="status" hidden></div>
+      <div class="scroll" tabindex="0" aria-label="Recognized cells"><table id="grid"></table></div>
+      <label class="row">Numbers
+        <select id="format">
+          <option value="automatic">Automatic</option>
+          <option value="us">US · 1,234.56</option>
+          <option value="italian">Italian · 1.234,56</option>
+          <option value="text">Keep as text</option>
+        </select>
+      </label>
+      <p id="numberNote">Automatic checks columns and totals for decimal separators. Ambiguous numbers stay as text.</p>
+    </section>
+    <details id="preferences">
+      <summary>Import preferences</summary>
+      <label class="auto"><input type="checkbox" checked id="highlight" autocomplete="off">Highlight uncertain cells in Excel</label>
+      <label class="auto"><input type="checkbox" id="learn" autocomplete="off">Remember corrected labels</label>
+      <p>Reuse label edits after insertion in the same column for this session. Turn off or close the pane to forget them. Figures are never learned.</p>
+      <button id="forget" class="link" hidden>Forget corrections</button>
+    </details>
+  </main>
+  <footer>
+    <div class="heading">
+      <label>Start cell</label>
+      <output id="destination" dir="auto">Select a cell</output>
+    </div>
+    <div class="commit"><button class="primary" id="insert" disabled>Insert table</button>
+    <button id="undo" title="Undo the last LocalTable import" hidden>Undo</button></div>
+    <div id="connection" hidden>Open LocalTable from Excel to insert cells.</div>
+  </footer>
+</body>
+</html>

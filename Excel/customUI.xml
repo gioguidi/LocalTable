@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui">
+  <ribbon>
+    <tabs>
+      <tab idMso="TabHome">
+        <group id="LocalTableGroup" label="LocalTable">
+          <button id="LTImageFromClipboard" label="From Clipboard" size="large" imageMso="Paste"
+            screentip="Table from clipboard image" supertip="Recognize the copied picture on this Mac, review the cells, and insert them at the active cell."
+            onAction="LTClipboardClick"/>
+          <button id="LTImageFromFile" label="From Picture" size="large" imageMso="PictureInsertFromFile"
+            screentip="Table from an image file" supertip="Choose a picture, review the recognized cells, and insert them on this sheet."
+            onAction="LTFileClick"/>
+        </group>
+      </tab>
+    </tabs>
+  </ribbon>
+</customUI>

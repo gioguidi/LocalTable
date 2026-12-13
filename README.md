@@ -1,0 +1,124 @@
+# LocalTable for Excel on Mac
+
+Turn a screenshot, a copied table, or a PDF into editable Excel cells. Open **Home → LocalTable**, select an empty cell, and click **From Clipboard**. The sidebar waits for your click. Recognition, number conversion, and checks run on your Mac.
+
+**Apple silicon · macOS 26+ · Excel for Mac · MIT**
+Windows, Intel Macs, and Excel for the web are currently unsupported.
+
+[Install](#install-on-mac) · [Try a sample](#your-first-import) · [Review a scan](#when-to-review) · [Dependencies](docs/INSTALL.md#dependencies) · [Troubleshooting](docs/INSTALL.md#troubleshooting) · [How it works](docs/DEVELOPMENT.md)
+
+![Excel workflow mockup with LocalTable on the Home ribbon and the sample table inserted from C3 through F7](docs/images/workflow.svg)
+
+*Excel workflow mockup. The screenshots below show the actual sidebar running against a simulated Excel workbook with synthetic data. Click any screenshot for the full-size view.*
+
+## Install on Mac
+
+You need an **Apple silicon Mac**, **macOS 26 or later**, and desktop **Excel for Mac** with ExcelApi 1.16 and local add-ins enabled. You also need Apple’s developer tools with Swift 6.2 or newer and the arm64 Python 3.9 interpreter at `/usr/bin/python3`. The [installation guide](docs/INSTALL.md) includes checks for each dependency.
+
+1. **Prepare the tools.** If `xcode-select -p` fails, run `xcode-select --install` in Terminal and wait for installation to finish
+2. **Build your copy.** Run the following in Terminal. The first build downloads and verifies Office.js, the image libraries, and English OCR data. Normal scans work offline
+
+```sh
+git clone https://github.com/gioguidi/LocalTable.git
+cd LocalTable
+./Pane/stage.sh
+```
+
+3. **Install the sidebar.** Save your work, quit Excel with **⌘Q**, and run this command from the same folder
+
+```sh
+./Install\ Sidebar.command
+```
+
+4. **Approve the local connection.** If prompted, trust the LocalTable certificate for `localhost` in your login keychain. The installer registers a helper for your user account and checks a bundled example
+5. **Open Excel.** Wait for `LocalTable is ready`, reopen a workbook, and choose **Home → LocalTable**. If the button is missing, choose **Home → Add-ins → LocalTable** once. It may appear under **Developer Add-ins**
+
+The GitHub ZIP contains source. Build it before running the installer. [See the ZIP instructions, optional third reader, offline installer, update steps, and removal guide](docs/INSTALL.md). The Excel sidebar does not require macros, a cloud account for OCR, Homebrew, Node.js, or a separate Python package installation.
+
+## Your first import
+
+Try the built-in example before using a real document.
+
+1. Select **C3** in a blank worksheet and open **Home → LocalTable**
+2. Click **Try a sample table**. The sample always stops at the preview
+3. Compare the original with the editable grid. Click **Insert table**
+4. Check **C3:F7**. Milan’s revenue in **D4** should be `1250` and its margin in **F4** should display `40%`
+
+<table>
+<tr><th>1 · Start with a blank cell</th><th>2 · Compare the preview</th><th>3 · Check the inserted range</th></tr>
+<tr>
+<td valign="top"><a href="docs/images/idle.png"><img width="285" src="docs/images/idle.png" alt="Idle pane showing From Clipboard, Open file, and Try a sample table with C3 selected"></a></td>
+<td valign="top"><a href="docs/images/preview.png"><img width="285" src="docs/images/preview.png" alt="Original sample and editable five-row preview with revenue, costs, and numeric margins"></a></td>
+<td valign="top"><a href="docs/images/undo.png"><img width="285" src="docs/images/undo.png" alt="Successful insert at Sheet1 C3 through F7 with the Undo button beside Insert table"></a></td>
+</tr>
+</table>
+
+**Undo** restores the last LocalTable import in the open pane. Stay on the original sheet. If the inserted values or tracked formatting have changed, Undo stops to protect your edits. **Clear** removes the draft from the sidebar and leaves the worksheet alone.
+
+## Import your own table
+
+| Source | What to do |
+| --- | --- |
+| Screenshot | Press **⌃⇧⌘4** (Control + Shift + Command + 4), drag around the table, and click **From Clipboard** |
+| Copied cells or a web table | Copy the selection, then click **From Clipboard** or press **⌘V** in the sidebar outside an editing field. Structured text can skip image recognition |
+| Image file | Choose **Open file** or drag the image onto the pane. Include the header and the full width of every number |
+| PDF | Open or drop an unlocked PDF that allows copying, up to 20 pages. Check the page number and column alignment. See [PDF limits](#pdfs-and-multiple-tables) |
+
+### One-click imports
+
+Choose a single empty cell and turn on **Auto-insert** before clicking **From Clipboard**. The option resets when you reopen the pane. It also turns on **Stack all tables**, which you can turn off. Opening the ribbon button never starts a scan.
+
+LocalTable checks the destination again before writing. A selection change, occupied cell, formula, merged range, or protected destination can stop insertion. Choose a new empty area and insert the existing draft without rescanning.
+
+### When to review
+
+<table>
+<tr><th>Compare two readings</th><th>Choose how much to automate</th></tr>
+<tr>
+<td width="50%" valign="top" align="center"><a href="docs/images/compare.png"><img src="docs/images/compare.png" width="320" alt="A close-up confirms zero where Vision saw a blank and Tesseract read 0"></a></td>
+<td width="50%" valign="top" align="center"><a href="docs/images/preferences.png"><img src="docs/images/preferences.png" width="320" alt="Dark-mode sidebar with Auto-insert, Keep formatting, Stack all tables, and Import preferences"></a></td>
+</tr>
+<tr><td>Here the crop shows a zero. Choose either reading, type a correction, or move to the next difference.</td><td>The example has optional settings enabled. Open <b>Import preferences</b> to control yellow highlights and label memory.</td></tr>
+</table>
+
+| Status | With Auto-insert enabled | What to check |
+| --- | --- | --- |
+| 🟢 **Ready** | Can insert | No unresolved conflicts were detected. Verify critical figures |
+| 🟡 **Check** | Can insert | Inspect yellow cells and any alignment warning. A PDF can need a layout check even without yellow cells |
+| 🔴 **Review needed** | Waits for you | Inspect a conflicting figure, failed arithmetic check, incomplete scan, or skipped page. Insert manually when satisfied |
+
+Orange cells in the draft indicate that two readings differed. **Review choices** shows the original crop when available. A difference can already have a confident resolution. Yellow highlights in Excel mark remaining uncertainties by default. A green result cannot rule out an error shared by multiple readers.
+
+### Numbers, formatting, and corrections
+
+- **Numbers → Automatic** looks at the column and table before interpreting separators. A lone `1,234` can remain text. Choose **US** for `1,234.56`, **Italian** for `1.234,56`, or **Keep as text** for identifiers
+- **Keep formatting** approximates headers, fills, rules, indentation, and number formats. **Fit widths** resizes entire worksheet columns and may affect data outside the inserted range
+- **Remember corrected labels** reuses an edited label after a manual insert when the original label, heading, and column match. It never learns numbers. Click **Forget corrections**, turn the option off, or close the pane to forget the edits
+- **Redactions** detected as solid bars are left blank. Never rely on OCR to sanitize a document. Inspect the source before sharing the resulting sheet
+
+### PDFs and multiple tables
+
+Select one detected table from the picker or use **Stack all tables** to separate blocks by a blank row. PDF text extraction estimates columns from text positions. The original image shows the first page with an extracted table, labeled with its page number. Check other pages in your PDF viewer.
+
+If no page yields a text table, LocalTable tries image recognition on page one only. Skipped pages block automatic insertion. For a scanned PDF, capture each remaining table separately. A table split across pages may need manual alignment.
+
+## Accuracy and speed
+
+Apple Vision locates rows and columns. Tesseract reads the cells independently. LocalTable spends extra time on disputed crops and checks recognizable totals, cash movements, profit margins, growth, and balance-sheet relationships. An [optional PP-OCRv5 reader](docs/INSTALL.md#optional-third-reader) can check up to 24 uncertain crops. It cannot introduce a new amount.
+
+**Rounded figures are allowed.** Three items printed as `33` can legitimately total `100`. LocalTable allows half a unit in the last displayed place for each term and for the total. It never fills in a missing value by subtracting the other rows. Editing the grid clears the scan’s arithmetic summary.
+
+In [one reproducible local test](docs/DEVELOPMENT.md#benchmark), the median time through number conversion was **1.28 seconds** for 15 synthetic tables and **2.13 seconds** for eight smaller versions. The small images included a missed dash and a misread label. Hardware, image quality, and first-time model preparation affect results. These timings exclude writing to Excel.
+
+## What stays local
+
+The sidebar talks to a per-user helper on `127.0.0.1:43827`. The helper serves a local Office.js copy, checks the requesting origin and a random installation token, and processes scans in memory. LocalTable does not poll the clipboard, send tables to a remote OCR service, or save a scan history.
+
+**Excel and macOS have their own sync settings.** For sensitive work, use a local workbook outside synced folders. Open a local image file if you want to avoid Universal Clipboard or clipboard managers. Keep generated manifests, keys, and installers private. See [installation details](docs/INSTALL.md#what-gets-installed) and the [security policy](SECURITY.md).
+
+## Project
+
+- [Build, test, and understand the code](docs/DEVELOPMENT.md) · [Contribute](CONTRIBUTING.md) · [Release notes](CHANGELOG.md)
+- [MIT license](LICENSE) for original LocalTable code · [Third-party components and terms](THIRD_PARTY_NOTICES.md)
+
+LocalTable is an independent project. Microsoft does not maintain or support it.

@@ -1,0 +1,59 @@
+LocalTable 1.4 for Excel on Mac
+
+This folder is a personal offline build. Keep the files together. A source
+download from GitHub must first be built with ./Pane/stage.sh as described
+at https://github.com/gioguidi/LocalTable#install-on-mac
+
+Requirements
+Apple silicon, macOS 26 or later, Excel for Mac with ExcelApi 1.16 and
+local add-ins allowed, and Apple's arm64 Python 3.9 at /usr/bin/python3.
+
+Install
+1. Save work and quit Excel with Command + Q. Expand your personal ZIP.
+2. Double-click Install Sidebar.command. The installer adds a per-user
+   login helper and registers the add-in in your Excel profile.
+3. If prompted, trust the LocalTable certificate in your login keychain.
+   The certificate is valid for one year for SSL on localhost only.
+4. Wait for "LocalTable is ready." First-time setup can take longer while
+   macOS prepares Vision on an included sample. No clipboard data is needed.
+5. Reopen Excel and a workbook. If LocalTable is missing from Home, choose
+   Home > Add-ins > Developer Add-ins > LocalTable once.
+
+Try it
+1. Select C3 in an empty sheet. Open Home > LocalTable. The pane starts idle.
+2. Click Try a sample table. Choose Insert table. C3:F7 should contain five
+   rows and four columns. F4 should display 40%. Choose Undo to restore the
+   empty range before editing it. Clear only discards the preview.
+3. For a real table, use Control + Shift + Command + 4 and drag around it.
+   Click From Clipboard. Or copy cells, open a picture or PDF, or drop a
+   file in the sidebar. Choose a single empty starting cell before scanning.
+
+Import controls
+* Turn on Auto-insert for this pane session to write checked tables after
+  each scan. Stack all tables adds a blank row between blocks.
+* Green Ready and amber Check are eligible. Inspect yellow highlights and
+  check the column alignment. Red Review needed stops automatic insertion.
+  Review the source before manually inserting. A change of selection or
+  occupied cells also stops an automatic write.
+* Select Review choices or an orange cell to compare the two readings with
+  a close-up. Click the reading you want or edit the preview directly.
+* Numbers handles US and Italian separators. Ambiguous numbers may stay text.
+  Totals allow rounding of the inputs and the result. A difference outside
+  the allowance requires manual review. Double-check consequential figures.
+* Keep formatting approximates the original. Fit widths changes entire
+  worksheet columns. Remember corrected labels is optional for this session.
+* One Undo is available in the same pane on the original sheet, provided
+  the inserted cells and tracked formatting have not changed.
+
+Privacy and removal
+Apple Vision and Tesseract work locally. The Python helper listens on
+127.0.0.1:43827. A local Office.js copy connects the pane to Excel.
+Workbook sync, clipboard sync, and Excel's own network settings still apply.
+The optional PP-OCRv5 setup is separate. See the README for its one-time
+downloads. Scanning never installs or downloads models.
+
+For removal or certificate renewal, quit Excel and use Remove Sidebar.command.
+Reinstall for a new certificate. Keep the installer private. Microsoft does
+not maintain, update, or support LocalTable. See THIRD_PARTY_NOTICES.md,
+dist/pane/stage/public/office/LICENSE.md, and dist/pane/stage/ocr-vendor/licenses.
+This software is based in part on the work of the Independent JPEG Group.

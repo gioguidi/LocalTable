@@ -1,0 +1,329 @@
+"""Exercise the local financial checks without OCR, a running helper, or Excel."""
+from collections import Counter
+from decimal import Decimal
+import json
+from pathlib import Path
+import sys
+import unittest
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from finance import AUTO, IT, US, balance, convention, hints, infer, parse, reconcile, relations
+
+
+def fixture(name):
+    return json.loads((HERE.parent / "Tests" / (name + ".json")).read_bytes())["cells"]
+
+
+# Two signed operands followed by the printed result.
+SUM = ((0, 0, 1), (0, 1, 1), (0, 2, -1))
+
+
+class AmountTests(unittest.TestCase):
+    def test_section_qualifier_can_be_absent_from_total(self):
+        rows = [["Taxes", "2025"], ["Current tax (benefit)", ""],
+                ["Local", "4"], ["Federal", "5"], ["Total current tax", "9"]]
+        self.assertIn(((2,1,1),(3,1,1),(4,1,-1)),list(relations(rows)))
+        self.assertEqual(list(relations(rows, masked_rows={1})), [])
+
+    def test_printed_units_and_precision(self):
+        for raw, mode, number, half, unit in [
+            ("0", AUTO, "0", ".5", ""),
+            ("$ (126)", AUTO, "-126", ".5", "$"),
+            ("(€1.250,30)", IT, "-1250.30", ".005", "€"),
+            ("−4,20", AUTO, "-4.20", ".005", ""),
+            ("（2.30％）", US, "-2.30", ".005", "%"),
+            ("1,000", US, "1000", ".5", ""),
+            ("1,000", IT, "1", ".0005", ""),
+            ("+4.105%", US, "4.105", ".0005", "%"),
+        ]:
+            with self.subTest(raw=raw, mode=mode):
+                self.assertEqual(parse(raw, mode), (Decimal(number), Decimal(half), unit))
+
+    def test_never_guess(self):
+        for raw in ["", "  ", "—", "N/A", "1,234", "4.105%", "007", "1,2,3",
+                    "(123", "(-3)", "=10+1", "1234567890123456", "0" * 65]:
+            with self.subTest(raw=raw):
+                self.assertIsNone(parse(raw, AUTO))
+        self.assertIsNone(parse("100", "text"))
+        self.assertIsNone(parse("1,23", US))
+        self.assertIsNone(parse("1.23", IT))
+
+    def test_rounding_depends_on_each_printed_place(self):
+        # For 1.5 + 2.00 the tolerance including a two-place result is
+        # .05 + .005 + .005 = .06, inclusive at either boundary.
+        for left, right, accepted, rejected in [
+            ("1.5", "2.00", "3.56", "3.57"),
+            ("1.5", "2.00", "3.44", "3.43"),
+            ("(1.5)", "(2.00)", "(3.56)", "(3.57)"),
+            ("1.0", "2.0", "3.10", "3.11"),
+            ("1.049", "2.400", "3.5", "3.6"),
+            ("10", "(2)", "7", "6"),
+            ("1.00", "2.00", "3.01", "3.02"),
+        ]:
+            for result, expected in [(accepted, "rounded"), (rejected, "different")]:
+                with self.subTest(terms=(left, right, result)):
+                    self.assertEqual(balance([[left, right, result]], SUM, [US]*3), expected)
+        self.assertEqual(balance([["0.1", "0.2", "0.30"]], SUM, [US]*3), "exact")
+
+    def test_no_missing_term_or_mixed_unit_arithmetic(self):
+        for row in [["", "2", "2"], ["1", "—", "1"], ["3", "(3)", ""],
+                    ["1", "2%", "3"], ["$1", "€2", "3"], ["1,000", "2", "3"]]:
+            with self.subTest(row=row):
+                self.assertIsNone(balance([row], SUM, [AUTO]*3))
+        self.assertEqual(balance([["$1", "2", "$3"]], SUM, [AUTO]*3), "exact")
+
+    def test_hypothetical_edit_does_not_rewrite_source(self):
+        rows = [["1,23", "(0.01)", "1.72"]]
+        modes = [IT, US, US]
+        self.assertEqual(balance(rows, SUM, modes), "different")
+        self.assertEqual(balance(rows, SUM, modes, (0, 2, "1.22")), "exact")
+        self.assertEqual(balance(rows, SUM, modes, (0, 2, "1.23")), "rounded")
+        self.assertEqual(rows, [["1,23", "(0.01)", "1.72"]])
+
+
+class RelationshipTests(unittest.TestCase):
+    def test_labelled_subtotals_and_grand_total(self):
+        rows = [["Metric", "2023"], ["Current:", ""], ["A", "12"], ["B", "8"],
+                ["Total current", "20"], ["Deferred:", ""], ["C", "5"], ["D", "10"],
+                ["Total deferred", "15"], ["Grand total", "35"]]
+        equations = list(relations(rows))
+        self.assertEqual([[r for r, _, _ in eq] for eq in equations],
+                         [[2, 3, 4], [6, 7, 8], [4, 8, 9]])
+        self.assertTrue(all(balance(rows, eq, [AUTO]*2) == "exact" for eq in equations))
+
+    def test_blank_or_redacted_amount_cannot_turn_into_a_partial_subtotal(self):
+        rows = [["Item", "2024"], ["A", "33"], ["B", ""], ["C", "10"],
+                ["D", "15"], ["Total", "30"]]
+        for eq in relations(rows):
+            self.assertIsNone(balance(rows, eq, [AUTO]*2))
+        rows = [["Item", "2023", "2022"], ["A", "", "11"], ["B", "6", "4"],
+                ["Total", "10", "15"]]
+        self.assertCountEqual([balance(rows, eq, [AUTO]*3) for eq in relations(rows)],
+                              [None, "exact"])
+
+    def test_no_arbitrary_subset_or_direction(self):
+        for rows in [[], [["Only"]], [["A", "B", "C"], ["1", "2", "3"]],
+                     [["In", "Out", "Net"], ["11", "3", "8"]],
+                     [["In", "Out", "In", "Net"], ["11", "-3", "11", "8"]]]:
+            with self.subTest(rows=rows):
+                self.assertEqual(list(relations(rows)), [])
+
+    def test_signed_variance_and_italian_balances(self):
+        rows = fixture("AutomaticFixtures/budget")
+        self.assertEqual([balance(rows, eq, infer(rows)) for eq in relations(rows)], ["exact"]*7)
+        rows = [["Metric", "2024"], ["Saldo iniziale", "200,00"], ["A", "10,00"],
+                ["B", "(23,00)"], ["Saldo finale", "187,00"]]
+        eq, = relations(rows)
+        self.assertEqual(balance(rows, eq, infer(rows)), "exact")
+
+    def test_cash_uses_only_populated_equations(self):
+        rows = fixture("ReaderFixtures/cash")
+        equations = list(relations(rows))
+        self.assertEqual(convention(rows, equations), US)
+        self.assertEqual(infer(rows), [US]*4)
+        outcomes = Counter(balance(rows, eq, infer(rows)) for eq in equations)
+        self.assertEqual(outcomes["exact"], 11)
+        self.assertEqual(outcomes["rounded"] + outcomes["different"], 0)
+
+    def test_sparse_activity_is_not_summed_as_zero(self):
+        rows = fixture("AutomaticFixtures/financing")
+        eqs = list(relations(rows))
+        self.assertEqual([[r for r, _, _ in eq] for eq in eqs], [[1, 7, 8]]*4)
+        self.assertEqual(infer(rows)[1:], [US]*4)
+        self.assertTrue(all(balance(rows, eq, infer(rows)) == "exact" for eq in eqs))
+
+    def test_uniform_scaling_alone_cannot_disambiguate_a_rollforward(self):
+        rows = fixture("AutomaticFixtures/financing")
+        for mode, separator in [(US, ","), (IT, ".")]:
+            with self.subTest(mode=mode):
+                table = [[s.replace(",", separator) for s in row] for row in rows]
+                self.assertEqual(infer(table)[1:], [mode]*4)
+                # Opening + movement = closing holds under both conventions.
+                # Removing every ungrouped payment removes the evidence for scale.
+                summary = [table[i] for i in (0, 1, 7, 8)]
+                self.assertIsNone(convention(summary, relations(summary)))
+                self.assertEqual(infer(summary)[1:], [AUTO]*4)
+
+    def test_independent_and_unopposed_locale_evidence(self):
+        rows = [["In", "Out", "Net"], ["100", "(1,200)", "(1,100)"],
+                ["200", "(1,500)", "(1,300)"], ["100", "(1.200)", "(1.100)"]]
+        a, b, opposite = relations(rows)
+        self.assertIsNone(convention(rows, [a]))
+        self.assertIsNone(convention(rows, [a, a]))
+        self.assertEqual(convention(rows, [a, b]), US)
+        self.assertIsNone(convention(rows, [a, b, opposite]))
+        mirrored = [[s.replace(",", ".") for s in row] for row in rows[:3]]
+        self.assertEqual(convention(mirrored, relations(mirrored)), IT)
+
+
+class StatementTests(unittest.TestCase):
+    def report(self, rows):
+        original = [row[:] for row in rows]
+        result = reconcile(rows, original, {}, lambda targets: {})
+        self.assertEqual(rows, original)
+        return result
+
+    def check_counts(self, rows, exact=0, rounded=0, different=0):
+        result = self.report(rows)
+        self.assertEqual((result["exact"],result["rounded"],result["different"]),
+                         (exact,rounded,different), result)
+        return result["issues"]
+
+    def test_signed_and_unsigned_costs_mixed_headers_and_declining_sales(self):
+        rows = [["P&L", "Notes", "FY 2025E", "2024A"],
+                ["Revenue", "13", "120", "100"], ["Revenue YoY growth", "4", "20%", ""],
+                ["COGS", "1", "(48)", "40"], ["Gross profit", "2", "72", "60"],
+                ["Gross margin (%)", "3", "60%", "60%"],
+                ["Total operating expenses", "", "(12)", "10"],
+                ["Operating income", "9", "60", "50"], ["Operating margin", "5", "50%", "50%"]]
+        self.check_counts(rows, exact=9)
+        rows[3][2] = "(58)"
+        self.assertEqual(self.check_counts(rows, exact=8, different=1), [[4,2]])
+        table = [["Metric","2023","2024E"],["Net sales","200","150"],["Growth","","(25%)"]]
+        self.check_counts(table, exact=1)
+        table[2][2] = "25%"
+        self.assertEqual(self.check_counts(table, different=1), [[2,2]])
+
+    def test_itemized_operating_expenses_only_when_all_terms_known(self):
+        rows = [["Metric","2025"],["Gross profit","140"],["R&D","(10)"],
+                ["SG&A","30"],["Income from operations","100"]]
+        self.check_counts(rows, exact=1)
+        rows[3][1] = "36"
+        self.check_counts(rows, different=1)
+        rows[3][0] = "Acquisition headcount"
+        self.check_counts(rows)
+
+    def test_do_not_deduct_opex_twice_when_a_total_is_printed(self):
+        rows = [["Metric","2025"],["Gross profit","140"],["R&D","(10)"],
+                ["SG&A","(30)"],["Total operating expenses","(40)"],
+                ["Operating profit","100"]]
+        self.check_counts(rows, exact=1)
+        rows[-1][1] = "60"
+        self.assertEqual(self.check_counts(rows, different=1), [[5,1]])
+
+    def test_existing_financial_examples(self):
+        self.check_counts(fixture("ReaderFixtures/pnl"), exact=4)
+        self.check_counts(fixture("ReaderFixtures/us-grid"), rounded=7)
+        self.check_counts(fixture("ReaderFixtures/it-grid"), rounded=3)
+
+    def test_ratio_uses_precision_of_both_amounts_and_the_percentage(self):
+        # 33.7% is plausible when both amounts are rounded to whole units.
+        rows = [["Item","2024"],["Revenue","100"],["Gross profit","33"],
+                ["Gross margin","33.7%"]]
+        self.check_counts(rows, rounded=1)
+        rows[1][1] = "100.00"
+        rows[2][1] = "33.00"
+        self.assertEqual(self.check_counts(rows, different=1), [[3,1]])
+        rows[2][1],rows[3][1] = "(33.33)", "(33.3%)"
+        self.check_counts(rows, rounded=1)
+        rows[3][1] = "(33.33%)"
+        self.check_counts(rows, exact=1)
+
+    def test_growth_precision_and_no_arbitrary_period_pairing(self):
+        rows = [["Fiscal year","FY2022","FY2023","FY2025"],["Revenue","150","200","201"],
+                ["Sales growth","","33.3%","50%"]]
+        self.check_counts(rows, rounded=1)
+        for headings in [["2023A","2023E","2024E"], ["Q1 2023","Q2 2023","Q1 2024"],
+                         ["Budget","Actual","Change"], ["2023","2025","2027"]]:
+            with self.subTest(headings=headings):
+                rows[0][1:] = headings
+                self.check_counts(rows)
+
+    def test_skip_invalid_rates_denominators_missing_or_conflicting_labels(self):
+        for denominator,numerator,margin in [
+                ("0","20","10%"), ("(50)","20","10%"), ("$100","€20","10%"),
+                ("100","20","10"), ("100","20%","10%"), ("","10","30%")]:
+            with self.subTest(denominator=denominator,numerator=numerator,margin=margin):
+                self.check_counts([["Item","2024"],["Revenue",denominator],
+                                   ["EBITDA",numerator],["EBITDA margin",margin]])
+        self.check_counts([["Item","2024"],["Revenue","200"],["Net sales","400"],
+                           ["COGS","80"],["Gross profit","90"],["Gross margin","33%"]])
+        self.check_counts([["Item","2024"],["Revenue","200"],["COGS","80"],
+                           ["Restructuring","15"],["Gross profit","105"]])
+
+    def test_balance_sheet_partial_data_and_separate_minority_interest(self):
+        rows = [["Balance sheet","2025"],["Assets",""],["Current assets","100"],
+                ["Non-current assets","20"],["Total assets","120"],["Total liabilities","40"],
+                ["Total shareholders’ equity","80"],["Total liabilities & equity","120"]]
+        self.check_counts(rows, exact=3)
+        rows[5][1] = "49"
+        self.assertEqual(self.check_counts(rows, exact=2, different=1), [[7,1]])
+        rows.insert(7, ["Non-controlling interests", "5"])
+        self.check_counts(rows, exact=2)
+        self.check_counts([["Metric","2024"],["Assets","101"],["Liabilities","120"],
+                           ["Equity","(20)"]], rounded=1)
+        self.check_counts([["Metric","2024"],["Total liabilities","120"],["Equity","(20)"],
+                           ["Total liabilities and equity","100"]], exact=1)
+
+    def test_rollforward_and_previous_year_tie_both_directions(self):
+        rows = [["Cash flows","FY2024","FY2023"],["Opening balance","110","100"],
+                ["Receipts","60","50"],["Payments","40","(40)"],["Closing balance","130","110"]]
+        self.check_counts(rows, exact=3)
+        reverse = [[name,b,a] for name,a,b in rows]
+        self.check_counts(reverse, exact=3)
+        reverse[1][2],reverse[4][2] = "120","140"
+        self.assertEqual(self.check_counts(reverse, exact=2, different=1), [[1,2]])
+        reverse[0][2] = "FY2026"
+        self.check_counts(reverse, exact=2)
+
+    def test_cash_flow_uses_reported_movement_and_fx_once(self):
+        rows = [["Cash flows","2025"],["Cash and cash equivalents, beginning of year","100"],
+                ["Operating cash flow","60"],["Investing activities","(20)"],
+                ["Net change in cash","40"],["FX effect","(3)"],
+                ["Cash and cash equivalents, end of year","137"]]
+        self.check_counts(rows, exact=1)
+        rows[5][1] = ""
+        self.check_counts(rows)
+
+    def test_closeup_cannot_force_exact_margin_when_rounding_explains_it(self):
+        rows = [["Item","2024"],["Sales","100"],["EBITDA","33"],["EBITDA margin","33.7%"]]
+        second = [row[:] for row in rows]
+        second[3][1] = "33.0%"
+        choices = {"3:1":{"value":"33.7%", "uncertain":True, "passes":0}}
+        result = reconcile(rows,second,choices,lambda cells: {p:("33.0%",99) for p in cells})
+        self.assertEqual(result["rounded"],1)
+        self.assertEqual(result["probes"],0)
+        self.assertEqual(choices["3:1"]["value"],"33.7%")
+
+
+class FormatTests(unittest.TestCase):
+    def test_ambiguous_columns_and_identifiers(self):
+        rows = [["ID", "US", "Italy", "Unknown"], ["00520", "1,234.56", "1.234,56", "3,520"],
+                ["12", "1,234", "1.234", "0.100"]]
+        self.assertEqual(hints(rows, None), {"columnModes": ["text", US, IT, AUTO]})
+        self.assertEqual(infer([["Code", "Price"], ["1,234.56", "1,234"]]), ["text", AUTO])
+        self.assertEqual(infer(fixture("ReaderFixtures/sparse"))[1:], ["text", AUTO, AUTO, AUTO])
+        self.assertEqual(infer(fixture("AutomaticFixtures/invoices"))[0], "text")
+        self.assertEqual(infer(fixture("AutomaticFixtures/spreads"))[1:3], [US, US])
+        self.assertEqual(infer(fixture("ReaderFixtures/fx"))[1:3], [US, US])
+
+    def test_stacked_tables_preserve_distinct_styles(self):
+        rows = [["Item", "Value"], ["A", "1,024.80"], ["", ""],
+                ["Fattura", "Valore"], ["0030", "1.024,80"], ["", ""],
+                ["Item", "2024"], ["B", "1,200"], ["C", "2,300"]]
+        self.assertEqual(hints(rows, [2, 2, 3])["rowModes"],
+                         [[US, US]]*2 + [[AUTO, AUTO]] + [["text", IT]]*2 + [[AUTO, AUTO]]*4)
+
+    def test_only_compatible_companion_tables_can_borrow_a_style(self):
+        first = [["Value", "1,024.80"], ["", ""]]
+        for companion, expected in [
+            ([["Item", "2024"], ["A", "1,234"], ["B", "2,300"]], US),
+            ([["Item", "2024"], ["A", "1,234"]], AUTO),
+            ([["Item", "Price"], ["A", "1,234"], ["B", "2,300"]], AUTO),
+            ([["Item", "2024"], ["A", "1.234"], ["B", "2.300"]], AUTO),
+            ([["Item", "2024"], ["A", "1,234"], ["B", "2,300"], ["C", "12,20"]], AUTO),
+            ([["ID", "2024"], ["1,234", "2,300"]], AUTO),
+        ]:
+            with self.subTest(companion=companion):
+                result = hints(first + companion, [1, len(companion)])
+                self.assertEqual(result["rowModes"][-1][-1], expected)
+
+    def test_boundaries_must_match_blank_separators(self):
+        for sizes in [[1, 1], [True, 1], [0, 2], [1, 2], "abc"]:
+            with self.subTest(sizes=sizes), self.assertRaises(ValueError):
+                hints([["A"], ["not blank"], ["B"]], sizes)
+
+
+if __name__ == "__main__":
+    unittest.main()

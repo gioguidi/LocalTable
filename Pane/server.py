@@ -1,0 +1,411 @@
+"""Offline Excel task pane. Run /usr/bin/python3 -I -B server.py from the install."""
+import base64
+import hmac
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import re
+import socket
+import socketserver
+import ssl
+import stat
+import struct
+import subprocess
+import sys
+import threading
+from urllib.parse import parse_qs
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import finance
+import structured
+
+PORT = 43827
+LIMITS = {"/api/clipboard": 0, "/api/read": 80_000_000, "/api/convert": 8_000_000}
+MIME = {
+    "html": "text/html; charset=utf-8", "css": "text/css; charset=utf-8",
+    "js": "text/javascript; charset=utf-8", "json": "application/json",
+    "png": "image/png", "woff": "font/woff", "woff2": "font/woff2",
+}
+ASSET = re.compile(
+    r"/(?:pane\.css|pane\.js|excel\.js|policy\.js|example\.png|icons/[A-Za-z0-9_-]+\.png|"
+    r"office/(?:[a-zA-Z0-9_-]+/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\.(?:js|css|json|png|woff2?))"
+)
+CSP = (
+    "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    "connect-src 'self'; worker-src 'self'; font-src 'self'; img-src 'self' data: blob:; "
+    "frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
+)
+
+
+def read_asset(root, name):
+    # Open each component relative to its parent. Never follow a symlink, even
+    # if a file changes while servicing a request. Only vetted names get here.
+    *folders, file = name.split("/")
+    directory = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    base = os.open(root / "public", directory)
+    try:
+        for part in folders:
+            subdir = os.open(part, directory, dir_fd=base)
+            os.close(base)
+            base = subdir
+        fd = os.open(file, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=base)
+        with os.fdopen(fd, "rb") as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                raise FileNotFoundError()
+            return stream.read()
+    finally:
+        os.close(base)
+
+
+def add_second_reading(root, result, raw):
+    """Share only the strings and preview with Excel. Never discard the Vision draft."""
+    image = result.pop("scanPNG", None)
+    result.pop("lines", None)
+    result.pop("factor", None)
+    tables = result.get("tables", [])
+    for table in tables:
+        table.pop("boxes", None)
+        table["checkStatus"] = "estimated" if table.get("estimated") else "unavailable"
+    if not image:
+        return
+    try:
+        # Native libraries stay outside the service. A crash or a timeout leaves
+        # the original OCR editable, with an explicit warning in the task pane.
+        job = subprocess.run(
+            ["/usr/bin/python3", "-I", "-B", str(root / "second_reader.py")],
+            input=raw, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            timeout=11, check=True,
+        )
+        readings = json.loads(job.stdout)
+    except (OSError, subprocess.SubprocessError, ValueError, RecursionError):
+        return
+    if isinstance(readings, dict):
+        grids = readings.get("grids")
+        readings = readings.get("readings")
+        if (not isinstance(grids, list) or not grids or not isinstance(readings,list)
+                or len(readings) != len(grids)):
+            return
+        rebuilt = []
+        for grid in grids:
+            cells = grid.get("cells") if isinstance(grid, dict) else None
+            if (not isinstance(cells,list) or not cells or not cells[0]
+                    or any(not isinstance(row,list) or len(row)!=len(cells[0])
+                           or not all(isinstance(t,str) for t in row) for row in cells)):
+                return
+            rebuilt.append({"cells":cells, "estimated":True, "fallback":bool(grid.get("fallback")),
+                            "recovered":True, "checkStatus":"unavailable"})
+        tables = result["tables"] = rebuilt
+    if not isinstance(readings, list) or len(readings) != len(tables):
+        return
+    for table, reading in zip(tables, readings):
+        if not isinstance(reading, dict):
+            continue
+        checks = reading.get("checks")
+        cells = table["cells"]
+        if (table.get("estimated") and not table.get("recovered")) or not isinstance(checks, list) or len(checks) != len(cells):
+            continue
+        if any(not isinstance(row, list) or len(row) != len(original)
+               or any(value is not None and not isinstance(value, str) for value in row)
+               for row, original in zip(checks, cells)):
+            continue
+        decisions = reading.get("decisions", {})
+        masks = reading.get("redacted", [])
+        table["redacted"] = []
+        table["decisions"] = {}
+        for r,row in enumerate(checks):
+            for c,value in enumerate(row):
+                key = f"{r}:{c}"
+                if isinstance(masks, list) and key in masks:
+                    table["redacted"].append(key)
+                    cells[r][c] = checks[r][c] = ""
+                    continue
+                if value is None or value == cells[r][c]:
+                    continue
+                choice = decisions.get(key) if isinstance(decisions,dict) else None
+                if (isinstance(choice,dict) and choice.get("value") in (value,cells[r][c])
+                        and isinstance(choice.get("reason"),str)
+                        and type(choice.get("uncertain")) is bool and type(choice.get("passes")) is int):
+                    table["decisions"][key] = choice
+        checked = sum(value is not None for row in checks for value in row)
+        if checked:
+            table["checks"] = checks
+            if isinstance(reading.get("styles"),list):
+                table["styles"] = reading["styles"]
+            if type(reading.get("thirdChecks")) is int:
+                table["thirdChecks"] = reading["thirdChecks"]
+            report = reading.get("arithmetic")
+            if (isinstance(report,dict) and all(type(report.get(k)) is int and report[k]>=0
+                    for k in ("exact","rounded","different","probes"))):
+                table["arithmetic"] = report
+            if isinstance(reading.get("snippets"), dict):
+                table["snippets"] = reading["snippets"]
+            table["checkStatus"] = "complete" if checked == sum(map(len, cells)) else "partial"
+
+
+def direct_result(result):
+    """Do not echo the original clipboard, document bytes or source HTML."""
+    out = {"tables":[]}
+    count = 0
+    skipped = result.get("skippedPages") or []
+    for item in result.get("tables",[]):
+        grid = item.get("cells")
+        if (item.get("source") not in ("html","tsv","pdf") or not grid or not grid[0]
+                or any(len(row)!=len(grid[0]) or not all(isinstance(s,str) for s in row) for row in grid)):
+            return {"error":"Couldn’t read a rectangular table."}
+        count += len(grid)*len(grid[0])
+        if count>30000:
+            return {"error":"Select fewer than 30,000 cells."}
+        table = {k:item[k] for k in ("cells","source","page","styles","estimated","redacted") if k in item}
+        table["checkStatus"] = "direct"
+        if skipped:
+            table["skippedPages"] = skipped
+        table["arithmetic"] = finance.reconcile(grid,grid,{},lambda _: {},table.get("redacted",[]))
+        out["tables"].append(table)
+    if isinstance(result.get("preview"),str) and result["preview"].startswith("data:image/png;base64,"):
+        out["preview"] = result["preview"]
+    return out
+
+
+_preparing = threading.Lock()
+
+
+def prepare_vision(root):
+    # A model update can make the first Vision request spend a minute compiling.
+    # Let it finish on the bundled example, never retaining the user's picture.
+    if not _preparing.acquire(blocking=False):
+        return
+    def warm():
+        try:
+            with (root / "public/example.png").open("rb") as sample:
+                subprocess.run([str(root / "bin/LocalTableOCR"), "read"], stdin=sample,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                               timeout=120, check=False)
+        except (OSError, subprocess.SubprocessError):
+            pass
+        finally:
+            _preparing.release()
+    threading.Thread(target=warm, daemon=True).start()
+
+
+def execute(root, command, body, timeout):
+    worker = str(root / "bin/LocalTableOCR")
+    def run(action, data):
+        return subprocess.run([worker,action],input=data,stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL,timeout=timeout,check=True).stdout
+    def decode(raw):
+        result = json.loads(raw)
+        if not isinstance(result, dict):
+            raise ValueError()
+        return result
+
+    # Read the clipboard only once, even if a slow Vision model needs a fallback.
+    snapshot = None
+    pdf = command == "read" and body.startswith(b"%PDF-")
+    if pdf or (command == "clipboard" and (root/"second_reader.py").is_file()):
+        snapshot = decode(run("document",body) if pdf else run("snapshot",b""))
+        direct = structured.extract(snapshot) if not pdf else None
+        if direct and direct.get("tables"):
+            return direct_result(direct)
+        snapshot.pop("clipboardHTML",None)
+        snapshot.pop("clipboardTSV",None)
+        if snapshot.get("tables"):
+            return direct_result(snapshot)
+        if "scanPNG" not in snapshot:
+            return {"error":snapshot.get("error") or "Copy a table, picture or PDF first."}
+        body = base64.b64decode(snapshot["scanPNG"],validate=True)
+        command = "read"
+    if command == "convert":
+        request = json.loads(body)
+        if isinstance(request,dict) and request.get("numbers") == "automatic":
+            rows = request.get("cells")
+            if (not isinstance(rows,list) or not rows or not isinstance(rows[0],list)
+                    or not rows[0] or len(rows)*len(rows[0]) > 30000
+                    or not all(isinstance(row,list) and len(row)==len(rows[0])
+                               and all(isinstance(s,str) for s in row) for row in rows)):
+                return {"error":"Check the size and shape of the table."}
+            # Recompute after manual edits, keeping stacked blocks independent.
+            request.update(finance.hints(rows, request.pop("blockHeights",None)))
+            body = json.dumps(request,ensure_ascii=False).encode()
+        converted = decode(run(command,body))
+        if (isinstance(request,dict) and request.get("numbers")=="automatic"
+                and isinstance(converted.get("values"),list)):
+            def unresolved(r,c,value):
+                if not isinstance(value,str) or not ("," in value or "." in value):
+                    return False
+                hints = request["rowModes"][r] if "rowModes" in request else request["columnModes"]
+                return (hints[c]=="automatic" and finance.parse(value,"us") is not None
+                        and finance.parse(value,"italian") is not None)
+            converted["ambiguous"] = sum(unresolved(r,c,v) for r,row in enumerate(converted["values"])
+                                         for c,v in enumerate(row))
+        return converted
+    if command != "read":
+        return decode(run(command,body))
+
+    enlarged = b""
+    if (len(body)>24 and body.startswith(b"\x89PNG\r\n\x1a\n")
+            and max(struct.unpack(">II",body[16:24]))<=800):
+        try:
+            enlarged = subprocess.run(["/usr/bin/python3","-I","-B",str(root/"second_reader.py"),"--enlarge"],
+                input=body, capture_output=True, check=True, timeout=1.5).stdout
+        except (OSError,subprocess.SubprocessError):
+            pass
+    try:
+        if _preparing.locked():
+            raise subprocess.TimeoutExpired("read", timeout)
+        raw = run("read", enlarged or body)
+        result = decode(raw)
+        # Both readers use the enlarged image for a tiny single table. For
+        # separate grids use the original pixel coordinates for cell cuts.
+        if (enlarged and result.get("lines") and struct.unpack(">II", enlarged[16:24])
+                == tuple(3*d for d in struct.unpack(">II",body[16:24]))):
+            # Map enlarged transcript centers back to the source image.
+            result["scanPNG"] = base64.b64encode(body).decode("ascii")
+            result["factor"] = 3
+            result["preview"] = "data:image/png;base64," + result["scanPNG"]
+            result["tables"] = []
+            raw = json.dumps(result).encode()
+    except subprocess.TimeoutExpired:
+        if not (root/"second_reader.py").is_file():
+            raise
+        prepare_vision(root)
+        result = snapshot if snapshot and "tables" in snapshot and "preview" in snapshot else decode(run("normalize",body))
+        raw = json.dumps(result).encode()
+    add_second_reading(root, result, raw)
+    if snapshot and snapshot.get("skippedPages"):
+        for t in result.get("tables",[]):
+            t["skippedPages"] = snapshot["skippedPages"]
+    if result.get("tables") == []:
+        return {"error":"Couldn’t locate the cells. Try a tighter crop of one table."}
+    return result
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass  # URLs contain the local secret. Never log them or the request body.
+
+    def reply(self, code, data, mime="application/json"):
+        self.send_response(code)
+        self.send_header("Content-Type", mime)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", CSP)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(data)
+
+    def send_error(self, code, message=None, explain=None):
+        # Never echo malformed requests or underlying exception messages.
+        self.reply(code, json.dumps({"error": self.responses[code][0]}).encode())
+
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        if (self.headers.get_all("Host") != [self.server.host]
+                or not self.path.startswith("/") or self.requestline.split()[1].startswith("//")):
+            self.send_error(403)
+            return False
+        return True
+
+    def do_GET(self):
+        path, _, query = self.path.partition("?")
+        entry = re.fullmatch(r"/([a-f0-9]{64})/taskpane\.html", path)
+        if entry and hmac.compare_digest(entry[1], self.server.token):
+            if parse_qs(query, keep_blank_values=True).get("source") not in (None, ["clipboard"], ["file"]):
+                return self.send_error(404)
+            name = "taskpane.html"
+        elif ASSET.fullmatch(path):
+            name = path[1:]
+        else:
+            return self.send_error(404)
+        try:
+            data = read_asset(self.server.root, name)
+        except OSError:
+            return self.send_error(404)
+        self.reply(200, data, MIME[name.rsplit(".", 1)[1]])
+
+    do_HEAD = do_GET
+
+    def do_POST(self):
+        tokens = self.headers.get_all("X-LocalTable-Token", [])
+        if (self.headers.get_all("Origin") != ["https://" + self.server.host]
+                or len(tokens) != 1 or not tokens[0].isascii()
+                or not hmac.compare_digest(tokens[0], self.server.token)):
+            return self.send_error(403)
+        if self.path not in LIMITS:
+            return self.send_error(404)
+        sizes = self.headers.get_all("Content-Length", ["0"])
+        if ("Transfer-Encoding" in self.headers or len(sizes) != 1
+                or not re.fullmatch("[0-9]{1,10}", sizes[0])):
+            return self.send_error(400)
+        size = int(sizes[0])
+        if size > LIMITS[self.path]:
+            return self.send_error(413)
+        if not size and LIMITS[self.path]:
+            return self.send_error(400)
+        if not self.server.workers.acquire(blocking=False):
+            return self.send_error(503)
+        try:
+            body = self.rfile.read(size)
+            if len(body) != size:
+                return self.send_error(400)
+            try:
+                payload = execute(self.server.root, self.path[5:], body, self.server.worker_timeout)
+            except subprocess.TimeoutExpired:
+                return self.send_error(504)
+            except (OSError, subprocess.CalledProcessError, ValueError, RecursionError):
+                return self.send_error(502)
+            self.reply(200, json.dumps(payload, separators=(",", ":")).encode())
+        finally:
+            self.server.workers.release()
+
+
+class LocalServer(ThreadingHTTPServer):
+    request_queue_size = 16
+    worker_timeout = 5
+
+    def __init__(self, root, port=PORT):
+        self.root = Path(root).resolve()
+        self.token = (self.root / "token").read_text("ascii").strip()
+        if not re.fullmatch("[a-f0-9]{64}", self.token):
+            raise ValueError("Invalid LocalTable token")
+        self.tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        self.tls.minimum_version = ssl.TLSVersion.TLSv1_2
+        self.tls.load_cert_chain(self.root / "localhost.pem", self.root / "localhost.key")
+        self.slots = threading.BoundedSemaphore(12)
+        self.workers = threading.BoundedSemaphore(2)
+        super().__init__(("127.0.0.1", port), Handler)
+        self.host = "localhost:" + str(self.server_address[1])
+
+    # Avoid the reverse-DNS lookup in HTTPServer.server_bind.
+    server_bind = socketserver.TCPServer.server_bind
+
+    def process_request(self, request, client_address):
+        if not self.slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            self.slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        # Bound TLS handshakes independently so one slow connection cannot
+        # block all other requests or allocate unlimited worker threads.
+        try:
+            request.settimeout(15)
+            with self.tls.wrap_socket(request, server_side=True) as secure:
+                self.finish_request(secure, client_address)
+                secure.shutdown(socket.SHUT_WR)
+        except OSError:
+            pass  # Aborted WebKit requests and TLS errors carry no diagnostics to disk.
+        finally:
+            request.close()
+            self.slots.release()
+
+
+if __name__ == "__main__":
+    with LocalServer(Path(__file__).parent) as server:
+        server.serve_forever()
