@@ -1,0 +1,41 @@
+const {test} = require("node:test");
+const assert = require("node:assert/strict");
+const {readFileSync} = require("node:fs");
+const {join} = require("node:path");
+const source = readFileSync(join(__dirname,"public/validation.js"),"utf8");
+const validation = import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
+const exact = {exact:1,rounded:0,different:0,issues:[]};
+const failed = {exact:0,rounded:0,different:1,issues:[[3,1]]};
+
+test("a late numeric warning stops the first click and clears after correction",async()=>{
+  const {applyReports} = await validation;
+  const draft = {arithmetic:exact,scanReport:exact,edited:new Set()};
+  assert.equal(applyReports([draft],{reports:[failed]}),true);
+  assert.equal(draft.arithmetic.different,1);
+  assert.equal(applyReports([draft],{reports:[failed]}),false);
+  assert.equal(applyReports([draft],{reports:[exact]}),false);
+  assert.equal(draft.arithmetic.different,0);
+});
+
+test("saved spelling cannot hide failed totals or independent crop warnings",async()=>{
+  const {applyReports} = await validation;
+  const draft = {scanReport:{...failed,caution:[[1,1],[2,1]]},reused:new Set(["1:0"]),edited:new Set()};
+  applyReports([draft],{reports:[exact]});
+  assert.deepEqual(draft.arithmetic.issues,[[3,1]]);
+  assert.deepEqual(draft.arithmetic.caution,[[1,1],[2,1]]);
+  draft.edited.add("2:1");
+  applyReports([draft],{reports:[exact]});
+  assert.deepEqual(draft.arithmetic.caution,[[1,1]]);
+});
+
+test("each block needs its own result before Auto-insert",async()=>{
+  const {applyReports,validationWarning} = await validation;
+  const drafts = [{checking:true},{checking:true}];
+  assert.match(validationWarning(drafts[0]),/Checking/);
+  assert.throws(()=>applyReports(drafts,{reports:[exact]}));
+  assert.throws(()=>applyReports(drafts,{reports:[exact,{}]}));
+  assert.equal(drafts[0].checking,true);
+  assert.equal(applyReports(drafts,{reports:[exact,{...exact,ambiguous:[[1,1]]}]}),true);
+  assert.equal(validationWarning(drafts[0]),"");
+  assert.match(validationWarning(drafts[1]),/Ambiguous/);
+});

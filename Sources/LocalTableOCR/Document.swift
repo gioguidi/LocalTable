@@ -87,54 +87,90 @@ private struct PageRaster {
 
     /// A PDF can retain selectable text under a filled rectangle or on an invisible OCR layer.
     /// For overpainted text, images, transparency and nonstandard rendering, use visible pixels.
-    private static func simpleText(_ page: PDFPage) -> Bool {
+    private static func simpleTextRuns(_ page: PDFPage) -> Int? {
         guard page.rotation == 0, page.annotations.isEmpty, let ref = page.pageRef,
-              let ops = CGPDFOperatorTableCreate() else { return false }
+              let ops = CGPDFOperatorTableCreate() else { return nil }
         let stream = CGPDFContentStreamCreateWithPage(ref)
         defer {
             CGPDFContentStreamRelease(stream)
             CGPDFOperatorTableRelease(ops)
         }
-        // Bit 0 indicates text. Bit 1 disallows direct extraction.
-        for name in ["Tj", "TJ", "'", "\""] {
+        // Count text runs. A negative count disallows direct extraction.
+        for name in ["Tj", "'", "\""] {
             CGPDFOperatorTableSetCallback(ops, name) { _, info in
-                info?.assumingMemoryBound(to: Int.self).pointee |= 1
-            }
-        }
-        for name in ["f", "f*", "F", "B", "B*", "b", "b*", "sh"] {
-            CGPDFOperatorTableSetCallback(ops, name) { _, info in
-                if let flags = info?.assumingMemoryBound(to: Int.self), flags.pointee & 1 != 0 {
-                    flags.pointee |= 2
+                if let runs = info?.assumingMemoryBound(to: Int.self), runs.pointee >= 0 {
+                    runs.pointee += 1
                 }
             }
         }
-        for name in ["Do", "BI", "gs"] {
+        // TJ can position multiple strings with independent spacing. Counting
+        // it once would allow an entire row of amounts to look like one token.
+        CGPDFOperatorTableSetCallback(ops, "TJ") { scanner, info in
+            guard let runs = info?.assumingMemoryBound(to: Int.self), runs.pointee >= 0 else { return }
+            var array: CGPDFArrayRef?
+            guard CGPDFScannerPopArray(scanner, &array), let array else {
+                runs.pointee = -1
+                return
+            }
+            for index in 0..<CGPDFArrayGetCount(array) {
+                var string: CGPDFStringRef?
+                if CGPDFArrayGetString(array, index, &string), let string, CGPDFStringGetLength(string) > 0 {
+                    runs.pointee += 1
+                }
+            }
+        }
+        // A line through a character box is not evidence that the glyph was
+        // painted. Reject clipping and light/unknown text colors independently
+        // of pixel contrast. Only text should contribute ink to these pages.
+        for name in ["f", "f*", "F", "B", "B*", "b", "b*", "S", "s", "sh",
+                     "Do", "BI", "gs", "W", "W*", "cs", "sc", "scn", "BDC", "DP"] {
             CGPDFOperatorTableSetCallback(ops, name) { _, info in
-                info?.assumingMemoryBound(to: Int.self).pointee |= 2
+                info?.assumingMemoryBound(to: Int.self).pointee = -1
+            }
+        }
+        CGPDFOperatorTableSetCallback(ops, "g") { scanner, info in
+            var gray: CGPDFReal = 0
+            if !CGPDFScannerPopNumber(scanner, &gray) || !(0...0.7).contains(gray) {
+                info?.assumingMemoryBound(to: Int.self).pointee = -1
+            }
+        }
+        CGPDFOperatorTableSetCallback(ops, "rg") { scanner, info in
+            for _ in 0..<3 {
+                var channel: CGPDFReal = 0
+                if !CGPDFScannerPopNumber(scanner, &channel) || !(0...0.7).contains(channel) {
+                    info?.assumingMemoryBound(to: Int.self).pointee = -1
+                    return
+                }
+            }
+        }
+        CGPDFOperatorTableSetCallback(ops, "k") { scanner, info in
+            var black: CGPDFReal = 0
+            if !CGPDFScannerPopNumber(scanner, &black) || !(0.5...1).contains(black) {
+                info?.assumingMemoryBound(to: Int.self).pointee = -1
             }
         }
         CGPDFOperatorTableSetCallback(ops, "Tr") { scanner, info in
             var mode: CGPDFInteger = 0
             if !CGPDFScannerPopInteger(scanner, &mode) || mode != 0 {
-                info?.assumingMemoryBound(to: Int.self).pointee |= 2
+                info?.assumingMemoryBound(to: Int.self).pointee = -1
             }
         }
-        var flags = 0
-        let scanned = withUnsafeMutablePointer(to: &flags) { ptr in
+        var runs = 0
+        let scanned = withUnsafeMutablePointer(to: &runs) { ptr in
             let scanner = CGPDFScannerCreate(stream, ops, ptr)
             defer { CGPDFScannerRelease(scanner) }
             return CGPDFScannerScan(scanner)
         }
-        return scanned && flags == 1
+        return scanned && runs > 0 ? runs : nil
     }
 
     /// Check actual contrast at the character's position in the final rendered crop.
     private func visible(_ box: CGRect) -> Bool {
         guard bounds.contains(box), !box.isEmpty, let data = context.data else { return false }
-        let left = max(0, Int(floor((box.minX - bounds.minX) * scale)) - 1)
-        let right = min(image.width, Int(ceil((box.maxX - bounds.minX) * scale)) + 1)
-        let top = max(0, image.height - Int(ceil((box.maxY - bounds.minY) * scale)) - 1)
-        let bottom = min(image.height, image.height - Int(floor((box.minY - bounds.minY) * scale)) + 1)
+        let left = max(0, Int(floor((box.minX - bounds.minX) * scale)))
+        let right = min(image.width, Int(ceil((box.maxX - bounds.minX) * scale)))
+        let top = max(0, image.height - Int(ceil((box.maxY - bounds.minY) * scale)))
+        let bottom = min(image.height, image.height - Int(floor((box.minY - bounds.minY) * scale)))
         guard left < right, top < bottom else { return false }
         let pixels = data.assumingMemoryBound(to: UInt8.self)
         let stride = context.bytesPerRow
@@ -153,10 +189,13 @@ private struct PageRaster {
     private struct Piece {
         var text: String
         var box: CGRect
+        var amount: Bool {
+            text.contains(where: \.isNumber) && !text.contains(where: \.isLetter)
+        }
     }
 
     func tables(on page: PDFPage) -> [[[String]]] {
-        guard Self.simpleText(page), page.numberOfCharacters <= 30_000,
+        guard let runs = Self.simpleTextRuns(page), page.numberOfCharacters <= 30_000,
               let text = page.string, text.utf16.count == page.numberOfCharacters else { return [] }
         var pieces: [Piece] = []
         var index = 0
@@ -193,32 +232,51 @@ private struct PageRaster {
             }
         }
         var blocks: [[[Piece]]] = []
+        var cellCount = 0
         for line in lines {
             var row: [Piece] = []
             for piece in line.sorted(by: { $0.box.minX < $1.box.minX }) {
                 if let last = row.last, piece.box.minX - last.box.maxX < height * 0.95 {
-                    guard piece.box.minX >= last.box.maxX - height * 0.2 else { return [] }
+                    // Don't merge two amounts as if they were a multiword label.
+                    guard !(last.amount && piece.amount),
+                          piece.box.minX >= last.box.maxX - height * 0.2 else { return [] }
                     row[row.count - 1].text += " " + piece.text
                     row[row.count - 1].box = last.box.union(piece.box)
                 } else {
                     row.append(piece)
                 }
             }
+            cellCount += row.count
             if let prior = blocks.last?.last?.first, prior.box.midY - row[0].box.midY <= 4.5 * height {
                 blocks[blocks.count - 1].append(row)
             } else {
                 blocks.append([row])
             }
         }
-        return blocks.compactMap { Self.grid($0, height: height) }
+        // When all rows collapse identically there is no wider anchor row to
+        // reveal it. Count after joining multiword labels so their extra words
+        // cannot mask the loss of an adjacent amount.
+        guard cellCount >= runs else { return [] }
+        // Never return a partial page after an ambiguous table failed alignment.
+        var grids: [[[String]]] = []
+        for block in blocks where block.filter({ $0.count >= 2 }).count >= 2 {
+            guard let cells = Self.grid(block, height: height) else { return [] }
+            grids.append(cells)
+        }
+        return grids
     }
 
     private static func grid(_ rows: [[Piece]], height: CGFloat) -> [[String]]? {
         // At least two aligned rows of two or more items. Avoid turning prose into cells.
         let multi = rows.indices.filter { rows[$0].count >= 2 }
-        guard let first = multi.first, let last = multi.last, first != last,
+        guard var first = multi.first, var last = multi.last, first != last,
               let width = multi.map({ rows[$0].count }).max(),
-              width <= 100, width * (last - first + 1) <= 30_000 else { return nil }
+              width <= 100 else { return nil }
+        // Preserve sparse edge rows containing an amount, subject to the same
+        // position checks as an interior row. Leave separate captions out.
+        while first > 0 && rows[first - 1][0].amount { first -= 1 }
+        while last + 1 < rows.count && rows[last + 1][0].amount { last += 1 }
+        guard width * (last - first + 1) <= 30_000 else { return nil }
         // Column headers may be centered over right-aligned amounts. Prefer a
         // full row from the middle of the table to place sparse values.
         let full = multi.filter { rows[$0].count == width }
@@ -238,7 +296,20 @@ private struct PageRaster {
                 let limit = anchors.count - row.count + i
                 guard let column = (next...limit).min(by: { distance($0) < distance($1) }) else { return nil }
                 if distance(column) < height { matches += 1 }
-                if row.count < anchors.count && distance(column) > 2 * height { return nil }
+                if row.count < anchors.count {
+                    guard distance(column) <= 2 * height else { return nil }
+                    if piece.amount {
+                        // PDFKit can concatenate adjacent columns without any
+                        // space. A sparse amount spanning another anchor or
+                        // equally near two columns needs the raster path.
+                        guard distance(column) < height else { return nil }
+                        for other in anchors.indices where other != column {
+                            let center = anchors[other].box.midX
+                            guard !(piece.box.minX...piece.box.maxX).contains(center),
+                                  distance(other) > distance(column) + 0.25 * height else { return nil }
+                        }
+                    }
+                }
                 values[column] = piece.text
                 next = column + 1
             }

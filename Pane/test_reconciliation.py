@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from finance import infer, reconcile, AUTO
-from choose_reading import choose
+from choose_reading import choose, record_confirmation
 
 
 def process(first, alternatives, readings=None, redacted=()):
@@ -20,6 +20,48 @@ def process(first, alternatives, readings=None, redacted=()):
 
 
 class ReconciliationTests(unittest.TestCase):
+    def test_retries_do_not_clear_printed_conflicts(self):
+        conflicts = [("14", "(14)"), ("14", "14%"), ("36", "39"), ("120", "1200"),
+                     ("5.10", "5,10"), ("12", "−12"), ("£4", "$4"), ("12", "012"),
+                     (".2", "2"), ("12", "12M"), ("10", "10 bps"), ("—", "0"), ("-", "16"),
+                     ("–", "(16)"), ("-", "-16"), ("%", "14%")]
+        for a, b in conflicts:
+            for first, second in ((a,b), (b,a)):
+                for retry, local in ((first, None), (first, first), (second, second)):
+                    with self.subTest(first=first, second=second, retry=retry, local=local):
+                        choice = choose(first, second, 91, retry, 80, local)
+                        self.assertTrue(choice["uncertain"])
+                        grid = [["Item","Amount"],["North",first]]
+                        checks = [["Item","Amount"],["North",second]]
+                        reconcile(grid, checks, {"1:1":choice}, lambda _: {})
+                        self.assertIn(choice["value"], (first,second))
+                        record_confirmation(choice, first, second, choice["value"])
+                        self.assertTrue(choice["corroborated"])
+                        self.assertTrue(choice["uncertain"])
+
+    def test_equivalent_formats_and_confirmed_garbled_text(self):
+        for first, second in (("$ 4","4"), ("$ (14)","−14"), ("(12%)","-12%"),
+                              ("１４","14"), ("1 245.88","1245.88"), ("1’234","1'234")):
+            self.assertFalse(choose(first, second, 91, first, 80)["uncertain"])
+        for first, second in (("2022","P22"), ("0.2","().2")):
+            choice = choose(first, second, 91, first, 80)
+            self.assertTrue(choice["uncertain"])
+            record_confirmation(choice, first, second, first)
+            self.assertTrue(choice["corroborated"])
+            self.assertTrue(choice["uncertain"])
+        choice = choose("", "20", 91)
+        record_confirmation(choice, "", "20", "20")
+        self.assertFalse(choice["uncertain"])
+
+    def test_third_reading_can_contest_but_never_replace_the_choice(self):
+        choice = choose("—", "20", 91, "—", 80)
+        record_confirmation(choice, "—", "20", "20")
+        self.assertTrue(choice["contested"])
+        self.assertTrue(choice["uncertain"])
+        self.assertEqual(choice["value"], "—")
+        record_confirmation(choice, "—", "20", "21")
+        self.assertEqual(choice["value"], "—")
+
     def test_never_force_a_tie(self):
         # A more exact candidate exists. Keep the printed value at its precision.
         grid = [["Division","Sales"],["A","33"],["B","33"],["C","33"],["Total","100"]]
@@ -65,6 +107,15 @@ class ReconciliationTests(unittest.TestCase):
         report,v = process(rows,{(3,1):"11.02"},{(3,1):"11.02"})
         self.assertEqual(v["3:1"],"1,245.02")
         self.assertEqual(report["exact"],1)
+
+    def test_mixed_year_notes_and_padding_are_not_amounts(self):
+        rows = [["Category","Notes","2024","2023A",""],["East","4","10","12",""],
+                ["West","7","20","19",""],["Total","6","30","31",""]]
+        report,_ = process(rows,{})
+        self.assertEqual((report["exact"],report["different"]),(2,0))
+        rows[3][3] = "35"
+        report,_ = process(rows,{})
+        self.assertEqual(report["issues"],[[3,3]])
 
     def test_ids_do_not_count_as_currency_evidence(self):
         grid = [["Schedule","ID","Amount"],["Opening balance","111","1,100"],

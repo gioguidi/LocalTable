@@ -30,10 +30,14 @@ def pdf(*streams):
     return out.encode() + b"%%EOF\n"
 
 
-def table(top=270):
-    rows = [["Income tax", "2025", "2024"], ["Federal", "(12.5)", "0023"], ["Total expenses", "", "43"]]
+def grid(rows, columns=(20, 175, 320), top=270):
     return "\n".join("BT /F1 12 Tf %d %d Td (%s) Tj ET" % (x, top - 24 * r, cell)
-                     for r, row in enumerate(rows) for x, cell in zip((20, 175, 320), row) if cell)
+                     for r, row in enumerate(rows) for x, cell in zip(columns, row) if cell)
+
+
+def table(top=270):
+    return grid([["Income tax", "2025", "2024"], ["Federal", "(12.5)", "0023"],
+                 ["Total expenses", "", "43"]], top=top)
 
 
 def document(payload):
@@ -43,6 +47,13 @@ def document(payload):
 
 
 class DocumentTests(unittest.TestCase):
+    def assert_raster_only(self, stream):
+        result = document(pdf(stream))
+        self.assertNotIn("tables", result)
+        png = base64.b64decode(result["scanPNG"])
+        self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
+        return png
+
     def test_sparse_columns_multiple_tables_and_pages(self):
         reply = document(pdf(table() + "\n" + table(110), table()))
         self.assertEqual(reply["pageCount"], 2)
@@ -58,9 +69,47 @@ class DocumentTests(unittest.TestCase):
     def test_hidden_content_and_nontext_use_pixels_only(self):
         for stream in [table() + "\n0 g 318 244 45 15 re f", table() + "\n1 g 318 244 45 15 re f",
                        "BT 3 Tr ET\n" + table(), "1 g\n" + table(), "0 g 40 30 160 40 re f"]:
-            result = document(pdf(stream))
-            self.assertNotIn("tables", result)
-            self.assertEqual(base64.b64decode(result["scanPNG"])[:8], b"\x89PNG\r\n\x1a\n")
+            self.assert_raster_only(stream)
+
+    def test_underline_does_not_validate_white_or_clipped_amount(self):
+        cell = "BT /F1 12 Tf 320 246 Td (0023) Tj ET"
+        rule = "0 G 1 w 317 246 m 351 246 l S"
+        for mode in ("1 g", "1 1 1 rg", "0 0 0 0 k", "0 0 2 2 re W n", "0 0 2 2 re W* n"):
+            with self.subTest(mode=mode):
+                stream = table().replace(cell, f"q {mode} {cell} Q")
+                self.assert_raster_only(stream)
+                underlined = stream + "\n" + rule
+                # The submitted pixels are identical to omitting the hidden amount.
+                self.assertEqual(self.assert_raster_only(underlined),
+                                 self.assert_raster_only(underlined.replace("0023", "")))
+
+    def test_supported_dark_text_and_sparse_edge_rows(self):
+        rows = [["", "", "77"], ["Name", "A", "B"], ["Fri", "5", "7"], ["", "", "20"]]
+        reply = document(pdf(*[color + "\n" + grid(rows) for color in ("0 g", "0 0 0 rg", "0 0 0 1 k")]))
+        self.assertEqual(reply["skippedPages"], [])
+        self.assertEqual([t["cells"] for t in reply["tables"]], [rows] * 3)
+
+    def test_adjacent_numbers_never_become_one_value(self):
+        rows = [["Name", "A", "B"], ["Fri", "5", "7"], ["Total", "10000", "99"]]
+        for spacing in (35, 36, 38, 40):
+            with self.subTest(spacing=spacing):
+                self.assert_raster_only(grid(rows, (20, 125, 125 + spacing)))
+        # If all rows collapse identically there is no wider anchor row to help.
+        self.assert_raster_only(grid([["Fri bus", "10000", "55"], ["Mon bus", "20000", "77"],
+                                      ["Total bus", "30000", "99"]], (20, 125, 160)))
+        # A single positioning operator can paint two close numbers.
+        joined = grid(rows[:2] + [["Total", "10000", ""]], (20, 125, 160))
+        self.assert_raster_only(joined.replace("(10000) Tj", "[(10000) -137 (99)] TJ"))
+        all_joined = grid([["Fri bus", "10000"], ["Mon bus", "10000"]], (20, 125))
+        self.assert_raster_only(all_joined.replace("(10000) Tj", "[(10000) -137 (99)] TJ"))
+        simple = grid(rows, (20, 125, 177)).replace("(10000) Tj", "[(10000)] TJ")
+        self.assertEqual(document(pdf(simple))["tables"][0]["cells"], rows)
+        self.assertEqual(document(pdf(grid(rows, (20, 125, 177))))["tables"][0]["cells"], rows)
+
+    def test_unplaced_sparse_amount_cannot_silently_disappear(self):
+        uncertain = table() + "\nBT /F1 12 Tf 240 198 Td (20) Tj ET"
+        self.assert_raster_only(uncertain)
+        self.assert_raster_only(uncertain + "\n" + table(110))
 
     def test_skipped_pages_are_explicit(self):
         blank = "0 g 20 20 140 40 re f"

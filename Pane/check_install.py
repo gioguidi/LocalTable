@@ -1,64 +1,126 @@
-"""Test only on this Mac. Never reads a worksheet or the clipboard."""
-from http.client import HTTPSConnection
-from pathlib import Path
+"""Check one per-user installation using only the bundled example and loopback."""
+from http.client import HTTPSConnection, HTTPException
 import json
+from pathlib import Path
 import ssl
 import sys
 import time
 
-root = Path(sys.argv[1])
-origin = "https://localhost:43827"
-token = (root / "token").read_text("ascii").strip()
-tls = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-# Pin the self-signed leaf. The macOS Python 3.9 LibreSSL binding lacks the named constant.
-tls.verify_flags |= getattr(ssl, "VERIFY_X509_PARTIAL_CHAIN", 0x80000)
-tls.load_verify_locations(cafile=str(root / "localhost.pem"))
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+PORT = 43827
+ASSETS = ("pane.css", "pane.js", "excel.js", "policy.js", "validation.js", "icons/32.png",
+          "office/index.js", "office/excel/index.js", "office/excel/lib/excelapis.js",
+          "office/excel/lib/officebase.js")
+RETRY = "Wait for preparation to finish, then run localtable check or rerun the installer."
 
 
-def request(path, body=None):
-    client = HTTPSConnection("localhost", 43827, timeout=255, context=tls)
-    try:
-        client.request("GET" if body is None else "POST", path, body,
-                       {"Origin": origin, "X-LocalTable-Token": token})
-        response = client.getresponse()
-        assert response.status == 200, "LocalTable did not respond correctly"
-        return response.read()
-    finally:
-        client.close()
+class Busy(Exception):
+    pass
 
 
-for _ in range(20):
-    try:
-        page = request("/" + token + "/taskpane.html?source=file")
-        break
-    except ConnectionRefusedError:
-        time.sleep(.25)
-else:
-    raise SystemExit("LocalTable did not start")
-assert b"<title>LocalTable</title>" in page
-for name in ("pane.css", "pane.js", "excel.js", "policy.js", "icons/32.png", "office/index.js",
-             "office/excel/index.js", "office/excel/lib/excelapis.js", "office/excel/lib/officebase.js"):
-    assert request("/" + name) == (root / "public" / name).read_bytes()
-print("Local scripts and styles verified. Checking an example picture…", flush=True)
-example = request("/example.png")
-result = json.loads(request("/api/read", example))
-# Keep any first-time Vision preparation in setup. No user image is read.
-if result.get("tables", [{}])[0].get("fallback") or "error" in result:
-    print("Preparing the Mac’s recognition model with the bundled example…", flush=True)
-    for _ in range(24):
-        time.sleep(4)
-        result = json.loads(request("/api/read", example))
-        if result.get("tables") and not result["tables"][0].get("fallback"):
+class Helper:
+    def __init__(self, root):
+        self.token = (root / "token").read_text("ascii").strip()
+        self.deadline = time.monotonic() + 220
+        self.tls = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        # Pin only the installation's SSL leaf, even when the system trusts other roots.
+        self.tls.verify_flags |= getattr(ssl, "VERIFY_X509_PARTIAL_CHAIN", 0x80000)
+        self.tls.load_verify_locations(cafile=str(root / "localhost.pem"))
+
+    def request(self, path, body=None):
+        remaining = self.deadline - time.monotonic()
+        if remaining <= 0:
+            raise ValueError("The helper check timed out. " + RETRY)
+        client = HTTPSConnection("localhost", PORT, timeout=min(25, remaining), context=self.tls)
+        try:
+            client.request("GET" if body is None else "POST", path, body,
+                           {"Origin": f"https://localhost:{PORT}", "X-LocalTable-Token": self.token})
+            response = client.getresponse()
+            if response.status in (503, 504):
+                raise Busy()
+            if response.status != 200:
+                raise ValueError(f"Local helper returned HTTP {response.status}. Reinstall the sidebar.")
+            return response.read()
+        finally:
+            client.close()
+
+
+def sample(request, picture, deadline, *, clock=time.monotonic, pause=time.sleep):
+    """During a cold start, poll a small status response instead of repeating OCR."""
+    start = clock()
+    log_at = start
+    for attempt in range(2):
+        try:
+            result = json.loads(request("/api/read", picture))
+        except Busy:
+            result = {}
+        tables = result.get("tables") or []
+        if tables and not tables[0].get("fallback"):
+            return tables[0]
+        if attempt:
             break
-table = result["tables"][0]
-grid = table["cells"]
-assert "scanPNG" not in result and "boxes" not in table and "lines" not in result
-assert not table.get("fallback") and "decisions" in table
-assert table.get("checkStatus") == "complete", "The second local reader is unavailable."
-assert table["checks"][1][1] == "1250" and all(
-    isinstance(value, str) for row in table["checks"] for value in row
-), "Check the bundled Tesseract model."
-assert len(grid) == 5 and grid[1] == ["Milan", "1250", "750", "40%"]
-converted = json.loads(request("/api/convert", json.dumps({"numbers":"automatic", "cells":grid}).encode()))
-assert converted["values"][1] == ["Milan", 1250, 750, 0.4] and converted["percent"][1][-1]
-print("Local HTTPS, Vision, Tesseract, and cell conversion passed.")
+        while clock() < deadline:
+            if clock() >= log_at:
+                print(f"Preparing Apple Vision on this Mac ({int(clock()-start)}s). "
+                      "The installer uses a sample picture.", flush=True)
+                log_at = clock() + 15
+            pause(min(2, max(0, deadline-clock())))
+            if clock() >= deadline:
+                break
+            try:
+                if json.loads(request("/api/status", b"")).get("preparing") is False:
+                    break
+            except Busy:
+                continue
+        if clock() >= deadline:
+            break
+    raise ValueError("Apple Vision is not ready. " + RETRY)
+
+
+def check(root):
+    from registration import verify
+    version = verify(root, HERE / "manifest.xml.in")
+    print(f"LocalTable {version} registration, login helper and certificate verified.", flush=True)
+    helper = Helper(root)
+    request = helper.request
+    for _ in range(20):
+        try:
+            page = request("/" + helper.token + "/taskpane.html?source=file")
+            break
+        except ConnectionRefusedError:
+            time.sleep(.25)
+    else:
+        raise ValueError("LocalTable did not start. Rerun the sidebar installer.")
+    if b"<title>LocalTable</title>" not in page:
+        raise ValueError("Unexpected sidebar page. Reinstall LocalTable.")
+    for name in ASSETS:
+        if request("/" + name) != (root / "public" / name).read_bytes():
+            raise ValueError("Local scripts do not match. Reinstall the sidebar.")
+    print("Local scripts and styles verified. Checking an example picture…", flush=True)
+    table = sample(request, request("/example.png"), helper.deadline)
+    grid = table.get("cells") or []
+    checks = table.get("checks") or []
+    if (table.get("checkStatus") != "complete" or "decisions" not in table or len(checks) != 5
+            or len(checks[1]) != 4 or checks[1][1] != "1250" or
+            not all(isinstance(v, str) for row in checks for v in row)):
+        raise ValueError("The bundled Tesseract reader did not pass its sample. Reinstall LocalTable.")
+    if len(grid) != 5 or grid[1] != ["Milan", "1250", "750", "40%"]:
+        raise ValueError("Apple Vision could not verify the sample table. " + RETRY)
+    data = json.dumps({"numbers":"automatic", "cells":grid}).encode()
+    converted = json.loads(request("/api/convert", data))
+    if (converted["values"][1] != ["Milan", 1250, 750, 0.4] or
+            not converted["percent"][1][-1] or len(converted.get("reports", [])) != 1):
+        raise ValueError("The helper did not verify number conversion. Reinstall the sidebar.")
+    print("Local HTTPS, Vision, Tesseract, and cell conversion passed.")
+
+
+if __name__ == "__main__":
+    try:
+        check(Path(sys.argv[1]))
+    except Busy:
+        sys.exit("LocalTable is busy. " + RETRY)
+    except ValueError as exc:
+        sys.exit(str(exc))
+    except (OSError, HTTPException, KeyError, IndexError, TypeError, AttributeError):
+        sys.exit("Could not verify the local helper. Check the installation and retry.")

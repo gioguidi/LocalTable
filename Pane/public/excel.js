@@ -189,7 +189,10 @@ function presentation(data, height, width) {
     position(item);
     fill(formatAt(item.r,item.c), "#FFF2A8");
   }
-  return {numbers:numbers.some(row => row.some(Boolean)) ? numbers : null, formats, widths};
+  // A literal "=A1" and an actual =A1 formula can have identical text and
+  // calculated value. Ask Excel to disambiguate that case in the same batch.
+  const formulaLikeText = data.values.some(row => row.some(v => typeof v === "string" && v.startsWith("=")));
+  return {numbers:numbers.some(row => row.some(Boolean)) ? numbers : null, formats, widths, formulaLikeText};
 }
 
 // Range.getCellProperties reads the entire rectangle in a single batch. Select
@@ -226,6 +229,7 @@ function inverseFormat(actual, patch) {
 }
 function queueSnapshot(target, plan) {
   target.load("address,valueTypes,formulas,values,numberFormat");
+  const formulaCells = plan.formulaLikeText && target.getSpecialCellsOrNullObject("Formulas");
   const props = plan.formats && target.getCellProperties({format:{
     font:{bold:true,color:true,tintAndShade:true},
     fill:{pattern:true,color:true,tintAndShade:true,patternColor:true,patternTintAndShade:true},
@@ -242,11 +246,33 @@ function queueSnapshot(target, plan) {
     values:target.values.map(row => row.slice()),
     types:target.valueTypes.map(row => row.slice()),
     formulas:target.formulas.map(row => row.slice()),
+    hasFormulas:plan.formulaLikeText && formulaCells.isNullObject !== true,
     numbers:plan.numbers && plan.numbers.map((row,r) => row.map((f,c) => f && target.numberFormat[r][c])),
     formats:plan.formats && plan.formats.map((row,r) => row.map((f,c) => inverseFormat(props.value[r][c],f))),
     widths:columns.map(col => ({points:col.columnWidth, standard:col.useStandardWidth}))
   });
 }
+
+// Only arm Undo for the literals we actually sent. A formula entered during
+// the write can produce exactly the requested number, string, or empty value.
+function matchesInsert(after, address, cells) {
+  if (after.address !== address || after.hasFormulas) return false;
+  const width = cells[0].length;
+  if ([after.values, after.types, after.formulas].some(rows =>
+    rows.length !== cells.length || rows.some(row => !Array.isArray(row) || row.length !== width))) return false;
+  return cells.every((row, r) => row.every((cell, c) => {
+    const value = after.values[r][c], type = after.types[r][c];
+    // Range.formulas returns the underlying value for non-formula cells.
+    if (after.formulas[r][c] !== value) return false;
+    if (cell.type !== "Double") return type === cell.type && value === (cell.basicValue ?? "");
+    if (!Number.isFinite(value) || !(type === "Double" || (type === "Integer" && Number.isInteger(value))))
+      return false;
+    const expected = cell.basicValue;
+    return value === expected || (!Number.isInteger(expected) &&
+      Math.abs(value - expected) <= Math.abs(expected) * Number.EPSILON);
+  }));
+}
+
 function applyFormats(target, {numbers, formats, widths}) {
   if (numbers) target.numberFormat = numbers;
   if (formats) target.setCellProperties(formats);
@@ -328,11 +354,8 @@ async function insert(data, expectedAddress, snapshot) {
       writing = true;
       await context.sync();
       const after = snapshotAfter();
-      if (after.values.some((values,r) => values.some((value,c) => {
-        const expected = cells[r][c].basicValue ?? "";
-        return value !== expected && !(Number.isFinite(value) && Number.isFinite(expected) &&
-          Math.abs(value-expected) <= Math.abs(expected)*1e-14);
-      }))) throw new ReviewError("The inserted range changed. Check the sheet before retrying.");
+      if (!matchesInsert(after, address, cells))
+        throw new ReviewError("The inserted range changed. Undo is unavailable. Check the sheet before retrying.");
       lastInsert = {sheetId:sheet.id, row, col, height, width, before, after, plan};
       return address;
     });

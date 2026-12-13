@@ -8,7 +8,8 @@ import unittest
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from finance import AUTO, IT, US, balance, convention, hints, infer, parse, reconcile, relations
+from finance import (AUTO, IT, US, balance, convention, hints, infer, parse,
+                     reconcile, relations, validate_converted)
 
 
 def fixture(name):
@@ -288,6 +289,29 @@ class StatementTests(unittest.TestCase):
 
 
 class FormatTests(unittest.TestCase):
+    def test_ambiguous_yields_never_borrow_grouping_from_other_columns(self):
+        for rate,change,change2,mode in [("4.105%", "+2,5", "-1,3", IT),
+                                         ("4,105%", "+2.5", "-1.3", US),
+                                         ("（４．１０５％）", "+2,5", "-1,3", IT)]:
+            with self.subTest(rate=rate):
+                rows = [["Issue","Yield","Move (bp)"],["A",rate,change],["B",rate,change2]]
+                self.assertEqual(infer(rows)[1:], [AUTO,mode])
+        self.assertEqual(infer([["Name","Amount","Yield"],["A","$500","4,105%"],
+                                ["B","$200","4,080%"]])[2], AUTO)
+        self.assertEqual(infer([["Name","Yield","Move"],["A","4,105%","2,5"],
+                                ["B","4,080%","1,3"]])[1], IT)
+
+    def test_mixed_currency_columns_do_not_use_each_others_grouping(self):
+        rows = [["Item","EUR","USD"],["A","€1.234","$1,220.00"],["B","€3.200","$3,370.00"]]
+        self.assertEqual(infer(rows)[1:], [AUTO,US])
+        rows.append(["C","€5.105,30","$5,310.00"])
+        self.assertEqual(infer(rows)[1:], [IT,US])
+
+    def test_stacked_year_block_cannot_turn_a_rate_into_thousands(self):
+        rows = [["Sales", "1,234.56"], ["",""], ["Issue","2024"],
+                ["A","4,105%"],["B","4,080%"]]
+        self.assertEqual(hints(rows,[1,3])["rowModes"][-1][1], AUTO)
+
     def test_ambiguous_columns_and_identifiers(self):
         rows = [["ID", "US", "Italy", "Unknown"], ["00520", "1,234.56", "1.234,56", "3,520"],
                 ["12", "1,234", "1.234", "0.100"]]
@@ -323,6 +347,82 @@ class FormatTests(unittest.TestCase):
         for sizes in [[1, 1], [True, 1], [0, 2], [1, 2], "abc"]:
             with self.subTest(sizes=sizes), self.assertRaises(ValueError):
                 hints([["A"], ["not blank"], ["B"]], sizes)
+
+
+class ConvertedTests(unittest.TestCase):
+    @staticmethod
+    def reports(cells, values, numbers=AUTO, heights=None, percent=None):
+        if percent is None:
+            percent = [[False]*len(row) for row in cells]
+        return json.loads(json.dumps(validate_converted(cells,values,percent,numbers,heights)))
+
+    def test_use_actual_signed_numbers_including_explicit_overrides(self):
+        rows = [["Period","In","Out","Net"],["April","100","(1,200)","(1,100)"]]
+        for mode,amounts,expected in [
+                (US,[100,-1200,-1100],"exact"), (IT,[100,-1.2,-1.1],"different"),
+                (AUTO,[100,-1200,-1100],"exact"), (AUTO,[100,-1.2,-1.1],"different"),
+                (US,[100,1200,-1100],"different")]:
+            with self.subTest(mode=mode, amounts=amounts):
+                result, = self.reports(rows,[rows[0],["April"]+amounts], mode)
+                self.assertEqual(result[expected],1)
+                self.assertEqual(result["issues"],[[1,3]] if expected=="different" else [])
+                self.assertEqual(result["caution"],[])
+
+    def test_rounded_tolerance_comes_from_raw_not_json_precision(self):
+        values = [["Metric",2024],["A",1.5],["B",2],["Total",3.56]]
+        for raw,expected in [("1.5","rounded"),("1.50","different")]:
+            rows = [["Metric","2024"],["A",raw],["B","2.00"],["Total","3.56"]]
+            report, = self.reports(rows,values)
+            self.assertEqual(report[expected],1)
+
+    def test_rate_storage_fraction_and_display_precision(self):
+        rows = [["P&L","2024","2025"],["Sales","100.00","150.00"],
+                ["Growth","","50.00%"],["EBITDA","(30.00)","45.00"],
+                ["EBITDA margin","(30.0%)","30.0%"]]
+        values = [["P&L",2024,2025],["Sales",100,150],["Growth","",0.50],
+                  ["EBITDA",-30,45],["EBITDA margin",-0.30,0.30]]
+        flags = [["%" in s for s in row] for row in rows]
+        report, = self.reports(rows,values,percent=flags)
+        self.assertEqual(report["exact"],3)
+        values[4][2] = 0.3004
+        report, = self.reports(rows,values,percent=flags)
+        self.assertEqual(report["rounded"],1)
+        values[2][2] = 50
+        report, = self.reports(rows,values,percent=flags)
+        self.assertEqual(report["issues"],[[2,2]])
+
+    def test_ignore_blanks_text_ids_and_incompatible_currency(self):
+        rows = [["Metric","ID","2024","2025","2026","2027"],
+                ["A","100","","€10","10","5"],["B","200","25","$20","20","4"],
+                ["Total","99","30","40","30","9"]]
+        values = [["Metric","ID",2024,2025,2026,2027],["A",100,"",10,"10",5],
+                  ["B",200,25,20,20,4],["Total",99,30,40,30,9]]
+        report, = self.reports(rows,values,US)
+        self.assertEqual((report["exact"],report["different"]),(1,0))
+        report, = self.reports(rows,rows,"text")
+        self.assertEqual(report["exact"]+report["rounded"]+report["different"],0)
+
+    def test_separate_stacked_coordinates_and_blank_padding(self):
+        rows = [["Item","Notes","2024"],["A","4","10"],["B","7","20"],
+                ["Total","","30"],["","",""],["Item","2024",""],
+                ["A","9",""],["B","6",""],["Total","45",""]]
+        values = [[int(s) if s.isdigit() else s for s in row] for row in rows]
+        one,two = self.reports(rows, values, heights=[4,4])
+        self.assertEqual(one["exact"],1)
+        self.assertEqual(one["issues"],[])
+        self.assertEqual(two["issues"],[[3,1]])
+        values[4][1] = 0
+        with self.assertRaises(ValueError):
+            self.reports(rows, values, heights=[4,4])
+
+    def test_invalid_shapes_and_modes(self):
+        for data,flags,mode,heights in [
+            ([[""]],[[False]],"bad",None), ([[1]],[[False]],US,[True]),
+            ([],[[False]],US,None), ([[1]],[[0]],US,None), ([[1,2]],[[False]],US,None),
+            ([[1]],[[True,True]],US,None), ([[1]],[[False]],US,[1,1]),
+        ]:
+            with self.subTest(data=data,flags=flags,mode=mode), self.assertRaises(ValueError):
+                validate_converted([["1"]],data,flags,mode,heights)
 
 
 if __name__ == "__main__":

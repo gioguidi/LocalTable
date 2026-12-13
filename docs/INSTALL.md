@@ -23,7 +23,7 @@ Already installed manually? The command updates the same sidebar and reuses its 
 | Command | What it does |
 | --- | --- |
 | `localtable --version` | Prints the version installed by Homebrew |
-| `localtable check` | Tests the registered helper, local HTTPS connection, OCR, and conversion using the sample |
+| `localtable check` | Verifies the installed sidebar version, Excel registration, login helper, and certificate, then tests local OCR and conversion with the sample |
 | `brew test gioguidi/tap/localtable` | Tests the packaged command and readers without registering the add-in |
 | `localtable --help` | Lists available commands |
 
@@ -63,7 +63,7 @@ Expect `arm64 3.9.x` on the final line. Other Python installations can coexist. 
 Choose one method. For the tagged release, open Terminal and run the commands below from a folder where you keep projects.
 
 ```sh
-git clone --branch v1.4.0 https://github.com/gioguidi/LocalTable.git
+git clone --branch v1.4.1 https://github.com/gioguidi/LocalTable.git
 cd LocalTable
 ```
 
@@ -85,7 +85,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./Pane/stage.sh
 
 ### 3. Register the sidebar
 
-Save your work, quit Excel completely with **⌘Q**, then run the installer in the same directory. Review the [installer](../Install%20Sidebar.command) and [certificate script](../Pane/new_certificate.sh) first if you wish.
+Save your work, quit Excel completely with **⌘Q**, then run the installer in the same directory. Review the [installer](../Pane/installer.py) and [certificate script](../Pane/new_certificate.sh) first if you wish.
 
 ```sh
 ./Install\ Sidebar.command
@@ -164,7 +164,9 @@ git pull --ff-only
 ./Pane/stage.sh && ./Install\ Sidebar.command
 ```
 
-For a tagged checkout or source ZIP, get the desired [release](https://github.com/gioguidi/LocalTable/releases) in a fresh folder and repeat the build and install steps. A normal upgrade reuses the existing certificate. Check the sample after reopening Excel.
+For a tagged checkout or source ZIP, get the desired [release](https://github.com/gioguidi/LocalTable/releases) in a fresh folder and repeat the build and install steps. A normal upgrade keeps the existing identity, certificate, and optional third reader. Check the sample after reopening Excel.
+
+If setup stops during registration, rerun the same installer. It can restore the previous registration before retrying. If you saw **Sidebar registered**, the remaining step is verification. Run `localtable check` or the [manual check](#troubleshooting). First-time setup can take several minutes while macOS prepares Vision. The installer checks progress using a built-in picture and leaves your clipboard alone.
 
 ## Remove
 

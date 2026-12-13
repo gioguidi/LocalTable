@@ -11,7 +11,7 @@ import time
 HERE = Path(__file__).resolve().parent
 VENDOR = HERE / "ocr-vendor"
 sys.path.insert(0, str(HERE))
-from choose_reading import choose
+from choose_reading import choose, record_confirmation
 # Runs in a short-lived, isolated Python process. No user site packages or downloads.
 sys.path.insert(0, str(VENDOR))
 from PIL import Image, ImageOps
@@ -293,20 +293,9 @@ def corroborate(tables, results, deadline):
     for (i,key),reading in third_reader.confirm(jobs,deadline).items():
         result = results[i]
         result["thirdChecks"] = result.get("thirdChecks",0)+1
-        choice = result["decisions"][key]
-        choice["passes"] += 1
         r,c = map(int,key.split(":"))
         first,second = tables[i]["cells"][r][c], result["checks"][r][c]
-        if reading == choice["value"] and reading in (first,second):
-            choice["reason"] += " PP-OCRv5 agrees."
-            choice["corroborated"] = True
-            # Separate plausible amounts still need an explicit review. Do
-            # not let extra votes override the rounding-aware arithmetic.
-            if not first or not second:
-                choice["uncertain"] = False
-        elif reading in (first,second):
-            choice["reason"] += " PP-OCRv5 supports the other reading."
-            choice["contested"] = True
+        record_confirmation(result["decisions"][key], first, second, reading)
 
 
 def check(request):

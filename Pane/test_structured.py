@@ -79,7 +79,93 @@ class ClipboardTests(unittest.TestCase):
             result = html("<table><tr><td>A" + hidden + "<td>B</table>")
             self.assertEqual(result["tables"][0]["cells"], [["A", "B"]])
 
+    def test_concealed_amount_reserves_its_year_even_with_plain_text(self):
+        header = "<table><tr><th>Label<th>2024<th>2025<tr><td>Sale"
+        for attribute in ('style="visibility:hidden"', 'style="opacity:0.0"', 'hidden',
+                          'aria-hidden="true"', 'style="color:black;background:#000"',
+                          'bgcolor="#000000" style="color:rgb(0,0,0)"'):
+            for text in (None, "Label\t2024\t2025\nSale\t18\t40"):
+                with self.subTest(attribute=attribute, tsv=bool(text)):
+                    item, = html(header + "<td " + attribute + ">18<td>40</table>", text)["tables"]
+                    self.assertEqual(item["cells"], [["Label", "2024", "2025"], ["Sale", "", "40"]])
+                    self.assertNotIn("18", str(item))
+
+    def test_concealed_inherited_colors_spans_and_inline_text(self):
+        markup = """<table><tr><td>A<td>B<td>C<td>D
+                    <tr><td><span hidden>secret</span>Row<td colspan=2 style="visibility:hidden">secret<td>40
+                    <tr style="visibility:hidden"><td>secret<td>secret<td>secret<td>secret
+                    <tr><td>End<td bgcolor="#000"><font color="black">secret</font>
+                    <td><span style="color:white">secret</span><td>05</table>"""
+        item, = html(markup)["tables"]
+        self.assertEqual(item["cells"], [["A", "B", "C", "D"], ["Row", "", "", "40"],
+                                         ["", "", "", ""], ["End", "", "", "05"]])
+        self.assertNotIn("secret", str(item))
+        self.assertNotIn("_ink", str(item))
+
+    def test_unresolved_visibility_never_falls_through_to_tsv(self):
+        text = "Label\t2024\nA\t18"
+        table = "<table><tr><td>Label<td>2024<tr><td>A<td>18</table>"
+        selected = "<!--StartFragment-->" + table + "<!--EndFragment-->"
+        for markup in ("<style>.keep-out{display:none}</style>" + selected.replace("<td>18", "<td class=keep-out>18"),
+                       selected + "<style>td{visibility:hidden}</style>",
+                       "<link rel=stylesheet href='local.css'>" + selected,
+                       table.replace("<td>18", "<td class=hidden>18"),
+                       table.replace("<td>18", '<td style="clip-path:inset(100%)">18'),
+                       table.replace("<td>18", '<td style="font-size:0">18'),
+                       table.replace("<td>18", '<td style="color:transparent">18'),
+                       table.replace("<td>18", '<td style="display:none" style="">18'),
+                       "<div hidden>" + selected + "</div>"):
+            with self.subTest(markup=markup):
+                self.assertIsNone(html(markup, text))
+        self.assertIsNone(html(table, "Label\t2024\nA\t99"))
+        self.assertIsNone(extract({"clipboardHTMLUnavailable": True, "clipboardTSV": text}))
+        self.assertIsNone(extract({"clipboardHTML": "invalid", "clipboardTSV": text}))
+
+    def test_selection_excludes_sibling_tables_and_rows(self):
+        markup = ("<table><tr><td>Other<td>01</table><!--StartFragment-->"
+                  "<table><tr><td>Chosen<td>02</table><!--EndFragment-->")
+        item, = html(markup, "Other\t01\nChosen\t02")["tables"]
+        self.assertEqual(item["cells"], [["Chosen", "02"]])
+        markup = ("<table><tr><td>Other<td>01<!--StartFragment--><tr><th>Chosen<th>02"
+                  "<!--EndFragment--><tr><td>After<td>03</table>")
+        item, = html(markup)["tables"]
+        self.assertEqual(item["cells"], [["Chosen", "02"]])
+        self.assertEqual(item["styles"][0], {"r": 0, "c": 0, "bold": True})
+
+    def test_selection_can_begin_or_end_inside_a_cell(self):
+        markup = ("<table><tr><td>Other<td>Before<!--StartFragment-->Chosen"
+                  "<th>02<!--EndFragment-->After<td>03</table>")
+        item, = html(markup)["tables"]
+        self.assertEqual(item["cells"], [["Chosen", "02"]])
+        self.assertEqual(item["styles"], [{"r": 0, "c": 1, "bold": True}])
+
+    def test_cf_html_offsets_count_utf8_bytes_and_respect_narrower_selection(self):
+        prefix = ("Version:1.0\r\nStartFragment:%010d\r\nEndFragment:%010d\r\n"
+                  "StartSelection:%010d\r\nEndSelection:%010d\r\n")
+        outer = "<table><!--StartFragment-->"
+        before = "<tr><td>€<td>01"
+        chosen = "<tr><td>Chosen<td>002"
+        after = "<tr><td>After<td>03"
+        start = len((prefix % (0, 0, 0, 0) + outer).encode())
+        left = start + len(before.encode())
+        right = left + len(chosen.encode())
+        header = prefix % (start, right + len(after.encode()), left, right)
+        item, = html(header + outer + before + chosen + after + "<!--EndFragment--></table>")["tables"]
+        self.assertEqual(item["cells"], [["Chosen", "002"]])
+
+    def test_bad_selection_boundaries_decline_even_with_tsv(self):
+        start, end = "<!--StartFragment-->", "<!--EndFragment-->"
+        table = "<table><tr><td>A<td>B<tr><td>01<td>02</table>"
+        for markup in (start + table, table + end, end + table + start,
+                       start + table + end + start + table + end, start + end + table,
+                       "StartFragment:0\r\nEndFragment:999999\r\n" + table,
+                       "StartFragment:999\r\n" + table):
+            self.assertIsNone(html(markup, "A\tB\n01\t02"))
+
     def test_resource_bounds(self):
+        large_context = "<table><tr><td colspan=11000>Other</table>" * 3
+        self.assertIsNone(html(large_context + "<!--StartFragment--><table><tr><td>Chosen<td>02"
+                               "</table><!--EndFragment-->"))
         for markup in ("<table><tr><td>A<td>B", "<table><tr><td colspan=9999999>A<td>B</table>",
                        "<table><tr><td rowspan=2>A<td>B</table>",
                        "<table><tr><td>A<td rowspan=2>B<tr><td colspan=2>C</table>",

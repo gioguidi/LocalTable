@@ -11,8 +11,12 @@ IDENTIFIER = "local.gguidi.LocalTable"
 TEMPLATE = Path(__file__).with_name("manifest.xml.in")
 
 
-def configure(root):
-    root = root.resolve()
+def configure(root, *, destination=None):
+    """Write descriptors in staging, using the final location for launchd."""
+    if root.is_symlink() or any((root/name).is_symlink() for name in
+                               ("token", "LocalTable.xml", IDENTIFIER + ".plist")):
+        raise ValueError("Unexpected link in LocalTable configuration")
+    target = (destination or root).resolve()
     token = (root / "token").read_text("ascii").strip()
     if not re.fullmatch("[a-f0-9]{64}", token):
         raise ValueError("Missing LocalTable identity")
@@ -31,8 +35,8 @@ def configure(root):
     (root / "LocalTable.xml").chmod(0o600)
     descriptor = {
         "Label": IDENTIFIER,
-        "ProgramArguments": ["/usr/bin/python3", "-I", "-B", str(root / "server.py")],
-        "WorkingDirectory": str(root),
+        "ProgramArguments": ["/usr/bin/python3", "-I", "-B", str(target / "server.py")],
+        "WorkingDirectory": str(target),
         "RunAtLoad": True,
         "KeepAlive": True,
         "ThrottleInterval": 15,

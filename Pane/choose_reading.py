@@ -15,6 +15,45 @@ def is_number(text):
     return bool(re.fullmatch(r"(?:[A-Z]{3}\s+)?[+\-($€£¥\s]*\d[\d.,'’\s]*(?:[%xX×$€£¥])?\)?", text))
 
 
+def numeric_conflict(first, second):
+    """Keep conflicting printed figures uncertain even when retries agree."""
+    def compact(raw):
+        text = re.sub(r"\s", "", clean(raw)).replace("’", "'")
+        text = re.sub(r"[‐‑‒–—]", "-", text)
+        symbol = re.search(r"[$£€¥]", text)
+        figure = re.sub(r"[$£€¥]", "", text)
+        return re.sub(r"^\((.+)\)$", r"-\1", figure), symbol and symbol[0]
+
+    a, left = compact(first)
+    b, right = compact(second)
+    if not re.search(r"\d", a+b):
+        return False
+    if left and right and left != right:
+        return True
+    if not a or not b or a == b:
+        return False
+    # Keep the original text intact. A leading decimal, scale suffix or dash
+    # may be meaningful even if it cannot be converted to an Excel number.
+    figure = r"(?:[A-Z]{3})?[+-]?(?:\d[\d.,']*|[.,]\d+)(?:E[+-]?\d+|[%‰×XKMBT]|MM|BN|BPS?)?"
+    if re.fullmatch(figure, a, re.I) or re.fullmatch(figure, b, re.I):
+        return bool(re.search(r"[\d()+%‰-]", b) and re.search(r"[\d()+%‰-]", a))
+    return False
+
+
+def record_confirmation(choice, first, second, reading):
+    """A third reader can support an original answer but cannot supply a new one."""
+    choice["passes"] += 1
+    if reading == choice["value"] and reading in (first, second):
+        choice["reason"] += " PP-OCRv5 agrees."
+        choice["corroborated"] = True
+        if not first or not second:
+            choice["uncertain"] = False
+    elif reading in (first, second):
+        choice["reason"] += " PP-OCRv5 supports the other reading."
+        choice["contested"] = True
+        choice["uncertain"] = True
+
+
 def choose(vision, second, confidence, retry=None, retry_conf=0, local=None,
            peers=(), neighbors=(), fallback=False):
     """Multiple runs of one engine are correlated, so don't treat them as equal votes."""
@@ -24,7 +63,8 @@ def choose(vision, second, confidence, retry=None, retry_conf=0, local=None,
     passes = int(retry is not None) + int(local is not None)
 
     def pick(value, reason, weak=False):
-        return dict(value=value, reason=reason, uncertain=bool(weak or fallback), passes=passes)
+        uncertain = weak or fallback or numeric_conflict(a, b)
+        return dict(value=value, reason=reason, uncertain=bool(uncertain), passes=passes)
 
     if not a or not b:
         printed = b or a

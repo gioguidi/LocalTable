@@ -70,6 +70,11 @@ function fixture() {
     },
     address: "Sheet1!B7:C10", load() {},
     getMergedAreasOrNullObject() { return {isNullObject: true}; },
+    getSpecialCellsOrNullObject(kind) {
+      assert.equal(kind, "Formulas");
+      const range = this;
+      return {get isNullObject() { return !range.containsFormula; }};
+    },
     formulas: Array.from({length: 4}, () => ["", ""]),
     valueTypes: Array.from({length: 4}, () => ["Empty", "Empty"])
   };
@@ -350,6 +355,84 @@ test("undo guards apply to plain manual and automatic inserts, with or without p
     assert.equal(await f.api.undo(),"Sheet1!B7:C10");
     assert.ok(f.target.cleared);
   }
+});
+
+test("a formula returning the requested value during the write never becomes undoable", async () => {
+  for (const auto of [false, true]) {
+    for (const [r,c,formula] of [[3,1,"=-85/2"], [1,1,'="TR"&"UE"'], [3,0,'=""']]) {
+      const f = fixture();
+      const anchor = auto ? await f.api.capture() : undefined;
+      let syncs = 0;
+      f.context.sync = async () => {
+        if (++syncs === 3) f.target.formulas[r][c] = formula;
+      };
+      await assert.rejects(f.api.insert(styled, "Sheet1!B7", anchor), /changed.*Undo is unavailable/);
+      assert.equal(f.target.values[r][c], styled.values[r][c]);
+      assert.equal(f.api.canUndo(), false);
+      await assert.rejects(f.api.undo(), /no insert/);
+      assert.equal(f.target.cleared, undefined);
+      assert.equal(f.target.formulas[r][c], formula);
+    }
+  }
+});
+
+test("distinguishes literal formula-like text from a real formula with identical text and result", async () => {
+  const payload = {...data, values: structuredClone(data.values)};
+  payload.values[0][0] = "=A1";
+  for (const timing of ["never", "write", "undo"]) {
+    const f = fixture();
+    let syncs = 0;
+    f.context.sync = async () => {
+      if (++syncs === 3 && timing === "write") f.target.containsFormula = true;
+    };
+    const insert = f.api.insert(payload, "Sheet1!B7");
+    if (timing === "write") {
+      await assert.rejects(insert, /Undo is unavailable/);
+      await assert.rejects(f.api.undo(), /no insert/);
+    } else {
+      await insert;
+      assert.equal(f.target.valuesAsJson[0][0].type, "String");
+      if (timing === "never") await f.api.undo();
+      else {
+        f.target.containsFormula = true;
+        await assert.rejects(f.api.undo(), /changed/);
+      }
+    }
+    assert.equal(!!f.target.cleared, timing === "never");
+  }
+});
+
+test("incomplete or retyped readback cannot authorize a clear", async () => {
+  for (const alter of [
+    t => { t.valueTypes[0][1] = "RichValue"; },
+    t => { t.valueTypes[2][1] = "Integer"; }, // Original value has a fractional part.
+    t => { t.valueTypes[3][0] = "String"; },
+    t => { t.values.pop(); },
+    t => { t.formulas[1].pop(); },
+    t => { t.valueTypes = []; },
+    t => { t.address = "Sheet1!C7:D10"; },
+    t => { t.values[3][1] = t.formulas[3][1] = 100000000000001; }
+  ]) {
+    const f = fixture(), payload = structuredClone(data);
+    payload.values[3][1] = 100000000000000;
+    let syncs = 0;
+    f.context.sync = async () => { if (++syncs === 3) alter(f.target); };
+    await assert.rejects(f.api.insert(payload, "Sheet1!B7"), /Undo is unavailable/);
+    assert.equal(f.api.canUndo(), false);
+    await assert.rejects(f.api.undo(), /no insert/);
+    assert.equal(f.target.cleared, undefined);
+  }
+});
+
+test("an integer value reported as Integer instead of Double remains undoable", async () => {
+  const f = fixture(), payload = structuredClone(data);
+  payload.values[3][1] = 1250;
+  let syncs = 0;
+  f.context.sync = async () => { if (++syncs === 3) f.target.valueTypes[3][1] = "Integer"; };
+  await f.api.insert(payload, "Sheet1!B7");
+  assert.equal(f.api.canUndo(), true);
+  await f.api.undo();
+  assert.equal(f.target.cleared, true);
 });
 
 test("invalid styles, out-of-bounds highlights and widths cannot trigger partial writes", async () => {

@@ -1,4 +1,4 @@
-LocalTable 1.4 for Excel on Mac
+LocalTable 1.4.1 for Excel on Mac
 
 This folder is a personal offline build. Keep the files together. A source
 download from GitHub must first be built with ./Pane/stage.sh as described
@@ -16,6 +16,7 @@ Install
    The certificate is valid for one year for SSL on localhost only.
 4. Wait for "LocalTable is ready." First-time setup can take longer while
    macOS prepares Vision on an included sample. No clipboard data is needed.
+   If registration is interrupted, rerun the installer to recover and retry.
 5. Reopen Excel and a workbook. If LocalTable is missing from Home, choose
    Home > Add-ins > Developer Add-ins > LocalTable once.
 
@@ -39,7 +40,8 @@ Import controls
   a close-up. Click the reading you want or edit the preview directly.
 * Numbers handles US and Italian separators. Ambiguous numbers may stay text.
   Totals allow rounding of the inputs and the result. A difference outside
-  the allowance requires manual review. Double-check consequential figures.
+  the allowance requires manual review. Editing the draft or changing the
+  number format reruns these checks. Double-check consequential figures.
 * Keep formatting approximates the original. Fit widths changes entire
   worksheet columns. Remember corrected labels is optional for this session.
 * One Undo is available in the same pane on the original sheet, provided

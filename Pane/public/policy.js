@@ -23,11 +23,11 @@ export class Corrections {
       const pos = coordinate(r,c);
       table.originalLabels.set(pos,key);
       if (this.entries.has(key)) {
+        // A spelling correction must never clear failed totals or close-up warnings.
         row[c] = this.entries.get(key);
         table.reused.add(pos);
       }
     }));
-    if (table.reused.size) table.arithmetic = null;
   }
   learn(tables) {
     for (const table of tables) {
@@ -43,21 +43,33 @@ export class Corrections {
   }
 }
 
+// Compare the original readings, independently of the retry's confidence.
+// Never parse a figure into a float here. Separators and leading zeros matter.
+const compact = s => (s || "").normalize("NFKC").replace(/\s/g,"")
+  .replace(/[−‐‑‒–—]/g,"-").replace(/’/g,"'");
+const amount = s => s.replace(/[$£€¥]/g,"").replace(/^\((.+)\)$/,"-$1");
+const numeric = s => /^(?:[A-Z]{3})?[+-]?(?:\d[\d.,']*|[.,]\d+)(?:E[+-]?\d+|[%‰×XKMBT]|MM|BN|BPS?)?$/i.test(s);
+const markers = s => s.replace(/\(\)/g,"").replace(/[^()+%‰\-]/g,"");
 function material(item) {
-  // Missing a sign, percentage, digit or separator is different from a
-  // currency symbol standing separately, another font width or spacing.
-  const normalize = s => s.normalize("NFKC").replace(/[$£€\s]/g,"").replace(/−/g,"-")
-    .replace(/^\((.+)\)$/,"-$1");
-  const a = normalize(item.vision), b = normalize(item.second);
-  if (a===b || !/\d/.test(a+b)) return false;
-  if (!a || !b) return item.contested || (item.uncertain && !item.corroborated && !/^0([.,]0+)?$/.test(a+b));
-  // A confirmed figure and a broken token can remain highlighted. Never
-  // relax a disagreement between plausible numbers, signs or percent units.
-  const numeric = v => /^[+-]?\d+(?:[.,]\d+)*%?$/.test(v);
-  const markers = v => v.replace(/\(\)/g,"").replace(/[^()+%\-]/g,"");
-  if (item.corroborated && !item.contested && numeric(a)!==numeric(b) &&
-      markers(a)===markers(b) && numeric(normalize(item.chosen || ""))) return false;
-  return (item.contested || item.uncertain) && /\d/.test(a) && /\d/.test(b);
+  const first = compact(item.vision), second = compact(item.second);
+  const a = amount(first), b = amount(second);
+  if (!/\d/.test(a+b)) return false;
+  const left = first.match(/[$£€¥]/)?.[0], right = second.match(/[$£€¥]/)?.[0];
+  if (left && right && left!==right) return true;
+  if (a===b) return false;
+  if (item.contested) return true;
+  if (!a || !b) return item.uncertain && !item.corroborated && !/^0([.,]0+)?$/.test(a+b);
+  if (/^[-+%‰]+$/.test(a) || /^[-+%‰]+$/.test(b)) return true;
+  const figureA = numeric(a), figureB = numeric(b);
+  if (figureA && figureB) return true;
+  if (figureA || figureB) {
+    if (markers(a)!==markers(b)) return true;
+    // A separate reader may confirm an amount over a garbled token, but
+    // never waive a different plausible figure or a missing sign or unit.
+    const confirmed = item.corroborated && item.chosen===(figureA ? item.vision : item.second);
+    return !confirmed && /\d/.test(figureA ? b : a);
+  }
+  return item.uncertain && /\d/.test(a) && /\d/.test(b);
 }
 export function assessment(t) {
   if (t.skippedPages?.length) return ["review","Skipped PDF pages "+t.skippedPages.join(", ")+". Check the source file."];
@@ -69,7 +81,7 @@ export function assessment(t) {
   if (t.checkStatus !== "complete" || t.checked + t.masks.size !== t.cells.length*t.cells[0].length ||
       t.flags.some(f=>!f.decided)) return ["review","Some cells could not be checked."];
   if (t.flags.some(material)) return ["review","The readers disagree on a figure."];
-  if (t.reused?.size || t.flags.some(f=>f.uncertain)) return ["check","Yellow marks cells to check in Excel."];
+  if (t.reused?.size || t.flags.some(f=>f.uncertain || f.contested)) return ["check","Yellow marks cells to check in Excel."];
   if (t.estimated) return ["check","The table layout was reconstructed."];
   return ["ready","No unresolved conflicts."];
 }
@@ -97,9 +109,10 @@ export function decorate(data,sources,formatting,fit) {
   const styles=[], highlights=[], widths=Array(data.values[0].length).fill(52);
   let offset=0;
   for (const table of sources) {
-    const marked = new Set([...table.flags.filter(f=>f.uncertain || f.contested).map(f=>f.key),
+    const marked = new Set([...table.flags.filter(f=>f.uncertain || f.contested || material(f)).map(f=>f.key),
       ...(table.reused || [])]);
-    for (const [r,c] of [...(table.arithmetic?.issues||[]),...(table.arithmetic?.caution||[])])
+    for (const [r,c] of [...(table.arithmetic?.issues||[]),...(table.arithmetic?.caution||[]),
+                         ...(table.arithmetic?.ambiguous||[])])
       marked.add(coordinate(r,c));
     const mapped = new Map((table.styles||[]).map(s=>[coordinate(s.r,s.c),s]));
     const head = table.cells.length>1 && table.cells[0].every(v=>
@@ -110,8 +123,7 @@ export function decorate(data,sources,formatting,fit) {
         const key = coordinate(r,c), rr=r+offset;
         if (table.masks.has(key)) return;
         const value = data.values[rr][c];
-        if (marked.has(key) || (data.ambiguous && typeof value==="string" && /[\d][.,]\d{3}\b/.test(raw)))
-          highlights.push({r:rr,c});
+        if (marked.has(key)) highlights.push({r:rr,c});
         if (!formatting) return;
         const style = {...mapped.get(key), r:rr,c};
         if ((r===0 && head) || total) style.bold=true;

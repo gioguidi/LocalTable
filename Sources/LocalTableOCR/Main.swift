@@ -47,6 +47,8 @@ enum LocalTableOCR {
                 if let html = board.string(forType: .html), html.utf8.count <= 2_000_000,
                    html.range(of: "<table", options: .caseInsensitive) != nil {
                     structured["clipboardHTML"] = Data(html.utf8).base64EncodedString()
+                } else if board.availableType(from: [.html]) != nil {
+                    structured["clipboardHTMLUnavailable"] = true
                 }
                 if let text = board.string(forType: .string), text.utf8.count <= 2_000_000, text.contains("\t") {
                     structured["clipboardTSV"] = text
@@ -56,14 +58,10 @@ enum LocalTableOCR {
             let rasterType = board.availableType(from: types.map { .init($0.identifier) })
             // Some apps advertise a PDF alongside selected cells. Preserve their
             // native table first. Keep a visual fallback if the HTML is a template.
-            if CommandLine.arguments[1] == "snapshot", structured.isEmpty || rasterType == nil,
+            if CommandLine.arguments[1] == "snapshot", structured.isEmpty,
                let pdf = board.data(forType: .pdf) {
                 guard revision == board.changeCount else { return ["error": "The clipboard changed. Try again."] }
-                if structured.isEmpty { return try document(pdf) }
-                if let fallback = try? document(pdf) {
-                    structured.merge(fallback) { original, _ in original }
-                }
-                return structured
+                return try document(pdf)
             }
             let bytes = rasterType.flatMap { board.data(forType: $0) }
             guard revision == board.changeCount else { return ["error": "The clipboard changed. Try again."] }

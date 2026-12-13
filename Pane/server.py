@@ -20,14 +20,14 @@ import finance
 import structured
 
 PORT = 43827
-LIMITS = {"/api/clipboard": 0, "/api/read": 80_000_000, "/api/convert": 8_000_000}
+LIMITS = {"/api/clipboard": 0, "/api/read": 80_000_000, "/api/convert": 8_000_000, "/api/status": 0}
 MIME = {
     "html": "text/html; charset=utf-8", "css": "text/css; charset=utf-8",
     "js": "text/javascript; charset=utf-8", "json": "application/json",
     "png": "image/png", "woff": "font/woff", "woff2": "font/woff2",
 }
 ASSET = re.compile(
-    r"/(?:pane\.css|pane\.js|excel\.js|policy\.js|example\.png|icons/[A-Za-z0-9_-]+\.png|"
+    r"/(?:pane\.css|pane\.js|excel\.js|policy\.js|validation\.js|example\.png|icons/[A-Za-z0-9_-]+\.png|"
     r"office/(?:[a-zA-Z0-9_-]+/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\.(?:js|css|json|png|woff2?))"
 )
 CSP = (
@@ -179,7 +179,7 @@ def prepare_vision(root):
             with (root / "public/example.png").open("rb") as sample:
                 subprocess.run([str(root / "bin/LocalTableOCR"), "read"], stdin=sample,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                               timeout=120, check=False)
+                               timeout=180, check=False)
         except (OSError, subprocess.SubprocessError):
             pass
         finally:
@@ -206,6 +206,11 @@ def execute(root, command, body, timeout):
         direct = structured.extract(snapshot) if not pdf else None
         if direct and direct.get("tables"):
             return direct_result(direct)
+        if "clipboardHTML" in snapshot or snapshot.get("clipboardHTMLUnavailable"):
+            # A declined selection must not be replaced by a parallel text layer.
+            if "scanPNG" not in snapshot:
+                return {"error":"Couldn’t confirm the visible cells. Capture just the table as a screenshot."}
+            snapshot = {"scanPNG":snapshot["scanPNG"]}
         snapshot.pop("clipboardHTML",None)
         snapshot.pop("clipboardTSV",None)
         if snapshot.get("tables"):
@@ -216,27 +221,40 @@ def execute(root, command, body, timeout):
         command = "read"
     if command == "convert":
         request = json.loads(body)
-        if isinstance(request,dict) and request.get("numbers") == "automatic":
+        sizes = None
+        if isinstance(request,dict) and "cells" in request:
             rows = request.get("cells")
             if (not isinstance(rows,list) or not rows or not isinstance(rows[0],list)
                     or not rows[0] or len(rows)*len(rows[0]) > 30000
                     or not all(isinstance(row,list) and len(row)==len(rows[0])
                                and all(isinstance(s,str) for s in row) for row in rows)):
                 return {"error":"Check the size and shape of the table."}
-            # Recompute after manual edits, keeping stacked blocks independent.
-            request.update(finance.hints(rows, request.pop("blockHeights",None)))
+            sizes = request.pop("blockHeights",None)
+            request.pop("rowModes",None)
+            request.pop("columnModes",None)
+            if request.get("numbers") == "automatic":
+                request.update(finance.hints(rows, sizes))
             body = json.dumps(request,ensure_ascii=False).encode()
         converted = decode(run(command,body))
-        if (isinstance(request,dict) and request.get("numbers")=="automatic"
-                and isinstance(converted.get("values"),list)):
+        if not isinstance(converted.get("values"), list):
+            return converted
+        # Validate the final Excel values in every mode, including user overrides.
+        reports = finance.validate_converted(rows, converted["values"], converted["percent"],
+                                             request["numbers"], sizes)
+        converted["reports"] = reports
+        if request["numbers"] == "automatic":
             def unresolved(r,c,value):
-                if not isinstance(value,str) or not ("," in value or "." in value):
+                if not isinstance(value,str) or not any(mark in value for mark in ",.，．"):
                     return False
                 hints = request["rowModes"][r] if "rowModes" in request else request["columnModes"]
                 return (hints[c]=="automatic" and finance.parse(value,"us") is not None
                         and finance.parse(value,"italian") is not None)
-            converted["ambiguous"] = sum(unresolved(r,c,v) for r,row in enumerate(converted["values"])
-                                         for c,v in enumerate(row))
+            offset = 0
+            for report, height in zip(reports, sizes or [len(rows)]):
+                report["ambiguous"] = [[r,c] for r in range(height)
+                    for c,v in enumerate(converted["values"][offset+r]) if unresolved(offset+r,c,v)]
+                offset += height + 1
+            converted["ambiguous"] = sum(len(report["ambiguous"]) for report in reports)
         return converted
     if command != "read":
         return decode(run(command,body))
@@ -344,6 +362,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(413)
         if not size and LIMITS[self.path]:
             return self.send_error(400)
+        if self.path == "/api/status":
+            return self.reply(200, json.dumps({"preparing":_preparing.locked()}).encode())
         if not self.server.workers.acquire(blocking=False):
             return self.send_error(503)
         try:

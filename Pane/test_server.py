@@ -18,6 +18,16 @@ spec.loader.exec_module(server)
 
 
 class InputRoutingTests(unittest.TestCase):
+    def test_unavailable_selection_cannot_fall_back_to_unselected_text(self):
+        raw = json.dumps({"clipboardHTMLUnavailable":True, "clipboardTSV":"A\tB\nEast\t12",
+                          "tables":[{"source":"pdf", "cells":[["East","12"]]}]}).encode()
+        with patch.object(server.subprocess,"run") as worker:
+            worker.return_value.stdout = raw
+            result = server.execute(Path(__file__).resolve().parent,"clipboard",b"",1)
+            worker.assert_called_once()
+            self.assertNotIn("tables",result)
+            self.assertIn("screenshot",result["error"])
+
     def test_direct_inputs_do_not_start_ocr_or_return_source_data(self):
         markup = b"<table><tr><th>Item</th><th>Cost</th></tr><tr><td>A</td><td>12</td></tr></table>"
         grid = [["Item", "Cost"], ["A", "12"]]
@@ -137,6 +147,17 @@ print(json.dumps({'command': sys.argv[1:], 'size': len(payload)}))
         oversized = {**self.headers, "Content-Length": "8000001"}
         self.assertEqual(self.request("/api/convert", "POST", b"", oversized)[0], 413)
         self.assertEqual(self.request("/api/private", "POST", b"", self.headers)[0], 404)
+
+    def test_status_is_private_and_does_not_run_another_scan(self):
+        def status(body=b"", headers=None):
+            return self.request("/api/status", "POST", body, self.headers if headers is None else headers)
+        self.assertEqual(status(headers={})[0],403)
+        self.assertEqual(status(b"x")[0],413)
+        self.assertEqual(json.loads(status()[2]), {"preparing":False})
+        with self.httpd.workers, self.httpd.workers, server._preparing, patch.object(server,"execute") as run:
+            code, _, body = status()
+            self.assertEqual((code,json.loads(body)),(200,{"preparing":True}))
+            run.assert_not_called()
 
     def test_worker_limits_and_errors(self):
         status, _, data = self.request("/api/read", "POST", b"broken", self.headers)

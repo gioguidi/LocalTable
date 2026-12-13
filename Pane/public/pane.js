@@ -1,4 +1,11 @@
-import {assessment, sourceName, Corrections, decorate} from "/policy.js";
+import {assessment as scanAssessment, sourceName, Corrections, decorate} from "/policy.js";
+import {applyReports, validationWarning} from "/validation.js";
+
+function assessment(t) {
+  const [level,message] = scanAssessment(t);
+  const warning = validationWarning(t);
+  return level === "review" || !warning ? [level,message] : ["review",warning];
+}
 
 const corrections = new Corrections();
 const $ = id => document.getElementById(id);
@@ -11,8 +18,9 @@ $("stack").checked = false;
 $("autoInsert").onchange = () => {
   $("stack").checked = $("autoInsert").checked;
   refresh();
+  if (tables.length > 1) scheduleChecks(0);
 };
-$("stack").onchange = refresh;
+$("stack").onchange = () => { refresh(); scheduleChecks(); };
 $("formatting").onchange = refresh;
 $("learn").onchange = () => {
   if (!$("learn").checked) corrections.clear();
@@ -60,7 +68,7 @@ function refresh() {
   $("undo").disabled = !!pending || writing;
   $("preferences").hidden = !!pending;
   $("fitOption").hidden = !$("formatting").checked;
-  for (const id of ["formatting","fit","highlight","learn","forget"])
+  for (const id of ["format","formatting","fit","highlight","learn","forget"])
     $(id).disabled = !!pending || writing;
   $("forget").hidden = !corrections.entries.size;
 }
@@ -116,6 +124,7 @@ function prepareReview(table) {
       reason: decided ? result.reason : "No automatic choice available. Kept the first reading."});
   }));
   table.initialCount = table.flags.length;
+  table.scanReport = table.arithmetic;
   if ($("learn").checked) corrections.capture(table);
   return table;
 }
@@ -126,7 +135,7 @@ function showTotals(table) {
   const report = table.arithmetic;
   const summary = $("totals");
   const caution = report?.caution || [];
-  summary.hidden = !report || !(report.exact + report.rounded + report.different + caution.length);
+  summary.hidden = !report || !(report.exact + report.rounded + report.different + caution.length + (report.ambiguous?.length || 0));
   summary.textContent = "";
   if (summary.hidden) return;
   const parts = [];
@@ -137,7 +146,10 @@ function showTotals(table) {
     parts.push(report.different + " outside rounding (" + where + ")");
   }
   if (caution.length) parts.push("Check " + caution.map(([r,c]) => columnName(c)+(r+1)).join(", "));
-  summary.classList.toggle("warn",report.different > 0 || !!caution.length);
+  if (report.ambiguous?.length) parts.push("Kept as text (" +
+    report.ambiguous.slice(0,8).map(([r,c])=>columnName(c)+(r+1)).join(", ") +
+    (report.ambiguous.length>8 ? ", …" : "") + ")");
+  summary.classList.toggle("warn",report.different > 0 || !!caution.length || !!report.ambiguous?.length);
   summary.textContent = parts.join(" · ");
 }
 function showSummary(table) {
@@ -244,9 +256,9 @@ function resolveDifference(item, value, reveal) {
   if (index === -1) return;
   const input = cellInput(item);
   if (table.cells[item.r][item.c] !== value) {
-    table.arithmetic = null;
     table.edited.add(item.key);
     table.reused?.delete(item.key);
+    scheduleChecks();
   }
   input.value = table.cells[item.r][item.c] = value;
   input.classList.toggle("num", /[0-9%)]$/.test(value));
@@ -328,12 +340,11 @@ function renderTable() {
         input.title = "Only one reading available.";
       }
       input.addEventListener("input", () => {
-        table.arithmetic = null;
         table.edited.add(r+":"+c);
         table.reused?.delete(r+":"+c);
         input.parentElement.classList.remove("remembered");
-        showSummary(table);
         input.title = row[c] = input.value;
+        scheduleChecks();
         if (item && input.parentElement.classList.contains("flag"))
           resolveDifference(item, input.value, false);
         notice();
@@ -377,6 +388,54 @@ function combinedCells(sources) {
   }
   return cells;
 }
+function conversionBody(sources, numbers) {
+  const blockHeights = sources.length > 1 ? sources.map(t=>t.cells.length) : undefined;
+  return JSON.stringify({cells:combinedCells(sources), numbers, blockHeights});
+}
+let previewTimer, previewRequest;
+function cancelPreview() {
+  clearTimeout(previewTimer);
+  previewRequest?.abort();
+  previewRequest = null;
+  for (const table of tables) {
+    if (!table.checking) continue;
+    table.checking = false;
+    table.validationError = "Recheck the number format before inserting.";
+  }
+}
+// A late check for an old draft or locale must never authorize a write.
+function scheduleChecks(delay=200) {
+  cancelPreview();
+  const table = tables[selected];
+  if (!table) return;
+  const sources = importingAll() ? tables : [table];
+  const numbers = $("format").value;
+  for (const source of sources) {
+    source.checking = true;
+    source.validationError = "";
+    source.arithmetic = null;
+  }
+  showSummary(table);
+  const request = previewRequest = new AbortController();
+  previewTimer = setTimeout(async()=>{
+    try {
+      const data = await post("convert", conversionBody(sources,numbers), request.signal);
+      if (previewRequest === request) applyReports(sources,data);
+    } catch (error) {
+      if (previewRequest === request) {
+        for (const t of sources) {
+          t.checking = false;
+          t.validationError = error.message;
+        }
+      }
+    } finally {
+      if (previewRequest === request) {
+        previewRequest = null;
+        showSummary(table);
+      }
+    }
+  },delay);
+}
 function autoBlock(table, anchor, revision) {
   if (!anchor?.address || !anchor.sheetId) return "Select a single, unmerged cell first.";
   if (tables.length > 1 && !importingAll()) return "Choose which table to insert.";
@@ -389,6 +448,7 @@ function autoBlock(table, anchor, revision) {
 }
 async function read(source) {
   if (writing || pending) return;
+  cancelPreview();
   const work = new AbortController();
   const auto = source !== "example" && isExcel && $("autoInsert").checked;
   const revision = selectionRevision;
@@ -430,17 +490,24 @@ async function read(source) {
     document.querySelector("main").scrollTop = 0;
     if (auto) {
       const reason = captureError || autoBlock(tables[0], anchor, revision);
-      if (reason) notice("Auto-insert skipped. " + reason, true);
+      if (reason) {
+        notice("Auto-insert skipped. " + reason, true);
+        scheduleChecks(0);
+      }
       else await insertTable(anchor.address, numbers, {work, anchor, revision});
-    }
+    } else scheduleChecks(0);
   } catch (error) {
     if (pending === work) notice(error.message + (tables.length ? " Still showing the previous picture." : ""), true);
   } finally {
-    if (pending === work) pending = null;
+    if (pending === work) {
+      pending = null;
+      if (tables[selected]?.validationError && !previewRequest) scheduleChecks(0);
+    }
     refresh();
   }
 }
 function clear() {
+  cancelPreview();
   tables = [];
   selected = 0;
   showDifference(false);
@@ -465,7 +532,12 @@ $("file").onchange = () => {
   if (file) read(file);
 };
 $("example").onclick = () => read("example");
-$("cancel").onclick = () => { pending?.abort(); pending = null; refresh(); };
+$("cancel").onclick = () => {
+  pending?.abort();
+  pending = null;
+  refresh();
+  scheduleChecks(0);
+};
 $("toggle").onclick = () => setExpanded($("original").hidden);
 $("zoom").onclick = () => {
   const big = $("original").classList.toggle("big");
@@ -473,10 +545,15 @@ $("zoom").onclick = () => {
   $("zoom").setAttribute("aria-label", $("zoom").title);
   $("original").scrollTo(0,0);
 };
-$("tablePicker").onchange = event => { selected = Number(event.target.value); renderTable(); notice(); };
-$("format").onchange = () => { $("numberNote").hidden = $("format").value !== "automatic"; };
+$("tablePicker").onchange = event => { selected = Number(event.target.value); renderTable(); notice(); scheduleChecks(0); };
+$("format").onchange = () => {
+  $("numberNote").hidden = $("format").value !== "automatic";
+  notice();
+  scheduleChecks(0);
+};
 $("clear").onclick = clear;
 async function insertTable(expected, numbers, auto) {
+  cancelPreview();
   const table = tables[selected];
   if (auto) $("loadingText").textContent = "Preparing cells…";
   else writing = true;
@@ -484,10 +561,12 @@ async function insertTable(expected, numbers, auto) {
   notice();
   try {
     const sources = importingAll() ? tables : [table];
-    const cells = combinedCells(sources);
-    const blockHeights = sources.length > 1 ? sources.map(t => t.cells.length) : undefined;
-    const body = JSON.stringify({cells, numbers, blockHeights});
-    const data = await post("convert", body, auto?.work.signal);
+    const data = await post("convert", conversionBody(sources,numbers), auto?.work.signal);
+    if (auto && pending !== auto.work) return;
+    const newWarning = applyReports(sources,data);
+    showSummary(table);
+    if (!auto && newWarning)
+      return notice("Check the number warnings. Click Insert again to keep these values.",true);
     decorate(data,sources,$("formatting").checked,$("fit").checked);
     if (!$("highlight").checked) delete data.highlights;
     if (auto) {
@@ -514,6 +593,11 @@ async function insertTable(expected, numbers, auto) {
       (masked ? " Redacted cells left blank." : ""), !!weak || !!differences || flags || !!ambiguous);
   } catch (error) {
     if (auto?.work.signal.aborted) return;
+    for (const t of importingAll() ? tables : [table]) {
+      t.checking = false;
+      if (!t.arithmetic) t.validationError = "Couldn’t verify the selected number format.";
+    }
+    showSummary(table);
     notice(error.message, true);
     if (writing) updateAddress(await excel.destination().catch(() => ""));
   } finally {

@@ -34,6 +34,56 @@ test("only a corroborated number can supersede an unreadable token",async()=>{
   for (const other of ["-2","(2)","2%","3","(2","2O%","2,00"])
     assert.equal(level("2",other),"review");
 });
+test("a retry or a third reader cannot clear conflicting printed figures",async()=>{
+  const {assessment,decorate}=await policy;
+  const conflicts=[["14","(14)"],["14","14%"],["36","39"],["120","1200"],
+    ["12","−12"],[".2","2"],[".2%","2%"],["5.10","5,10"],["012","12"],
+    ["12","12M"],["5x","5"],["10","10 bps"],["£4","$4"],["—","0"],["-","16"],
+    ["–","(16)"],["-","-16"],["%","14%"]];
+  for (const [a,b] of conflicts) for (const [vision,second] of [[a,b],[b,a]]) {
+    for (const extra of [{},{corroborated:true},{contested:true}]) {
+      const table=sample();
+      table.flags=[{vision,second,key:"1:1",chosen:vision,uncertain:false,decided:true,...extra}];
+      assert.equal(assessment(table)[0],"review",vision+" vs "+second);
+      assert.deepEqual(decorate({values:table.cells},[table],false,false).highlights,[{r:1,c:1}]);
+    }
+  }
+});
+test("equivalent printed formats and independently confirmed blanks remain automatic",async()=>{
+  const {assessment}=await policy;
+  const level=(vision,second,extra={})=>assessment({...sample(),
+    flags:[{vision,second,chosen:vision,decided:true,...extra}]})[0];
+  for (const [a,b] of [["$ 4","4"],["$ (14)","−14"],["(12%)","-12%"],["１４","14"],
+                       ["1 245.88","1245.88"],["1’234","1'234"]]) {
+    assert.equal(level(a,b,{uncertain:false}),"ready");
+    assert.equal(level(a,b,{uncertain:true}),"check");
+  }
+  assert.equal(level("17","",{uncertain:true,corroborated:true}),"check");
+  assert.equal(level("17","",{uncertain:true}),"review");
+  assert.equal(level("0","",{uncertain:true}),"check");
+  assert.equal(level("0","",{contested:true}),"review");
+  assert.equal(level("2022","P22",{contested:true,corroborated:true}),"review");
+});
+test("a saved spelling correction preserves failed checks and their highlights",async()=>{
+  const {Corrections,assessment,decorate}=await policy;
+  const corrections=new Corrections(), draft=sample();
+  corrections.capture(draft);
+  draft.cells[1][0]="Revenue";
+  draft.edited.add("1:0");
+  corrections.learn([draft]);
+  for (const arithmetic of [{different:1,issues:[[1,1]]},{caution:[[1,1]]}]) {
+    const next={...sample(),arithmetic};
+    assert.equal(assessment(next)[0],"review");
+    corrections.capture(next);
+    assert.equal(next.cells[1][0],"Revenue");
+    assert.equal(assessment(next)[0],"review");
+    assert.deepEqual(decorate({values:next.cells},[next],false,false).highlights,
+                     [{r:1,c:0},{r:1,c:1}]);
+  }
+  const valid={...sample(),arithmetic:{exact:1}};
+  corrections.capture(valid);
+  assert.equal(assessment(valid)[0],"check");
+});
 test("label memory is bounded to a matching header and never learns numbers",async()=>{
   const {Corrections}=await policy;
   const map=new Corrections(), table=sample();

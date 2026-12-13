@@ -27,6 +27,12 @@ Homebrew builds the [published formula](https://github.com/gioguidi/homebrew-tap
 
 When Terminal says **LocalTable is ready**, reopen Excel and click **Home → LocalTable**. If necessary, load it once from **Home → Add-ins**. Try the [sample](#your-first-import) or run `localtable check` to test the helper. See [Homebrew setup](docs/INSTALL.md#homebrew), [updates](docs/INSTALL.md#update), and [removal](docs/INSTALL.md#remove).
 
+**Already installed?** Save your work and quit Excel. Update both Homebrew and the sidebar with the following command, then reopen Excel.
+
+```sh
+brew upgrade gioguidi/tap/localtable && localtable install
+```
+
 <details>
 <summary><strong>Install manually without Homebrew</strong></summary>
 
@@ -108,6 +114,8 @@ LocalTable checks the destination again before writing. A selection change, occu
 
 Orange cells in the draft indicate that two readings differed. **Review choices** shows the original crop when available. A difference can already have a confident resolution. Yellow highlights in Excel mark remaining uncertainties by default. A green result cannot rule out an error shared by multiple readers.
 
+If two readers give different plausible numbers (e.g., `14` and `(14)`), the pane suggests a value and waits for you. Unresolved separators also pause Auto-insert. You can correct the draft or insert it manually without scanning again.
+
 ### Numbers, formatting, and corrections
 
 - **Numbers → Automatic** looks at the column and table before interpreting separators. A lone `1,234` can remain text. Choose **US** for `1,234.56`, **Italian** for `1.234,56`, or **Keep as text** for identifiers
@@ -119,15 +127,17 @@ Orange cells in the draft indicate that two readings differed. **Review choices*
 
 Select one detected table from the picker or use **Stack all tables** to separate blocks by a blank row. PDF text extraction estimates columns from text positions. The original image shows the first page with an extracted table, labeled with its page number. Check other pages in your PDF viewer.
 
-If no page yields a text table, LocalTable tries image recognition on page one only. Skipped pages block automatic insertion. For a scanned PDF, capture each remaining table separately. A table split across pages may need manual alignment.
+Clipped text, ruling lines, or columns that run together can prevent direct PDF import. If no page yields a text table, LocalTable tries image recognition on page one only. Skipped pages block automatic insertion. For a scanned PDF, capture each remaining table separately. A table split across pages may need manual alignment.
+
+For copied web tables, LocalTable checks the selected fragment and leaves hidden cell positions blank. If it cannot establish which cells are visible, it tries the clipboard image or asks for a screenshot.
 
 ## Accuracy and speed
 
 Apple Vision locates rows and columns. Tesseract reads the cells independently. LocalTable spends extra time on disputed crops and checks recognizable totals, cash movements, profit margins, growth, and balance-sheet relationships. An [optional PP-OCRv5 reader](docs/INSTALL.md#optional-third-reader) can check up to 24 uncertain crops. It cannot introduce a new amount.
 
-**Rounded figures are allowed.** Three items printed as `33` can legitimately total `100`. LocalTable allows half a unit in the last displayed place for each term and for the total. It never fills in a missing value by subtracting the other rows. Editing the grid clears the scan’s arithmetic summary.
+**Rounded figures are allowed.** Three items printed as `33` can legitimately total `100`. LocalTable allows half a unit in the last displayed place for each term and for the total. It never fills in a missing value by subtracting the other rows. Editing a value or changing the number format reruns the checks on the values Excel would receive, without repeating OCR.
 
-In [one reproducible local test](docs/DEVELOPMENT.md#benchmark), the median time through number conversion was **1.28 seconds** for 15 synthetic tables and **2.13 seconds** for eight smaller versions. The small images included a missed dash and a misread label. Hardware, image quality, and first-time model preparation affect results. These timings exclude writing to Excel.
+In [one reproducible local test](docs/DEVELOPMENT.md#benchmark), the median time through number conversion was **1.43 seconds** for 15 synthetic tables and **2.24 seconds** for eight smaller versions. The small images included a missed dash and a misread label. Hardware, image quality, and first-time model preparation affect results. These timings exclude writing to Excel.
 
 ## What stays local
 
