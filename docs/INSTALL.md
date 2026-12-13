@@ -16,6 +16,8 @@ brew install gioguidi/tap/localtable && localtable install
 2. **LocalTable registers the sidebar.** The command after `&&` runs only when the build succeeds. If prompted, approve the **LocalTable on localhost** certificate in your login keychain. Setup tests a synthetic image and may take longer while macOS prepares Vision
 3. **Open Excel.** Wait for **LocalTable is ready**. Choose **Home → LocalTable**. If the button is missing, load it once from **Home → Add-ins**. Follow the [sample walkthrough](../README.md#your-first-import)
 
+**Sharing with someone else?** Send them the command above or [this guide](https://github.com/gioguidi/LocalTable/blob/main/docs/INSTALL.md#homebrew). Homebrew [adds the public tap automatically](https://docs.brew.sh/How-to-Create-and-Maintain-a-Tap). A fresh Mac needs the full name `gioguidi/tap/localtable`. Each person creates a separate local identity. Never share your installed folder, certificate, or generated Excel manifest.
+
 Already installed manually? The command updates the same sidebar and reuses its identity. If you ran only `brew install`, quit Excel and run `localtable install` to finish. Skip the manual build instructions below.
 
 | Command | What it does |
@@ -188,6 +190,7 @@ It unloads the helper, removes the matching certificate and trust, and moves mat
 | --- | --- |
 | `brew` is missing | See [Homebrew installation](https://brew.sh) or use the [manual source build](#build-and-install) |
 | `localtable` is missing after a build | Check `brew list --versions gioguidi/tap/localtable`. If installed, run `"$(brew --prefix gioguidi/tap/localtable)/bin/localtable" install` |
+| Setup pauses while preparing recognition | Let the first sample finish. Avoid running multiple installs or checks together. If the final sample check timed out, wait for Vision to finish preparing, then run `localtable check` once |
 | “Missing files” | Confirm you are in the project root. Run `./Pane/stage.sh` successfully before the installer |
 | Incompatible Python or architecture | Run the preflight above in a native Terminal session. The current wheels require arm64 and Python 3.9. Avoid substituting a different interpreter |
 | Download or checksum error | Check the network and retry staging. Never bypass a checksum. A managed network may block a dependency host |

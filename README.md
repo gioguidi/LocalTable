@@ -17,7 +17,7 @@ You need an **Apple silicon Mac**, **macOS 26 or later**, and desktop **Excel fo
 
 ### Homebrew
 
-If you have [Homebrew](https://brew.sh), save your work, quit Excel with **⌘Q**, and paste this line into Terminal.
+Anyone with [Homebrew](https://brew.sh) and a compatible Mac can install from the public tap. No GitHub account or manual clone is needed. Save your work, quit Excel with **⌘Q**, and paste this line into Terminal.
 
 ```sh
 brew install gioguidi/tap/localtable && localtable install
