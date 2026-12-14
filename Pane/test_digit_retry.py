@@ -22,6 +22,40 @@ def sample(a="18,562,012",b="19,562,012",rows=None):
         "snippets":{"1:1":text},"redacted":[]}]
 
 class DigitRetryTests(unittest.TestCase):
+    def test_one_failed_crop_does_not_discard_the_other(self):
+        image = Image.new("L",(160,64),255)
+        for pair in [("4,570",None),(None,"4,570")]:
+            table = {"cells":[["Metric",""]],"boxes":[[None,[0,0,160,64]]],
+                     "fallback":True,"recovered":True}
+            with (patch.object(reader.tesserocr,"PyTessBaseAPI"),
+                  patch.object(reader,"recognize",side_effect=[(text,80) for text in pair])):
+                result = reader.scan_one(image,table,time.monotonic()+5,[0,0,0,0])
+            self.assertEqual(table["cells"][0][1],"4,570")
+            self.assertIsNone(result["checks"][0][1])
+
+    def test_only_large_grouped_digits_get_a_native_size_fallback_view(self):
+        # The two fallback crops share one recognizer. Avoid repeating
+        # the same excessive enlargement on large unsigned integers.
+        for token,height,native in [("8,270",30,True), ("8,270",11,False),
+                                    ("8,2%",30,False), ("(8,270)",30,False),
+                                    ("$8,270",30,False), ("8,27",30,False)]:
+            with self.subTest(token=token,height=height):
+                image = Image.new("L",(160,64),255)
+                for x in range(26,134,12):
+                    image.paste(0,(x,12,x+4,12+height))
+                table = {"cells":[["Metric",""]],"boxes":[[None,[0,0,160,64]]],
+                         "fallback":True,"recovered":True}
+                primary = "8,210" if native else token
+                with (patch.object(reader.tesserocr,"PyTessBaseAPI"),
+                      patch.object(reader,"recognize",side_effect=[(token,80),(primary,96)]) as read):
+                    result = reader.scan_one(image,table,time.monotonic()+5,[0,0,0,0])
+                self.assertEqual(read.call_count,2)
+                self.assertEqual(read.call_args_list[1].args[1].height <= 48,native)
+                self.assertEqual(table["cells"][0][1],primary)
+                self.assertEqual(result["checks"][0][1],token)
+                if native:
+                    self.assertTrue(result["decisions"]["0:1"]["uncertain"])
+
     def run_case(self,tables,results,pp="19,562,012",tess="19,562,012",conf=90,seconds=8,available=True):
         def fake_confirm(jobs,deadline):
             return {key:pp for key in jobs} if pp else {}

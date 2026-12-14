@@ -339,6 +339,11 @@ def _relations(rows, masked_rows):
             # identity checked above. Never sum across an unrelated section.
             unrelated = (roles[r] == "combined" or (roles[r] and any(roles[i] for i in terms))
                          or any(roles[i] in _PROFITS for i in terms))
+            # In a product comparison, totals for one metric do not add
+            # the unit prices, costs, and quantities of other metrics.
+            if _product_metric(text) in ("count","hours"):
+                unrelated |= any(_product_metric(labels[i]) == "price" and
+                                 any(_CURRENCY.search(s) for s in rows[i][1:]) for i in terms)
             if not incomplete and not unrelated and 2 <= len(terms) <= 30 and all(labels[i] for i in terms):
                 for c in columns:
                     yield tuple((i,c,1) for i in terms) + ((r,c,-1),)
@@ -842,6 +847,77 @@ def _masked_blocks(cells, sizes, redacted):
         yield offset, block, masked
 
 
+_COUNT_LABEL = re.compile(
+    r"(?:(?:total |number of )?units (?:sold|produced|shipped|manufactured|purchased)|"
+    r"number of units|total units|unit sales|(?:annual )?production in units|(?:sales|production) \(units\))")
+_HOURS = r"(?:machine|(?:direct )?labou?r)[ ‐‑–-]hours"
+_TOTAL_HOURS = re.compile(rf"(?:total {_HOURS}|{_HOURS} \(total\))")
+_SCALE = re.compile(r"\b(?:thousands?|millions?|billions?|(?<![.,])000s?|[km] units|"
+                    r"(?:in\s+|units?\s*\()(?:k|m|mn|mm|bn))\b", re.I)
+_COUNT_GROUP = re.compile(r"[1-9][0-9]{0,2},[0-9]{3}")
+_PRICE_LABEL = re.compile(r"\b(?:prices?|costs?|revenues?|sales)\b", re.I)
+
+
+def _product_metric(name):
+    if _COUNT_LABEL.fullmatch(name):
+        return "count"
+    if _TOTAL_HOURS.fullmatch(name):
+        return "hours"
+    if _PRICE_LABEL.search(name):
+        return "price"
+
+
+def _product_groups(rows, header, modes, excluded):
+    """Resolve grouped counts only within a corroborated product comparison.
+
+    A dollar sign alone cannot distinguish 5,500 from 5.500. Require the
+    same grouping on multiple products and independent dollar prices for
+    each. Only explicit *total* hours can follow those counts, never rates.
+    """
+    metrics = [_product_metric(label(row[0])) for row in rows]
+    if "count" not in metrics[header+1:] or not _us_context(rows):
+        return set()
+    columns = [c for c,h in enumerate(rows[header]) if c and modes[c] in (AUTO,US)
+               and h.strip() and not (_NOT_AMOUNT.search(h) or _units(h))]
+    if len(columns) < 2:
+        return set()
+    groups = {}
+    prices = Counter()
+    for r,row in enumerate(rows):
+        if any(_SCALE.search(s) or _units(s) - {"USD"} for s in row):
+            return set()
+        if r <= header or IDS.fullmatch(label(row[0])):
+            continue
+        grouped = set()
+        for c in columns:
+            s = row[c].strip().translate(SIGNS)
+            if metrics[r] in ("count","hours"):
+                if (r,c) in excluded:
+                    return set()
+                if _COUNT_GROUP.fullmatch(s):
+                    grouped.add(c)
+                elif not re.fullmatch(r"0|[1-9][0-9]*",s):
+                    return set()
+            elif s.startswith("$") or "," in s:
+                us = parse(s,US)
+                if not us and parse(s,IT):
+                    return set()
+                # One unambiguous dollar decimal or two whole-dollar rows.
+                if metrics[r] == "price" and s.startswith("$") and us and us[0] > 0 and (r,c) not in excluded:
+                    if "." in s and not parse(s,IT):
+                        prices[c] += 2
+                    elif "," not in s and "." not in s:
+                        prices[c] += 1
+        if len(grouped) >= 2:
+            groups[r] = grouped
+    priced = {c for c in columns if prices[c] >= 2}
+    supported = set()
+    for r,cols in groups.items():
+        if metrics[r] == "count" and len(cols & priced) >= 2:
+            supported.update(cols & priced)
+    return {(r,c) for r,cols in groups.items() if len(cols & supported) >= 2 for c in cols & supported}
+
+
 def hints(cells, sizes, redacted=None):
     """Keep separate grids independent when a single Excel range stacks several."""
     width = len(cells[0])
@@ -850,8 +926,9 @@ def hints(cells, sizes, redacted=None):
         modes = infer(block,relations(block,{r for r,c in masked}))
         evidence,risky,mixed = _context(block)
         header = _header_index(block)
-        _,measure_rows,_ = _unit_layout(block,header)
+        unit_columns,measure_rows,_ = _unit_layout(block,header)
         quotes = {c for c,h in enumerate(block[header]) if _NOT_AMOUNT.search(h)}
+        product_groups = set() if unit_columns else _product_groups(block,header,modes,risky | mixed | masked)
         if row_modes:
             row_modes.append([AUTO]*width)
         for r,row in enumerate(block):
@@ -864,6 +941,8 @@ def hints(cells, sizes, redacted=None):
                 point = r,c
                 if point in risky:
                     hint = "text"
+                elif point in product_groups:
+                    hint = US
                 elif ((quote or c in quotes) and modes[c] != "text" and len(raw) <= 64
                       and _GROUP.fullmatch(raw.strip().translate(SIGNS).strip(" $€£¥()+-"))):
                     # A price or a margin may legitimately have three

@@ -1,5 +1,11 @@
 # Release history
 
+## Unreleased
+
+- Read large grouped integers at two different scales during fallback recognition. Keep the review requirement when a table uses the fallback reader
+- Import grouped unit counts and total machine or labor hours as numbers when a product comparison provides enough evidence for US grouping. Exclude dollar prices from checks of those physical totals
+- Preserve grouping, decimal places, and accounting parentheses on General cells even when Keep formatting is off. Respect compatible numeric templates and include format changes in Undo
+
 ## 1.7.0
 
 - Show a moving progress bar, elapsed time, and the current step in the Excel sidebar. Cancel remains available until Excel starts writing

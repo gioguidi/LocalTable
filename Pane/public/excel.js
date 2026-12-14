@@ -201,10 +201,15 @@ async function observeEdits() {
   } catch { /* Older hosts can still use the range and formatting checks. */ }
 }
 
+// The text of an image can never introduce arbitrary Excel directives.
+function validNumberFormat(code) {
+  return typeof code === "string" && /^((?:"[$£€¥]")?(?:#,##)?0(?:\.0{1,14})?%?)(?:;\(\1\))?$/.test(code);
+}
+
 function presentation(data, height, width) {
   const invalid = new ReviewError("Invalid formatting. Retry without picture formatting.");
-  const {styles = [], highlights = [], widths = []} = data;
-  if (![styles, highlights, widths].every(Array.isArray)) throw invalid;
+  const {styles = [], generalFormats:defaults = [], highlights = [], widths = []} = data;
+  if (![styles, defaults, highlights, widths].every(Array.isArray)) throw invalid;
   if (widths.length && widths.length !== width) throw invalid;
   if (widths.length > 128) throw new ReviewError("Resize up to 128 columns at once. Disable column resizing and try again.");
   if (widths.some(n => !Number.isFinite(n) || n < 1 || n > 1500)) throw invalid;
@@ -236,12 +241,19 @@ function presentation(data, height, width) {
     const dark = .2126*r + .7152*g + .0722*b < .179;
     f.font = {...f.font, color: dark ? "#FFFFFF" : "#000000", tintAndShade:0};
   }
+  const generalFormats = [];
+  for (const item of defaults) {
+    position(item);
+    const {r,c,numFormat} = item, value = data.values[r][c];
+    if (!validNumberFormat(numFormat) || !Number.isFinite(value) || data.percent[r][c] ||
+        !compatibleAmount(numFormat,value)) throw invalid;
+    generalFormats.push({r,c,numFormat});
+  }
   for (const item of styles) {
     position(item);
     const {r,c,bold,indent,numFormat} = item;
     if (numFormat != null) {
-      // The text of an image can never introduce arbitrary Excel directives.
-      if (typeof numFormat !== "string" || !/^((?:"[$£€¥]")?(?:#,##)?0(?:\.0{1,14})?%?)(?:;\(\1\))?$/.test(numFormat)) throw invalid;
+      if (!validNumberFormat(numFormat)) throw invalid;
       if (Number.isFinite(data.values[r][c]) && numFormat.includes("%") === data.percent[r][c])
         numbers[r][c] = numFormat;
     }
@@ -268,7 +280,7 @@ function presentation(data, height, width) {
   // A literal "=A1" and an actual =A1 formula can have identical text and
   // calculated value. Ask Excel to disambiguate that case in the same batch.
   const formulaLikeText = data.values.some(row => row.some(v => typeof v === "string" && v.startsWith("=")));
-  return {numbers:numbers.some(row => row.some(Boolean)) ? numbers : null, formats, widths, formulaLikeText};
+  return {numbers:numbers.some(row => row.some(Boolean)) ? numbers : null, generalFormats, formats, widths, formulaLikeText};
 }
 
 // Only unescaped semicolons separate sections. Discard accounting padding
@@ -316,6 +328,10 @@ function compatibleText(code) {
 
 function checkInheritedFormats(target, cells, plan, automatic) {
   const existing = target.numberFormat;
+  function setNumber(r,c,code) {
+    plan.numbers ??= cells.map(row => row.map(() => null));
+    plan.numbers[r][c] = code;
+  }
   cells.forEach((row,r) => row.forEach((cell,c) => {
     if (cell.type === "Empty") return;
     const code = existing?.[r]?.[c];
@@ -327,9 +343,13 @@ function checkInheritedFormats(target, cells, plan, automatic) {
       "The destination format could hide or misrepresent values. Select a blank area or click Insert to use General for those cells.");
     // Manual insert replaces only the conflicting masks. The original
     // format is included in the same undo record as a source-supplied one.
-    plan.numbers ??= cells.map(row => row.map(() => null));
-    plan.numbers[r][c] = "General";
+    setNumber(r,c,"General");
   }));
+  // Decide after checking inherited formats, before the Undo snapshot.
+  // These defaults must never override a template or bypass its checks.
+  for (const {r,c,numFormat} of plan.generalFormats) {
+    if (!plan.numbers?.[r][c] && /^general$/i.test(existing[r][c])) setNumber(r,c,numFormat);
+  }
 }
 
 // Range.getCellProperties reads the entire rectangle in a single batch. Select

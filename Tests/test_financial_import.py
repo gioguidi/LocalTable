@@ -22,6 +22,31 @@ def replay(text):
 
 
 class FinancialImportTests(unittest.TestCase):
+    def test_product_comparison_keeps_quantities_numeric_and_currency_separate(self):
+        # A synthetic product schedule with whole-dollar prices only.
+        body = ("\tDesk\tShelf\nUnits produced\t7,400\t2,600\nUnit price\t$29\t$41\n"
+                "Cost per unit\t$16\t$12\nTotal machine hours\t5,500\t6,400")
+        result = replay(body)["automatic"]
+        data = result["payload"]
+        self.assertEqual([row[1:] for row in data["values"][1:]],
+                         [[7400,2600],[29,41],[16,12],[5500,6400]])
+        self.assertEqual(data["ambiguous"], 0)
+        self.assertEqual(data["reports"][0]["different"], 0)
+        self.assertEqual((result["level"], result["writes"]), ("ready", 1))
+        self.assertEqual(data["generalFormats"], [
+            {"r":r,"c":c,"numFormat":"#,##0"} for r in (1,4) for c in (1,2)])
+        self.assertEqual(data["styles"], [
+            {"r":r,"c":c,"numFormat":'"$"0'} for r in (2,3) for c in (1,2)])
+
+    def test_aggregate_hours_without_grouped_counts_wait_for_review(self):
+        body = ("Work center\tA\tB\nUnit price\t$27\t$15\nCost per unit\t$13\t$9\n"
+                "Machine-hours (total)\t2,350\t7,620")
+        result = replay(body)
+        auto = result["automatic"]
+        self.assertEqual(auto["payload"]["values"][-1][1:], ["2,350","7,620"])
+        self.assertEqual((auto["level"], auto["writes"]), ("review", 0))
+        self.assertEqual(result["us"]["payload"]["values"][-1][1:], [2350,7620])
+
     def test_mixed_units_in_rows_cannot_rescale_money(self):
         body = ("Metric\tUnits\tValue\nRevenue\tUSD\t$1,023\nCash\tUSD\t$2,873\n"
                 "Waste\tkg\t0,50\nScrap\tkg\t0,40")

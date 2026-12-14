@@ -75,10 +75,16 @@ def recognize(api, image):
         api.Clear()
 
 
-def alternate(image, box):
+def alternate(image, box, *, grouped=False):
     cell = fast_layout.clean_crop(image, box)
     if cell is None:
         return None
+    # In fallback mode both readings use Tesseract. Tripling already
+    # large digits in both crops can turn a 5 into a 9 or 0 twice.
+    # Keep one view near native size and the other enlarged as usual.
+    if grouped and cell.height >= 28:
+        cell.thumbnail((1200, 36), Image.Resampling.LANCZOS)
+        return ImageOps.expand(cell, border=6, fill=255)
     scale = min(5 if cell.height < 26 else 3, 2100/max(cell.size),
                 (1200000 / (cell.width * cell.height)) ** .5)
     return cell.resize(tuple(max(1, round(d * scale)) for d in cell.size), Image.Resampling.LANCZOS)
@@ -307,22 +313,28 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None)
                     continue
                 # Normal cells use line suppression. Very small print benefits from
                 # preserving antialiasing, so start with a tighter, enlarged crop.
+                # On a plain fallback table, read the enlarged crop first
+                # so its punctuation can guide the scale of the tight crop.
+                probe_grouping = fallback and recovered and c > 0 and not table.get("_textured")
                 if c and table.get("_textured"):
                     crop = geometry.printed_crop(image, box)
-                elif recovered:
+                elif recovered and not probe_grouping:
                     crop = alternate(image, box)
                 else:
                     crop = prepare(image, box)
-                    if crop is None:
+                    if crop is None and not probe_grouping:
                         continue
                 second, conf = recognize(api, crop)
-                if fallback:
-                    first[r][c] = second or ""
-                if second is None:
+                if second is None and not probe_grouping:
+                    if fallback:
+                        first[r][c] = ""
                     continue
                 rerun, retry_conf = None, 0
                 if (first[r][c] != second or fallback) and time.monotonic() < deadline:
-                    other = prepare(image, box) if recovered else alternate(image, box)
+                    if probe_grouping:
+                        other = alternate(image, box, grouped=bool(_GROUPED.fullmatch(second or "")))
+                    else:
+                        other = prepare(image, box) if recovered else alternate(image, box)
                     rerun, retry_conf = recognize(api, other)
                 # Thin zeros sometimes read as a lone parenthesis. Verify the
                 # actual glyph at a third scale before accepting it. Blank
@@ -340,7 +352,10 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None)
                         elif probe=="-" and score>=75 and "-" in (second,rerun):
                             second,rerun,conf = probe,probe,score
                 if fallback:
-                    second, rerun, conf, retry_conf = rerun, second, retry_conf, conf
+                    # Keep the tight crop as the primary fallback reading.
+                    if not probe_grouping or rerun is None:
+                        second, rerun, conf, retry_conf = rerun, second, retry_conf, conf
+                    first[r][c] = rerun or ""
                 checks[r][c] = second
                 if second is not None and second != first[r][c]:
                     details.append((r, c, (conf,rerun,retry_conf)))

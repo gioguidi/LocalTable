@@ -635,6 +635,92 @@ test("compatible templates stay intact and explicit yen formats are accepted", a
   assert.equal(f.target.numbers[3][1],"General");
 });
 
+async function plainNumbers(formatting=false) {
+  const policy = readFileSync(join(__dirname,"public/policy.js"),"utf8");
+  const {decorate} = await import("data:text/javascript;base64,"+Buffer.from(policy).toString("base64"));
+  const cells = [["Item","Amount"],["A","5,500"],["B","5,500"],["C","(1,234.50)"]];
+  const values = [["Item","Amount"],["A",5500],["B",5.5],["C",-1234.5]];
+  return decorate({values,percent:values.map(()=>[false,false])},
+    [{cells,masks:new Set(),flags:[]}],formatting,false);
+}
+
+test("numeric General cells retain grouping, decimal places and accounting signs with or without picture styling", async () => {
+  for (const formatting of [false,true]) for (const auto of [false,true]) {
+    const f = fixture(), payload = await plainNumbers(formatting);
+    f.target.numbers[2][1] = "GENERAL";
+    const original = structuredClone(f.target.numbers);
+    const anchor = await f.api.capture();
+    await f.api.insert(payload,anchor.address,auto ? anchor : undefined);
+    assert.deepEqual(f.target.values,payload.values);
+    assert.deepEqual(f.target.valueTypes.map(row=>row[1]),["String","Double","Double","Double"]);
+    assert.deepEqual(f.target.numbers.map(row=>row[1]),["General","#,##0","0.000","#,##0.00;(#,##0.00)"]);
+    assert.equal(f.target.lastNumberPatch[0][1],null);
+    await f.api.undo();
+    assert.deepEqual(f.target.numbers,original);
+    assert.equal(f.target.cleared,true);
+  }
+});
+
+test("plain defaults respect explicit templates and still stop automatic writes to conflicting masks", async () => {
+  const payload = await plainNumbers();
+  for (const automatic of [false,true]) {
+    const f = fixture();
+    f.target.numbers[1][1] = "0.00";
+    f.target.numbers[3][1] = "0.0;[Red](0.0)";
+    const original = structuredClone(f.target.numbers);
+    const anchor = await f.api.capture();
+    await f.api.insert(payload,anchor.address,automatic ? anchor : undefined);
+    assert.deepEqual(f.target.lastNumberPatch.map(row=>row[1]),[null,null,"0.000",null]);
+    assert.deepEqual(f.target.numbers.map(row=>row[1]),["General","0.00","0.000","0.0;[Red](0.0)"]);
+    await f.api.undo();
+    assert.deepEqual(f.target.numbers,original);
+  }
+  for (const code of ["0%", "mm/dd/yyyy", "0", ";;;", '"$"0.00']) {
+    const f = fixture();
+    f.target.numbers[2][1] = code;
+    const original = structuredClone(f.target.numbers);
+    const anchor = await f.api.capture();
+    await assert.rejects(f.api.insert(payload,anchor.address,anchor),/destination format/);
+    assert.equal(f.target.valuesAsJson,undefined);
+    assert.deepEqual(f.target.numbers,original);
+    await f.api.insert(payload,anchor.address);
+    assert.equal(f.target.numbers[2][1],"General");
+    assert.equal(f.target.numbers[1][1],"#,##0");
+    await f.api.undo();
+    assert.deepEqual(f.target.numbers,original);
+  }
+});
+
+test("General defaults reject unsupported, unit-changing, nonnumeric, or rounding masks before any write", async () => {
+  for (const item of [
+    {r:3,c:1,numFormat:"0"}, {r:3,c:1,numFormat:"[Blue]0.0"}, {r:3,c:1,numFormat:"0.00%"},
+    {r:3,c:1,numFormat:'"€"0.00'}, {r:3,c:1,numFormat:"0.0;(0)"}, {r:3,c:1,numFormat:"=1+2"},
+    {r:2,c:1,numFormat:"0.00"}, {r:0,c:1,numFormat:"0.00"}, {r:4,c:1,numFormat:"0.00"}
+  ]) {
+    const f=fixture();
+    await assert.rejects(f.api.insert({...data,generalFormats:[item]},"Sheet1!B7"),/formatting/);
+    assert.equal(f.target.valuesAsJson,undefined);
+  }
+});
+
+test("a changed General default prevents undo both during readback and after insertion", async () => {
+  for (const during of [false,true]) {
+    const f=fixture(), payload=await plainNumbers();
+    if (during) {
+      let syncs=0;
+      f.context.sync=async()=>{ if (++syncs===3) f.target.numbers[1][1]="0.00"; };
+      await assert.rejects(f.api.insert(payload,"Sheet1!B7"),/Undo is unavailable/);
+      assert.equal(f.api.canUndo(),false);
+    } else {
+      await f.api.insert(payload,"Sheet1!B7");
+      f.target.numbers[1][1]="0.00";
+      await assert.rejects(f.api.undo(),/changed/);
+    }
+    assert.equal(f.target.cleared,undefined);
+    assert.equal(f.target.numbers[1][1],"0.00");
+  }
+});
+
 test("source currency replaces conflicting masks with styling off and Undo restores every mask", async () => {
   const policy = readFileSync(join(__dirname,"public/policy.js"),"utf8");
   const {decorate} = await import("data:text/javascript;base64,"+Buffer.from(policy).toString("base64"));

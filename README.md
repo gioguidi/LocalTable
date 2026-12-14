@@ -124,7 +124,8 @@ If two readers give different plausible numbers (e.g., `14` and `(14)`), the pan
 ### Numbers, formatting, and corrections
 
 - **Numbers → Automatic** interprets separators within each table and separates evidence by currency and unit. A lone `1,234` can remain text. Choose **US** for `1,234.56`, **Italian** for `1.234,56`, or **Keep as text** for identifiers. You can choose before or after scanning. The choice applies to all tables in the pane until you change it or close the sidebar
-- **Keep formatting** approximates headers, fills, rules, indentation, and number formats. Recognized currency symbols on numbers are preserved even with this option off. **Fit widths** resizes entire worksheet columns and may affect data outside the inserted range
+- **Quantities and hours** can use the thousands separator in a product comparison when several products show grouped unit counts and consistent dollar prices. Per-unit measurements and rates stay separate. For an ambiguous entry, check the source before choosing a convention
+- **Keep formatting** approximates headers, fills, rules, indentation, and number formats. With this option off, numbers in General cells still retain printed grouping, decimal places, and parentheses for negatives. Compatible number templates keep their own formatting. Recognized currencies and percentages keep their units in either mode. **Fit widths** resizes entire worksheet columns and may affect data outside the inserted range
 - **Remember corrected labels** reuses an edited label after a manual insert when the original label, heading, and column match. It excludes numbers and recognized currency and scale labels. Click **Forget corrections**, turn the option off, or close the pane to forget the edits
 - **Redactions** detected as solid bars are left blank. Never rely on OCR to sanitize a document. Inspect the source before sharing the resulting sheet
 

@@ -18,6 +18,62 @@ class PayloadTests(unittest.TestCase):
     costs = [["Item", "Cost"], ["East", "$1,200"], ["West", "300"], ["Total", "$1,500"]]
     rates = [["Issue", "Yield", "Move (bp)"], ["A", "4.105%", "+2,5"], ["B", "4.080%", "-1,3"]]
 
+    def test_grouped_product_totals_do_not_set_a_column_convention(self):
+        rows = [["Metric","Copper","Steel"],["Units sold","4,000","7,100"],
+                ["Sales price","$13.50","$18.75"],["Machine-hours (total)","8,250","9,650"],
+                ["Machine hours per unit","2,063","1,359"],["Unit price","$2,200","$2,500"],
+                ["Weight (kg)","2,800","5,950"],["Account number","1,456","7,123"]]
+        data = payload(rows)
+        self.assertEqual([r[1:] for r in data["values"][1:4]], [[4000,7100],[13.5,18.75],[8250,9650]])
+        self.assertEqual(data["values"][4:],rows[4:])
+        self.assertEqual(data["reports"][0]["ambiguous"], [[r,c] for r in (4,5,6) for c in (1,2)])
+        self.assertEqual(payload(rows,"italian")["values"][3][1:], [8.25,9.65])
+        self.assertEqual(payload(rows,"text")["values"], rows)
+
+    def test_ambiguous_groups_require_independent_local_evidence(self):
+        head = ["Item","East","West"]
+        counts = ["Units produced","6,450","4,990"]
+        price = ["Cost per unit","$12.75","$13.50"]
+        hours = ["Total labor hours","9,870","7,300"]
+        for context in [
+            [head,counts], [head,counts,["Unit price","$29","$37"]],
+            [head,counts,["Unit price","$1.250","$2.750"]],
+            [head,counts,["Unit price","$12,50","$18,20"]],
+            [head,counts,price,["Cost","€17","€23"]],
+            [head,counts,price,["Discount","4,5%","5,5%"]],
+            [["Production in thousands","",""],head,counts,price],
+            [["Quantities in mn","",""],head,counts,price],
+            [["Units (k)","",""],head,counts,price],
+            [["Item","East","SKU"],counts,price],
+            [head,["Units sold","7,200","0,350"],price],
+            [head,["Units per hour","6,000","7,000"],price],
+            [head,["Units produced (millions)","3,100","6,250"],price],
+        ]:
+            with self.subTest(context=context):
+                self.assertEqual(payload(context+[hours])["values"][-1],hours)
+        masked = [head,["Units produced","6,450",""],price,hours]
+        self.assertEqual(payload(masked,redacted=[["1:2"]])["values"][-1],hours)
+        stacked = [head,counts,price,["","",""],head,counts,hours]
+        data = payload(stacked,blockHeights=[3,3])
+        self.assertEqual(data["values"][1][1:], [6450,4990])
+        self.assertEqual(data["values"][-2:], [counts,hours])
+
+    def test_each_count_row_needs_two_supported_products(self):
+        rows = [["Item","A","B","C","D"],["Unit price","$12.50","13","$14.50","15"],
+                ["Units sold","7,620","3,150","20","30"],["Units purchased","40","50","7,820","2,790"],
+                ["Machine hours (total)","6,400","25","8,600","35"]]
+        self.assertEqual([row[1:] for row in payload(rows)["values"][2:]],
+                         [["7,620","3,150",20,30],[40,50,"7,820","2,790"],["6,400",25,"8,600",35]])
+
+    def test_hours_can_still_have_a_genuine_subtotal(self):
+        for last,different in [("75",0),("87",1)]:
+            rows = [["Activity","Hours"],["Cutting","60"],["Folding","15"],["Total machine hours",last]]
+            report, = payload(rows)["reports"]
+            self.assertEqual((report["exact"],report["different"]), (1-different,different))
+        rows = [["Department","2024","2025"],["Sales","10","20"],["Support","15","25"],
+                ["Total units","200","350"]]
+        self.assertEqual(payload(rows)["reports"][0]["different"], 2)
+
     def test_separate_units_do_not_rescale_dollars_or_reinterpret_measurements(self):
         for heading in ("Units","Unit","UOM","Unit of measure","Unità"):
             rows = [["Metric",heading,"Value"],["Revenue","USD","$1,023"],["Cash","USD","$2,873"]]

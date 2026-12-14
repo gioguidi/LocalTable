@@ -14,6 +14,10 @@
 
 Automatic mode looks for a header below a leading title, tracks currency columns, and separates monetary amounts from measurements. An amount such as `2025` in a body row is still a payment. An unresolved number stays as text and gets a warning. Each stacked table has independent context.
 
+For product comparisons, two or more product columns must show grouped counts on the same row. Each needs either an unambiguous dollar price with a decimal point or two whole-dollar prices. The same products can then support grouping on explicitly labeled total machine or labor hours. The hint applies only to individual cells. A per-unit measurement can still use a decimal comma.
+
+When Tesseract supplies both fallback readings, the enlarged view can guide the size of the other crop. For large unsigned integers with comma grouping, the second view stays close to the original print size. The pane still requires review of fallback results.
+
 For eligible separator disputes, one extra Tesseract pass enlarges up to 12 small crops across the image, with a 300 ms scheduling budget inside the existing deadline. It checks neighboring formats before accepting an observed alternative. The grid keeps the earlier reading available for comparison. A retry cannot authorize Auto-insert or contribute an independent vote.
 
 On a fallback scan, the optional reader can use up to four spare crop slots to check grouped integers that differ by one digit. The proposed value can switch only if PP-OCRv5 and an enlarged Tesseract crop agree on an existing alternative. The check skips redactions and terms in recognized equations. The table still requires review.

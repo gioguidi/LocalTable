@@ -239,11 +239,10 @@ export function assessment(t) {
 
 // Only fixed, locally generated formats reach Excel. Never forward an HTML
 // number format, CSS formula, cell style name or arbitrary text as a format.
-export function numberFormat(raw, value, isPercent, places, currencyOnly=false) {
+export function numberFormat(raw, value, isPercent, places) {
   if (!Number.isFinite(value)) return;
   const s = raw.normalize("NFKC").trim();
   const currency = s.match(/[$€£¥]/)?.[0];
-  if (currencyOnly && !currency) return;
   const accounting = s.includes("(") && s.includes(")");
   const digits = s.replace(/[^\d,.]/g,"");
   const decimal = /[.,](\d+)$/.exec(digits);
@@ -258,7 +257,7 @@ export function numberFormat(raw, value, isPercent, places, currencyOnly=false) 
 }
 
 export function decorate(data,sources,formatting,fit) {
-  const styles=[], highlights=[], widths=Array(data.values[0].length).fill(52);
+  const styles=[], generalFormats=[], highlights=[], widths=Array(data.values[0].length).fill(52);
   let offset=0;
   for (const table of sources) {
     const marked = new Set([...table.flags.filter(f=>f.uncertain || f.contested || material(f)).map(f=>f.key),
@@ -278,11 +277,15 @@ export function decorate(data,sources,formatting,fit) {
         if (table.masks.has(key)) return;
         const value = data.values[rr][c];
         if (marked.has(key)) highlights.push({r:rr,c});
-        // The numeric value alone loses its currency. Keep that unit and
-        // its printed precision even when picture styling is turned off.
-        const format=numberFormat(raw,value,data.percent?.[rr]?.[c],data.percentDigits?.[rr]?.[c] ?? 2,!formatting);
+        const percent=data.percent?.[rr]?.[c];
+        const format=numberFormat(raw,value,percent,data.percentDigits?.[rr]?.[c] ?? 2);
         if (!formatting) {
-          if (format) styles.push({r:rr,c,numFormat:format});
+          // Currency and percent are part of the value. Excel handles
+          // percentages separately. Plain numbers defer to the template.
+          if (format && !percent) {
+            const list = format.startsWith('"') ? styles : generalFormats;
+            list.push({r:rr,c,numFormat:format});
+          }
           return;
         }
         const style = {...mapped.get(key), r:rr,c};
@@ -297,6 +300,7 @@ export function decorate(data,sources,formatting,fit) {
     offset+=table.cells.length+1;
   }
   if (styles.length) data.styles=styles;
+  if (generalFormats.length) data.generalFormats=generalFormats;
   if (formatting && fit) data.widths=widths.map(Math.ceil);
   if (highlights.length) data.highlights=highlights;
   return data;

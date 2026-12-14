@@ -363,6 +363,22 @@ test("sheet coordinates include the blank row and preserve displayed precision",
   assert.equal(numberFormat("1 234,50",1234.5,false,0),"#,##0.00");
   assert.equal(numberFormat("=1+2","=1+2",false,0),undefined);
 });
+test("plain number defaults follow typed values and stacked rows, never masks or source styles", async()=>{
+  const {decorate}=await policy;
+  const a={cells:[["5,500","5,500","5,500"],["2026","00123","($2.50)"]],flags:[],masks:new Set(),
+    styles:[{r:0,c:0,numFormat:'"$"0.00'}]};
+  const b={cells:[["(1 200,50)","0.000","(90)"],["4.105%","-.25","１，０００"]],flags:[],masks:new Set(["0:2"])};
+  const values=[[5500,5.5,"5,500"],[2026,"00123",-2.5],["","",""],[-1200.5,0,-90],[.04105,-.25,1000]];
+  const percent=values.map((_,r)=>[r===4,false,false]);
+  const payload=decorate({values,percent},[a,b],false,true);
+  assert.deepEqual(payload.generalFormats,[
+    {r:0,c:0,numFormat:"#,##0"}, {r:0,c:1,numFormat:"0.000"},
+    {r:3,c:0,numFormat:"#,##0.00;(#,##0.00)"}, {r:3,c:1,numFormat:"0.000"},
+    {r:4,c:1,numFormat:"0.00"}, {r:4,c:2,numFormat:"#,##0"}
+  ]);
+  assert.deepEqual(payload.styles,[{r:1,c:2,numFormat:'"$"0.00;("$"0.00)'}]);
+  assert.equal(payload.widths,undefined);
+});
 test("conversion warnings highlight only unmasked cells at stacked worksheet positions",async()=>{
   const {decorate}=await policy;
   const a=sample(),b=sample();
