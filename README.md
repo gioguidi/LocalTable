@@ -40,7 +40,7 @@ brew upgrade gioguidi/tap/localtable && localtable install
 2. **Build your copy.** Run the following in Terminal. The first build downloads and verifies Office.js, the image libraries, and English OCR data. Normal scans work offline
 
 ```sh
-git clone --branch v1.7.0 --depth 1 https://github.com/gioguidi/LocalTable.git
+git clone --branch v1.7.1 --depth 1 https://github.com/gioguidi/LocalTable.git
 cd LocalTable
 ./script/verify_source.sh
 ./Pane/stage.sh

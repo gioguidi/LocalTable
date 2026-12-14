@@ -1,4 +1,4 @@
-LocalTable 1.7.0 for Excel on Mac
+LocalTable 1.7.1 for Excel on Mac
 
 This folder is a personal installer. Keep its files together. Use an Apple
 silicon Mac running macOS 26 or later, Excel for Mac with ExcelApi 1.16
@@ -13,7 +13,7 @@ Choose your installation method
 * GitHub source. The source tarball needs a build. Check the release key
   and run ./script/verify_source.sh before ./Pane/stage.sh. See the
   verification instructions and key fingerprint in the installation guide
-  at https://github.com/gioguidi/LocalTable/blob/v1.7.0/docs/INSTALL.md
+  at https://github.com/gioguidi/LocalTable/blob/v1.7.1/docs/INSTALL.md
 
 Install from the personal ZIP
 1. Save your work, quit Excel with Command + Q, and expand the ZIP.
@@ -61,7 +61,7 @@ The included Apple Vision and Tesseract readers work locally. PP-OCRv5
 is optional. If you used it with 1.4.x, setup preserves its enabled or
 disabled state and needs updated Python 3.13 dependencies. It can download
 them during setup. To avoid those downloads, run this from the expanded
-1.7.0 folder and obtain the four listed files in advance.
+1.7.1 folder and obtain the four listed files in advance.
 
     python3.13 -I -B -S Pane/setup_third_reader.py --sources
 

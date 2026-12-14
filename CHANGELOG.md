@@ -1,10 +1,14 @@
 # Release history
 
-## Unreleased
+## 1.7.1
 
 - Read large grouped integers at two different scales during fallback recognition. Keep the review requirement when a table uses the fallback reader
 - Import grouped unit counts and total machine or labor hours as numbers when a product comparison provides enough evidence for US grouping. Exclude dollar prices from checks of those physical totals
 - Preserve grouping, decimal places, and accounting parentheses on General cells even when Keep formatting is off. Respect compatible numeric templates and include format changes in Undo
+
+This update applies to new imports. For an earlier import, check any grouped counts or hours that Excel stored as text against the original table.
+
+To update, save your work, quit Excel, and run `brew update` followed by `brew upgrade gioguidi/tap/localtable && localtable install`. Reopen Excel and look for **LocalTable v1.7.1** below **Insert table**.
 
 ## 1.7.0
 
