@@ -161,6 +161,7 @@ function corroboratedMark(t,f) {
 }
 
 export function assessment(t) {
+  if (t.thirdReaderWarning) return ["review","The optional reader could not be verified. Check the scan before inserting."];
   if (t.layoutWarning) return ["review","Check the table layout. Rows or columns may be missing or misaligned."];
   if (t.skippedPages?.length) return ["review","Skipped PDF pages "+t.skippedPages.join(", ")+". Check the source file."];
   if (t.arithmetic?.different) return ["review","A check exceeds the rounding allowance."];
@@ -170,6 +171,10 @@ export function assessment(t) {
   if ((t.estimated && !t.recovered) || t.fallback) return ["review","Only an estimated layout is available."];
   if (t.checkStatus !== "complete" || t.checked + t.masks.size !== t.cells.length*t.cells[0].length ||
       t.flags.some(f=>!f.decided)) return ["review","Some cells could not be checked."];
+  // A crop at another magnification is still the same reader. The two
+  // displayed choices may now look equivalent despite the earlier conflict.
+  if (t.flags.some(f=>t.decisions?.[f.key]?.separatorRetry))
+    return ["review","Compare the reread amounts with the picture before inserting."];
   const conflicts=t.flags.filter(material);
   if (conflicts.some(f=>!corroboratedMark(t,f))) return ["review","The readers disagree on a figure or unit."];
   if (conflicts.length) return ["check","Compare the highlighted cells with the source."];

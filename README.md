@@ -40,7 +40,7 @@ brew upgrade gioguidi/tap/localtable && localtable install
 2. **Build your copy.** Run the following in Terminal. The first build downloads and verifies Office.js, the image libraries, and English OCR data. Normal scans work offline
 
 ```sh
-git clone --branch v1.6.0 --depth 1 https://github.com/gioguidi/LocalTable.git
+git clone --branch v1.6.1 --depth 1 https://github.com/gioguidi/LocalTable.git
 cd LocalTable
 ./script/verify_source.sh
 ./Pane/stage.sh
@@ -94,7 +94,9 @@ Try the built-in example before using a real document.
 
 Choose a single empty cell and turn on **Auto-insert** before clicking **From Clipboard**. The option resets when you reopen the pane. It also turns on **Stack all tables**, which you can turn off. Opening the ribbon button never starts a scan.
 
-LocalTable checks the destination again before writing. A selection change, occupied cell, formula, merged range, or protected destination can stop insertion. An inherited format that could change how an amount displays also pauses Auto-insert. Choose an empty area with General formatting, or insert manually to reset conflicting numeric formats to General. Undo includes those format changes. On a shared sheet, another edit can still land between Excel’s last check and the write.
+LocalTable checks the destination again before writing. It stops if the selection changes or the target includes occupied, hidden, filtered-out, merged, or protected cells. An inherited number format that could hide a label or misrepresent an amount also pauses Auto-insert. Choose a visible, empty area with General formatting, or insert manually to reset conflicting formats to General. Undo includes those format changes. On a shared sheet, another edit can still land between Excel’s last check and the write.
+
+The version printed below **Insert table** identifies the sidebar loaded in this Excel pane. After an update, reopen Excel to load the new version. Displaying it needs no network request.
 
 ### When to review
 
@@ -134,13 +136,13 @@ For copied web tables, LocalTable checks the selected fragment and leaves hidden
 
 ## Accuracy and speed
 
-Apple Vision locates rows and columns. Tesseract reads the cells independently. LocalTable spends extra time on disputed crops and checks recognizable totals, cash movements, profit margins, growth, and balance-sheet relationships. An [optional PP-OCRv5 reader](docs/INSTALL.md#optional-third-reader) can check up to 24 uncertain crops. It cannot introduce a new amount.
+Apple Vision locates rows and columns. Tesseract reads the cells independently. If the readers disagree about a thousands separator, LocalTable can enlarge just that cell and read it again. The new reading must preserve the digits and sign, and match other amounts in the column. Compare these suggestions with the image before inserting. An [optional PP-OCRv5 reader](docs/INSTALL.md#optional-third-reader) can check up to 24 uncertain crops. It cannot introduce a new amount.
 
 **Rounded figures are allowed.** Three items printed as `33` can legitimately total `100`. LocalTable allows half a unit in the last displayed place for each term and for the total. It never fills in a missing value by subtracting the other rows. Editing a value or changing the number format reruns the checks on the values Excel would receive, without repeating OCR.
 
 **A separator can change the amount by 1,000×.** If a column mixes `12,345` and `12.345`, compare the flagged cells with the image before selecting a convention. An explicit number setting can change the scale of every table in the import. If you see **Image fallback**, only Tesseract was available. Check the draft carefully or retry when Vision is ready. Auto-insert waits on fallback scans and on tables with potentially missing or shifted columns.
 
-The [public financial statement benchmark](Tests/PublicFilings/README.md) tests 10 Form 10-K excerpts at two resolutions and six scans of printed annual reports. It measures amounts in the correct row and year, counts wrong numbers separately from text and blanks, and simulates Auto-insert without opening Excel.
+The [public financial statement benchmark](Tests/PublicFilings/README.md) tests 10 Form 10-K excerpts at two resolutions and six scans of printed annual reports. Five additional excerpts form a separate test set. The benchmark measures amounts in the correct row and year, counts wrong numbers separately from text and blanks, and simulates Auto-insert without opening Excel.
 
 In a [1.5.0 baseline](docs/DEVELOPMENT.md#benchmark) on an M1 Pro, the median time through number conversion was **2.03 seconds** for 15 synthetic tables and **2.33 seconds** for eight smaller versions. The small images included a missed dash and a misread label. Hardware, image quality, and first-time model preparation affect results. These timings exclude writing to Excel.
 

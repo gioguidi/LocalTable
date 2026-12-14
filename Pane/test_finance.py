@@ -465,6 +465,27 @@ class ConvertedTests(unittest.TestCase):
         self.assertEqual(report["mixedCurrency"],[[1,2],[2,2]])
         self.assertEqual(report["exact"]+report["rounded"]+report["different"],0)
 
+    def test_year_like_payment_cannot_be_dropped_from_currency_check(self):
+        rows = [["Branch","Currency","Amount"],["A","USD","2025"],["B","EUR","1060"],
+                ["C","EUR","1233"],["Total","","4318"]]
+        values = [rows[0]] + [[a,b,int(c)] for a,b,c in rows[1:]]
+        for mode in (AUTO,US,IT):
+            report, = self.reports(rows,values,mode)
+            self.assertEqual(report["mixedCurrency"], [[1,2],[2,2],[3,2]])
+            self.assertEqual(report["exact"]+report["rounded"]+report["different"],0)
+        # Year-like payments in the first line of a headerless table matter too.
+        report, = self.reports([["USD","2025"],["EUR","1100"]],[["USD",2025],["EUR",1100]])
+        self.assertEqual(report["mixedCurrency"], [[0,1],[1,1]])
+
+    def test_titled_checks_keep_original_coordinates_and_rounding(self):
+        rows = [["Branch report",""],["Amount","2025"],["A","1.5"],["B","2.00"],["Total","3.56"]]
+        values = [rows[0],["Amount",2025],["A",1.5],["B",2],["Total",3.56]]
+        self.assertEqual(self.reports(rows,values)[0]["rounded"],1)
+        rows[-1][1],values[-1][1] = "3.66",3.66
+        self.assertEqual(self.reports(rows,values)[0]["issues"],[[4,1]])
+        rows = [["Item","USD","EUR"],["A","2025","2024"],["B","1000","1000"]]
+        self.assertEqual(infer(rows),[AUTO,AUTO,AUTO])
+
     def test_multi_group_outlier_is_not_silently_scaled(self):
         for sep,other in ((",", "."), (".", ",")):
             rows = [["Item","Value"],["A",f"40{sep}123{sep}456"],

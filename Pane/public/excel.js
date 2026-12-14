@@ -288,17 +288,30 @@ function compatibleAmount(code, value) {
   return Number(value.toFixed(Math.min(15,match[1]?.length || 0))) === value;
 }
 
+// A fourth section can suppress every label (e.g. ";;;") or substitute
+// literal text. Ignore accounting padding and distinguish literal @ and ;
+// from a real text placeholder and section separator.
+function compatibleText(code) {
+  if (typeof code !== "string" || !code) return false;
+  const parts = code.replace(/"[^"]*"|\\.|_.|\*./g, token =>
+    token.startsWith("_") || token === "* " ? "" : "!").split(";");
+  if (parts.length > 4) return false;
+  const text = parts.length === 4 ? parts[3] : parts.find(part => part.includes("@"));
+  return text === undefined || /^(?:\[(?:black|blue|cyan|green|magenta|red|white|yellow|color\d+)\])?@$/i.test(text.trim());
+}
+
 function checkInheritedFormats(target, cells, plan, automatic) {
   const existing = target.numberFormat;
   cells.forEach((row,r) => row.forEach((cell,c) => {
-    if (cell.type !== "Double") return;
+    if (cell.type === "Empty") return;
     const code = existing?.[r]?.[c];
     if (typeof code !== "string" || !code)
       throw new ReviewError("Excel couldn’t verify the destination number formats. Choose a different area.");
-    if (plan.numbers?.[r][c] || compatibleAmount(code,cell.basicValue)) return;
+    if (plan.numbers?.[r][c] ||
+        (cell.type === "String" ? compatibleText(code) : compatibleAmount(code,cell.basicValue))) return;
     if (automatic) throw new ReviewError(
-      "The destination format could misrepresent these numbers. Select a blank area or click Insert to use General for those cells.");
-    // Manual insert replaces only the conflicting numeric masks. The original
+      "The destination format could hide or misrepresent values. Select a blank area or click Insert to use General for those cells.");
+    // Manual insert replaces only the conflicting masks. The original
     // format is included in the same undo record as a source-supplied one.
     plan.numbers ??= cells.map(row => row.map(() => null));
     plan.numbers[r][c] = "General";
@@ -338,7 +351,9 @@ function inverseFormat(actual, patch) {
   return {format:f};
 }
 function queueSnapshot(target, plan) {
-  target.load("address,valueTypes,formulas,values,numberFormat");
+  target.load("address,valueTypes,formulas,values,numberFormat,rowHidden,columnHidden");
+  const view = target.getVisibleView();
+  view.load("rowCount");
   const formulaCells = plan.formulaLikeText && target.getSpecialCellsOrNullObject("Formulas");
   const props = plan.formats && target.getCellProperties({format:{
     font:{bold:true,color:true,tintAndShade:true},
@@ -353,6 +368,10 @@ function queueSnapshot(target, plan) {
   });
   return () => ({
     address:target.address,
+    // Mixed visibility returns null. Check the visible row count for filters
+    // even when no rows have been manually hidden.
+    visible:target.rowHidden === false && target.columnHidden === false &&
+      view.rowCount === target.values.length && columns.every(col => col.columnWidth > 0),
     values:target.values.map(row => row.slice()),
     types:target.valueTypes.map(row => row.slice()),
     formulas:target.formulas.map(row => row.slice()),
@@ -374,7 +393,8 @@ function matchesInsert(after, address, cells, plan, currentFormats) {
     const value = after.values[r][c], type = after.types[r][c];
     // Range.formulas returns the underlying value for non-formula cells.
     if (after.formulas[r][c] !== value) return false;
-    if (cell.type !== "Double") return type === cell.type && value === (cell.basicValue ?? "");
+    if (cell.type !== "Double") return type === cell.type && value === (cell.basicValue ?? "") &&
+      (cell.type !== "String" || compatibleText(currentFormats?.[r]?.[c]));
     if (!Number.isFinite(value) || !(type === "Double" || (type === "Integer" && Number.isInteger(value))))
       return false;
     const expected = cell.basicValue;
@@ -387,7 +407,7 @@ function matchesInsert(after, address, cells, plan, currentFormats) {
 
 // Only take ownership of a formatting change if it matches our request.
 // Excel may quantize widths or return equivalent quoted currency symbols.
-function matchesPresentation(plan, before, after) {
+function matchesPresentation(plan, after) {
   function matches(expected, actual) {
     if (expected && typeof expected === "object")
       return !!actual && Object.keys(expected).every(key => matches(expected[key],actual[key]));
@@ -402,7 +422,6 @@ function matchesPresentation(plan, before, after) {
   if (plan.formats && !matches(plan.formats, after.formats)) return false;
   return plan.widths.every((points,c) => {
     const actual = after.widths[c].points;
-    if (before.widths[c].points <= 0) return actual === before.widths[c].points;
     return Number.isFinite(actual) && actual > 0 && Math.abs(actual-points) <= 0.75;
   });
 }
@@ -411,7 +430,6 @@ function applyFormats(target, {numbers, formats, widths}) {
   if (numbers) target.numberFormat = numbers;
   if (formats) target.setCellProperties(formats);
   widths.forEach(({points, standard}, c) => {
-    if (points <= 0) return; // Leave hidden columns alone.
     const format = target.getColumn(c).format;
     if (standard) format.useStandardWidth = true;
     else format.columnWidth = points;
@@ -488,11 +506,12 @@ async function insert(data, expectedAddress, snapshot) {
 
       checkInheritedFormats(target, cells, plan, automatic);
       const before = snapshotBefore();
+      if (!before.visible)
+        throw new ReviewError("The destination includes hidden or filtered cells. Choose a fully visible area or clear the filter.");
       const address = before.address;
       pendingEdit.submitted = true;
       target.valuesAsJson = cells;
-      applyFormats(target, {...plan, widths:plan.widths.map((points,c) =>
-        ({points:before.widths[c].points > 0 ? points : 0, standard:false}))});
+      applyFormats(target, {...plan, widths:plan.widths.map(points => ({points, standard:false}))});
       // Excel rounds column widths. Read back actual state after the write
       // rather than comparing subsequent undo to an idealized request.
       const snapshotAfter = queueSnapshot(target, plan);
@@ -500,8 +519,8 @@ async function insert(data, expectedAddress, snapshot) {
       writing = true;
       await context.sync();
       const after = snapshotAfter();
-      if (pendingEdit.changed || !matchesInsert(after, address, cells, plan, target.numberFormat) ||
-          !matchesPresentation(plan,before,after))
+      if (!after.visible || pendingEdit.changed || !matchesInsert(after, address, cells, plan, target.numberFormat) ||
+          !matchesPresentation(plan,after))
         throw new ReviewError("The inserted range changed. Undo is unavailable. Check the sheet before retrying.");
       lastInsert = {...pendingEdit, before, after, plan};
       pendingEdit = null;
@@ -543,7 +562,10 @@ async function undo() {
       if (active.id !== sheetId || sheet.id !== sheetId) throw new ReviewError("Switch to the worksheet where you inserted the table.");
       if (book.readOnly !== false || book.protection.protected !== false || sheet.protection.protected !== false)
         throw new ReviewError("Undo requires a writable, unprotected sheet.");
-      if (record.changed || !merged.isNullObject || JSON.stringify(snapshotNow()) !== JSON.stringify(after))
+      const now = snapshotNow();
+      if (!now.visible)
+        throw new ReviewError("Show all hidden or filtered cells in the inserted range before using Undo.");
+      if (record.changed || !merged.isNullObject || JSON.stringify(now) !== JSON.stringify(after))
         throw new ReviewError("The inserted cells or formatting changed. Undo stopped to preserve your edits.");
       pendingEdit = record;
       lastInsert = null;

@@ -82,6 +82,8 @@ select {border:1px solid var(--line);border-radius:5px;padding:5px;background:va
 #numberNote,#connection {padding-top:6px}
 #destination {text-align:right;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;color:var(--accent);font-size:13px;font-weight:600}
 #insert {display:flex;width:100%;font-size:14px;min-height:37px;margin-top:9px}
+#version {display:block;text-align:center;color:var(--sub);font-size:11px;line-height:14px;
+  font-variant-numeric:tabular-nums;margin:7px 0 -4px;user-select:text}
 @media(max-width:310px){header,main,footer {padding-inline:10px}.actions button {padding-inline:5px;font-size:12px}.actions svg {display:none}h1 {font-size:16px}.private {font-size:11px}}
 @media(max-height:420px){footer{position:static}}
 /* Reading differences. A corner marker and accessible text accompany color. */

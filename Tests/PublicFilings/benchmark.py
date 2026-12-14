@@ -12,13 +12,14 @@ HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 
 
-def read(root, work):
+def read(root, work, *, holdout=False):
     import server
 
     images = json.loads((work / "images.json").read_text())
-    expected = {name + ".png" for name in json.loads((HERE / "layout.json").read_text())}
+    fixtures = HERE / "holdout" if holdout else HERE
+    expected = {name + ".png" for name in json.loads((fixtures / "layout.json").read_text())}
     if set(images) != expected:
-        sys.exit("Unexpected image list. Run prepare.py again.")
+        sys.exit("Unexpected image list. Use the same --work and --holdout settings as prepare.py.")
     output = work / "outputs"
     output.mkdir(exist_ok=True)
     run = uuid4().hex
@@ -48,6 +49,7 @@ def read(root, work):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work", type=Path)
+    parser.add_argument("--holdout", action="store_true", help="Read the seven holdout images only")
     parser.add_argument("--root", type=Path, default=PROJECT / "dist/pane/stage")
     parser.add_argument("--convert", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -61,11 +63,14 @@ def main():
         return
     if not args.work:
         parser.error("Missing --work. Use the same directory as prepare.py.")
+    sys.path.insert(1, str(PROJECT / "Pane"))
+    import integrity
     for script in ("pane.js", "taskpane.html", "policy.js", "validation.js"):
-        if (PROJECT / "Pane/public" / script).read_bytes() != (root / "public" / script).read_bytes():
+        source = integrity.pane_html() if script == "taskpane.html" else (PROJECT / "Pane/public" / script).read_bytes()
+        if source != (root / "public" / script).read_bytes():
             sys.exit(f"Runtime {script} differs from this checkout. Restage or use the matching release.")
     print("Third reader enabled:", (root / "third-vendor/.ready").is_file())
-    read(root, args.work)
+    read(root, args.work, holdout=args.holdout)
 
 
 if __name__ == "__main__":

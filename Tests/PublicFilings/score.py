@@ -77,10 +77,15 @@ def evaluate(case, mapping, record, mode):
     return stats
 
 
-def score(work, layout):
-    maps = json.loads(layout.read_text())
-    cases = json.loads((HERE / "cases.json").read_text())
+def score(work, layout=None, *, holdout=False):
+    fixtures = HERE / "holdout" if holdout else HERE
+    maps = json.loads((layout or fixtures / "layout.json").read_text())
+    cases = json.loads((fixtures / "cases.json").read_text())
     hashes = json.loads((work / "images.json").read_text())
+    expected = {name + ".png" for name in cases}
+    expected.update(f"low-{name}.png" for name, case in cases.items() if "rect" in case)
+    if set(hashes) != expected:
+        raise ValueError("Use the same --work and --holdout settings as prepare.py.")
     results, failures, runs = {}, [], set()
     for name, case in cases.items():
         variants = [(name, "scan")] if "crop" in case else [(name, "150dpi"), ("low-" + name, "85dpi")]
@@ -111,12 +116,13 @@ def score(work, layout):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work", type=Path, required=True)
-    parser.add_argument("--layout", type=Path, default=HERE / "layout.json")
+    parser.add_argument("--holdout", action="store_true", help="Score only the seven holdout images")
+    parser.add_argument("--layout", type=Path, help="Override the selected set's default layout")
     parser.add_argument("--json", type=Path, help="Optional per-image scores file")
     args = parser.parse_args()
     try:
-        results = score(args.work, args.layout)
-    except ValueError as error:
+        results = score(args.work, args.layout, holdout=args.holdout)
+    except (OSError, ValueError) as error:
         sys.exit(f"{error}\nNo aggregate scores. Compare affected images with the outputs before remapping.")
     print("group mode images", *FIELDS)
     for group in ("150dpi", "85dpi", "scan"):

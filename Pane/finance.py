@@ -124,6 +124,35 @@ def _name(text):
     return text.removesuffix(" (%)").removesuffix(" %")
 
 
+def _year_heading(row):
+    # A branch can have an ordinary payment of 2,025. Only a header made
+    # up of periods and optional metadata identifies unpunctuated years.
+    fields = [label(s) for s in row[1:] if s.strip()]
+    return (not _CURRENCY.fullmatch(row[0].strip()) and any(_YEAR.fullmatch(s) for s in fields) and
+            all(_YEAR.fullmatch(s) or _NON_AMOUNT.fullmatch(s) or IDS.fullmatch(s)
+                for s in fields))
+
+
+def _header_index(rows):
+    """Find the column labels beneath leading titles without skipping any data."""
+    for i,row in enumerate(rows[:4]):
+        fields = [s for s in row if s.strip()]
+        if _year_heading(row):
+            return i
+        # A period heading can put the month on one line and the years
+        # on the next. Do not skip ID or unit labels.
+        if (not row[0].strip() and i+1 < len(rows) and any(_MONTH.search(s) for s in fields)
+                and _year_heading(rows[i+1])
+                and not any(IDS.fullmatch(label(s)) or _CURRENCY.search(s)
+                            or label(s) in ("currency","ccy","valuta") for s in fields)):
+            return i+1
+        if any(_numeric_text(s) or s.strip().translate(SIGNS).isdigit() for s in fields):
+            break
+        if len(fields) >= 2:
+            return i
+    return 0
+
+
 def _annual_pairs(rows, roles):
     """Read a unique year header, never assume the left column is the newest."""
     for i,row in enumerate(rows[:4]):
@@ -212,6 +241,15 @@ def relations(rows, masked_rows=()):
     """Identify labelled checks. The final coordinate is the result to flag."""
     if not rows or len(rows) < 2 or len(rows[0]) < 2:
         return
+    header = _header_index(rows)
+    if header and not any(r < header for r in masked_rows):
+        for equation in _relations(rows[header:], {r-header for r in masked_rows}):
+            yield tuple((r+header,c,sign) for r,c,sign in equation)
+    else:
+        yield from _relations(rows, masked_rows)
+
+
+def _relations(rows, masked_rows):
     heads = [label(s) for s in rows[0]]
     labels = [label(row[0]) for row in rows]
     width = len(heads)
@@ -219,9 +257,7 @@ def relations(rows, masked_rows=()):
     roles = [_ROLE.get(s) for s in names]
     # A year can sit beside a Notes column, estimates, or blank stack padding.
     # Do not drop genuine headerless rows that also contain ordinary amounts.
-    years_header = (any(_YEAR.fullmatch(s) for s in heads[1:]) and
-                    all(not s or _YEAR.fullmatch(s) or _NON_AMOUNT.fullmatch(s) or IDS.fullmatch(s)
-                        for s in heads[1:]))
+    years_header = _year_heading(rows[0])
     if roles[0] and roles[0] in roles[1:] and years_header:
         roles[0] = None
     for r,name in enumerate(names):
@@ -405,10 +441,36 @@ _STATEMENT = re.compile(
     r"attivo|passivo|ricavi|utile|spese|crediti|debiti)\b", re.I)
 _NOT_AMOUNT = re.compile(
     r"\b(?:per (?:share|unit)|eps|growth|margins?|ratios?|yields?|rates?|prices?|quotes?|"
-    r"volumes?|units?|quantity|multiples?|tass[oi]|prezz[oi]|margine|crescita|rendimento)\b|%", re.I)
+    r"beta|dps|volumes?|units?|quantit(?:y|ies|à)|qty|weights?|mass|length|distance|area|"
+    r"duration|hours?|minutes?|kg|lbs?|tons?|tonnes?|gallons?|liters?|litres?|meters?|metres?|"
+    r"multiples?|tass[oi]|prezz[oi]|margine|crescita|rendimento|pes[oi]|ore|unità)\b|%", re.I)
+_VALUE_LABEL = re.compile(r"\b(?:amounts?|costs?|prices?|values?|payments?|balances?|totals?|"
+                          r"import[oi]|cost[oi]|valor[ei]|sald[oi]|total[ei])\b",re.I)
+_MONTH = re.compile(r"\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|"
+                    r"aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b",re.I)
 _ITALIAN = re.compile(r"\b(?:euro|valori|milioni|migliaia|ricavi|utile|spese|attivo|passivo|debiti|crediti)\b",re.I)
 _GROUP = re.compile(r"[1-9]\d{0,2}(?:[.,]\d{3})+")
 _SPLIT = re.compile(r"\(?[-+]?\d{1,3}[.,]")
+
+
+def _unrelated_columns(rows, header):
+    """An unlabelled measure next to dollars might be a price or a quantity.
+
+    In a table with identifiable payments, let other columns establish their
+    own convention. Periods of a statement can still corroborate one another.
+    """
+    heads = rows[header]
+    money = {c for c,h in enumerate(heads) if _CURRENCY.search(h)
+             or (c and (_VALUE_LABEL.search(h) or _STATEMENT.search(h)))}
+    for row in rows:
+        for c,text in enumerate(row):
+            if c not in money and any(mark in text for mark in "$€£¥＄￥￡") and _numeric_text(text):
+                money.add(c)
+    if not money:
+        return set()
+    return {c for c,h in enumerate(heads) if c not in money and not _YEAR.fullmatch(label(h))
+            and not _numeric_text(h) and not (_MONTH.search(h) and re.search(r"\d",h))
+            and (c or any(_numeric_text(row[0]) for row in rows))}
 
 
 def _us_context(rows):
@@ -424,7 +486,8 @@ def _us_context(rows):
 
 def _context(rows):
     """Collect independent, block-local evidence. Never synthesize a missing digit."""
-    headers = rows[0]
+    header = _header_index(rows)
+    headers = rows[header]
     ids = {i for i,h in enumerate(headers) if IDS.fullmatch(label(h))}
     unit_columns = [i for i,h in enumerate(headers) if label(h) in ("currency","ccy","valuta")]
     currencies = [_units(h) for h in headers]
@@ -433,11 +496,13 @@ def _context(rows):
     labels, repeats = set(), Counter()
     summary = False
     dollar = False
-    years = any(sum(bool(_YEAR.fullmatch(label(s))) for s in row[1:]) >= 2 for row in rows[:4])
+    year_heading = _year_heading(headers)
+    years = year_heading and sum(bool(_YEAR.fullmatch(label(s))) for s in headers[1:]) >= 2
     excluded = {c for c,h in enumerate(headers) if _NOT_AMOUNT.search(h) or _FX.search(h)}
+    excluded.update(_unrelated_columns(rows,header))
     for r,row in enumerate(rows):
         name = label(row[0])
-        if r and IDS.fullmatch(name):
+        if r > header and IDS.fullmatch(name):
             continue
         # A numeric first column may itself carry currencies. Never let
         # those markers leak into the payment in the adjoining column.
@@ -461,7 +526,7 @@ def _context(rows):
                 continue
             if _SPLIT.fullmatch(text) and c+1<len(row) and re.search(r"\d",row[c+1]):
                 fragments[c] += 1
-            if _YEAR.fullmatch(label(text)) and r < 4 and not _STATEMENT.search(name):
+            if r == header and year_heading and c and _YEAR.fullmatch(label(text)):
                 continue
             if not _numeric_text(text):
                 continue
@@ -534,7 +599,7 @@ def _context(rows):
     for c,count in fragments.items():
         if count >= 2 and statement:
             for r,row in enumerate(rows):
-                if row[c] and row[c+1] and not _YEAR.fullmatch(label(row[c])):
+                if row[c] and row[c+1] and not (r == header and year_heading and _YEAR.fullmatch(label(row[c]))):
                     risky.add((r,c))
                     if _SPLIT.fullmatch(row[c].strip().translate(SIGNS)):
                         risky.add((r,c+1))
@@ -549,13 +614,15 @@ def _annual_amounts(rows):
     explicitly monetary line, never a ratio or a generic list of numbers.
     """
     for r,row in enumerate(rows[:4]):
+        if not _year_heading(row):
+            continue
         years = [i for i,v in enumerate(row) if i and _YEAR.fullmatch(label(v))]
         if len(years) < 3:
             continue
         for line in rows[r+1:]:
             name = label(line[0])
             if (not re.search(r"\b(?:income|expenses?|profits?|taxes|revenue|sales|assets|liabilities|cash)\b",name)
-                    or re.search(r"\b(?:rates?|ratio|per|growth|margin|yield|change|eps)\b|%",name)
+                    or _NOT_AMOUNT.search(name) or re.search(r"\b(?:per|change)\b",name)
                     or _FX.search(name)):
                 continue
             figures = [line[c].strip().translate(SIGNS) for c in years]
@@ -569,23 +636,30 @@ def infer(rows, equations=None):
     """Infer conventions from independent numeric evidence. A lone 1,234 is ambiguous."""
     width = len(rows[0])
     per_column = [Counter() for _ in range(width)]
-    ids = {c for c,s in enumerate(rows[0]) if IDS.fullmatch(label(s))}
+    header = _header_index(rows)
+    heads = rows[header]
+    ids = {c for c,s in enumerate(heads) if IDS.fullmatch(label(s))}
+    # Measurements, prices and ratios may use a different precision and
+    # convention from payments, even in a single fiscal-year column.
+    measures = {c for c,s in enumerate(heads) if _NOT_AMOUNT.search(s)}
+    measure_rows = {r for r,row in enumerate(rows) if _NOT_AMOUNT.search(row[0])}
+    unrelated = _unrelated_columns(rows,header)
     votes = Counter()
     # A decimal rate and a grouped amount can share a row. A monetary column
     # formatted as 1.234,00 does not establish that 4.105% means 4105%.
     unsafe_rate = set()
-    currencies = [_units(s) for s in rows[0]]
+    currencies = [_units(s) for s in heads]
     fx_columns = {c for c,units in enumerate(currencies) if "fx" in units}
     fx_votes = [Counter() for _ in range(width)]
-    currency_columns = [c for c,s in enumerate(rows[0]) if label(s) in ("currency","ccy","valuta")]
+    currency_columns = [c for c,s in enumerate(heads) if label(s) in ("currency","ccy","valuta")]
     rates, amounts = set(), set()
     rate_votes = [Counter() for _ in range(width)]
     dollars = groups = 0
     foreign = False
     for r,row in enumerate(rows):
-        if r and IDS.fullmatch(label(row[0])):
+        if r > header and IDS.fullmatch(label(row[0])):
             continue
-        row_units = _units(row[0]) if r and not _numeric_text(row[0]) else set()
+        row_units = _units(row[0]) if r > header and not _numeric_text(row[0]) else set()
         for c in currency_columns:
             row_units.update(_units(row[c]))
         for c,raw in enumerate(row):
@@ -597,9 +671,10 @@ def infer(rows, equations=None):
             us, it = parse(raw,US), parse(raw,IT)
             if not us and not it:
                 continue
-            dollars += int("$" in raw)
-            foreign |= any(ch in raw for ch in "€£¥")
-            unit = (us or it)[2]
+            value,_,unit = us or it
+            if unit != "%" and not (c in fx_columns or "fx" in row_units) and (
+                    r in measure_rows or c in measures):
+                continue
             if unit == "%":
                 rates.add(c)
                 if us and it and us != it:
@@ -611,7 +686,14 @@ def infer(rows, equations=None):
                     currencies[c].add(_SYMBOLS[unit])
                 if (c in fx_columns or "fx" in row_units) and us and it and us != it:
                     unsafe_rate.add((c, US if "," in raw else IT))
-                groups += int(bool(us) and "," in raw)
+            # A printed zero is still a value, but cannot settle the scale
+            # of a different cell. It may just be a formatting placeholder.
+            if not value:
+                continue
+            if c not in unrelated:
+                dollars += int("$" in raw)
+                foreign |= any(ch in raw for ch in "€£¥")
+                groups += int(unit != "%" and bool(us) and "," in raw)
             if bool(us) != bool(it):
                 mode = US if us else IT
                 weight = 2 if raw.count(",")+raw.count(".") >= 2 else 1
@@ -620,7 +702,8 @@ def infer(rows, equations=None):
                 elif c in fx_columns or "fx" in row_units:
                     fx_votes[c][mode] += weight
                 else:
-                    votes[mode] += weight
+                    if c not in unrelated:
+                        votes[mode] += weight
                     per_column[c][mode] += weight
 
     def strong(counts):
@@ -628,7 +711,9 @@ def infer(rows, equations=None):
             return next(iter(counts))
     common = strong(votes)
     if not common and not votes:
-        common = convention(rows, equations if equations is not None else relations(rows))
+        checks = equations if equations is not None else relations(rows)
+        common = convention(rows, (eq for eq in checks if not any(
+            r in measure_rows or c in measures or c in unrelated for r,c,_ in eq)))
         us_context = not foreign and _us_context(rows)
         if not common and dollars and groups >= 2 and us_context and not any(v[IT] for v in rate_votes):
             common = US
@@ -639,7 +724,8 @@ def infer(rows, equations=None):
         # assume a blank operating line was a zero in order to get a tie.
         headings = {label(row[0]) for row in rows}
         if not common and {"opening balance","closing balance","net movement"} <= headings:
-            payments = [s for row in rows[1:] for c,s in enumerate(row) if c and c not in ids]
+            payments = [s for r,row in enumerate(rows) if r > header and r not in measure_rows
+                        for c,s in enumerate(row) if c and c not in ids and c not in measures and c not in unrelated]
             grouped = [s for s in payments if "%" not in s.translate(SIGNS) and parse(s,US) and parse(s,IT)
                        and ("." in s or "," in s)]
             units = [s for s in payments if re.fullmatch(r"(?:[1-9]\d{1,2}|\([1-9]\d{1,2}\))",s)]
@@ -653,7 +739,8 @@ def infer(rows, equations=None):
     for c, column in enumerate(per_column):
         # A column mixing units cannot safely use one blanket convention.
         # Unambiguous amounts still parse normally with an automatic hint.
-        borrowed = None if mixed_currency or "fx" in currencies[c] else common
+        isolated = mixed_currency or "fx" in currencies[c] or c in unrelated or (c in measures and c not in rates)
+        borrowed = None if isolated else common
         mode = strong(column) or borrowed or AUTO
         if "fx" in currencies[c]:
             # A year column can contain both Net income and EUR/USD.
@@ -711,11 +798,12 @@ def hints(cells, sizes, redacted=None):
     for _,block,masked in _masked_blocks(cells,sizes,redacted):
         modes = infer(block,relations(block,{r for r,c in masked}))
         evidence,risky,mixed = _context(block)
-        quotes = {c for c,h in enumerate(block[0]) if _NOT_AMOUNT.search(h)}
+        header = _header_index(block)
+        quotes = {c for c,h in enumerate(block[header]) if _NOT_AMOUNT.search(h)}
         if row_modes:
             row_modes.append([AUTO]*width)
         for r,row in enumerate(block):
-            if r and IDS.fullmatch(label(row[0])):
+            if r > header and IDS.fullmatch(label(row[0])):
                 row_modes.append(["text"]*width)
                 continue
             line = modes
@@ -803,7 +891,7 @@ def _numeric_text(raw):
     return bool(_NUMBER_TEXT.fullmatch(_CURRENCY.sub("",s)))
 
 
-def _conversion_warnings(rows, values, percent, numbers, ids):
+def _conversion_warnings(rows, values, percent, numbers, ids, header):
     warnings = {"ambiguous":[], "unconverted":[], "mixedPercent":[],
                 "mixedCurrency":[], "scaleRisk":[]}
     if numbers == "text":
@@ -813,20 +901,30 @@ def _conversion_warnings(rows, values, percent, numbers, ids):
     warnings["mixedCurrency"] = [list(p) for p in sorted(multi)]
     columns = [[] for _ in rows[0]]
     mixed = set()
+    heads = rows[header]
+    years = _year_heading(heads)
+    value_columns = {c for c,h in enumerate(heads) if
+                     _VALUE_LABEL.search(h) or _STATEMENT.search(h) or _NOT_AMOUNT.search(h)
+                     or _units(h) or (years and c and _YEAR.fullmatch(label(h)))}
     for r,row in enumerate(rows):
-        if r and IDS.fullmatch(label(row[0])):
+        if r > header and IDS.fullmatch(label(row[0])):
             continue
+        value_row = _VALUE_LABEL.search(row[0]) or _STATEMENT.search(row[0])
         numeric = []
         for c,raw in enumerate(row):
             if c in ids or not raw:
                 continue
             value = values[r][c]
             if isinstance(value,str):
-                if _numeric_text(raw):
+                # Keep zero-padded codes intact. In a column of amounts the
+                # same text would otherwise be silently omitted from SUM.
+                padded = (c in value_columns or c and value_row) and re.fullmatch(
+                    r"0\d+",raw.strip().translate(SIGNS))
+                if _numeric_text(raw) or padded:
                     us,it = parse(raw,US),parse(raw,IT)
                     key = "ambiguous" if numbers == AUTO and us and it and us != it else "unconverted"
                     warnings[key].append([r,c])
-            elif type(value) in (int,float) and (r or not _YEAR.fullmatch(label(raw))):
+            elif type(value) in (int,float) and not (r == header and years and c and _YEAR.fullmatch(label(raw))):
                 columns[c].append(r)
                 if c:
                     numeric.append(c)
@@ -836,7 +934,7 @@ def _conversion_warnings(rows, values, percent, numbers, ids):
     for c,positions in enumerate(columns):
         rates = sum(percent[r][c] for r in positions)
         if 0 < rates < len(positions) and (
-                _RATE_LABEL.search(rows[0][c]) or rates >= len(positions)*.8):
+                _RATE_LABEL.search(heads[c]) or rates >= len(positions)*.8):
             mixed.update((r,c) for r in positions if not percent[r][c])
     warnings["mixedPercent"] = [list(point) for point in sorted(mixed)]
     return warnings
@@ -868,10 +966,11 @@ def validate_converted(cells, values, percent, numbers, block_heights=None, reda
             raise ValueError("Nonempty converted separator")
         if any(values[offset+r][c] != "" or percent[offset+r][c] for r,c in masked):
             raise ValueError("Converted masked cells must remain blank")
-        ids = {c for c,s in enumerate(rows[0]) if IDS.fullmatch(label(s))}
+        header = _header_index(rows)
+        ids = {c for c,s in enumerate(rows[header]) if IDS.fullmatch(label(s))}
         cache = {}
         warnings = _conversion_warnings(rows,values[offset:offset+len(rows)],
-                                        percent[offset:offset+len(rows)],numbers,ids)
+                                        percent[offset:offset+len(rows)],numbers,ids,header)
         mixed = {tuple(point) for point in warnings["mixedCurrency"]}
 
         def reading(r,c):

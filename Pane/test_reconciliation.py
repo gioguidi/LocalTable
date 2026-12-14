@@ -20,6 +20,15 @@ def process(first, alternatives, readings=None, redacted=()):
 
 
 class ReconciliationTests(unittest.TestCase):
+    def test_fallback_cannot_count_the_first_crop_as_its_own_confirmation(self):
+        decision = choose("48,000", "45,000", 92, "48,000", 89, fallback=True)
+        self.assertEqual(decision["passes"], 0)
+        self.assertTrue(decision["uncertain"])
+        self.assertIn("disagree", decision["reason"])
+        confirmed = choose("48,000", "45,000", 92, "48,000", 89, "45,000", fallback=True)
+        self.assertEqual((confirmed["passes"], confirmed["value"]), (1, "45,000"))
+        self.assertTrue(confirmed["uncertain"])
+
     def test_retries_do_not_clear_printed_conflicts(self):
         conflicts = [("14", "(14)"), ("14", "14%"), ("36", "39"), ("120", "1200"),
                      ("5.10", "5,10"), ("12", "−12"), ("£4", "$4"), ("12", "012"),

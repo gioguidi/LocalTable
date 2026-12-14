@@ -19,10 +19,11 @@ trap 'rm -rf "$scratch"' EXIT
 mkdir -p "$out/public" "$out/bin"
 install -m 755 "$(xcrun swift build --show-bin-path)/LocalTableOCR" "$out/bin/LocalTableOCR"
 install -m 600 Pane/server.py "$out/server.py"
-install -m 600 Pane/second_reader.py Pane/choose_reading.py Pane/fast_layout.py Pane/recover_layout.py Pane/finance.py Pane/visual_style.py Pane/structured.py Pane/third_reader.py "$out/"
+install -m 600 Pane/second_reader.py Pane/choose_reading.py Pane/fast_layout.py Pane/recover_layout.py Pane/finance.py Pane/visual_style.py Pane/structured.py Pane/third_reader.py Pane/third_integrity.py "$out/"
 ditto dist/pane/ocr-vendor "$out/ocr-vendor"
 "$PYTHON" -I -B -S "$out/second_reader.py" --self-test
 ditto Pane/public "$out/public"
+"$PYTHON" -I -B -S Pane/integrity.py pane > "$out/public/taskpane.html"
 ditto dist/pane/office "$out/public/office"
 cp Resources/Example.png "$out/public/example.png"
 "$PYTHON" -I -B -S Pane/integrity.py create "$out"

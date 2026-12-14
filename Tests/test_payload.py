@@ -18,6 +18,48 @@ class PayloadTests(unittest.TestCase):
     costs = [["Item", "Cost"], ["East", "$1,200"], ["West", "300"], ["Total", "$1,500"]]
     rates = [["Issue", "Yield", "Move (bp)"], ["A", "4.105%", "+2,5"], ["B", "4.080%", "-1,3"]]
 
+    def test_leading_titles_preserve_id_currency_and_price_columns(self):
+        titles = [["Branch costs","",""],["Prepared in December","",""]]
+        rows = titles + [["ID","CCY","Amount"],["123","USD","1,200.00"],
+                         ["456","EUR","1,023"],["789","EUR","2,873"]]
+        result = payload(rows)
+        self.assertEqual(result["values"][3:], [["123","USD",1200],*rows[4:]])
+        self.assertEqual(result["reports"][0]["ambiguous"], [[4,2],[5,2]])
+        for mode in ("automatic","us","italian"):
+            self.assertEqual(payload(rows,mode)["reports"][0]["mixedCurrency"], [[3,2],[4,2],[5,2]])
+        for column in ("EUR","Price","Beta","DPS","Weight (kg)","Other"):
+            with self.subTest(column=column):
+                rows = titles + [["Item","USD",column],["A","10,000,000","1,023"],
+                                 ["B","12,000,000","2,873"]]
+                result = payload(rows)
+                self.assertEqual(result["values"][3:], [["A",10000000,"1,023"],["B",12000000,"2,873"]])
+                self.assertEqual(result["reports"][0]["ambiguous"], [[3,2],[4,2]])
+
+    def test_unrelated_decimals_and_zeros_do_not_supply_a_currency_convention(self):
+        for heading in ("Weight (kg)","Volume","Quantity","Other"):
+            for a,b in (("0,000","0,000"),("0,750","0,125"),("1,50","2,80")):
+                with self.subTest(heading=heading,a=a):
+                    rows = [["Name","Cost USD",heading],["A","$1,023",a],["B","$2,873",b]]
+                    data = payload(rows)
+                    self.assertEqual([row[1] for row in data["values"][1:]], [1023,2873])
+                    self.assertEqual([row[2] for row in data["values"][1:]],
+                                     [float(s.replace(",",".")) for s in (a,b)])
+        rows = [["Metric","2023","2024"],["Weight (kg)","0,000","1,250"],
+                ["Cost USD","$1,023","$2,873"]]
+        result = payload(rows)
+        self.assertEqual(result["values"][1:], [["Weight (kg)",0,"1,250"],["Cost USD",1023,2873]])
+        self.assertEqual(result["reports"][0]["ambiguous"], [[1,2]])
+
+    def test_leading_zeros_in_amounts_are_visible_without_converting_identifiers(self):
+        rows = [["Report","",""],["Item","Account number","Amount"],["Expense","0001","00125"],
+                ["Other","0002","100"],["Total","","225"]]
+        for mode in ("automatic","us","italian"):
+            data = payload(rows,mode)
+            self.assertEqual(data["values"][2],rows[2])
+            self.assertEqual(data["reports"][0]["unconverted"], [[2,2]])
+            self.assertEqual(data["reports"][0]["exact"], 0)
+        self.assertEqual(payload(rows,"text")["reports"][0]["unconverted"], [])
+
     def test_exchange_rates_in_statement_cannot_borrow_the_year_style(self):
         cells = [["Metric","2023","2024"],["Net income","1,200.00","1,300.00"],
                  ["EUR/USD","1,082","1,053"]]

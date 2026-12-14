@@ -12,6 +12,10 @@
 
 ### Rounding and uncertainty
 
+Automatic mode looks for a header below a leading title, tracks currency columns, and separates monetary amounts from measurements. An amount such as `2025` in a body row is still a payment. An unresolved number stays as text and gets a warning. Each stacked table has independent context.
+
+For eligible separator disputes, one extra Tesseract pass enlarges up to 12 small crops across the image, with a 300 ms scheduling budget inside the existing deadline. It checks neighboring formats before accepting an observed alternative. The grid keeps the earlier reading available for comparison. A retry cannot authorize Auto-insert or contribute an independent vote.
+
 Suppose sales of `100` and costs of `67` give gross profit of `34`. The printed values appear off by one. If each amount is rounded to a whole unit, the three displayed numbers can jointly differ by up to `0.5 + 0.5 + 0.5 = 1.5`. A one-unit gap is plausible. A larger unexplained gap warrants review.
 
 The allowance follows each printed precision. Rate checks use intervals for the amount, base, and rate. Missing terms, detected masks, mixed currencies, and ambiguous formats can prevent a check. A mathematical identity alone cannot justify a new reading. For a correction, an observed alternative also needs supporting image evidence. Unrecognized relationships receive no check.
@@ -88,7 +92,7 @@ Use a disposable local workbook. Open the pane, verify it stays idle, and follow
 
 ## Release checklist
 
-1. Update the manifest, installation instructions, and changelog. Run the development checks from a clean copy and review the files being published. Exclude local identities, private installers, and personal samples
+1. Update the manifest, installation instructions, and changelog. Staging generates the sidebar footer from the manifest version. Check it against the Excel registration with `localtable check`. Run the development checks from a clean copy and review the files being published. Exclude local identities, private installers, and personal samples
 2. Stage the reviewed files. On the signing Mac run `./script/sign_source.sh`, review both staged checksum files, commit, and run `./script/verify_source.sh` in a clean checkout. Signing uses the existing Keychain identity and the private installation of [ReleaseSigner](../script/ReleaseSigner.swift). If either is unavailable, stop and arrange a documented key rotation. Never silently replace a key or edit a published version tag
 3. Push main, confirm the macOS checks pass, and publish the version tag. Verify the downloaded source archive against the tag and the signature. Update the [tap formula](https://github.com/gioguidi/homebrew-tap/blob/main/Formula/localtable.rb) with the archive URL and SHA-256 checksum. Check dependency pins, helper files, and the public key against the previously trusted release key
 4. Review and push the tap. Refresh the publishing Mac’s tap and run `brew upgrade gioguidi/tap/localtable`, `brew test gioguidi/tap/localtable`, and `brew audit --formula gioguidi/tap/localtable`. Confirm the version, tagged build, and public tap agree

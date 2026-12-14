@@ -34,6 +34,11 @@ function fixture() {
   });
   const target = {
     formats, columns,
+    rowHidden:false, columnHidden:false, visibleRows:4,
+    getVisibleView() {
+      const range = this;
+      return {load(name) { assert.equal(name,"rowCount"); }, get rowCount() { return range.visibleRows; }};
+    },
     values:matrix(() => ""),
     get valuesAsJson() { return this.raw; },
     set valuesAsJson(cells) {
@@ -457,13 +462,41 @@ test("oversize decoration stops before write and prompts for smaller input", asy
   assert.equal(f.api.canUndo(),false);
 });
 
-test("hidden columns stay hidden and failed writes do not enable undo", async () => {
-  const f=fixture();
-  f.target.columns[0].format.columnWidth=0;
-  await f.api.insert(styled,"Sheet1!B7");
-  assert.equal(f.target.columns[0].format.columnWidth,0);
+test("manual and automatic inserts require every row and column to be visible", async () => {
+  for (const auto of [true,false]) {
+    for (const hidden of [{rowHidden:true}, {rowHidden:null}, {columnHidden:true},
+                          {columnHidden:null}, {visibleRows:3}, {visibleRows:undefined}]) {
+      const f = fixture();
+      Object.assign(f.target,hidden);
+      const anchor = await f.api.capture();
+      await assert.rejects(f.api.insert(data,anchor.address,auto ? anchor : undefined),/hidden or filtered/);
+      assert.equal(f.target.valuesAsJson,undefined);
+      assert.equal(f.target.lastNumberPatch,undefined);
+      assert.equal(f.api.canUndo(),false);
+    }
+    const f = fixture();
+    f.target.columns[0].format.columnWidth=0;
+    const anchor = await f.api.capture();
+    await assert.rejects(f.api.insert(styled,anchor.address,auto ? anchor : undefined),/hidden or filtered/);
+    assert.equal(f.target.valuesAsJson,undefined);
+    assert.equal(f.target.columns[0].format.columnWidth,0);
+  }
+});
+
+test("Undo waits for a filtered range to become fully visible again", async () => {
+  const f = fixture();
+  await f.api.insert(data,"Sheet1!B7");
+  f.target.visibleRows = 3;
+  await assert.rejects(f.api.undo(),/hidden or filtered/);
+  assert.equal(f.target.cleared,undefined);
+  assert.equal(f.api.canUndo(),true);
+  f.target.visibleRows = 4;
   await f.api.undo();
-  assert.equal(f.target.columns[0].format.columnWidth,0);
+  assert.equal(f.target.cleared,true);
+});
+
+test("failed writes do not enable undo", async () => {
+  const f=fixture();
   let syncs=0;
   f.context.sync=async () => { if (++syncs===3) throw Error("host unavailable"); };
   await assert.rejects(f.api.insert(styled,"Sheet1!B7"),/confirm the insert/);
@@ -535,6 +568,36 @@ test("incompatible inherited masks stop auto-insert and manual repair is undoabl
   }
 });
 
+test("hidden or substituted labels stop automatic insertion and manual repair is undoable", async () => {
+  for (const code of [";;;", '0;0;0;"Unknown"', '0;0;0;"@"', "0;0;0;\\@", '0;0;0;"USD "@']) {
+    const f = fixture();
+    f.target.numbers[0][1] = code;
+    f.target.numbers[3][0] = ";;;"; // Empty source cell.
+    const anchor = await f.api.capture();
+    await assert.rejects(f.api.insert(data,anchor.address,anchor),/destination format/,code);
+    assert.equal(f.target.valuesAsJson,undefined);
+    assert.equal(f.target.numbers[0][1],code);
+    await f.api.insert(data,anchor.address);
+    assert.equal(f.target.values[0][1],"00123");
+    assert.equal(f.target.numbers[0][1],"General");
+    assert.equal(f.target.numbers[3][0],";;;");
+    await f.api.undo();
+    assert.equal(f.target.numbers[0][1],code);
+  }
+});
+
+test("ordinary number, text, and accounting templates keep visible labels intact", async () => {
+  for (const code of ["General", "@", "0.00", "0;[Red](0);0;@", '0";;;"', "0\\;0;0;0",
+                      '_($* #,##0.00_);_($* (#,##0.00);_($* "-"??_);_(@_)']) {
+    const f = fixture();
+    f.target.numbers[0][1] = code;
+    const anchor = await f.api.capture();
+    await f.api.insert(data,anchor.address,anchor);
+    assert.equal(f.target.lastNumberPatch[0][1],null,code);
+    assert.equal(f.target.numbers[0][1],code);
+  }
+});
+
 test("compatible templates stay intact and explicit yen formats are accepted", async () => {
   for (const code of ["0.00", "#,##0.0", "0.00;[Red](0.00)", "0.00;\\(0.00\\)"]) {
     const f = fixture();
@@ -575,6 +638,8 @@ test("source currency replaces conflicting masks with styling off and Undo resto
 
 test("a concurrent format or width change cannot become an undo baseline", async () => {
   for (const alter of [
+    t => { t.visibleRows = 3; },
+    t => { t.numbers[0][1] = ";;;"; },
     t => { t.numbers[2][1] = '"new-format-"0.0%'; },
     t => { t.columns[1].format.columnWidth = 175; },
     t => { t.formats[0][0].format.fill.color = "#FACADE"; },

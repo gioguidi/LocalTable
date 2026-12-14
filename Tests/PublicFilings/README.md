@@ -7,7 +7,7 @@ This optional benchmark measures how many printed amounts become usable Excel nu
 | [Apple 2023](https://s2.q4cdn.com/470004039/files/doc_earnings/2023/q4/filing/_10-K-Q4-2023-As-Filed.pdf), [Meta 2024](https://s21.q4cdn.com/399680738/files/doc_financials/2024/ar/Meta-12-31-2024-10K-ARS.pdf), [Walmart 2024](https://corporate.walmart.com/content/dam/corporate/documents/newsroom/2024/04/25/walmart-releases-2024-annual-report-and-proxy-statement/walmart-inc-2024-annual-report.pdf), and [Delta 2024](https://s2.q4cdn.com/181345880/files/doc_financials/2024/q4/DAL-12-31-2024-10K-2-11-25-Filed.pdf) Form 10-K tables | 10 | 272 at 150 dpi and the same 272 at 85 dpi |
 | Scans of printed [Coca-Cola 1970](https://archive.org/download/cocacolacoannualreports/cocacola1970.pdf) and [Kellogg 2001](https://archive.org/download/kelloggcoannualreports/kellogg2001.pdf) annual reports | 6 | 129 at 150 and 200 dpi respectively |
 
-There are **16 distinct excerpts, 401 amounts, and 26 images**. The two resolutions of each modern table overlap. Only the historical annual reports are paper scans.
+The default set has **16 distinct excerpts, 401 amounts, and 26 images**. The two resolutions of each modern table overlap. Only the historical annual reports are paper scans.
 
 ## Prepare the images
 
@@ -40,6 +40,51 @@ source Pane/python.sh
 ```
 
 For the installed reader configuration, replace `--root dist/pane/stage` with `--root "$HOME/Library/Application Support/LocalTable"`. The runner verifies the image hashes from preparation. It calls the local helper code directly, then feeds each recognition result to the [sidebar test host](../../Pane/test_pane.js) twice, once in Automatic mode and once in US mode. The mock counts calls to insert at a simulated empty destination. It does not access Excel or the system clipboard. `readSeconds` covers recognition only. Use a different work directory for each run you want to keep.
+
+## Optional holdout
+
+Use `--holdout` on all three commands to run a separate set of **five additional excerpts, 102 source amounts, and seven images**. The holdout uses different tables from four of the same reports, so individual figures may recur. Report the two sets separately. An improvement on either set does not establish performance on new issuers.
+
+| Source | PDF page | Excerpt | Amounts |
+| --- | ---: | --- | ---: |
+| Apple 2023 | 38 | Net sales by product and service | 18 |
+| Walmart 2024 | 57 | Comprehensive income | 37 |
+| Coca-Cola 1970 | 7 | Earned surplus | 10 |
+| Coca-Cola 1970 | 10 | Source of working capital | 18 |
+| Kellogg 2001 | 38 | Long-term debt | 19 |
+
+Both modern tables are rendered at 150 and 85 dpi, giving 55 scored amounts per resolution. The three archival scans add 47 amounts. The [holdout references](holdout/cases.json) were transcribed from the source images and checked against their printed totals. The [image hashes](holdout/image-hashes.json) let you compare your rendering with the reference files.
+
+After staging the helper, use a fresh work directory and reuse the PDF cache from the default run.
+
+```sh
+set -e
+source Pane/python.sh
+dist/filing-tools/bin/python Tests/PublicFilings/prepare.py --holdout --work dist/filings-holdout --sources dist/filings/sources
+"$PYTHON" -I -B -S Tests/PublicFilings/benchmark.py --holdout --work dist/filings-holdout
+"$PYTHON" -I -B -S Tests/PublicFilings/score.py --holdout --work dist/filings-holdout --json dist/filings-holdout/scores.json
+```
+
+To prepare just the holdout from scratch, replace `--sources dist/filings/sources` with `--download`. Only the four required PDFs are fetched. With `--holdout`, the scorer uses the [holdout map](holdout/layout.json) from the 1.6.0 run unless you supply `--layout`.
+
+## Results on one Apple M1 Pro
+
+Both runs used Automatic number conversion with the optional reader enabled. Only amounts in the expected positions with the correct sign and type count as correct. Text, missing cells, and incorrect numeric proposals all count against the score.
+
+| Measure | Original 1.6.0 | Original 1.6.1 | Holdout 1.6.0 | Holdout 1.6.1 |
+| --- | ---: | ---: | ---: | ---: |
+| Correct numbers | 650 / 673 | 658 / 673 | 117 / 157 | 135 / 157 |
+| Correct amounts left as text | 6 | 6 | 28 | 11 |
+| Other text or missing | 17 | 9 | 11 | 10 |
+| Incorrect numbers | 0 | 0 | 1 | 1 |
+| Images with all scored amounts correct | 18 / 26 | 20 / 26 | 3 / 7 | 4 / 7 |
+| Images using fallback | 3 | 3 | 1 | 1 |
+| Simulated insertions | 1 | 1 | 0 | 0 |
+| Median recognition time | 2.30 s | 2.14 s | 2.18 s | 2.17 s |
+
+The original set informed development. The separate excerpts come from the same reports. In both holdout runs, the fallback reader proposed 78,822,222 for a printed dividend of 75,822,222 on a 1970 report. The pane stopped for review. Even the better aggregate score leaves material errors possible. Forcing US formatting produced five incorrect numbers on the original set in 1.6.1.
+
+Timing starts after model preparation and excludes Excel writes. A separate cold-start trial used fallback across the original set and produced different table layouts, so the standard coordinates could not score it. In a cold-start synthetic test, five incorrect numbers appeared across 23 images. When the pane says **Image fallback**, verify the readings or retry after Vision is ready.
 
 ## Check alignment before interpreting results
 

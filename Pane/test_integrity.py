@@ -30,6 +30,14 @@ class IntegrityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             integrity.verify_installed(self.installed,self.stage)
 
+    def test_footer_uses_the_registered_build_without_a_version_request(self):
+        page = integrity.pane_html()
+        footer = page.split(b"<footer>")[1].split(b"</footer>")[0]
+        self.assertIn(b"LocalTable v" + integrity.VERSION.removesuffix(".0").encode(), footer)
+        self.assertNotIn(b"@VERSION@", page)
+        staged = Path(__file__).resolve().parents[1] / "dist/pane/stage/public/taskpane.html"
+        self.assertEqual(staged.read_bytes(), page)
+
     def test_unknown_module_and_mismatch(self):
         (self.installed/"obsolete.py").touch()
         with self.assertRaises(ValueError):

@@ -36,12 +36,14 @@ ASSETS = (
      "https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/release/3.2/LICENSE",
      "3840c5c0c61c294264d2dd77b8777be6ddd90121ef4e0e64abcd22edea581d6e"),
 )
-# Only this known LocalTable 1.4 native runtime is eligible for migration.
-LEGACY_VERSION = "76612ca9834243eb75a1e55397e7d5b48158005e16410819771c4ec796517efa"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import third_integrity
+
+LEGACY_VERSION = third_integrity.LEGACY_VERSION
 VERSION = hashlib.sha256(repr(ASSETS).encode("ascii")).hexdigest()
-# Computed over the two verified wheels' file entries plus the model and license.
-# Recheck before loading a previously installed runtime during setup or upgrade.
-UNPACKED_SHA256 = "3fbf3f51fd2f65cfb3795fa50157b66501b97b01a3f6d465bd92676463bb7055"
+if VERSION != third_integrity.VERSION:
+    raise SystemExit("The optional reader pins do not match this version. Update LocalTable.")
+UNPACKED_SHA256 = third_integrity.UNPACKED_SHA256
 ATTRIBUTION = """PP-OCRv5 English mobile recognition model
 Developed by PaddleOCR contributors, exported as ONNX by RapidOCR.
 Unmodified model, distributed under the Apache License 2.0.
@@ -90,21 +92,10 @@ def populate(vendor, offline, previous=None):
 
 
 def verify_payload(vendor):
-    """Hash paths and contents, excluding only LocalTable metadata and Finder files."""
-    files = {}
-    for path in vendor.rglob("*"):
-        if path.is_symlink() or not (path.is_file() or path.is_dir()):
-            raise SystemExit("Unexpected link or special file in the optional reader.")
-        name = path.relative_to(vendor).as_posix()
-        if path.is_dir() or name in {".version", ".ready", "NOTICES.txt"} or path.name == ".DS_Store":
-            continue
-        with path.open("rb") as stream:
-            files[name] = hashlib.file_digest(stream, "sha256").hexdigest()
-    digest = hashlib.sha256()
-    for name, key in sorted(files.items()):
-        digest.update(f"{key}  {name}\n".encode("utf-8"))
-    if digest.hexdigest() != UNPACKED_SHA256:
-        raise SystemExit("The optional reader files differ from the pinned release.")
+    try:
+        return third_integrity.verify_payload(vendor)
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"{error} {third_integrity.WARNING}") from error
 
 
 def verify(root, vendor):
@@ -124,21 +115,10 @@ def runtime_check():
 
 
 def state(vendor):
-    """Reject unknown installations before modifying or executing their contents."""
-    if vendor.is_symlink():
-        raise SystemExit("Unexpected third-vendor link.")
-    if not vendor.exists():
-        return None, False
-    marker = vendor / ".version"
-    ready = vendor / ".ready"
-    if (not vendor.is_dir() or marker.is_symlink() or not marker.is_file()
-            or marker.stat().st_size != 64 or ready.is_symlink()
-            or (ready.exists() and not ready.is_file())):
-        raise SystemExit("Unrecognized third-vendor folder. No changes made.")
-    version = marker.read_bytes()
-    if version not in (VERSION.encode(), LEGACY_VERSION.encode()):
-        raise SystemExit("Unsupported third-vendor version. No changes made.")
-    return version.decode("ascii"), ready.is_file()
+    try:
+        return third_integrity.state(vendor)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
 
 
 def asset_folder(offline):

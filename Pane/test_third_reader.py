@@ -5,6 +5,7 @@ to exercise real isolated imports against the bundled synthetic inputs.
 """
 import argparse
 import base64
+import hashlib
 from io import BytesIO
 import json
 import os
@@ -19,6 +20,7 @@ from unittest.mock import patch
 PANE = Path(__file__).resolve().parent
 sys.path.insert(0, str(PANE))
 import setup_third_reader
+import third_integrity
 import third_reader
 
 
@@ -65,6 +67,73 @@ class ThirdReaderTests(unittest.TestCase):
                 setup_third_reader.populate(root / "test", root)
             fetch.assert_not_called()
             self.assertFalse((root / "test/.ready").exists())
+
+
+class VerificationTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.vendor = self.root / "third-vendor"
+        self.vendor.mkdir()
+        (self.vendor / ".version").write_text(third_integrity.VERSION)
+        (self.vendor / ".ready").touch()
+        self.binary = self.vendor / "runtime.so"
+        self.binary.write_bytes(b"original")
+        digest = hashlib.sha256(self.binary.read_bytes()).hexdigest()
+        pin = hashlib.sha256(f"{digest}  runtime.so\n".encode()).hexdigest()
+        patched = patch.object(third_integrity, "UNPACKED_SHA256", pin)
+        patched.start()
+        self.addCleanup(patched.stop)
+
+    def test_check_covers_healthy_disabled_and_modified_files(self):
+        self.assertIs(third_integrity.verify_install(self.vendor), True)
+        (self.vendor / ".ready").unlink()
+        self.assertIs(third_integrity.verify_install(self.vendor), False)
+        self.binary.write_bytes(b"modified")
+        with self.assertRaisesRegex(ValueError, "pinned release"):
+            third_integrity.verify_install(self.vendor)
+
+    def test_unknown_file_or_link_never_imported(self):
+        path = self.vendor / "extra.py"
+        path.touch()
+        with self.assertRaisesRegex(ValueError, "pinned release"):
+            third_integrity.verify_payload(self.vendor)
+        path.unlink()
+        path.symlink_to(self.binary)
+        with self.assertRaisesRegex(ValueError, "link"):
+            third_integrity.verify_payload(self.vendor)
+
+    def test_worker_fails_closed_before_adding_import_paths(self):
+        before = sys.path[:]
+        stamp = third_integrity.verify_payload(self.vendor)
+        info = self.binary.stat()
+        self.binary.write_bytes(b"modified")
+        os.utime(self.binary, ns=(info.st_atime_ns,info.st_mtime_ns))
+        self.assertNotEqual(third_integrity.fingerprint(self.vendor), stamp)
+        with self.assertRaisesRegex(ValueError, "integrity"):
+            third_reader._session(self.vendor, stamp)
+        with self.assertRaisesRegex(ValueError, "pinned release"):
+            third_reader._session(self.vendor)
+        self.assertEqual(sys.path, before)
+
+    def test_enable_never_smoke_tests_an_altered_package(self):
+        (self.root / ".localtable-install").touch()
+        (self.root / "third_reader.py").touch()
+        (self.vendor / ".ready").unlink()
+        self.binary.write_bytes(b"modified")
+        with patch.object(setup_third_reader, "runtime_check"), patch.object(subprocess,"run") as worker:
+            with self.assertRaisesRegex(SystemExit, "integrity"):
+                setup_third_reader.setup(self.root)
+            worker.assert_not_called()
+        self.assertFalse((self.vendor / ".ready").exists())
+
+    def test_disabled_proof_never_spawns_worker(self):
+        with patch.dict(os.environ,{third_integrity.STAMP_ENV:third_integrity.DISABLED}), \
+                patch.object(subprocess,"run") as worker:
+            self.assertFalse(third_reader.available())
+            self.assertEqual(third_reader.confirm({"a":"eA=="},time.monotonic()+5),{})
+            worker.assert_not_called()
 
 
 class MigrationTests(unittest.TestCase):

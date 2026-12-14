@@ -100,7 +100,9 @@ def ready(root, helper):
             time.sleep(.25)
     else:
         raise ValueError("LocalTable did not start. Rerun the sidebar installer.")
-    if b"<title>LocalTable</title>" not in page or page != (root / "public/taskpane.html").read_bytes():
+    version_label = f'<small id="version">LocalTable v{version}</small>'.encode()
+    if (b"<title>LocalTable</title>" not in page or version_label not in page
+            or page != (root / "public/taskpane.html").read_bytes()):
         raise ValueError("Unexpected sidebar page. Reinstall LocalTable.")
     for name in ASSETS:
         if request("/" + name) != (root / "public" / name).read_bytes():
@@ -132,7 +134,14 @@ def check(root, mode=None):
     if mode is None:
         # Install already verifies staging and the copy immediately before launch.
         from integrity import verify_installed
+        from third_integrity import WARNING, verify_install
         verify_installed(root, HERE.parent / "dist/pane/stage")
+        try:
+            enabled = verify_install(root / "third-vendor")
+        except (ValueError, OSError) as error:
+            raise ValueError(WARNING) from error
+        if enabled is not None:
+            print("Optional PP-OCRv5 files verified (" + ("enabled" if enabled else "disabled") + ").", flush=True)
     helper = Helper(root)
     if mode != "--sample":
         if mode == "--ready":

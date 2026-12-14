@@ -1,8 +1,10 @@
 """Read Vision's cell crops with the bundled Tesseract model, in memory only."""
 import base64
 from io import BytesIO
+from itertools import islice
 import json
 from pathlib import Path
+import re
 import sys
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
@@ -25,6 +27,8 @@ import third_reader
 # Leave time for the service to return partial results on a very large scan.
 TIME_BUDGET = 8
 MAX_EDGE = 4096
+SEPARATOR_LIMIT = 12
+SEPARATOR_SECONDS = .30
 
 
 def prepare(image, box):
@@ -141,7 +145,140 @@ def recover_layout(image, request):
     return reconstructed
 
 
-def scan_one(image, table, deadline, budget, mask_image=None):
+_GROUPED = re.compile(r"[1-9][0-9]{0,2}(?:,[0-9]{3}){1,4}")
+_PRINTED = re.compile(r"(?:\$ *|S\$? +)?([1-9][0-9]{0,2}(?:[.,][0-9]{3}){1,4}|[1-9][0-9]{3,14})")
+
+
+def separator_choice(a, b, chosen, crop, fallback):
+    """Return a printed reading, never a string with inferred punctuation."""
+    if not crop or chosen not in (a,b) or max(map(len, (a,b,chosen,crop))) > 64:
+        return None
+    # A right-clipped crop can corroborate the punctuation of an intact
+    # independent reading. Never append a parenthesis to an OCR string.
+    if chosen.startswith("("):
+        if (not fallback and chosen == b and a.startswith("(") and a.endswith(")")
+                and _GROUPED.fullmatch(a[1:-1]) and b == a[:-1].replace(",", ".")
+                and crop in (a, a[:-1])):
+            return a
+        return None
+    # Only a leading dollar mark is supported here. Reject other signs,
+    # units, digit gaps, footnotes, split amounts and leading zeroes.
+    reading = _PRINTED.fullmatch(crop)
+    if not reading or "S" in crop or not _GROUPED.fullmatch(reading[1]):
+        return None
+    if ("$" in crop) != ("$" in a+b):
+        return None
+    if "S" in a+b and (fallback or "$" not in crop):
+        return None
+    for raw in (a,b):
+        if not raw:
+            continue
+        original = _PRINTED.fullmatch(raw)
+        if not original or re.sub("[.,]", "", original[1]) != reading[1].replace(",", ""):
+            return None
+        if "," in raw and "." in raw and finance.parse(raw, finance.US):
+            return None  # An explicit decimal after thousands groups.
+    # Keep the first two strings available for review whenever possible.
+    for raw in (a,b):
+        if raw.replace(" ", "") == crop.replace(" ", ""):
+            return raw
+    # Both original fallback strings come from Tesseract. A new grouping
+    # must retain the exact amount and unit of an earlier whole number.
+    if fallback and not any(finance.parse(raw, finance.AUTO) == finance.parse(crop, finance.US)
+                            for raw in (a,b)):
+        return None
+    return crop
+
+
+def separator_targets(first, decisions, snippets, deadline):
+    """Use pre-retry column evidence, so corrections cannot reinforce one another."""
+    if not first or len(first)*len(first[0]) > 4096:
+        return
+    candidates = []
+    for key,item in decisions.items():
+        value = item["value"]
+        if (key in snippets and item["uncertain"] and len(value) <= 64
+                and ("." in value or value.startswith("S "))
+                and _PRINTED.fullmatch(value.removeprefix("("))):
+            r,c = map(int,key.split(":"))
+            if c:
+                candidates.append((key,r,c))
+                if len(candidates) >= 4*SEPARATOR_LIMIT:
+                    break
+    if not candidates:
+        return
+    rows = finance.selected(first,decisions)
+    if not finance._us_context(rows):
+        return
+    headers = rows[finance._header_index(rows)]
+    _,_,mixed = finance._context(rows)
+    mixed_columns = {c for _,c in mixed}
+    modes = finance.infer(rows, ())
+    for key,r,c in candidates:
+        if time.monotonic() >= deadline:
+            break
+        if c in mixed_columns:
+            continue
+        if modes[c] != finance.US and not (modes[c] == finance.AUTO and rows[r][c].startswith("(")):
+            continue
+        if any(finance.IDS.fullmatch(finance.label(s)) or finance._NOT_AMOUNT.search(s)
+               or finance._units(s) - {"USD"} for s in (headers[c],rows[r][0])):
+            continue
+        groups, dots = set(), 0
+        for i,row in enumerate(rows[:300]):
+            if i == r or finance._NOT_AMOUNT.search(row[0]) or finance.IDS.fullmatch(finance.label(row[0])):
+                continue
+            peer = row[c].strip()
+            if finance.parse(peer, finance.US):
+                amount = peer.strip("$ ()")
+                if _GROUPED.fullmatch(amount):
+                    groups.add(amount)
+                elif _GROUPED.fullmatch(amount.replace(".", ",")):
+                    dots += 1
+        if len(groups) >= max(2, 3*dots):
+            yield key,r,c
+
+
+def retry_separators(first, checks, decisions, snippets, fallback, deadline, allowance):
+    """One small batch per eligible table, sharing a cap across the whole picture."""
+    start = time.monotonic()
+    until = min(deadline, start+allowance[1])
+    if not allowance[0] or until-start < .08:
+        return
+    try:
+        targets = list(islice(separator_targets(first, decisions, snippets, until), allowance[0]))
+        if not targets or time.monotonic() + .06 >= until:
+            return
+        with tesserocr.PyTessBaseAPI(path=str(VENDOR), lang="eng", psm=tesserocr.PSM.SINGLE_LINE) as api:
+            for key,r,c in targets:
+                if time.monotonic() >= until:
+                    break
+                # Only disagreement previews made in this worker (at most
+                # 384 x 96). Never feed a proposed number to the recognizer.
+                png = base64.b64decode(snippets[key].split(",",1)[1], validate=True)
+                with Image.open(BytesIO(png),formats=["PNG"]) as source:
+                    cell = ImageOps.expand(source.convert("L"), 5, 255)
+                allowance[0] -= 1
+                text, score = recognize(api, cell.resize((cell.width*4,cell.height*4), Image.Resampling.LANCZOS))
+                item = decisions[key]
+                item["passes"] += 1
+                if score < 70:
+                    continue
+                a,b = first[r][c],checks[r][c]
+                value = separator_choice(a,b,item["value"],text,fallback)
+                if not value or value == item["value"]:
+                    continue
+                if value != a:
+                    checks[r][c] = value
+                item.update(value=value, uncertain=True, separatorRetry=True, previousCheck=b,
+                            reason="A larger crop supports this reading. Check the number against the image.")
+    except (RuntimeError, OSError, ValueError):
+        pass  # Preserve the original readings if the optional retry fails.
+    finally:
+        allowance[1] -= time.monotonic()-start
+
+
+def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None):
     bounds = table.get("boxes")
     if not bounds:
         return None
@@ -240,6 +377,9 @@ def scan_one(image, table, deadline, budget, mask_image=None):
         decisions[key] = choose(first[r][c],checks[r][c],conf,rerun,retry_conf,extra.get(key),
                                 peers,neighbors,fallback)
 
+    retry_separators(first, checks, decisions, snippets, fallback, deadline,
+                     retry_budget if retry_budget is not None else [SEPARATOR_LIMIT, SEPARATOR_SECONDS])
+
     def closeups(targets):
         # A shared time and crop allowance spans all tables in this screenshot.
         # The classifier sees only a crop. It is never given the expected sum.
@@ -271,7 +411,7 @@ def scan_one(image, table, deadline, budget, mask_image=None):
     # made during reconciliation. A crop alone cannot resolve a unit conflict.
     if not fallback:
         for r,c,meta in details:
-            if meta is None:
+            if meta is None or decisions[f"{r}:{c}"].get("separatorRetry"):
                 continue
             key = f"{r}:{c}"
             chosen = decisions[key]["value"]
@@ -293,7 +433,7 @@ def corroborate(tables, results, deadline):
         if not result or tables[i].get("fallback"):
             continue
         for key, decision in result["decisions"].items():
-            if not decision["uncertain"] or key not in result["snippets"]:
+            if not decision["uncertain"] or decision.get("separatorRetry") or key not in result["snippets"]:
                 continue
             r,c = map(int,key.split(":"))
             a,b = tables[i]["cells"][r][c],result["checks"][r][c]
@@ -336,7 +476,9 @@ def check(request):
             break
     tables = recovered or request["tables"]
     budget = [2_000_000, 5_000_000, 12, .35]
-    results = [scan_one(table.pop("_image",image), table, deadline, budget, mask_image=image)
+    retry_budget = [SEPARATOR_LIMIT, SEPARATOR_SECONDS]
+    results = [scan_one(table.pop("_image",image), table, deadline, budget, mask_image=image,
+                        retry_budget=retry_budget)
                for table in tables]
     for table,result in zip(tables,results):
         if result and time.monotonic()<deadline:

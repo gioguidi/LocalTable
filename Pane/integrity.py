@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import stat
 import sys
 import xml.etree.ElementTree as ET
@@ -16,9 +17,17 @@ MANIFEST = "release-manifest.json"
 VERSION = ET.parse(Path(__file__).with_name("manifest.xml.in")).findtext("{*}Version")
 STATE = {"localhost.pem", "localhost.key", "token", "LocalTable.xml", "local.gguidi.LocalTable.plist",
          ".localtable-install", ".localhost.sha256", "LocalTable.fallback.xlam"}
-ESSENTIAL = {"bin/LocalTableOCR", "server.py", "second_reader.py", "third_reader.py",
+ESSENTIAL = {"bin/LocalTableOCR", "server.py", "second_reader.py", "third_reader.py", "third_integrity.py",
              "public/excel.js", "public/pane.js", "public/validation.js", "public/policy.js",
              "public/taskpane.html", "public/office/index.js", "ocr-vendor/eng.traineddata"}
+
+
+def pane_html():
+    """Stamp the version from the same Excel manifest used for registration."""
+    template = Path(__file__).with_name("public").joinpath("taskpane.html").read_bytes()
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+\.0", VERSION or "") or template.count(b"@VERSION@") != 1:
+        raise ValueError("Check the manifest version and sidebar template.")
+    return template.replace(b"@VERSION@", VERSION.removesuffix(".0").encode("ascii"))
 
 
 def _regular(file):
@@ -81,8 +90,11 @@ def verify_installed(root, stage):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["pane"]:
+        sys.stdout.buffer.write(pane_html())
+        sys.exit(0)
     if len(sys.argv) != 3 or sys.argv[1] not in ("create","verify"):
-        sys.exit("Usage: integrity.py create|verify STAGE")
+        sys.exit("Usage: integrity.py pane | create|verify STAGE")
     stage = Path(sys.argv[2])
     if sys.argv[1] == "create":
         create_manifest(stage)

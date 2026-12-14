@@ -47,17 +47,21 @@ def render(pdf, spec, target, dpi):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work", required=True, type=Path)
+    parser.add_argument("--holdout", action="store_true", help="Render the five additional excerpts only")
     parser.add_argument("--sources", type=Path, help="PDF cache, defaults to WORK/sources")
     parser.add_argument("--download", action="store_true", help="Fetch missing public reports over HTTPS")
     args = parser.parse_args()
     cache = args.sources or args.work / "sources"
-    for name, info in json.loads((HERE / "sources.json").read_text()).items():
-        verify(cache / name, info, args.download)
+    fixtures = HERE / "holdout" if args.holdout else HERE
+    cases = json.loads((fixtures / "cases.json").read_text())
+    sources = json.loads((HERE / "sources.json").read_text())
+    for name in dict.fromkeys(spec["pdf"] for spec in cases.values()):
+        verify(cache / name, sources[name], args.download)
 
     images = args.work / "images"
     images.mkdir(parents=True, exist_ok=True)
     hashes = {}
-    for name, spec in json.loads((HERE / "cases.json").read_text()).items():
+    for name, spec in cases.items():
         variants = [(name, spec["dpi"])]
         if "rect" in spec:
             variants.append(("low-" + name, 85))
@@ -67,7 +71,7 @@ def main():
             hashes[target.name] = digest(target)
     (args.work / "images.json").write_text(json.dumps(hashes, indent=2) + "\n")
     print(f"Rendered {len(hashes)} PNG files in {images}.")
-    expected = json.loads((HERE / "image-hashes.json").read_text())
+    expected = json.loads((fixtures / "image-hashes.json").read_text())
     if hashes != expected:
         print("Rendering differs from the reference set. Check the PDF tools and images before comparing scores.")
     else:

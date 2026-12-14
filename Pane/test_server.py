@@ -239,6 +239,60 @@ class ReaderTests(unittest.TestCase):
             invoked.assert_not_called()
         self.assertEqual(result["tables"][0]["checkStatus"], "estimated")
 
+    def test_optional_guard_caches_hashes_and_revokes_on_drift(self):
+        import hashlib
+        integrity = server.third_integrity
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            guard = server.optional_reader(root)
+            vendor = root / "third-vendor"
+            self.assertEqual(guard.refresh(),integrity.DISABLED)
+            self.assertIsNone(guard.warning)
+            vendor.mkdir()
+            (vendor / ".version").write_text(integrity.VERSION)
+            runtime = vendor / "reader.so"
+            runtime.write_bytes(b"reader")
+            ready = vendor / ".ready"
+            digest = hashlib.sha256(runtime.read_bytes()).hexdigest()
+            pin = hashlib.sha256(f"{digest}  reader.so\n".encode()).hexdigest()
+            with patch.object(integrity,"UNPACKED_SHA256",pin), \
+                    patch.object(integrity,"verify_payload",wraps=integrity.verify_payload) as verify, \
+                    patch.object(server.subprocess,"run") as worker, patch("sys.stderr"):
+                worker.return_value.stdout = b'[{"checks":[["","A","0"]]},null]'
+                def scan():
+                    result = self.sample()
+                    server.add_second_reading(root,result,b"{}")
+                    self.assertEqual(result["tables"][0]["checkStatus"],"complete")
+                    return result,worker.call_args.kwargs["env"][integrity.STAMP_ENV]
+                # No optional native loads or warnings for a disabled reader.
+                result,proof = scan()
+                self.assertEqual(proof,integrity.DISABLED)
+                self.assertNotIn("thirdReaderWarning",result)
+                verify.assert_not_called()
+                ready.touch()
+                expected = guard.refresh()
+                self.assertNotEqual(expected,integrity.DISABLED)
+                for _ in range(2):
+                    result,proof = scan()
+                    self.assertEqual(proof,expected)
+                    self.assertNotIn("thirdReaderWarning",result)
+                verify.assert_called_once()
+                runtime.write_bytes(b"broken")
+                for _ in range(2):
+                    result,proof = scan()
+                    self.assertEqual(proof,integrity.DISABLED)
+                    self.assertEqual(result["thirdReaderWarning"],integrity.WARNING)
+                self.assertEqual(verify.call_count,2)
+                runtime.write_bytes(b"reader")
+                result,proof = scan()
+                self.assertNotEqual(proof,integrity.DISABLED)
+                self.assertNotIn("thirdReaderWarning",result)
+                self.assertEqual(verify.call_count,3)
+                ready.unlink()
+                result,proof = scan()
+                self.assertEqual(proof,integrity.DISABLED)
+                self.assertNotIn("thirdReaderWarning",result)
+
     def test_secondary_failure_preserves_draft(self):
         from unittest.mock import patch
         for problem in (OSError(), subprocess.TimeoutExpired("reader", 1),

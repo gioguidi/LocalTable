@@ -132,9 +132,13 @@ function prepareReview(table) {
       typeof result.uncertain === "boolean" && typeof result.reason === "string" &&
       Number.isInteger(result.passes) && result.passes >= 0;
     if (decided) row[c] = result.value;
+    const previous = result?.separatorRetry && result.previousCheck;
+    const original = typeof previous === "string" && previous !== second && previous !== vision
+      ? " Earlier crop reading was “" + previous + "”." : "";
     table.flags.push({r, c, vision, second, key, decided, chosen:row[c],
-      uncertain: !decided || result.uncertain, corroborated: result?.corroborated, contested: result?.contested,
-      reason: decided ? result.reason : "No automatic choice available. Kept the first reading."});
+      uncertain: !decided || result.uncertain || !!result.separatorRetry,
+      corroborated: result?.corroborated, contested: result?.contested,
+      reason: decided ? result.reason + original : "No automatic choice available. Kept the first reading."});
   }));
   table.initialCount = table.flags.length;
   table.scanReport = table.arithmetic;
@@ -213,6 +217,7 @@ function showSummary(table) {
   const total = table.cells.length * table.cells[0].length;
   const unchecked = table.source ? 0 : total - table.checked - table.masks.size;
   const warnings = [];
+  if (table.thirdReaderWarning) warnings.push(table.thirdReaderWarning);
   if (table.layoutWarning) warnings.push("Compare each amount with its row and column headings. If they don’t line up, crop one table and retry.");
   if (table.fallback) warnings.push("Only Tesseract read this image. Check digits and separators, or retry when Apple Vision is ready.");
   else if (!table.layoutWarning && table.estimated && !table.source) warnings.push("Estimated layout. Check column alignment.");
@@ -558,6 +563,8 @@ async function read(source) {
     tables = incoming.map(prepareReview);
     selected = 0;
     for (const t of tables) {
+      if (!t.source && typeof result.thirdReaderWarning === "string")
+        t.thirdReaderWarning = result.thirdReaderWarning;
       const pageImage = result.pagePreviews?.[t.page] ??
         (t.page === tables[0].page ? result.preview : undefined);
       t.preview = typeof pageImage==="string" && pageImage.startsWith("data:image/png;base64,") ? pageImage : null;

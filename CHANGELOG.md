@@ -1,5 +1,16 @@
 # Release history
 
+## 1.6.1
+
+- Prevent an unrelated measurement column from scaling dollar amounts by 1,000. Recognize currencies and account numbers below a title, and keep year-like payments in currency checks
+- Pause when zero-padded amounts would become text, and prevent mixed-currency totals from receiving a false arithmetic match
+- Enlarge disputed amounts and reread them locally within a short time budget. Preserve the earlier reading for comparison and require review. Stop counting a fallback crop as its own confirmation
+- Block insertion into hidden or filtered-out cells. Pause Auto-insert when an inherited number format would hide or substitute a label. Manual insertion can reset conflicting formats, with guarded Undo
+- Verify the optional reader’s libraries and model at startup and during `localtable check`. Show a warning if verification fails and keep the standard readers available
+- Show the registered version below **Insert table**. Add [seven public test images](Tests/PublicFilings/README.md#optional-holdout) from five additional report excerpts, including three paper scans
+
+To update, save your work, quit Excel, and run `brew update` followed by `brew upgrade gioguidi/tap/localtable && localtable install`. Reopen Excel and look for **LocalTable v1.6.1** in the sidebar.
+
 ## 1.6.0
 
 - Recover lost rows and split amounts in printed statements using recurring column edges. Improve contrast on textured paper and check the original image for redactions

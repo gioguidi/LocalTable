@@ -53,7 +53,7 @@ class ReadinessTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        self.page = b"<title>LocalTable</title>"
+        self.page = b'<title>LocalTable</title><footer><small id="version">LocalTable v1.5.0</small></footer>'
         self.files = {"/example.png": b"example", "/fake/taskpane.html?source=file": self.page}
         public = self.root / "public"
         public.mkdir()
@@ -98,6 +98,11 @@ class ReadinessTests(unittest.TestCase):
         self.assertNotIn("/api/read", self.calls)
         self.assertNotIn("/api/clipboard", self.calls)
 
+    def test_footer_must_match_excel_registration(self):
+        self.registration.return_value = "1.6.1"
+        with self.assertRaisesRegex(ValueError, "sidebar page"):
+            check_install.check(self.root, "--ready")
+
     def test_probe_rejects_unexpected_responses(self):
         self.preparing = None
         with self.assertRaisesRegex(ValueError, "startup status"):
@@ -127,6 +132,17 @@ class ReadinessTests(unittest.TestCase):
     def test_full_check_stops_before_requesting_modified_runtime(self):
         self.integrity.side_effect = ValueError("changed release")
         with self.assertRaisesRegex(ValueError, "changed release"):
+            check_install.check(self.root)
+        self.assertFalse(self.calls)
+
+    def test_full_check_rejects_modified_optional_files_before_helper_sample(self):
+        import third_integrity
+        vendor = self.root / "third-vendor"
+        vendor.mkdir()
+        (vendor / ".version").write_text(third_integrity.VERSION)
+        (vendor / ".ready").touch()
+        (vendor / "model.onnx").write_bytes(b"unexpected")
+        with self.assertRaisesRegex(ValueError, "optional PP-OCRv5 reader failed integrity"):
             check_install.check(self.root)
         self.assertFalse(self.calls)
 

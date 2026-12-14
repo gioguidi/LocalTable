@@ -8,12 +8,16 @@ import hashlib
 from io import BytesIO
 import json
 import math
+import os
 from pathlib import Path
 import subprocess
 import sys
 import time
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import third_integrity
+
 VENDOR = HERE / "third-vendor"
 MODEL = VENDOR / "en_PP-OCRv5_rec_mobile.onnx"
 MODEL_SHA256 = "c3461add59bb4323ecba96a492ab75e06dda42467c9e3d0c18db5d1d21924be8"
@@ -24,10 +28,14 @@ TIMEOUT = 1.4
 
 
 def available():
-    """The optional local package must have passed the installer's smoke test."""
-    ready = VENDOR / ".ready"
-    return (not VENDOR.is_symlink() and not ready.is_symlink() and ready.is_file()
-            and MODEL.is_file() and not MODEL.is_symlink())
+    """The service can veto optional work without disabling either standard reader."""
+    if os.environ.get(third_integrity.STAMP_ENV) == third_integrity.DISABLED:
+        return False
+    try:
+        return (third_integrity.state(VENDOR) == (third_integrity.VERSION, True)
+                and MODEL.is_file() and not MODEL.is_symlink())
+    except (OSError, ValueError):
+        return False
 
 
 def confirm(crops, deadline):
@@ -50,11 +58,14 @@ def confirm(crops, deadline):
     if not keys or not math.isfinite(seconds) or seconds < .25:
         return {}
     try:
+        environment = {"PATH": "/usr/bin:/bin", "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"}
+        if third_integrity.STAMP_ENV in os.environ:
+            environment[third_integrity.STAMP_ENV] = os.environ[third_integrity.STAMP_ENV]
         job = subprocess.run(
             [sys.executable, "-I", "-B", "-S", str(HERE / "third_reader.py"), "--worker"],
             input=json.dumps(images).encode(), stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL, timeout=seconds, check=True,
-            env={"PATH": "/usr/bin:/bin", "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"},
+            env=environment,
         )
         values = json.loads(job.stdout)
         if not isinstance(values, list) or len(values) != len(keys):
@@ -64,13 +75,20 @@ def confirm(crops, deadline):
         return {}
 
 
-def _session(vendor):
-    sys.path[:0] = [str(vendor), str(HERE / "ocr-vendor")]
-    import onnxruntime as ort
-
+def _session(vendor, stamp=None):
+    # Only the helper supplies a verified inventory. Standalone calls,
+    # including setup's smoke test, always hash the full package.
+    if stamp is None:
+        third_integrity.verify_payload(vendor)
+    elif (third_integrity.state(vendor) != (third_integrity.VERSION, True)
+          or third_integrity.fingerprint(vendor) != stamp):
+        raise ValueError(third_integrity.WARNING)
     data = (vendor / MODEL.name).read_bytes()
     if hashlib.sha256(data).hexdigest() != MODEL_SHA256:
         raise ValueError("Unexpected recognition model")
+    sys.path[:0] = [str(vendor), str(HERE / "ocr-vendor")]
+    import onnxruntime as ort
+
     if hasattr(ort, "disable_telemetry_events"):
         ort.disable_telemetry_events()
     options = ort.SessionOptions()
@@ -150,7 +168,8 @@ elif __name__ == "__main__" and sys.argv[1:] == ["--worker"] and available():
         payload = sys.stdin.buffer.read(MAX_BYTES + 1024)
         inputs = json.loads(payload)
         if isinstance(inputs, list) and 0 < len(inputs) <= MAX_CROPS:
-            json.dump(_read(_session(VENDOR), inputs), sys.stdout)
+            session = _session(VENDOR, os.environ.get(third_integrity.STAMP_ENV))
+            json.dump(_read(session, inputs), sys.stdout)
     except Exception:
         # Never include input data, including damaged PNGs, in logs or errors.
         sys.exit(1)

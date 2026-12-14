@@ -83,9 +83,11 @@ def choose(vision, second, confidence, retry=None, retry_conf=0, local=None,
            peers=(), neighbors=(), fallback=False):
     """Multiple runs of one engine are correlated, so don't treat them as equal votes."""
     a, b = clean(vision), clean(second)
-    rerun = clean(retry) if retry is not None else None
+    # In fallback mode Tesseract supplies both choices. The first crop is
+    # also passed as retry with its confidence. It cannot confirm itself.
+    rerun = clean(retry) if retry is not None and not fallback else None
     other = clean(local) if local else None
-    passes = int(retry is not None) + int(local is not None)
+    passes = int(rerun is not None) + int(local is not None)
 
     def pick(value, reason, weak=False):
         uncertain = weak or fallback or numeric_conflict(vision, second)
@@ -169,7 +171,7 @@ def choose(vision, second, confidence, retry=None, retry_conf=0, local=None,
     # document reading if only the thousands/decimal separator differs.
     if (is_number(a) and is_number(b)
             and a.replace(",", ".") == b.replace(",", ".")):
-        return pick(vision, "Kept the document’s separator. Check the number format.", True)
+        return pick(vision, "Kept the first separator. Check the number format.", True)
     if a in ("S", "s", "l", "I", "O") and is_number(b) and any(is_number(p) for p in peers):
         return pick(second, "A single letter conflicts with the rest of this numeric column.", True)
     if other in (a, b):

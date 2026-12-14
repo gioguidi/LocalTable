@@ -18,10 +18,15 @@ function deferred() {
   return {promise,resolve};
 }
 
+const bounds = () => ({left:0,top:0,right:100,bottom:40,width:100,height:40});
 function element() {
   const classes=new Set();
   return {
-    children:[], dataset:{}, style:{}, value:"", checked:false, parentElement:{scrollTo(){}},
+    children:[], dataset:{}, style:{}, value:"", checked:false,
+    parentElement:{scrollTo(){},getBoundingClientRect:bounds}, getBoundingClientRect:bounds,
+    get rows() { return this.children; },
+    get cells() { return this.children; },
+    get firstChild() { return this.children[0]; },
     classList:{
       add:(...names)=>names.forEach(name=>classes.add(name)),
       remove:(...names)=>names.forEach(name=>classes.delete(name)),
@@ -36,7 +41,7 @@ function element() {
     setAttribute(name,val) { this[name]=val; },
     removeAttribute(name) { delete this[name]; },
     addEventListener(name,fn) { this["on"+name]=fn; },
-    querySelector() { return null; },
+    querySelector(selector) { return selector==="span" ? element() : null; },
     createTHead() { return element(); },
     createTBody() { this.tBodies=[element()]; return this.tBodies[0]; },
     insertRow() { return this.appendChild(element()); },
@@ -238,6 +243,47 @@ test("corroboration never hides a disputed amount in the second table",async()=>
   assert.equal($("confidence").dataset.level,"review");
   $("stackWarnings").children[0].onclick();
   assert.match($("summary").textContent,/1 uncertain/);
+});
+
+test("an enlarged crop cannot erase an earlier separator dispute or authorize insertion",async()=>{
+  const {$,state,writes,toggle,flush}=await pane();
+  state.scan={tables:[{
+    cells:grid("$ 1,200").cells,checks:grid("$1,200").cells,checkStatus:"complete",
+    decisions:{"1:1":{value:"$1,200",previousCheck:"$1.200",separatorRetry:true,
+      uncertain:false,corroborated:true,reason:"Enlarged crop.",passes:3}}
+  }]};
+  toggle("autoInsert");
+  $("paste").onclick();
+  await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("confidence").dataset.level,"review");
+  assert.match($("summary").textContent,/1 uncertain/);
+  assert.match($("notice").textContent,/Auto-insert skipped.*reread/);
+  $("reviewChoices").onclick();
+  assert.match($("decisionReason").textContent,/Earlier crop reading was “\$1\.200”/);
+  $("useTesseract").onclick();
+  await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("confidence").dataset.level,"ready");
+});
+
+test("an integrity warning pauses automatic image writes and disappears on the next healthy scan",async()=>{
+  const {$,state,writes,toggle,flush}=await pane();
+  const cells=grid().cells;
+  state.scan={thirdReaderWarning:"Reader verification failed. Run localtable check.",
+    tables:[{cells,checks:structuredClone(cells),checkStatus:"complete"}]};
+  toggle("autoInsert");
+  $("paste").onclick();
+  await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("confidence").dataset.level,"review");
+  assert.match($("checked").textContent,/localtable check/);
+  assert.equal($("checked").hidden,false);
+  delete state.scan.thirdReaderWarning;
+  $("paste").onclick();
+  await flush();
+  assert.equal(writes.length,1);
+  assert.doesNotMatch($("checked").textContent,/localtable check/);
 });
 
 test("changing PDF tables uses the corresponding page or hides the original",async()=>{

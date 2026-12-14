@@ -12,10 +12,10 @@ runtime = verify_runtime(stage)
 files = ["Install Sidebar.command", "Remove Sidebar.command", "Pane/new_certificate.sh",
          "Pane/python.sh", "Pane/integrity.py",
          "Pane/configure.py", "Pane/installer.py", "Pane/registration.py", "Pane/manifest.xml.in",
-         "Pane/check_install.py", "Pane/setup_third_reader.py"]
+         "Pane/check_install.py", "Pane/setup_third_reader.py", "Pane/third_integrity.py"]
 files.extend("dist/pane/stage/" + name for name in (
     "release-manifest.json", "server.py", "second_reader.py", "fast_layout.py", "recover_layout.py", "choose_reading.py", "finance.py",
-    "visual_style.py", "structured.py", "third_reader.py", "public/policy.js", "public/validation.js", "bin/LocalTableOCR", "public/taskpane.html", "public/pane.js",
+    "visual_style.py", "structured.py", "third_reader.py", "third_integrity.py", "public/policy.js", "public/validation.js", "bin/LocalTableOCR", "public/taskpane.html", "public/pane.js",
     "public/excel.js", "public/pane.css", "public/example.png", "public/office/LICENSE.md",
     "public/office/index.js", "public/office/excel/index.js", "public/office/excel/lib/officebase.js",
     "public/office/excel/lib/excelapis.js", *(f"public/icons/{s}.png" for s in [16,32,64,80])

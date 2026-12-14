@@ -1,10 +1,12 @@
 """Offline scoring checks. No model, download, worksheet, or clipboard access."""
+import json
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from score import classify, evaluate
+from score import HERE, classify, evaluate, score
 
 
 class ScoringTests(unittest.TestCase):
@@ -46,6 +48,35 @@ class ScoringTests(unittest.TestCase):
                          ("columns", [2, 2]), ("shape", [3, 3]), ("blocks", [[1, 3], [1, 3]])]:
             with self.subTest(key=key, bad=bad), self.assertRaises(ValueError):
                 evaluate(self.case, {**self.mapping, key: bad}, self.run_data, "automatic")
+
+    def test_holdout_is_separate_and_uses_the_shared_source_list(self):
+        extra = HERE / "holdout"
+        cases = json.loads((extra / "cases.json").read_text())
+        sources = json.loads((HERE / "sources.json").read_text())
+        self.assertTrue(cases.keys().isdisjoint(json.loads((HERE / "cases.json").read_text())))
+        self.assertEqual(len(cases), 5)
+        self.assertEqual(len({case["pdf"] for case in cases.values()}), 4)
+        self.assertTrue(all(case["pdf"] in sources for case in cases.values()))
+        amounts = [v for case in cases.values() for row in case["amounts"] for v in row if v is not None]
+        self.assertEqual(len(amounts), 102)
+
+    def test_holdout_selects_its_own_images_and_reference_positions(self):
+        with TemporaryDirectory() as folder:
+            work = Path(folder)
+            (work / "outputs").mkdir()
+            hashes = (HERE / "holdout/image-hashes.json").read_text()
+            (work / "images.json").write_text(hashes)
+            for name, digest in json.loads(hashes).items():
+                record = {"image": name, "sha256": digest, "run": "test", "readSeconds": 0,
+                          "result": {"error": "no table"}}
+                (work / "outputs" / Path(name).with_suffix(".json")).write_text(json.dumps(record))
+            with self.assertRaisesRegex(ValueError, "--holdout"):
+                score(work)
+            results = score(work, holdout=True)
+            self.assertEqual(len(results), 7)
+            for group, expected in (("scan", 47), ("150dpi", 55), ("85dpi", 55)):
+                actual = sum(v["automatic"]["missing"] for v in results.values() if v["group"] == group)
+                self.assertEqual(actual, expected)
 
 
 if __name__ == "__main__":

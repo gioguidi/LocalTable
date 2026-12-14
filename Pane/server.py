@@ -1,5 +1,6 @@
 """Offline Excel task pane. Run python3.13 -I -B -S server.py from the install."""
 import base64
+from functools import lru_cache
 import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -18,6 +19,7 @@ from urllib.parse import parse_qs
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import finance
 import structured
+import third_integrity
 
 PORT = 43827
 LIMITS = {"/api/clipboard": 0, "/api/paste": 6_000_000, "/api/read": 80_000_000,
@@ -58,6 +60,45 @@ def read_asset(root, name):
         os.close(base)
 
 
+class OptionalReader:
+    """Keep the known-good inventory in the helper, never in the vendor folder."""
+    def __init__(self, root):
+        self.vendor = root / "third-vendor"
+        self.lock = threading.Lock()
+        self.checked = None
+        self.stamp = third_integrity.DISABLED
+        self.warning = None
+
+    def refresh(self):
+        with self.lock:
+            current = None
+            try:
+                version, enabled = third_integrity.state(self.vendor)
+                if not enabled:
+                    self.checked = self.warning = None
+                    self.stamp = third_integrity.DISABLED
+                else:
+                    if version != third_integrity.VERSION:
+                        raise ValueError("Update the optional reader.")
+                    current = third_integrity.fingerprint(self.vendor)
+                    if current != self.checked:
+                        self.stamp = third_integrity.verify_payload(self.vendor)
+                        self.checked = self.stamp
+                        self.warning = None
+            except (OSError, ValueError):
+                self.checked = current
+                self.stamp = third_integrity.DISABLED
+                if not self.warning:
+                    self.warning = third_integrity.WARNING
+                    print(self.warning, file=sys.stderr, flush=True)
+            return self.stamp
+
+
+@lru_cache(maxsize=4)
+def optional_reader(root):
+    return OptionalReader(root)
+
+
 def add_second_reading(root, result, raw):
     """Share only the strings and preview with Excel. Never discard the Vision draft."""
     image = result.pop("scanPNG", None)
@@ -69,13 +110,18 @@ def add_second_reading(root, result, raw):
         table["checkStatus"] = "estimated" if table.get("estimated") else "unavailable"
     if not image:
         return
+    reader = optional_reader(root)
+    environment = os.environ.copy()
+    environment[third_integrity.STAMP_ENV] = reader.refresh()
+    if reader.warning:
+        result["thirdReaderWarning"] = reader.warning
     try:
         # Native libraries stay outside the service. A crash or a timeout leaves
         # the original OCR editable, with an explicit warning in the task pane.
         job = subprocess.run(
             [sys.executable, "-I", "-B", "-S", str(root / "second_reader.py")],
             input=raw, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            timeout=11, check=True,
+            timeout=11, check=True, env=environment,
         )
         readings = json.loads(job.stdout)
     except (OSError, subprocess.SubprocessError, ValueError, RecursionError):
@@ -374,7 +420,11 @@ class Handler(BaseHTTPRequestHandler):
         if not size and LIMITS[self.path]:
             return self.send_error(400)
         if self.path == "/api/status":
-            return self.reply(200, json.dumps({"preparing":_preparing.locked()}).encode())
+            status = {"preparing":_preparing.locked()}
+            warning = optional_reader(self.server.root).warning
+            if warning:
+                status["thirdReaderWarning"] = warning
+            return self.reply(200, json.dumps(status).encode())
         if not self.server.workers.acquire(blocking=False):
             return self.send_error(503)
         try:
@@ -401,6 +451,7 @@ class LocalServer(ThreadingHTTPServer):
         self.token = (self.root / "token").read_text("ascii").strip()
         if not re.fullmatch("[a-f0-9]{64}", self.token):
             raise ValueError("Invalid LocalTable token")
+        optional_reader(self.root).refresh()
         self.tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         self.tls.minimum_version = ssl.TLSVersion.TLSv1_2
         self.tls.load_cert_chain(self.root / "localhost.pem", self.root / "localhost.key")
