@@ -83,6 +83,12 @@ Check the year headers separately. In the initial 150 dpi Amazon assets run, the
 
 ## Review queue comparison
 
+**Release 1.8.0** produced 406 orange flags across 41 images, compared with 694 in 1.7.1. Correct numbers flagged for review fell from 456 to 224. Of 1,074 labeled positions, 1,043 received the correct Excel number (97.1%), 10 held matching text, 20 held other text, and one was missing. No labeled position received an incorrect number. Seven more values became numbers in the 85 dpi Walmart comprehensive income excerpt after the signed attribution check. Five of the seven retained an OCR warning.
+
+Median recognition time was 2.15 seconds after model preparation, with a maximum of 3.82 seconds. Four images used fallback. Four were eligible for simulated Auto-insert, all with their mapped numbers correct. The other 37 required review. The reported times exclude Excel writes. This is a development benchmark, not an independent estimate of accuracy on new documents.
+
+### Intermediate runs
+
 All runs used the same Mac with PP-OCRv5 enabled, Automatic mode, a simulated Excel host, and all 41 images above. Counts cover all table blocks after conversion checks. Orange flags count OCR differences in the preview. Separate numeric warnings may also mark a cell. The first development pass changed the review queue. The second improved the crops and allowed individually verified amounts to clear in partially checked tables.
 
 | Measure | 1.7.1 | First pass | Second pass, first run | Second pass, repeat |

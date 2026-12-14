@@ -1,4 +1,4 @@
-# Install LocalTable 1.7.1 on Mac
+# Install LocalTable 1.8.0 on Mac
 
 [Walkthrough](../README.md) · [Homebrew](#homebrew) · [Dependencies](#dependencies) · [Manual install](#build-and-install) · [Optional reader](#optional-third-reader) · [Update](#update) · [Remove](#remove) · [Troubleshooting](#troubleshooting)
 
@@ -66,10 +66,10 @@ This release depends on Mac frameworks, Apple silicon OCR libraries, Keychain, a
 
 ### 1. Get and verify the source
 
-Download **Source code (tar.gz)** from the [1.7.1 release](https://github.com/gioguidi/LocalTable/releases/tag/v1.7.1) and expand it. In Terminal, type `cd` followed by a space, drag the expanded folder into Terminal, and press Return. Alternatively, clone the tag.
+Download **Source code (tar.gz)** from the [1.8.0 release](https://github.com/gioguidi/LocalTable/releases/tag/v1.8.0) and expand it. In Terminal, type `cd` followed by a space, drag the expanded folder into Terminal, and press Return. Alternatively, clone the tag.
 
 ```sh
-git clone --branch v1.7.1 https://github.com/gioguidi/LocalTable.git
+git clone --branch v1.8.0 https://github.com/gioguidi/LocalTable.git
 cd LocalTable
 ```
 
@@ -79,7 +79,7 @@ Before building, check the release signing key against the fingerprint below. Us
 shasum -a 256 release/signing.pub
 ```
 
-The SHA-256 fingerprint for the 1.7.1 release key is `1be714bda045f5d827ea4079fba4ceb968f7a16668d479a246eddf4afa09e2da`. If it matches, verify the signed source files from the project root.
+The SHA-256 fingerprint for the 1.8.0 release key is `1be714bda045f5d827ea4079fba4ceb968f7a16668d479a246eddf4afa09e2da`. If it matches, verify the signed source files from the project root.
 
 ```sh
 ./script/verify_source.sh
@@ -119,7 +119,7 @@ Open a blank workbook. Look for **LocalTable** on the **Home** ribbon. If it is 
 
 Select **C3** and click **Try a sample table → Insert table**. Confirm **D4** contains `1250` and **F4** displays `40%`. Click **Undo** before editing. Follow the [screenshot walkthrough](../README.md#your-first-import) for a clipboard import.
 
-Check the version under **Insert table** at the bottom of the Excel sidebar. After an upgrade, it should read **LocalTable v1.7.1**. If the previous version is still visible, save your work, quit Excel, rerun the registration step, and reopen Excel. The sidebar reads its version locally. The command `localtable --version` shows the Homebrew package version, which can differ until registration is complete.
+Check the version under **Insert table** at the bottom of the Excel sidebar. After an upgrade, it should read **LocalTable v1.8.0**. If the previous version is still visible, save your work, quit Excel, rerun the registration step, and reopen Excel. The sidebar reads its version locally. The command `localtable --version` shows the Homebrew package version, which can differ until registration is complete.
 
 ## Optional third reader
 
@@ -185,7 +185,7 @@ If the formula is already current, run `localtable install` directly. For a **ma
 
 Upgrading from 1.4.x moves the optional reader to CPython 3.13 and keeps its enabled or disabled state. Setup reuses the previous model and license when their hashes match and fetches the required Python 3.13 wheels. A two-reader installation skips this step.
 
-For an **offline migration**, use the 1.7.1 `--sources` command under [Optional third reader](#optional-third-reader) to prepare the files in advance. After upgrading the Homebrew formula or staging the manual build, replace the usual registration command with the matching command below. The `--offline DIR` flag covers optional reader migration during registration. Homebrew and a first source build still need their dependencies.
+For an **offline migration**, use the 1.8.0 `--sources` command under [Optional third reader](#optional-third-reader) to prepare the files in advance. After upgrading the Homebrew formula or staging the manual build, replace the usual registration command with the matching command below. The `--offline DIR` flag covers optional reader migration during registration. Homebrew and a first source build still need their dependencies.
 
 ```sh
 # Homebrew

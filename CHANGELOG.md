@@ -1,12 +1,18 @@
 # Release history
 
-## Unreleased
+## 1.8.0
 
 - Show unresolved readings in **Review choices** and keep settled alternatives under **View resolved**
 - Clear warnings for simple label differences and independently confirmed thousands separators after checking the exact Excel value and other amounts in the same column
 - Read large unsigned counts near their original print size to avoid unnecessary disagreements caused by enlargement
 - Keep outdented headings intact, give clipped last digits and parentheses more room, and recheck blank decimal amounts on gray paper
 - Resolve confirmed thousands separators even when unrelated cells lack a second reading. Incomplete tables still require manual insertion
+- Recognize grouped comprehensive income amounts when signed adjustments reconcile exactly across independent columns and a decimal interpretation fails. Leave ambiguous values as text
+- Preserve redactions at both the original and expanded crop widths
+
+See the [public filing results](Tests/PublicFilings/README.md#review-queue-comparison) for accuracy, review counts, and fallback behavior. No additional dependency is required.
+
+To update, save your work, quit Excel, and run `brew update` followed by `brew upgrade gioguidi/tap/localtable && localtable install`. Reopen Excel and look for **LocalTable v1.8.0** below **Insert table**.
 
 ## 1.7.1
 
