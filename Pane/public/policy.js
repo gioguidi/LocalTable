@@ -116,6 +116,77 @@ function confirmed(t,r,c) {
     decision.value===t.cells[r][c] && (decision.cropConfirmed===true || decision.corroborated===true);
 }
 
+// Keep the original disagreement available. A separate resolution belongs
+// to this draft and conversion only, never to a saved OCR decision.
+export function needsReview(f) {
+  return f.numberWarning===true || (!f.resolution &&
+    Boolean(f.decided===false || f.uncertain || f.contested || material(f)));
+}
+
+function warningCells(report) {
+  const keys = ["issues","caution","ambiguous","unconverted","mixedPercent","mixedCurrency","scaleRisk"];
+  return new Set(keys.flatMap(k=>(report?.[k]||[]).map(([r,c])=>coordinate(r,c))));
+}
+
+const groupedInteger = /^(?:[1-9]\d{0,2}(?:,\d{3}){1,4}|\([1-9]\d{0,2}(?:,\d{3}){1,4}\))$/;
+function groupingCandidate(t,f) {
+  const {r,c,key,vision,second,chosen} = f, decision = t.decisions?.[key];
+  return f.decided && c>0 && key===coordinate(r,c) && !t.source && !t.fallback &&
+    !t.thirdReaderWarning && t.checkStatus==="complete" &&
+    !t.edited?.has(key) && !t.masks.has(key) && !f.contested && !decision?.contested &&
+    !decision?.separatorRetry && decision?.corroborated===true && decision.value===chosen &&
+    chosen===vision && chosen===t.cells[r]?.[c] && second===t.checks?.[r]?.[c] &&
+    groupedInteger.test(chosen) &&
+    (second===chosen.replaceAll(",",".") || second===chosen.replaceAll(",",""));
+}
+
+function sameLabel(t,f) {
+  // Printed dot leaders often extend past the last word of a row label.
+  // Keep every word, number, unit, and internal punctuation mark intact.
+  if (f.c!==0 || !f.decided || f.contested || t.decisions?.[f.key]?.separatorRetry ||
+      !correctable(f.vision) || !correctable(f.second) || material(f)) return false;
+  const text = s => s.trim().replace(/[. ]+$/,"").toLowerCase();
+  return text(f.vision).length>=3 && text(f.vision)===text(f.second);
+}
+
+export function resolveReadings(t,data,offset=0) {
+  const report=t.arithmetic, excluded=warningCells(report);
+  for (const f of t.flags) {
+    // Even a harmless OCR difference can accompany a separate conversion
+    // warning. Keep that cell in the queue until the value checks out.
+    f.numberWarning=excluded.has(f.key);
+    f.resolution = !f.numberWarning && sameLabel(t,f) ?
+      "The label matches apart from capitalization or trailing dots." : "";
+  }
+  // A layout warning still blocks the entire table in assessment(). It
+  // does not negate independent agreement about the digits in a cell.
+  if (!data || !report?.groupedUS?.length || t.fallback || t.thirdReaderWarning ||
+      t.checkStatus!=="complete" || t.reused?.size || report.different || report.caution?.length ||
+      report.mixedCurrency?.length || report.mixedPercent?.length) return;
+  // Only consider a value the local converter actually returned as a
+  // grouped integer in Automatic mode. Count distinct, confirmed peers,
+  // excluding the candidate itself, edits and alternative crop retries.
+  const readings = t.readings || new Map(t.flags.map(f=>[f.key,f]));
+  const peers = new Map(), candidates = [];
+  for (const [r,c] of report.groupedUS) {
+    const key=coordinate(r,c), f=readings.get(key), raw=t.cells[r]?.[c];
+    if (!c || excluded.has(key) || t.masks.has(key) || t.edited?.has(key) || !groupedInteger.test(raw) ||
+        data.percent?.[r+offset]?.[c]!==false) continue;
+    const value=Number(raw.replaceAll(",","").replace(/^\((.+)\)$/,"-$1"));
+    if (data.values?.[r+offset]?.[c]!==value) continue;
+    if (f) {
+      if (!groupingCandidate(t,f)) continue;
+      candidates.push(f);
+    } else if (t.checks?.[r]?.[c]!==raw || t.decisions?.[key]) continue;
+    if (!peers.has(c)) peers.set(c,new Set());
+    peers.get(c).add(Math.abs(value));
+  }
+  for (const f of candidates) {
+    if (peers.get(f.c).size>=3)
+      f.resolution="The local third reader and other amounts in this column confirm the thousands separator.";
+  }
+}
+
 const year = /^(?:19|20)\d{2}$/;
 const headingMark = /^["'_][ \u00a0]+/;
 const dollarMark = /^S[ \u00a0]+/;
@@ -212,7 +283,7 @@ function splitAccountingRow({cells:rows, flags=[], edited}) {
   return -1;
 }
 
-export function assessment(t) {
+export function assessment(t,beforeConversion=false) {
   if (t.thirdReaderWarning) return ["review","The optional reader could not be verified. Check the scan before inserting."];
   if (t.layoutWarning) return ["review","Check the table layout. Rows or columns may be missing or misaligned."];
   if (t.skippedPages?.length) return ["review","Skipped PDF pages "+t.skippedPages.join(", ")+". Check the source file."];
@@ -229,10 +300,13 @@ export function assessment(t) {
   // displayed choices may now look equivalent despite the earlier conflict.
   if (t.flags.some(f=>t.decisions?.[f.key]?.separatorRetry))
     return ["review","Compare the reread amounts with the picture before inserting."];
-  const conflicts=t.flags.filter(material);
+  // Only the initial scan may defer a grouping decision. The final
+  // pre-write assessment requires a resolution from the typed payload.
+  const conflicts=t.flags.filter(f=>!f.resolution && material(f) &&
+    !(beforeConversion && groupingCandidate(t,f)));
   if (conflicts.some(f=>!corroboratedMark(t,f))) return ["review","The readers disagree on a figure or unit."];
   if (conflicts.length) return ["check","Compare the highlighted cells with the source."];
-  if (t.reused?.size || t.flags.some(f=>f.uncertain || f.contested)) return ["check","Yellow marks cells to check in Excel."];
+  if (t.reused?.size || t.flags.some(needsReview)) return ["check","Yellow marks cells to check in Excel."];
   if (t.estimated) return ["check","The table layout was reconstructed."];
   return ["ready","No unresolved conflicts."];
 }
@@ -260,13 +334,9 @@ export function decorate(data,sources,formatting,fit) {
   const styles=[], generalFormats=[], highlights=[], widths=Array(data.values[0].length).fill(52);
   let offset=0;
   for (const table of sources) {
-    const marked = new Set([...table.flags.filter(f=>f.uncertain || f.contested || material(f)).map(f=>f.key),
-      ...(table.reused || [])]);
-    for (const [r,c] of [...(table.arithmetic?.issues||[]),...(table.arithmetic?.caution||[]),
-                         ...(table.arithmetic?.ambiguous||[]),...(table.arithmetic?.unconverted||[]),
-                         ...(table.arithmetic?.mixedPercent||[]),...(table.arithmetic?.mixedCurrency||[]),
-                         ...(table.arithmetic?.scaleRisk||[])])
-      marked.add(coordinate(r,c));
+    const marked = warningCells(table.arithmetic);
+    for (const f of table.flags) if (needsReview(f)) marked.add(f.key);
+    for (const key of table.reused || []) marked.add(key);
     const mapped = new Map((table.styles||[]).map(s=>[coordinate(s.r,s.c),s]));
     const head = table.cells.length>1 && table.cells[0].every(v=>
       !v.trim() || /[A-Za-z]/.test(v) || /^(19|20)\d\d$/.test(v.trim()));

@@ -22,6 +22,42 @@ function accountingRow(label, values, readings, repeats=[]) {
   return table;
 }
 
+test("only superficial differences in plain labels resolve without numeric evidence",async()=>{
+  const {resolveReadings,needsReview}=await policy;
+  for (const [vision,second,review] of [
+    ["Cash","CASH ....",false],["Net sales....","Net sales",false],
+    ["Cash","Cash flow",true],["USD","USD....",true],["Millions","millions...",true],
+    ["Sales 2024","Sales 2024...",true],["Sales","",true],["Retail","Re.tail",true]
+  ]) {
+    const t=sample(), f={r:1,c:0,key:"1:0",vision,second,chosen:vision,decided:true,uncertain:true};
+    t.flags=[f];
+    resolveReadings(t);
+    assert.equal(needsReview(f),review,vision);
+    f.contested=true;
+    resolveReadings(t);
+    assert.equal(needsReview(f),true);
+  }
+});
+
+test("stacked grouping evidence uses block coordinates and the typed value at its own offset",async()=>{
+  const {resolveReadings,needsReview}=await policy;
+  const cells=[["Inventory","7,400"],["Cash","3,270"],["Profit","(1,300)"]];
+  const checks=structuredClone(cells);
+  checks[2][1]="(1300)";
+  const f={r:2,c:1,key:"2:1",vision:"(1,300)",second:"(1300)",chosen:"(1,300)",decided:true,uncertain:true};
+  const t={...sample(),cells,checks,flags:[f],decisions:{"2:1":{value:f.chosen,corroborated:true}},
+    arithmetic:{groupedUS:[[0,1],[1,1],[2,1]]}};
+  const values=[["Other",450],["",""],["Inventory",7400],["Cash",3270],["Profit",-1300]];
+  const data={values,percent:values.map(()=>[false,false])};
+  resolveReadings(t,data,2);
+  assert.equal(needsReview(f),false);
+  resolveReadings(t,data,0);
+  assert.equal(needsReview(f),true);
+  values[4][1]=1300;
+  resolveReadings(t,data,2);
+  assert.equal(needsReview(f),true);
+});
+
 test("layout warnings take priority for images and structured tables",async()=>{
   const {assessment}=await policy;
   for (const source of [undefined,"html","tsv","pdf"]) {

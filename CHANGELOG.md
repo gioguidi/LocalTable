@@ -1,5 +1,11 @@
 # Release history
 
+## Unreleased
+
+- Show unresolved readings in **Review choices** and keep settled alternatives under **View resolved**
+- Clear warnings for simple label differences and independently confirmed thousands separators after checking the exact Excel value and other amounts in the same column
+- Read large unsigned counts near their original print size to avoid unnecessary disagreements caused by enlargement
+
 ## 1.7.1
 
 - Read large grouped integers at two different scales during fallback recognition. Keep the review requirement when a table uses the fallback reader

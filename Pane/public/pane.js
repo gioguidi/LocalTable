@@ -1,8 +1,8 @@
-import {assessment as scanAssessment, sourceName, Corrections, decorate, material} from "/policy.js";
+import {assessment as scanAssessment, sourceName, Corrections, decorate, material, needsReview, resolveReadings} from "/policy.js";
 import {applyReports, validationWarning, numericWarnings, warningKey} from "/validation.js";
 
-function assessment(t) {
-  const [level,message] = scanAssessment(t);
+function assessment(t,beforeConversion=false) {
+  const [level,message] = scanAssessment(t,beforeConversion);
   const warning = validationWarning(t);
   if (level === "review" && warning && !t.checking && !t.validationError &&
       (t.arithmetic?.scaleRisk?.length || t.arithmetic?.mixedCurrency?.length))
@@ -160,13 +160,47 @@ function prepareReview(table) {
       corroborated: result?.corroborated, contested: result?.contested,
       reason: decided ? result.reason + original : "No automatic choice available. Kept the first reading."});
   }));
-  table.initialCount = table.flags.length;
+  // Accepting the existing choice dismisses its flag, but does not erase
+  // independent evidence for other amounts in the same column.
+  table.readings = new Map(table.flags.map(f=>[f.key,f]));
   table.scanReport = table.arithmetic;
   if ($("learn").checked) corrections.capture(table);
+  resolveReadings(table);
   return table;
 }
 function uncertainCount(table) {
-  return table.flags.filter(item => item.uncertain || item.contested || material(item)).length;
+  return table.flags.filter(needsReview).length;
+}
+function choices(table) {
+  return table.flags.filter(f=>needsReview(f)===(table.reviewing==="uncertain"));
+}
+function explanation(f) {
+  if (f.numberWarning) return "Check the number warning for this cell. " + f.reason;
+  return f.resolution || (material(f) ? "Conflicting figures. " :
+    f.uncertain ? "Uncertain. " : "") + f.reason;
+}
+function updateChoice(table,item,input) {
+  input.parentElement.classList.toggle("flag",needsReview(item));
+  input.setAttribute("aria-describedby","summary");
+  input.title = table.labels[0] + " · " + (item.vision || "Blank") +
+    "\n" + table.labels[1] + " · " + (item.second || "Blank") + "\n" + explanation(item);
+  input.setAttribute("aria-description", input.title);
+}
+function updateReadings(sources,data,numbers) {
+  let offset=0;
+  for (const table of sources) {
+    const current = table.reviewing && choices(table)[table.cursor];
+    resolveReadings(table,numbers==="automatic" ? data : null,offset);
+    offset+=table.cells.length+1;
+    if (current) {
+      // Keep the same cell selected if validation finishes during review.
+      table.reviewing=needsReview(current) ? "uncertain" : "resolved";
+      table.cursor=choices(table).indexOf(current);
+    }
+    if (table===tables[selected]) {
+      for (const item of table.flags) updateChoice(table,item,displayedInputs.get(item.key));
+    }
+  }
 }
 function showTotals(table) {
   const report = table.arithmetic;
@@ -248,32 +282,40 @@ function showSummary(table) {
   $("checked").classList.toggle("warn", !!warnings.length);
   $("checked").hidden = !warnings.length && (!!count || !!table.source || !!table.reused?.size);
   $("checked").textContent = warnings.length ? warnings.join(" ") :
-    table.initialCount ? "All choices reviewed." : "Both readers agreed on all " + total + " cells.";
+    table.readings.size ? "All choices reviewed." : "Both readers agreed on all " + total + " cells.";
   $("choicesBar").hidden = !count;
   if (!count) {
     table.reviewing = false;
+    $("summary").textContent = "";
     $("hint").textContent = "Click a cell to edit it.";
     return;
   }
-  const resolved = table.flags.filter(item => item.decided).length;
   const weak = uncertainCount(table);
-  $("summary").textContent = resolved + " auto-selected" + (weak ? " · " + weak + " uncertain" : "");
-  $("reviewChoices").textContent = table.reviewing ? "Hide choices" : "Review choices";
-  $("reviewChoices").setAttribute("aria-expanded", table.reviewing);
+  $("hint").textContent = weak ? "Orange marks readings to check." : "Click a cell to edit it.";
+  $("summary").textContent = weak ? weak + " uncertain" : "";
+  $("reviewChoices").hidden = !weak;
+  $("reviewChoices").textContent = table.reviewing==="uncertain" ? "Hide choices" : "Review choices";
+  $("reviewChoices").setAttribute("aria-expanded", table.reviewing==="uncertain");
+  $("resolvedChoices").hidden = count===weak;
+  $("resolvedChoices").textContent = (table.reviewing==="resolved" ? "Hide " : "View ") + (count-weak) + " resolved";
+  $("resolvedChoices").setAttribute("aria-expanded", table.reviewing==="resolved");
 }
 function cellInput({r,c}) {
   return $("grid").tBodies[0].rows[r].cells[c+1].firstChild;
 }
 function focusDifference(delta) {
   const table = tables[selected];
-  if (!table?.flags.length) return;
-  table.cursor = (table.cursor + delta + table.flags.length) % table.flags.length;
+  if (!table?.reviewing) return;
+  const count=choices(table).length;
+  if (!count) return;
+  table.cursor = (table.cursor + delta + count) % count;
   showDifference(true);
 }
 function showDifference(reveal) {
   $("grid").querySelector("td.current")?.classList.remove("current");
   const table = tables[selected];
-  const item = table?.reviewing ? table.flags[table.cursor] : null;
+  const items = table?.reviewing ? choices(table) : [];
+  const item = items[table?.cursor];
   $("compare").hidden = !item;
   $("checked").hidden = $("choicesBar").hidden = true;
   $("snippet").removeAttribute("src");
@@ -281,15 +323,15 @@ function showDifference(reveal) {
   if (!table) return;
   showSummary(table);
   if (!item) return;
-  const count = table.flags.length;
+  const count = items.length;
   $("difference").textContent = columnName(item.c) + (item.r + 1) + " · " + (table.cursor + 1) + " of " + count;
-  $("decisionReason").textContent = (material(item) ? "Conflicting figures. " :
-    item.uncertain ? "Uncertain. " : "") + item.reason;
+  $("decisionReason").textContent = explanation(item);
   for (const [i,id] of ["useVision","useTesseract"].entries()) {
     $(id).querySelector("span").textContent = table.labels[i];
     $(id).setAttribute("aria-pressed", table.cells[item.r][item.c] === (i ? item.second : item.vision));
   }
-  $("previous").hidden = $("next").hidden = $("keepRemaining").hidden = count < 2;
+  $("previous").hidden = $("next").hidden = count < 2;
+  $("keepRemaining").hidden = table.reviewing!=="uncertain" || count < 2;
   const snippet = table.snippets?.[item.key];
   $("crop").hidden = !snippet;
   if (snippet) $("snippet").src = snippet;
@@ -328,38 +370,48 @@ function resolveDifference(item, value, reveal) {
   const index = table.flags.indexOf(item);
   if (index === -1) return;
   const input = cellInput(item);
-  if (table.cells[item.r][item.c] !== value) {
+  const changed = table.cells[item.r][item.c] !== value;
+  if (changed) {
     table.edited.add(item.key);
     table.reused?.delete(item.key);
-    scheduleChecks();
   }
   input.value = table.cells[item.r][item.c] = value;
   input.classList.toggle("num", /[0-9%)]$/.test(value));
   unflag(item);
   table.flags.splice(index, 1);
-  table.cursor = index < table.flags.length ? index : 0;
+  if (table.reviewing) {
+    const count=choices(table).length;
+    if (!count) table.reviewing=false;
+    if (table.cursor>=count) table.cursor=0;
+  }
+  if (changed) scheduleChecks();
   showDifference(reveal);
   refresh();
   notice();
 }
 function chooseReading(reader) {
   const table = tables[selected];
-  const item = table?.flags[table.cursor];
+  const item = table?.reviewing && choices(table)[table.cursor];
   if (item) resolveDifference(item, item[reader], true);
 }
-$("reviewChoices").onclick = () => {
+function toggleChoices(group) {
   const table = tables[selected];
-  table.reviewing = !table.reviewing;
+  table.reviewing = table.reviewing===group ? false : group;
+  table.cursor=0;
   showDifference(table.reviewing);
-};
+}
+$("reviewChoices").onclick = () => toggleChoices("uncertain");
+$("resolvedChoices").onclick = () => toggleChoices("resolved");
 $("previous").onclick = () => focusDifference(-1);
 $("next").onclick = () => focusDifference(1);
 $("useVision").onclick = () => chooseReading("vision");
 $("useTesseract").onclick = () => chooseReading("second");
 $("keepRemaining").onclick = () => {
   const table = tables[selected];
-  table.flags.forEach(unflag);
-  table.flags = [];
+  if (table.reviewing!=="uncertain") return;
+  choices(table).forEach(unflag);
+  table.flags = table.flags.filter(f=>!needsReview(f));
+  table.reviewing=false;
   table.cursor = 0;
   showDifference(false);
   refresh();
@@ -371,7 +423,6 @@ function renderTable() {
   const {cells} = table;
   const width = cells[0].length;
   $("size").textContent = cells.length + (cells.length === 1 ? " row × " : " rows × ") + width + (width === 1 ? " column" : " columns");
-  $("hint").textContent = table.flags.length ? "Orange marks different readings. Review is optional." : "Click a cell to edit it.";
   const grid = $("grid");
   grid.replaceChildren();
   displayedInputs.clear();
@@ -405,12 +456,7 @@ function renderTable() {
         return;
       }
       if (item) {
-        input.parentElement.classList.add("flag");
-        input.setAttribute("aria-describedby","summary");
-        input.title = table.labels[0] + " · " + (item.vision || "Blank") +
-          "\n" + table.labels[1] + " · " + (item.second || "Blank") +
-          "\n" + (material(item) ? "Conflicting figures. " : item.uncertain ? "Uncertain. " : "") + item.reason;
-        input.setAttribute("aria-description", input.title);
+        updateChoice(table,item,input);
       } else if (table.checked && typeof table.checks?.[r]?.[c] !== "string") {
         input.parentElement.classList.add("unchecked");
         input.title = "Only one reading available.";
@@ -420,15 +466,16 @@ function renderTable() {
         table.reused?.delete(r+":"+c);
         input.parentElement.classList.remove("remembered");
         input.title = row[c] = input.value;
-        scheduleChecks();
-        if (item && input.parentElement.classList.contains("flag"))
+        if (item && table.flags.includes(item))
           resolveDifference(item, input.value, false);
+        scheduleChecks();
         notice();
       });
       input.addEventListener("focus", () => {
         input.select();
-        if (item && input.parentElement.classList.contains("flag")) {
-          table.cursor = table.flags.indexOf(item);
+        if (item && table.reviewing && table.flags.includes(item)) {
+          table.reviewing=needsReview(item) ? "uncertain" : "resolved";
+          table.cursor = choices(table).indexOf(item);
           showDifference(false);
         }
       });
@@ -459,7 +506,7 @@ function showOriginal(table) {
   $("original").classList.remove("big");
   $("zoom").title = "Enlarge original";
   $("zoom").setAttribute("aria-label", $("zoom").title);
-  setExpanded(!!table.preview && (!table.flags.length || innerHeight >= 720));
+  setExpanded(!!table.preview && (!uncertainCount(table) || innerHeight >= 720));
 }
 // A scan may contain several vertical table blocks. Write one rectangular range
 // with a blank separator row, so Excel can check the entire destination first.
@@ -509,12 +556,16 @@ function scheduleChecks(delay=200) {
     source.validationError = "";
     source.arithmetic = null;
   }
-  showSummary(table);
+  updateReadings(sources);
+  showDifference(false);
   const request = previewRequest = new AbortController();
   previewTimer = setTimeout(async()=>{
     try {
       const data = await post("convert", conversionBody(sources,numbers), request.signal);
-      if (previewRequest === request) applyReports(sources,data);
+      if (previewRequest === request) {
+        applyReports(sources,data);
+        updateReadings(sources,data,numbers);
+      }
     } catch (error) {
       if (previewRequest === request) {
         for (const t of sources) {
@@ -525,16 +576,16 @@ function scheduleChecks(delay=200) {
     } finally {
       if (previewRequest === request) {
         previewRequest = null;
-        showSummary(tables[selected]);
+        showDifference(false);
       }
     }
   },delay);
 }
-function autoBlock(table, anchor, revision) {
+function autoBlock(table, anchor, revision, beforeConversion=false) {
   if (!anchor?.address || !anchor.sheetId) return "Select a single, unmerged cell first.";
   if (tables.length > 1 && !importingAll()) return "Choose which table to insert.";
   for (const t of importingAll() ? tables : [table]) {
-    const [level, reason] = assessment(t);
+    const [level, reason] = assessment(t,beforeConversion);
     if (level === "review") return (tables.length>1 ? "Table "+(tables.indexOf(t)+1)+". " : "")+reason;
   }
   if (revision !== selectionRevision || (address && address !== anchor.address)) return "The selection changed.";
@@ -621,7 +672,7 @@ async function read(source) {
     renderTable();
     document.querySelector("main").scrollTop = 0;
     if (auto) {
-      const reason = captureError || autoBlock(tables[0], anchor, revision);
+      const reason = captureError || autoBlock(tables[0], anchor, revision, true);
       if (reason) {
         notice("Auto-insert skipped. " + reason, true);
         scheduleChecks(0);
@@ -713,15 +764,17 @@ async function insertTable(expected, numbers, auto) {
     const sources = importingAll() ? tables : [table];
     const data = await post("convert", conversionBody(sources,numbers), auto?.work.signal);
     if (auto && pending !== auto.work) return;
+    const resolved = sources.flatMap(t=>t.flags.filter(f=>f.resolution));
     const newWarning = applyReports(sources,data);
-    showSummary(table);
+    updateReadings(sources,data,numbers);
+    showDifference(false);
     if (!auto) {
       const warnings = sources.filter(t=>assessment(t)[0]==="review");
       // A background validation of a hidden table is not an acknowledgement.
       // A second click must still refer to the same draft, findings and selection.
       const risky = warnings.some(t=>t.fallback || t.layoutWarning || t.arithmetic?.scaleRisk?.length ||
         t.arithmetic?.mixedCurrency?.length || t.edited.size);
-      if (newWarning || risky || (sources.length>1 && warnings.length)) {
+      if (newWarning || resolved.some(needsReview) || risky || (sources.length>1 && warnings.length)) {
         const key=JSON.stringify([expected,selectionRevision,numbers,
           sources.map(t=>[assessment(t),warningKey(t.arithmetic)])]);
         if (confirmation!==key) {

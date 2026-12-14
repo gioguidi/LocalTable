@@ -75,6 +75,12 @@ def recognize(api, image):
         api.Clear()
 
 
+def native_digits(cell):
+    """Keep large digits close to print size without losing tight margins."""
+    cell.thumbnail((1200, 36), Image.Resampling.LANCZOS)
+    return ImageOps.expand(cell, border=6, fill=255)
+
+
 def alternate(image, box, *, grouped=False):
     cell = fast_layout.clean_crop(image, box)
     if cell is None:
@@ -83,8 +89,7 @@ def alternate(image, box, *, grouped=False):
     # large digits in both crops can turn a 5 into a 9 or 0 twice.
     # Keep one view near native size and the other enlarged as usual.
     if grouped and cell.height >= 28:
-        cell.thumbnail((1200, 36), Image.Resampling.LANCZOS)
-        return ImageOps.expand(cell, border=6, fill=255)
+        return native_digits(cell)
     scale = min(5 if cell.height < 26 else 3, 2100/max(cell.size),
                 (1200000 / (cell.width * cell.height)) ** .5)
     return cell.resize(tuple(max(1, round(d * scale)) for d in cell.size), Image.Resampling.LANCZOS)
@@ -153,6 +158,7 @@ def recover_layout(image, request):
 
 
 _GROUPED = re.compile(r"[1-9][0-9]{0,2}(?:,[0-9]{3}){1,4}")
+_PLAIN_COUNT = re.compile(r"[1-9][0-9]{1,8}")
 _PRINTED = re.compile(r"(?:\$ *|S\$? +)?([1-9][0-9]{0,2}(?:[.,][0-9]{3}){1,4}|[1-9][0-9]{3,14})")
 
 
@@ -316,7 +322,17 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None)
                 # On a plain fallback table, read the enlarged crop first
                 # so its punctuation can guide the scale of the tight crop.
                 probe_grouping = fallback and recovered and c > 0 and not table.get("_textured")
-                if c and table.get("_textured"):
+                # Enlarging already large digits can turn 5 into 9. Use
+                # native scale only for well-spaced body cells. On tight
+                # rows or reconstructed grids the ink can include rules.
+                tight = None
+                if (not fallback and not recovered and r and c and not table.get("_textured")
+                        and box[3]-box[1] >= 36
+                        and (_PLAIN_COUNT.fullmatch(first[r][c]) or _GROUPED.fullmatch(first[r][c]))):
+                    tight = fast_layout.clean_crop(image, box)
+                if tight is not None and 28 <= tight.height <= box[3]-box[1]:
+                    crop = native_digits(tight)
+                elif c and table.get("_textured"):
                     crop = geometry.printed_crop(image, box)
                 elif recovered and not probe_grouping:
                     crop = alternate(image, box)

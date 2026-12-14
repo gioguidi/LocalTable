@@ -409,6 +409,18 @@ class FormatTests(unittest.TestCase):
 
 
 class ConvertedTests(unittest.TestCase):
+    def test_grouping_evidence_requires_the_exact_signed_number_and_inference(self):
+        rows = [["Item","Amount"],["A","$1,250.00"],["B","(3,200)"]]
+        inferred = hints(rows,None)
+        for value,percent,eligible in [(-3200,False,True),(-3.2,False,False),(3200,False,False),
+                                       ("(3,200)",False,False),(-3200,True,False)]:
+            with self.subTest(value=value,percent=percent):
+                values = [rows[0],["A",1250],["B",value]]
+                flags = [[False,False],[False,False],[False,percent]]
+                report, = validate_converted(rows,values,flags,AUTO,inferred=inferred)
+                self.assertEqual(report.pop("groupedUS",[]),[[2,1]] if eligible else [])
+                self.assertEqual(report,validate_converted(rows,values,flags,AUTO)[0])
+
     @staticmethod
     def reports(cells, values, numbers=AUTO, heights=None, percent=None):
         if percent is None:

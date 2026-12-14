@@ -92,8 +92,8 @@ async function pane(convertBody) {
     }
     return {ok:true,status:200,json:async()=>result};
   }
-  const {assessment:scanAssessment,sourceName,Corrections,decorate,material} = await policy;
-  const context = {scanAssessment,sourceName,Corrections,decorate,material,...await validation,
+  const {assessment:scanAssessment,...decisions} = await policy;
+  const context = {scanAssessment,...decisions,...await validation,
     location:{pathname:"/test/taskpane.html",search:"?source=clipboard"},fetch,document,
     window:{LTExcel:excel},innerHeight:760,AbortController,TextEncoder,btoa,
     Option:function(textContent,value){this.textContent=textContent;this.value=value;},
@@ -363,6 +363,170 @@ test("corroboration never hides a disputed amount in the second table",async()=>
   assert.equal($("confidence").dataset.level,"review");
   $("stackWarnings").children[0].onclick();
   assert.match($("summary").textContent,/1 uncertain/);
+});
+
+function groupingScan() {
+  const cells=[["Item","Amount"],["Sales","6,341"],["Cash","8,104"],["Expenses","(2,287)"]];
+  const checks=structuredClone(cells);
+  checks[1][1]="6.341";
+  const decisions={"1:1":{value:"6,341",corroborated:true,uncertain:true,passes:3,reason:"Separator differs."}};
+  return {cells,checks,decisions,checkStatus:"complete"};
+}
+function groupedPayload() {
+  const values=[["Item","Amount"],["Sales",6341],["Cash",8104],["Expenses",-2287]];
+  return {values,percent:values.map(()=>[false,false]),
+    reports:[{...clean,groupedUS:[[1,1],[2,1],[3,1]]}]};
+}
+
+test("only confirmed grouping can leave review after conversion, with both readings available",async()=>{
+  const {$,state,flush,writes,toggle}=await pane(groupedPayload);
+  state.scan={tables:[groupingScan()]};
+  toggle("autoInsert");
+  $("paste").onclick();
+  await flush();
+  assert.equal(writes.length,1);
+  assert.equal(writes[0].values[1][1],6341);
+  assert.equal(writes[0].highlights,undefined);
+  assert.equal($("confidence").dataset.level,"ready");
+  assert.equal($("reviewChoices").hidden,true);
+  assert.equal($("resolvedChoices").hidden,false);
+  const cell=$("grid").tBodies[0].rows[1].cells[2];
+  assert.equal(cell.classList.contains("flag"),false);
+  $("resolvedChoices").onclick();
+  assert.equal($("visionText").textContent,"6,341");
+  assert.equal($("tessText").textContent,"6.341");
+  assert.match($("decisionReason").textContent,/thousands separator/);
+  $("format").value="italian";
+  $("format").onchange();
+  await flush();
+  assert.equal($("confidence").dataset.level,"review");
+  assert.equal(cell.classList.contains("flag"),true);
+  assert.equal($("resolvedChoices").hidden,true);
+  assert.equal($("visionText").textContent,"6,341");
+  assert.equal(writes.length,1);
+});
+
+test("accepting a confirmed amount preserves the evidence for other rows, but editing it does not",async()=>{
+  const t=groupingScan();
+  t.checks[2][1]="8104";
+  t.decisions["2:1"]={...t.decisions["1:1"],value:"8,104"};
+  const {$,state,flush,writes}=await pane(groupedPayload);
+  state.scan={tables:[t]};
+  $("paste").onclick();
+  await flush(); await flush();
+  assert.equal($("resolvedChoices").textContent,"View 2 resolved");
+  $("resolvedChoices").onclick();
+  $("useVision").onclick();
+  assert.equal($("visionText").textContent,"8,104");
+  $("insert").onclick();
+  await flush();
+  assert.equal(writes.length,1);
+  assert.equal(writes[0].highlights,undefined);
+  assert.equal($("confidence").dataset.level,"ready");
+  const input=$("grid").tBodies[0].rows[1].cells[2].firstChild;
+  input.value="6,342";
+  input.oninput();
+  await flush();
+  assert.equal($("confidence").dataset.level,"review");
+  assert.equal($("visionText").textContent,"8,104");
+  assert.equal($("resolvedChoices").hidden,true);
+  assert.equal($("summary").textContent,"1 uncertain");
+});
+
+test("a confident currency mark cannot hide a separate number warning",async()=>{
+  const cells=[["Item","Amount"],["Sales","16.673"]];
+  const scan={cells,checks:[cells[0],["Sales","$ 16.673"]],checkStatus:"complete",
+    decisions:{"1:1":{value:"$ 16.673",passes:1,uncertain:false,reason:"Printed currency."}}};
+  const {$,state,flush}=await pane();
+  state.scan={tables:[scan]};
+  state.reports=[{...clean,scaleRisk:[[1,1]],ambiguous:[[1,1]]}];
+  $("paste").onclick();
+  await flush(); await flush();
+  assert.equal($("confidence").dataset.level,"review");
+  assert.equal($("summary").textContent,"1 uncertain");
+  assert.equal($("resolvedChoices").hidden,true);
+  $("reviewChoices").onclick();
+  assert.match($("decisionReason").textContent,/number warning/);
+});
+
+test("a lost grouping confirmation at insert time pauses the write",async()=>{
+  let conversions=0;
+  const {$,state,flush,writes}=await pane(()=>{
+    const payload=groupedPayload();
+    if (++conversions>1) delete payload.reports[0].groupedUS;
+    return payload;
+  });
+  state.scan={tables:[groupingScan()]};
+  $("paste").onclick();
+  await flush(); await flush();
+  assert.equal($("confidence").dataset.level,"ready");
+  $("insert").onclick();
+  await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("confidence").dataset.level,"review");
+  assert.equal($("summary").textContent,"1 uncertain");
+});
+
+test("a deferred separator cannot authorize a write without complete independent evidence",async()=>{
+  for (const change of [
+    t=>{ t.decisions["1:1"].corroborated=false; },
+    t=>{ t.decisions["1:1"].contested=true; },
+    t=>{ t.decisions["1:1"].separatorRetry=true; },
+    t=>{ t.decisions["1:1"].value="6.341"; },
+    t=>{ t.checks[1][1]="6.342"; },
+    t=>{ t.checks[1][1]="(6.341)"; },
+    t=>{ t.checks[1][1]="$6.341"; },
+    t=>{ t.checks[1][1]="6.341%"; },
+    t=>{ t.checks[1][1]="6.34"; },
+    t=>{ t.fallback=true; },
+    t=>{ t.layoutWarning=true; },
+    t=>{ t.checkStatus="partial"; },
+    (t,p)=>{ p.values[1][1]=6.341; },
+    (t,p)=>{ p.values[1][1]="6,341"; },
+    (t,p)=>{ p.percent[1][1]=true; },
+    (t,p)=>{ p.reports[0].scaleRisk=[[1,1]]; },
+    (t,p)=>{ p.reports[0].groupedUS.pop(); },
+    (t,p)=>{ delete p.reports[0].groupedUS; },
+    (t,p)=>{ p.reports[0].different=1; },
+    (t,p)=>{ p.values[3][1]=8104; t.checks[3][1]=t.cells[3][1]="8,104"; },
+    t=>{ t.arithmetic={...clean,caution:[[1,1]]}; }
+  ]) {
+    const scan=groupingScan(), payload=groupedPayload();
+    change(scan,payload);
+    const {$,state,flush,toggle,writes}=await pane(()=>structuredClone(payload));
+    state.scan={tables:[scan]};
+    toggle("autoInsert");
+    $("paste").onclick();
+    await flush(); await flush();
+    assert.equal(writes.length,0,String(change));
+    assert.equal($("confidence").dataset.level,"review",String(change));
+  }
+});
+
+test("only unresolved differences enter the default queue and Excel highlights",async()=>{
+  const t=groupingScan();
+  t.cells[2][0]="Cash and deposits";
+  t.checks[2][0]="Cash and deposits........";
+  t.decisions["2:0"]={value:t.cells[2][0],passes:2,reason:"Noisy label.",uncertain:true};
+  t.checks[3][1]="(2,288)";
+  t.decisions["3:1"]={value:t.cells[3][1],passes:3,reason:"Different figure.",uncertain:true,corroborated:true};
+  const {$,state,flush,writes}=await pane(groupedPayload);
+  state.scan={tables:[t]};
+  $("paste").onclick();
+  await flush(); await flush();
+  assert.match($("summary").textContent,/2 uncertain/); // one trusted peer is not enough
+  assert.equal($("resolvedChoices").textContent,"View 1 resolved");
+  $("reviewChoices").onclick();
+  assert.match($("difference").textContent,/B2 .*1 of 2/);
+  $("next").onclick();
+  assert.match($("difference").textContent,/B4 .*2 of 2/);
+  $("resolvedChoices").onclick();
+  assert.match($("difference").textContent,/A3 .*1 of 1/);
+  assert.equal($("keepRemaining").hidden,true);
+  assert.equal($("grid").tBodies[0].rows[2].cells[1].classList.contains("flag"),false);
+  $("insert").onclick();
+  await flush();
+  assert.deepEqual(Array.from(writes[0].highlights,h=>[h.r,h.c]),[[1,1],[3,1]]);
 });
 
 test("an enlarged crop cannot erase an earlier separator dispute or authorize insertion",async()=>{

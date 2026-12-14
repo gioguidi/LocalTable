@@ -46,8 +46,9 @@ Import controls
 * Green Ready and amber Check are eligible for automatic insertion.
   Inspect yellow highlights and check the column alignment. Red Review
   needed stops automatic insertion. Check the source before continuing
-* Select Review choices or an orange cell to compare readings against
-  a close-up. Click the reading you want or edit the preview directly
+* Select Review choices to compare orange cells against a close-up.
+  View resolved shows other readings that LocalTable settled automatically.
+  Click the reading you want or edit the preview directly
 * Numbers handles US and Italian separators. Ambiguous numbers may stay
   as text. Editing the draft or changing the number format reruns checks.
   Double-check consequential figures

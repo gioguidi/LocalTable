@@ -22,6 +22,52 @@ def sample(a="18,562,012",b="19,562,012",rows=None):
         "snippets":{"1:1":text},"redacted":[]}]
 
 class DigitRetryTests(unittest.TestCase):
+    def test_independent_check_keeps_large_unsigned_digits_near_native_size(self):
+        for token,height,native in [("56",24,True), ("5,500",30,True), ("56",12,False),
+                                    ("(5,500)",30,False), ("5,50",30,False), ("056",24,False),
+                                    ("56%",24,False), ("$56",24,False), ("-56",24,False)]:
+            with self.subTest(token=token,height=height):
+                image = Image.new("L",(160,64),255)
+                for x in range(26,134,12):
+                    image.paste(0,(x,12,x+4,12+height))
+                table = {"cells":[["Item","2024"],["Metric",token]],
+                         "boxes":[[None,None],[None,[0,0,160,64]]]}
+                with (patch.object(reader.tesserocr,"PyTessBaseAPI"),
+                      patch.object(reader,"recognize",return_value=(token,94)) as read):
+                    result = reader.scan_one(image,table,time.monotonic()+5,[0,0,0,0])
+                self.assertEqual(read.call_count,1)
+                self.assertEqual(read.call_args.args[1].height <= 48,native)
+                self.assertEqual(result["checks"][1][1],token)
+                self.assertFalse(result["decisions"])
+
+    def test_headings_tight_rows_and_recovered_layouts_keep_the_original_crop(self):
+        for row,height,recovered in [(0,64,False), (1,32,False), (1,64,True)]:
+            image = Image.new("L",(160,64),255)
+            for x in range(26,134,12):
+                image.paste(0,(x,4,x+4,28))
+            table = {"cells":[["Period","2024"],["Units","237"]],"recovered":recovered,
+                     "boxes":[[None,None],[None,None]]}
+            table["boxes"][row][1]=[0,0,160,height]
+            with (patch.object(reader.tesserocr,"PyTessBaseAPI"),
+                  patch.object(reader,"recognize",return_value=(table["cells"][row][1],90)) as read):
+                reader.scan_one(image,table,time.monotonic()+5,[0,0,0,0])
+            self.assertGreater(read.call_args.args[1].height,48)
+
+    def test_a_different_native_digit_still_gets_an_enlarged_retry_and_a_warning(self):
+        image = Image.new("L",(160,64),255)
+        for x in range(26,134,12):
+            image.paste(0,(x,12,x+4,42))
+        table = {"cells":[["Item","Units"],["Metric","56"]],
+                 "boxes":[[None,None],[None,[0,0,160,64]]]}
+        with (patch.object(reader.tesserocr,"PyTessBaseAPI"),
+              patch.object(reader,"recognize",side_effect=[("96",92),("56",94)]) as read):
+            result = reader.scan_one(image,table,time.monotonic()+5,[0,0,0,0])
+        self.assertEqual(read.call_count,2)
+        self.assertLessEqual(read.call_args_list[0].args[1].height,48)
+        self.assertGreater(read.call_args_list[1].args[1].height,48)
+        self.assertEqual(result["checks"][1][1],"96")
+        self.assertTrue(result["decisions"]["1:1"]["uncertain"])
+
     def test_one_failed_crop_does_not_discard_the_other(self):
         image = Image.new("L",(160,64),255)
         for pair in [("4,570",None),(None,"4,570")]:

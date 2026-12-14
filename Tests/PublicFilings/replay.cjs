@@ -27,8 +27,21 @@ async function replay(scan, mode) {
   await flush();
   if (failure) throw failure;
   if (!state.payload) throw Error("Missing conversion. " + $("notice").textContent);
-  return {request:state.request, payload:state.payload, level:$("confidence").dataset.level,
-          notice:$("notice").textContent, writes:writes.length};
+  const result = {request:state.request, payload:state.payload, level:$("confidence").dataset.level,
+                  notice:$("notice").textContent, writes:writes.length};
+  // Count exactly what a user sees after validation. Capture the insertion
+  // outcome before navigating through the stacked preview.
+  result.orange = [];
+  let offset = 0;
+  for (const [index,table] of scan.tables.entries()) {
+    if (index) $("tablePicker").onchange({target:{value:String(index)}});
+    const rows = $("grid").tBodies[0].rows;
+    for (const [r,row] of table.cells.entries())
+      for (let c=0; c<row.length; c++)
+        if (rows[r].cells[c+1].classList.contains("flag")) result.orange.push([offset+r,c]);
+    offset += table.cells.length+1;
+  }
+  return result;
 }
 
 async function main() {

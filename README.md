@@ -117,7 +117,9 @@ The version printed below **Insert table** identifies the sidebar loaded in this
 | 🟡 **Check** | Can insert | Inspect yellow cells and any alignment warning. A PDF can need a layout check even without yellow cells |
 | 🔴 **Review needed** | Waits for you | Inspect a conflicting figure, failed arithmetic check, incomplete scan, or skipped page. Insert manually when satisfied |
 
-Orange cells in the draft indicate that two readings differed. **Review choices** shows the original crop when available. A difference can already have a confident resolution. Yellow highlights in Excel mark remaining uncertainties by default. A green result cannot rule out an error shared by multiple readers.
+Orange cells in the draft need a second look. **Review choices** steps through those cells and shows the original crop when available. **View resolved** lets you inspect or change readings that LocalTable settled automatically. Yellow highlights in Excel mark unresolved readings and number warnings by default. A green result cannot rule out an error shared by multiple readers.
+
+For example, one reader might see `6,341` and another `6.341`. In **Automatic** mode, LocalTable can resolve that difference when Apple Vision and the optional third reader agree on the comma, other amounts in the column support it, and conversion confirms the exact signed integer. A disagreement about the digits or sign still needs review.
 
 If two readers give different plausible numbers (e.g., `14` and `(14)`), the pane suggests a value and waits for you. Unresolved separators, mixed percentage conventions, and unexpected numbers stored as text also pause Auto-insert. For stacked tables, check every flagged table. Choose **Insert anyway** only if you want to keep the flagged values. You can edit the draft without scanning again.
 

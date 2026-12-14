@@ -333,6 +333,7 @@ def execute(root, command, body, timeout):
     if command == "convert":
         request = json.loads(body)
         sizes = redacted = None
+        inferred = None
         if isinstance(request,dict) and "cells" in request:
             rows = request.get("cells")
             if (not isinstance(rows,list) or not rows or not isinstance(rows[0],list)
@@ -345,14 +346,15 @@ def execute(root, command, body, timeout):
             request.pop("rowModes",None)
             request.pop("columnModes",None)
             if request.get("numbers") == "automatic":
-                request.update(finance.hints(rows, sizes, redacted))
+                inferred = finance.hints(rows, sizes, redacted)
+                request.update(inferred)
             body = json.dumps(request,ensure_ascii=False).encode()
         converted = decode(run(command,body))
         if not isinstance(converted.get("values"), list):
             return converted
         # Validate the final Excel values in every mode, including user overrides.
         reports = finance.validate_converted(rows, converted["values"], converted["percent"],
-                                             request["numbers"], sizes, redacted)
+                                             request["numbers"], sizes, redacted, inferred=inferred)
         converted["reports"] = reports
         if request["numbers"] == "automatic":
             converted["ambiguous"] = sum(len(report["ambiguous"]) for report in reports)

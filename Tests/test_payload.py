@@ -18,12 +18,53 @@ class PayloadTests(unittest.TestCase):
     costs = [["Item", "Cost"], ["East", "$1,200"], ["West", "300"], ["Total", "$1,500"]]
     rates = [["Issue", "Yield", "Move (bp)"], ["A", "4.105%", "+2,5"], ["B", "4.080%", "-1,3"]]
 
+    def test_only_automatic_us_financial_groups_supply_evidence(self):
+        rows = [["Item","Amount"],["North","$12,345.00"],["South","(2,400)"],
+                ["East","3,400"],["West","1,110,000"],["Center","$3,400"],
+                ["Other","-3,400"],["Code","3,100"],["Employees","3,050"]]
+        data = payload(rows)
+        self.assertEqual(data["reports"][0]["groupedUS"], [[2,1],[3,1],[4,1]])
+        self.assertEqual([r[1] for r in data["values"][2:5]], [-2400,3400,1110000])
+        for mode in ("text","italian","us"):
+            self.assertNotIn("groupedUS",payload(rows,mode)["reports"][0])
+        # A caller-supplied mode must not qualify an ambiguous table.
+        uncertain = [rows[0],rows[2],rows[3]]
+        self.assertNotIn("groupedUS",payload(uncertain,columnModes=["us","us"])["reports"][0])
+
+    def test_grouping_evidence_is_local_and_retains_warnings(self):
+        first = [["Item","Amount"],["Revenue","$1,234.00"],["Sales","4,321"],
+                 ["Other","122.1$"],["Gross margin","2,450"]]
+        second = [["Item","Amount"],["North","$12,345.00"],["South",""],["East","3,400"]]
+        data = payload(first+[["",""]]+second,blockHeights=[5,4],redacted=[[],["2:1"]])
+        a,b = data["reports"]
+        self.assertEqual(a["groupedUS"], [[2,1]])
+        self.assertEqual(a["scaleRisk"], [[3,1]])
+        self.assertEqual(a["unconverted"], [[3,1]])
+        self.assertEqual(a["ambiguous"], [[4,1]])
+        self.assertEqual(b["groupedUS"], [[3,1]])
+
+    def test_grouping_evidence_excludes_unsafe_blocks_and_measurements(self):
+        rows = [["Item","Amount"],["North","$12,345.00"],["South","(2,400)"],["East","3,400"]]
+        for extra,warning in [(["Total","3,200"],"different"),(["Other","€1.200,00"],"mixedCurrency")]:
+            result = payload(rows+[extra])["reports"][0]
+            self.assertTrue(result[warning])
+            self.assertNotIn("groupedUS",result)
+        mixed = [["Item","Amount","Adjustment"],["Revenue","$1,234.00","4,345"],
+                 ["Income","4,321","5"],["Gross margin","54%","73"]]
+        report, = payload(mixed)["reports"]
+        self.assertTrue(report["mixedPercent"])
+        self.assertNotIn("groupedUS",report)
+        for heading in ("Weight (kg)","Yield","FX rate","SKU","Units sold","Cost per unit"):
+            with self.subTest(heading=heading):
+                self.assertNotIn("groupedUS",payload([["Item",heading]]+rows[1:])["reports"][0])
+
     def test_grouped_product_totals_do_not_set_a_column_convention(self):
         rows = [["Metric","Copper","Steel"],["Units sold","4,000","7,100"],
                 ["Sales price","$13.50","$18.75"],["Machine-hours (total)","8,250","9,650"],
                 ["Machine hours per unit","2,063","1,359"],["Unit price","$2,200","$2,500"],
                 ["Weight (kg)","2,800","5,950"],["Account number","1,456","7,123"]]
         data = payload(rows)
+        self.assertNotIn("groupedUS",data["reports"][0])
         self.assertEqual([r[1:] for r in data["values"][1:4]], [[4000,7100],[13.5,18.75],[8250,9650]])
         self.assertEqual(data["values"][4:],rows[4:])
         self.assertEqual(data["reports"][0]["ambiguous"], [[r,c] for r in (4,5,6) for c in (1,2)])

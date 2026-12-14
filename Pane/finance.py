@@ -1074,7 +1074,50 @@ def _conversion_warnings(rows, values, percent, numbers, ids, header):
     return warnings
 
 
-def validate_converted(cells, values, percent, numbers, block_heights=None, redacted=None):
+_US_GROUPED = re.compile(r"\(?[1-9][0-9]{0,2}(?:,[0-9]{3}){1,4}\)?")
+_OTHER_METRIC = re.compile(
+    r"\b(?:id|codes?|identifiers?|sku|per|bps?|pct|employees?|headcount|shares outstanding|"
+    r"counts?|number of|production|orders?|customers?|basis points?)\b", re.I)
+
+
+def _grouped_amounts(rows, header, offset, inferred, values, percent, warnings):
+    """Report conversion evidence only. OCR agreement is checked separately in the pane."""
+    heads = rows[header]
+    units, measures, _ = _unit_layout(rows,header)
+    if units or not _us_context(rows):
+        return []
+
+    def excluded(s):
+        return (IDS.fullmatch(label(s)) or _NON_AMOUNT.fullmatch(label(s)) or _NOT_AMOUNT.search(s)
+                or _RATE_LABEL.search(s) or _OTHER_METRIC.search(s) or _units(s) - {"USD"})
+
+    def money(s):
+        return _VALUE_LABEL.search(s) or _STATEMENT.search(s) or _units(s) == {"USD"}
+
+    # Period columns in a financial statement may include labels such as
+    # "Research and development" without an explicit monetary unit.
+    statement = len({label(row[0]) for row in rows[header+1:] if _STATEMENT.search(row[0])}) >= 2
+    columns = [c for c,s in enumerate(heads) if c and not excluded(s)]
+    monetary = [c for c in columns if money(heads[c]) or (statement and _YEAR.fullmatch(label(heads[c])))]
+    flagged = {tuple(p) for points in warnings.values() for p in points}
+    grouped = []
+    for r,row in enumerate(rows):
+        if r <= header or r in measures or not row[0].strip() or excluded(row[0]):
+            continue
+        i = offset+r
+        modes = inferred.get("columnModes") or inferred["rowModes"][i]
+        for c in columns if money(row[0]) else monetary:
+            raw = row[c].strip()
+            if modes[c] != US or percent[i][c] or (r,c) in flagged or not _US_GROUPED.fullmatch(raw):
+                continue
+            # Require the full signed amount, including the closing parenthesis.
+            printed = parse(raw,US)
+            if printed and type(values[i][c]) in (int,float) and values[i][c] == printed[0]:
+                grouped.append([r,c])
+    return grouped
+
+
+def validate_converted(cells, values, percent, numbers, block_heights=None, redacted=None, *, inferred=None):
     """Recheck the exact Excel payload, preserving the source's rounding intervals.
 
     Return one arithmetic report per table. Coordinates are zero-based within
@@ -1118,6 +1161,10 @@ def validate_converted(cells, values, percent, numbers, block_heights=None, reda
         equations = () if numbers == "text" else relations(rows,{r for r,c in masked})
         report = _report(equations, lambda eq: _evaluate(eq, reading))
         report.update(warnings)
+        if numbers == AUTO and inferred and not report["different"] and not mixed and not warnings["mixedPercent"]:
+            grouped = _grouped_amounts(rows,header,offset,inferred,values,percent,warnings)
+            if grouped:
+                report["groupedUS"] = grouped
         reports.append(report)
     return reports
 
