@@ -32,7 +32,7 @@ ENGLISH = (
 # tesserocr's in-memory pixel transfer. No optional codecs, fonts, GUI or pip.
 PIL_MODULES = """
 __init__ _binary _deprecate _typing _util _version
-Image ImageChops ImageColor ImageFile ImageMath ImageMode ImageOps ImagePalette
+Image ImageChops ImageColor ImageFile ImageFilter ImageMath ImageMode ImageOps ImagePalette
 ImageSequence ImageStat ExifTags TiffTags TiffImagePlugin GimpGradientFile GimpPaletteFile
 PaletteFile PngImagePlugin BmpImagePlugin GifImagePlugin JpegImagePlugin
 JpegPresets PpmImagePlugin

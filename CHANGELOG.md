@@ -1,5 +1,16 @@
 # Release history
 
+## 1.6.0
+
+- Recover lost rows and split amounts in printed statements using recurring column edges. Improve contrast on textured paper and check the original image for redactions
+- Keep complete accounting parentheses and currency marks when a crop clips the end of a number. Flag the disagreement for review
+- Use currency, unit, and statement context to interpret grouped figures. Keep possible 1,000× errors as text in Automatic mode. Check total assets and liabilities against the current subtotal plus the remaining line items, with rounding allowances
+- Show **Numbers** before scanning. Preserve recognized currencies even when **Keep formatting** is off. Prevent remembered labels from changing currencies or scales
+- Require independent confirmation when one reader sees a blank and the other sees a number, including zero. Pause Auto-insert on repaired layouts, mixed currencies, and unresolved numeric conflicts
+- Add a [reproducible benchmark](Tests/PublicFilings/README.md) with public Form 10-K tables and scans of printed annual reports. The benchmark and its optional report downloads are separate from the Excel add-in
+
+To upgrade, save your work, quit Excel, and run `brew upgrade gioguidi/tap/localtable && localtable install`. Reopen Excel after setup. Existing 1.5.0 users can keep the same optional reader. See the [update guide](docs/INSTALL.md#update).
+
 ## 1.5.0
 
 - Start the clipboard snapshot immediately. Use the content delivered by ⌘V and never reread the clipboard for a retry

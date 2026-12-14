@@ -1,0 +1,61 @@
+// Run with node --test Pane/test_currency.js. Uses only synthetic tables.
+const {test} = require("node:test");
+const assert = require("node:assert/strict");
+const {readFileSync} = require("node:fs");
+const {join} = require("node:path");
+const text = readFileSync(join(__dirname,"public/policy.js"),"utf8");
+const policy = import("data:text/javascript;base64,"+Buffer.from(text).toString("base64"));
+
+test("currency units and printed precision survive either picture formatting setting", async () => {
+  const {decorate} = await policy;
+  const cases = [
+    ["€125.00",125,'"€"0.00'],
+    ["$1,250",1250,'"$"#,##0'],
+    ["$1,250.00",1250,'"$"#,##0.00'],
+    ["£1.250",1.25,'"£"0.000'],
+    ["($1.20)",-1.2,'"$"0.00;("$"0.00)'],
+    ["(1 234,50 €)",-1234.5,'"€"#,##0.00;("€"#,##0.00)'],
+    ["￥０",0,'"¥"0'],
+    ["–¥ 8.20",-8.2,'"¥"0.00'],
+    ["＄.00000000000001",1e-14,'"$"0.00000000000000'],
+    ["0,000 €",0,'"€"0.000'],
+    ["1.000,000 €",1000,'"€"#,##0.000'],
+    ["1,000.000 €",1000,'"€"#,##0.000']
+  ];
+  const table = {cells:cases.map(([s])=>[s]), flags:[], masks:new Set(),
+    styles:[{r:0,c:0,bold:true,fill:"#00BBFF",numFormat:'"¥"0'}]};
+  for (const formatting of [false,true]) {
+    const values = cases.map(([,v])=>[v]);
+    const data = decorate({values,percent:values.map(()=>[false])},[table],formatting,true);
+    assert.deepEqual(data.styles.map(s=>s.numFormat),cases.map(([,,code])=>code));
+    assert.deepEqual(data.values,cases.map(([,v])=>[v]));
+    if (!formatting) {
+      assert.equal(data.widths,undefined);
+      assert.deepEqual(data.styles[0],{r:0,c:0,numFormat:'"€"0.00'});
+    }
+  }
+});
+
+test("plain, text and masked cells never gain a currency format from the surrounding table", async () => {
+  const {decorate} = await policy;
+  const table = {cells:[["Sales (€)","€50","$20","1,000.00","£1.50","8%"]],
+    flags:[],masks:new Set(["0:4"]),styles:[{r:0,c:3,numFormat:'"$"0.00'}]};
+  const values = [["Sales (€)","€50",20,1000,"",0.08]];
+  const data = decorate({values,percent:[[false,false,false,false,false,true]]},[table],false,true);
+  assert.deepEqual(data.styles,[{r:0,c:2,numFormat:'"$"0'}]);
+  assert.deepEqual(data.values,values);
+});
+
+test("stacked unit and scale warnings share offsets, omit masks, and do not duplicate highlights", async () => {
+  const {decorate} = await policy;
+  const a = {cells:[["Price"],["€4"]],flags:[],masks:new Set(),
+    arithmetic:{mixedCurrency:[[1,0]],issues:[[1,0]]}};
+  const b = {cells:[["Price"],["$3"],[""],["1,200"]],flags:[],masks:new Set(["2:0"]),
+    arithmetic:{mixedCurrency:[[1,0],[2,0]],scaleRisk:[[1,0],[3,0]]}};
+  const values = [["Price"],[4],[""],["Price"],[3],[""],["1,200"]];
+  for (const formatting of [false,true]) {
+    const data = decorate({values,percent:values.map(()=>[false])},[a,b],formatting,false);
+    assert.deepEqual(data.highlights,[{r:1,c:0},{r:4,c:0},{r:6,c:0}]);
+    assert.deepEqual(data.styles.filter(s=>s.numFormat).map(s=>[s.r,s.numFormat]),[[1,'"€"0'],[4,'"$"0']]);
+  }
+});

@@ -139,6 +139,13 @@ public enum Workbook {
         if !s.utf8.allSatisfy({ $0 < 128 }) {
             s = s.folding(options: .widthInsensitive, locale: nil)
         }
+        // A glyph attached to a short fractional group can be a damaged
+        // final digit (12,32€). A column hint cannot resolve that. Accept
+        // an explicit locale or a separated suffix such as 12,32 €.
+        if mode == .automatic,
+           s.wholeMatch(of: /[()+\-−‒–]?[1-9][0-9]{0,2}[.,][0-9]{1,2}[$€£¥]\)?/) != nil {
+            return nil
+        }
         // Currency can sit inside or outside the sign, e.g. $ (126) or ($126).
         func takeCurrency() -> String {
             if let symbol = s.first, "$€£¥".contains(symbol) {

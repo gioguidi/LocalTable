@@ -294,6 +294,38 @@ class StatementTests(unittest.TestCase):
 
 
 class FormatTests(unittest.TestCase):
+    def test_fx_ignores_unrelated_amounts_in_same_year_column(self):
+        for rate in ("EUR/USD","EURUSD","FX rate","Exchange rate","Tasso di cambio"):
+            rows = [["Metric","2023","2024"],["Net income","1,200.00","1,300.00"],
+                    [rate,"1,082","1,053"]]
+            self.assertEqual(infer(rows)[1:], [AUTO,AUTO])
+        rows = [["Currency","Rate"],["USD/EUR","1,082"],["USD/CAD","1.23456"],["USD/JPY","152.15"]]
+        self.assertEqual(infer(rows)[1],AUTO)
+
+    def test_currency_marker_alone_cannot_override_conflicting_decimals(self):
+        rows = [["Product","Unit price ($)","Discount"],["A","$1,250","2,5%"],["B","$2,100","3,5%"]]
+        self.assertEqual(infer(rows)[1],AUTO)
+
+    def test_amount_evidence_stays_local_and_preserves_conflicting_text(self):
+        rows = [["Metric","2023","2024"],["Cash","12,340","10,880"],
+                ["Inventories","13,400","14.870"],["Payables","24,890","30,220"],
+                ["Total assets","330,111","400,500"],["EUR/USD","1,082","1,053"]]
+        result = hints(rows,None)["rowModes"]
+        self.assertEqual(result[1][1:], [US,US])
+        self.assertEqual(result[2][1:], [US,"text"])
+        self.assertEqual(result[5][1:], [AUTO,AUTO])
+        # Similar-looking price quotes alone provide no evidence of grouping.
+        quotes = [["Type","2023","2024"],["A","12,340","10,880"],
+                  ["B","13,400","14,870"],["C","24,890","30,220"]]
+        self.assertEqual(hints(quotes,None)["columnModes"],[AUTO]*3)
+
+    def test_repeated_broken_groups_expose_fragment_column(self):
+        cells = [["Statement","2024","","2023"],["Cash","10,","123","12,876"],
+                 ["Payables","4.","111","18,240"],["Net income","9","28,901","15,567"]]
+        report, = validate_converted(cells,cells,[[False]*4 for _ in cells],AUTO)
+        self.assertEqual(report["scaleRisk"], [[1,1],[1,2],[2,1],[2,2],[3,1]])
+        self.assertEqual(hints(cells,None)["rowModes"][3][1],"text")
+
     def test_ambiguous_yields_never_borrow_grouping_from_other_columns(self):
         for rate,change,change2,mode in [("4.105%", "+2,5", "-1,3", IT),
                                          ("4,105%", "+2.5", "-1.3", US),
@@ -412,6 +444,35 @@ class ConvertedTests(unittest.TestCase):
         ]:
             flags = [["%" in s for s in row] for row in rows]
             self.assertEqual(self.reports(rows,values,percent=flags)[0]["mixedPercent"], warning)
+
+    def test_currency_warnings_use_amount_coordinates_in_each_block(self):
+        for rows in [
+                [["Product","Amount"],["A","$10"],["B","€20"]],
+                [["Currency","Amount"],["USD","10"],["EUR","20"]],
+                [["Price","CCY","Amount"],["A","USD","10"],["B","EUR","20"]]]:
+            c = len(rows[0])-1
+            for mode in (AUTO,US,IT):
+                self.assertEqual(self.reports(rows,rows,mode)[0]["mixedCurrency"], [[1,c],[2,c]])
+            self.assertEqual(self.reports(rows,rows,"text")[0]["mixedCurrency"], [])
+        rows = [["Price","USD","EUR"],["A","$10","€20"]]
+        self.assertEqual(self.reports(rows,rows)[0]["mixedCurrency"],[])
+        self.assertEqual(self.reports([["$10"],["€10"]],[[10],[10]])[0]["mixedCurrency"],[[0,0],[1,0]])
+
+    def test_cross_currency_sum_cannot_appear_verified(self):
+        rows = [["Region","Currency","Amount"],["A","USD","120"],["B","EUR","100"],["Total","","220"]]
+        values = [rows[0],["A","USD",120],["B","EUR",100],["Total","",220]]
+        report, = self.reports(rows,values)
+        self.assertEqual(report["mixedCurrency"],[[1,2],[2,2]])
+        self.assertEqual(report["exact"]+report["rounded"]+report["different"],0)
+
+    def test_multi_group_outlier_is_not_silently_scaled(self):
+        for sep,other in ((",", "."), (".", ",")):
+            rows = [["Item","Value"],["A",f"40{sep}123{sep}456"],
+                    ["B",f"60{sep}034{other}216"],["C",f"90{sep}654{sep}321"]]
+            self.assertEqual(hints(rows,None)["rowModes"][2][1],"text")
+            for mode in (AUTO,US,IT):
+                self.assertEqual(self.reports(rows,rows,mode)[0]["scaleRisk"],[[2,1]])
+            self.assertEqual(self.reports(rows,rows,"text")[0]["scaleRisk"],[])
 
     def test_unconverted_markers_exclude_codes_and_preserve_source(self):
         rows = [["ID","Amount"],["0001","1 20"],["2002","$2.003.00"],["003","—"]]

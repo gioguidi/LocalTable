@@ -77,6 +77,8 @@ td input:focus {box-shadow:inset 0 0 0 2px var(--accent);background:var(--faint)
 td input.num {text-align:right}
 label {font-size:13px;font-weight:550}
 select {border:1px solid var(--line);border-radius:5px;padding:5px;background:var(--bg);font-size:13px;font-weight:400}
+#numberSettings {margin-bottom:12px}
+#numberSettings select {max-width:70%}
 #numberNote,#connection {padding-top:6px}
 #destination {text-align:right;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;color:var(--accent);font-size:13px;font-weight:600}
 #insert {display:flex;width:100%;font-size:14px;min-height:37px;margin-top:9px}

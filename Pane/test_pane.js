@@ -1,6 +1,7 @@
 // Run node --test Pane/test_pane.js. All clipboard, Excel, DOM and HTTP inputs
 // are synthetic. Use the shipped modules and exercise the actual pane handlers.
-const {test} = require("node:test");
+// The public-fixture benchmark can reuse the mock without registering tests.
+const test = typeof module !== "undefined" && require.main===module ? require("node:test").test : ()=>{};
 const assert = require("node:assert/strict");
 const {readFileSync} = require("node:fs");
 const {join} = require("node:path");
@@ -45,7 +46,7 @@ function element() {
 
 const grid = (value="100") => ({source:"tsv",cells:[["Item","Amount"],["Sales",value]]});
 const clean = {exact:0,rounded:0,different:0,issues:[]};
-async function pane() {
+async function pane(convertBody) {
   const nodes = new Map([...load("taskpane.html").matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],element()]));
   const $ = id=>nodes.get(id);
   $("format").value="automatic";
@@ -68,8 +69,14 @@ async function pane() {
     let result;
     if (route==="/api/convert") {
       const request=JSON.parse(body);
-      const reports=state.reports.slice(0,request.blockHeights?.length || 1);
-      result={values:request.cells,percent:request.cells.map(r=>r.map(()=>false)),reports};
+      state.request=request;
+      if (convertBody) {
+        result=convertBody(body);
+      } else {
+        const reports=state.reports.slice(0,request.blockHeights?.length || 1);
+        result={values:request.cells,percent:request.cells.map(r=>r.map(()=>false)),reports};
+      }
+      state.payload=result;
       const hold=state.holdConvert;
       if (hold) await hold;
     } else if (route==="/api/paste" && state.pasteError) result=state.pasteError;
@@ -202,7 +209,7 @@ test("a hidden stacked warning stays visible and needs a confirmation for the sa
 });
 
 test("all numeric warning categories pause Auto-insert on a hidden block",async()=>{
-  for (const key of ["ambiguous","mixedPercent","unconverted"]) {
+  for (const key of ["ambiguous","mixedPercent","unconverted","mixedCurrency","scaleRisk"]) {
     const {$,state,writes,toggle,flush}=await pane();
     state.scan={tables:[grid(),grid()]};
     state.reports=[clean,{...clean,[key]:[[1,1]]}];
@@ -270,3 +277,109 @@ test("a late result for an old locale cannot erase a newer warning",async()=>{
   assert.match($("totals").textContent,/Kept as text.*B2/);
   assert.equal($("confidence").dataset.level,"review");
 });
+
+test("a number format can be chosen before reading and applies to all tables",async()=>{
+  const {$,state,writes,calls,toggle,flush}=await pane();
+  assert.equal($("numberSettings").hidden,false);
+  assert.equal($("format").value,"automatic");
+  $("format").value="us";
+  $("format").onchange();
+  assert.equal(calls.length,0);
+  assert.equal($("numberNote").hidden,false);
+  state.scan={tables:[grid("1,200"),grid("2,500")]};
+  state.reports=[clean,clean];
+  toggle("autoInsert");
+  $("paste").onclick();
+  await flush();
+  assert.equal(state.request.numbers,"us");
+  assert.deepEqual(state.request.blockHeights,[2,2]);
+  assert.equal(writes.length,1);
+});
+
+test("changing Numbers rechecks the stack without silently inserting it",async()=>{
+  const {$,state,writes,toggle,flush}=await pane();
+  state.scan={tables:[grid(),grid("1,234")]};
+  state.reports=[clean,{...clean,ambiguous:[[1,1]]}];
+  toggle("autoInsert");
+  $("paste").onclick();
+  await flush();
+  assert.equal($("format").value,"automatic");
+  assert.match($("stackWarnings").children[0].textContent,/US or Italian/);
+  state.reports=[clean,clean];
+  $("format").value="us";
+  $("format").onchange();
+  await flush();
+  assert.equal(state.request.numbers,"us");
+  assert.equal(writes.length,0);
+  assert.equal($("confidence").dataset.level,"ready");
+  $("insert").onclick();
+  await flush();
+  assert.equal(writes.length,1);
+});
+
+test("scale and currency warnings survive manual number selection and edits reset consent",async()=>{
+  const {$,state,writes,toggle,flush}=await pane();
+  state.reports=[{...clean,scaleRisk:[[1,1]],mixedCurrency:[[1,1]]}];
+  toggle("autoInsert");
+  $("paste").onclick();
+  await flush();
+  assert.equal(writes.length,0);
+  assert.match($("confidence").textContent,/1,000×.*currency/);
+  assert.match($("totals").textContent,/1,000×.*B2.*currency.*B2/);
+  $("format").value="us";
+  $("format").onchange();
+  await flush();
+  assert.equal($("confidence").dataset.level,"review");
+  $("insert").onclick();
+  await flush();
+  assert.equal($("insert").textContent,"Insert anyway");
+  const input=$("grid").tBodies[0].children[1].children[2].children[0];
+  input.value="1,200";
+  input.oninput();
+  await flush();
+  assert.equal($("insert").textContent,"Insert table");
+  assert.equal(state.request.cells[1][1],"1,200");
+  $("insert").onclick();
+  await flush();
+  assert.equal(writes.length,0);
+  $("insert").onclick();
+  await flush();
+  assert.equal(writes.length,1);
+  assert.match($("notice").textContent,/1,000×.*currency/);
+});
+
+test("a partially repaired layout requires manual review even when values agree",async()=>{
+  const {$,state,writes,toggle,flush}=await pane();
+  const cells=grid().cells;
+  state.scan={tables:[{cells,checks:cells,checkStatus:"complete",estimated:true,recovered:true,layoutWarning:true}]};
+  toggle("autoInsert");
+  $("paste").onclick();
+  await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("confidence").dataset.level,"review");
+  assert.match($("checked").textContent,/row and column/);
+  $("insert").onclick();
+  await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("insert").textContent,"Insert anyway");
+});
+
+test("matching Tesseract passes still require a deliberate insert without Vision",async()=>{
+  const {$,state,writes,toggle,flush}=await pane();
+  const cells=grid().cells;
+  state.scan={tables:[{cells,checks:cells,checkStatus:"complete",estimated:true,recovered:true,fallback:true}]};
+  toggle("autoInsert");
+  $("paste").onclick();
+  await flush();
+  assert.equal(writes.length,0);
+  assert.match($("checked").textContent,/Only Tesseract/);
+  $("insert").onclick();
+  await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("insert").textContent,"Insert anyway");
+  $("insert").onclick();
+  await flush();
+  assert.equal(writes.length,1);
+});
+
+module.exports={pane};

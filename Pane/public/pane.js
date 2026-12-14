@@ -4,6 +4,9 @@ import {applyReports, validationWarning, numericWarnings, warningKey} from "/val
 function assessment(t) {
   const [level,message] = scanAssessment(t);
   const warning = validationWarning(t);
+  if (level === "review" && warning && !t.checking && !t.validationError &&
+      (t.arithmetic?.scaleRisk?.length || t.arithmetic?.mixedCurrency?.length))
+    return ["review",message+" "+warning];
   return level === "review" || !warning ? [level,message] : ["review",warning];
 }
 
@@ -71,6 +74,8 @@ function refresh() {
   $("undo").hidden = !excel?.canUndo?.();
   $("undo").disabled = !!pending || writing;
   $("preferences").hidden = !!pending;
+  $("numberSettings").hidden = !!pending;
+  $("numberNote").hidden = $("format").value === "automatic";
   $("fitOption").hidden = !$("formatting").checked;
   for (const id of ["format","formatting","fit","highlight","learn","forget"])
     $(id).disabled = !!pending || writing;
@@ -161,7 +166,8 @@ function showTotals(table) {
     const where = report.issues.map(([r,c]) => columnName(c)+(r+1)).join(", ");
     parts.push(report.different + " outside rounding (" + where + ")");
   }
-  for (const [key,label] of [["caution","Check close-up"],["ambiguous","Ambiguous separators"],
+  for (const [key,label] of [["scaleRisk","Check for a 1,000× error"],["mixedCurrency","Check currency units"],
+       ["caution","Check close-up"],["ambiguous","Ambiguous separators"],
        ["unconverted","Kept as text"],["mixedPercent","Mixed percentage units"]]) {
     const coordinates = report[key];
     if (coordinates?.length) parts.push(label + " (" +
@@ -207,8 +213,9 @@ function showSummary(table) {
   const total = table.cells.length * table.cells[0].length;
   const unchecked = table.source ? 0 : total - table.checked - table.masks.size;
   const warnings = [];
-  if (table.fallback) warnings.push("Estimated layout. Two Tesseract passes.");
-  else if (table.estimated && !table.source) warnings.push("Estimated layout. Check column alignment.");
+  if (table.layoutWarning) warnings.push("Compare each amount with its row and column headings. If they don’t line up, crop one table and retry.");
+  if (table.fallback) warnings.push("Only Tesseract read this image. Check digits and separators, or retry when Apple Vision is ready.");
+  else if (!table.layoutWarning && table.estimated && !table.source) warnings.push("Estimated layout. Check column alignment.");
   if (unchecked > 0) warnings.push(!table.checked ?
     "Second reading unavailable." : unchecked + " cells lack a second reading. Look for dotted lines.");
   if (table.masks.size) warnings.push(table.masks.size === 1 ?
@@ -636,7 +643,7 @@ function selectTable(index) {
 }
 $("tablePicker").onchange = event => selectTable(Number(event.target.value));
 $("format").onchange = () => {
-  $("numberNote").hidden = $("format").value !== "automatic";
+  refresh();
   notice();
   scheduleChecks(0);
 };
@@ -658,7 +665,9 @@ async function insertTable(expected, numbers, auto) {
       const warnings = sources.filter(t=>assessment(t)[0]==="review");
       // A background validation of a hidden table is not an acknowledgement.
       // A second click must still refer to the same draft, findings and selection.
-      if (newWarning || (sources.length>1 && warnings.length)) {
+      const risky = warnings.some(t=>t.fallback || t.layoutWarning || t.arithmetic?.scaleRisk?.length ||
+        t.arithmetic?.mixedCurrency?.length || t.edited.size);
+      if (newWarning || risky || (sources.length>1 && warnings.length)) {
         const key=JSON.stringify([expected,selectionRevision,numbers,
           sources.map(t=>[assessment(t),warningKey(t.arithmetic)])]);
         if (confirmation!==key) {
@@ -668,7 +677,8 @@ async function insertTable(expected, numbers, auto) {
           const indices = warnings.map(t=>tables.indexOf(t)+1);
           const where = sources.length>1 && indices.length ?
             "Check "+(indices.length===1 ? "table " : "tables ")+indices.join(", ")+". " :
-            "Check the number warnings. ";
+            first?.layoutWarning ? "Check the table layout. " :
+            first?.fallback ? "Check the single-reader result. " : "Check the number warnings. ";
           return notice(where+"Choose Insert anyway to keep these values.",true);
         }
       }
@@ -694,14 +704,21 @@ async function insertTable(expected, numbers, auto) {
     const ambiguous = data.ambiguous || 0;
     const unconverted = sources.some(t=>t.arithmetic?.unconverted?.length);
     const mixed = sources.some(t=>t.arithmetic?.mixedPercent?.length);
+    const currency = sources.some(t=>t.arithmetic?.mixedCurrency?.length);
+    const scale = sources.some(t=>t.arithmetic?.scaleRisk?.length);
+    const layout = sources.some(t=>t.layoutWarning);
     notice("Inserted in " + range + "." +
+      (layout ? " Verify row and column alignment." : "") +
+      (scale ? " Check for a 1,000× error." : "") +
+      (currency ? " Check currency units." : "") +
       (differences ? " Check differences outside rounding tolerance." : "") +
       (flags ? " A close-up disagreed. Check the preview." : "") +
       (ambiguous ? " " + ambiguous + " ambiguous " + (ambiguous===1 ? "number kept" : "numbers kept") + " as text." : "") +
       (unconverted ? " Some figures remain text." : "") +
       (mixed ? " Check mixed percentage units." : "") +
       (weak ? " " + weak + " uncertain " + (weak === 1 ? "choice." : "choices.") : "") +
-      (masked ? " Redacted cells left blank." : ""), !!weak || !!differences || flags || !!ambiguous || unconverted || mixed);
+      (masked ? " Redacted cells left blank." : ""),
+      !!weak || !!differences || flags || !!ambiguous || unconverted || mixed || currency || scale || layout);
   } catch (error) {
     if (auto?.work.signal.aborted) return;
     for (const t of importingAll() ? tables : [table]) {

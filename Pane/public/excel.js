@@ -275,11 +275,13 @@ function presentation(data, height, width) {
 // scaled thousands, or nothing at all. Keep compatible numeric templates.
 function compatibleAmount(code, value) {
   if (/^general$/i.test(code)) return true;
+  // Explicit source currencies get their own format in presentation().
+  // A plain amount must never acquire a unit from the destination cell.
   const parts = code.split(";");
   const section = (value < 0 ? parts[1] : value === 0 ? parts[2] : undefined) ?? parts[0];
   const mask = section.replace(/^\[(?:black|blue|cyan|green|magenta|red|white|yellow|color\d+)\]/i,"")
-    .replace(/_./g,"").replace(/\* /g,"").replace(/"([$£€¥])"|\\([$£€¥()])/g,"$1$2").trim();
-  const match = /^[-() $£€¥]*(?:#,##)?[0#]+(?:\.([0#]+))?[-() $£€¥]*$/.exec(mask);
+    .replace(/_./g,"").replace(/\* /g,"").replace(/\\([()])/g,"$1").trim();
+  const match = /^[-() ]*(?:#,##)?[0#]+(?:\.([0#]+))?[-() ]*$/.exec(mask);
   if (!match || (value === 0 && !mask.includes("0"))) return false;
   if (value < 0 && parts.length > 1 && !/[-(]/.test(mask)) return false;
   if (value > 0 && /[-(]/.test(mask)) return false;

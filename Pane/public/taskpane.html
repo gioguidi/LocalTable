@@ -41,6 +41,17 @@
     <div id="notice" role="status" aria-live="polite" hidden></div>
   </header>
   <main>
+    <div id="numberSettings">
+      <label class="row">Numbers
+        <select id="format" autocomplete="off" aria-describedby="numberNote">
+          <option value="automatic">Automatic</option>
+          <option value="us">US · 1,234.56</option>
+          <option value="italian">Italian · 1.234,56</option>
+          <option value="text">Keep as text</option>
+        </select>
+      </label>
+      <p id="numberNote" hidden>Applies to all tables until you change it or close this pane.</p>
+    </div>
     <section id="empty">
       <button id="drop">
         <svg viewBox="0 0 52 48" class="picture" aria-hidden="true">
@@ -106,15 +117,6 @@
       <div id="totals" role="status" hidden title="The checks allow for rounding of each printed amount and its total. Blank or masked terms are skipped."></div>
       <div id="checked" role="status" hidden></div>
       <div class="scroll" tabindex="0" aria-label="Recognized cells"><table id="grid"></table></div>
-      <label class="row">Numbers
-        <select id="format">
-          <option value="automatic">Automatic</option>
-          <option value="us">US · 1,234.56</option>
-          <option value="italian">Italian · 1.234,56</option>
-          <option value="text">Keep as text</option>
-        </select>
-      </label>
-      <p id="numberNote">Automatic checks columns and totals for decimal separators. Ambiguous numbers stay as text.</p>
     </section>
     <details id="preferences">
       <summary>Import preferences</summary>

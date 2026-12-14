@@ -1,0 +1,44 @@
+{
+  "apple.pdf": {
+    "company": "Apple",
+    "year": 2023,
+    "kind": "10-K",
+    "url": "https://s2.q4cdn.com/470004039/files/doc_earnings/2023/q4/filing/_10-K-Q4-2023-As-Filed.pdf",
+    "sha256": "e36d41ed3a32874efba3e33dc89ef7e1329e32a26e91b453cb0e9b680288a783"
+  },
+  "meta.pdf": {
+    "company": "Meta",
+    "year": 2024,
+    "kind": "10-K",
+    "url": "https://s21.q4cdn.com/399680738/files/doc_financials/2024/ar/Meta-12-31-2024-10K-ARS.pdf",
+    "sha256": "9b81ad9b6ecb9e23b1d810b9cecabcad05e00386d24dd64b4cd44a5bab54a13f"
+  },
+  "wmt.pdf": {
+    "company": "Walmart Inc.",
+    "year": 2024,
+    "kind": "10-K",
+    "url": "https://corporate.walmart.com/content/dam/corporate/documents/newsroom/2024/04/25/walmart-releases-2024-annual-report-and-proxy-statement/walmart-inc-2024-annual-report.pdf",
+    "sha256": "68ac2d343b54d80ebde1bc900dcfd6fbee3bc855a18dd0959d37c9592a5144a8"
+  },
+  "dal.pdf": {
+    "company": "Delta Air Lines, Inc.",
+    "year": 2024,
+    "kind": "10-K",
+    "url": "https://s2.q4cdn.com/181345880/files/doc_financials/2024/q4/DAL-12-31-2024-10K-2-11-25-Filed.pdf",
+    "sha256": "61116b7fe79dd0c687d88c04ac376e4d09a6c3760163bbe9433f572bb2549afa"
+  },
+  "cola70.pdf": {
+    "company": "Coca-Cola",
+    "year": 1970,
+    "kind": "scan",
+    "url": "https://archive.org/download/cocacolacoannualreports/cocacola1970.pdf",
+    "sha256": "23c73180d1521d47fd3ff950f3c7ac1dca3a79777390547157cffbdbb7c172b5"
+  },
+  "kellogg01.pdf": {
+    "company": "Kellogg",
+    "year": 2001,
+    "kind": "scan",
+    "url": "https://archive.org/download/kelloggcoannualreports/kellogg2001.pdf",
+    "sha256": "5513bfdc3c587a1357916a5fc0513f0edca40b05451ca2c853d2c2855884b1e6"
+  }
+}

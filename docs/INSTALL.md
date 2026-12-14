@@ -1,4 +1,4 @@
-# Install LocalTable 1.5.0 on Mac
+# Install LocalTable 1.6.0 on Mac
 
 [Walkthrough](../README.md) · [Homebrew](#homebrew) · [Dependencies](#dependencies) · [Manual install](#build-and-install) · [Optional reader](#optional-third-reader) · [Update](#update) · [Remove](#remove) · [Troubleshooting](#troubleshooting)
 
@@ -66,10 +66,10 @@ This release depends on Mac frameworks, Apple silicon OCR libraries, Keychain, a
 
 ### 1. Get and verify the source
 
-Download **Source code (tar.gz)** from the [1.5.0 release](https://github.com/gioguidi/LocalTable/releases/tag/v1.5.0) and expand it. In Terminal, type `cd` followed by a space, drag the expanded folder into Terminal, and press Return. Alternatively, clone the tag.
+Download **Source code (tar.gz)** from the [1.6.0 release](https://github.com/gioguidi/LocalTable/releases/tag/v1.6.0) and expand it. In Terminal, type `cd` followed by a space, drag the expanded folder into Terminal, and press Return. Alternatively, clone the tag.
 
 ```sh
-git clone --branch v1.5.0 https://github.com/gioguidi/LocalTable.git
+git clone --branch v1.6.0 https://github.com/gioguidi/LocalTable.git
 cd LocalTable
 ```
 
@@ -79,7 +79,7 @@ Before building, check the release signing key against the fingerprint below. Us
 shasum -a 256 release/signing.pub
 ```
 
-The SHA-256 fingerprint for the 1.5.0 release key is `1be714bda045f5d827ea4079fba4ceb968f7a16668d479a246eddf4afa09e2da`. If it matches, verify the signed source files from the project root.
+The SHA-256 fingerprint for the 1.6.0 release key is `1be714bda045f5d827ea4079fba4ceb968f7a16668d479a246eddf4afa09e2da`. If it matches, verify the signed source files from the project root.
 
 ```sh
 ./script/verify_source.sh
@@ -181,7 +181,7 @@ If the formula is already current, run `localtable install` directly. For a **ma
 
 Upgrading from 1.4.x moves the optional reader to CPython 3.13 and keeps its enabled or disabled state. Setup reuses the previous model and license when their hashes match and fetches the required Python 3.13 wheels. A two-reader installation skips this step.
 
-For an **offline migration**, use the 1.5.0 `--sources` command under [Optional third reader](#optional-third-reader) to prepare the files in advance. After upgrading the Homebrew formula or staging the manual build, replace the usual registration command with the matching command below. The `--offline DIR` flag covers optional reader migration during registration. Homebrew and a first source build still need their dependencies.
+For an **offline migration**, use the 1.6.0 `--sources` command under [Optional third reader](#optional-third-reader) to prepare the files in advance. After upgrading the Homebrew formula or staging the manual build, replace the usual registration command with the matching command below. The `--offline DIR` flag covers optional reader migration during registration. Homebrew and a first source build still need their dependencies.
 
 ```sh
 # Homebrew

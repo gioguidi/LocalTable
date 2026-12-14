@@ -1,0 +1,120 @@
+"""Offline projection tests. Run python3.13 -I -B -S after staging."""
+import json
+from pathlib import Path
+import sys
+import unittest
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path[:0] = [str(HERE), str(ROOT / "dist/pane/stage/ocr-vendor")]
+from PIL import Image
+
+from recover_layout import printed_crop, recover
+
+
+def schedule(textured=False, caption=False):
+    """Synthetic scan with two right-aligned amount columns and a long gap."""
+    image = Image.new("L",(750,284),185 if textured else 248)
+    if textured:
+        for x in range(0,image.width,5):
+            image.paste(153,(x,0,x+2,image.height))
+    cells,lines = [],[]
+    def print_run(end,y,n):
+        for x in range(end-n*7,end,7):
+            image.paste(21,(x+3,y,x+7,y+14))
+    if caption:
+        print_run(667,6,28)
+        lines.append(("Fiscal years",565,12))
+    for i in range(7):
+        y = 34+i*29+(34 if i==6 else 0)
+        print_run(110+i*5,y,12)
+        for x in range(160,333,10):
+            image.paste(35,(x,y+12,x+2,y+14))
+        print_run(510,y,8-i%3)
+        print_run(697,y,6+i%3)
+        if i==3:
+            image.paste(10,(340,y+18,725,y+19))
+        row = ["Item",str(i+1),str(i+11)]
+        cells.append(row)
+        lines.extend((text,x,y+7) for text,x in zip(row,(70,482,673)))
+    return image,cells,lines
+
+
+class RecoverLayoutTests(unittest.TestCase):
+    def test_merged_column_and_detached_rows(self):
+        for textured in (False,True):
+            image,cells,lines = schedule(textured)
+            damaged = [[" ".join(row[:2]),row[2]] for row in cells[:5]]
+            snapshot = image.tobytes()
+            result, = recover(image,{"tables":[{"cells":damaged}],"lines":lines})
+            self.assertEqual(result["cells"],cells)
+            self.assertTrue(result["layoutWarning"] and result["recovered"] and result["estimated"])
+            self.assertFalse(result["fallback"])
+            self.assertEqual(snapshot,image.tobytes())
+            self.assertEqual(result["_image"].size,image.size)
+            self.assertEqual(result["_textured"],textured)
+            for row in result["boxes"]:
+                for left,top,right,bottom in row:
+                    self.assertTrue(0 <= left < right <= image.width)
+                    self.assertTrue(0 <= top < bottom <= image.height)
+
+    def test_printed_crop_preserves_edges_and_limits_allocation(self):
+        paper = Image.new("L",(100,22),255)
+        paper.paste(0,(0,1,2,18))
+        paper.paste(0,(98,1,100,18))
+        crop = printed_crop(paper,[0,0,100,22])
+        self.assertEqual(crop.size,(495,96))
+        self.assertEqual(crop.getpixel((0,0)),255)
+        self.assertEqual(crop.crop((0,0,45,96)).getextrema()[0],0)
+        self.assertEqual(crop.crop((450,0,495,96)).getextrema()[0],0)
+        wide = printed_crop(Image.new("L",(4000,90),255),[0,0,4000,90])
+        self.assertLessEqual(wide.width,2100)
+
+    def test_missing_last_row_and_caption(self):
+        image,cells,lines = schedule(caption=True)
+        result, = recover(image,{"tables":[{"cells":cells[:-1]}],"lines":lines})
+        self.assertEqual(result["cells"],[["Fiscal years","",""]]+cells)
+        self.assertEqual(result["boxes"][0][1:],[None,None])
+        # An absent transcript must not result in a guessed quantity.
+        lines.pop()
+        result, = recover(image,{"tables":[{"cells":cells[:-1]}],"lines":lines})
+        self.assertEqual(result["cells"][-1][-1],"")
+
+    def test_phantom_currency_columns_but_not_text_data(self):
+        image,cells,lines = schedule()
+        over = [[a,"$" if i==1 else "",b,"",c] for i,(a,b,c) in enumerate(cells)]
+        over[0][1] = "2024"
+        request = {"tables":[{"cells":over}],"lines":lines}
+        self.assertEqual(recover(image,request)[0]["cells"],cells)
+        for row in over:
+            row[1] = "West"
+        self.assertIsNone(recover(image,request))
+
+    def test_defer_to_an_ordinary_layout_with_full_width_or_multiple_blocks(self):
+        image,cells,lines = schedule()
+        request = {"tables":[{"cells":cells[:-1],"estimated":True}],"lines":lines}
+        self.assertIsNone(recover(image,request))
+        combined = Image.new("L",(image.width,2*image.height),248)
+        combined.paste(image,(0,0))
+        combined.paste(image,(0,image.height))
+        self.assertIsNone(recover(combined,{"tables":[{"cells":cells[:-1]}],"lines":lines}))
+
+    def test_guardrails(self):
+        image,cells,lines = schedule()
+        table = {"cells":cells}
+        self.assertIsNone(recover(image,{"tables":[table],"lines":lines}))
+        self.assertIsNone(recover(image,{"tables":[table,table],"lines":lines}))
+        self.assertIsNone(recover(image,{"tables":[],"factor":3,"lines":lines}))
+        self.assertIsNone(recover(image,{"tables":[],"lines":lines*120}))
+        self.assertIsNone(recover(Image.new("L",(2800,2100),255),{"tables":[]}))
+        self.assertIsNone(recover(Image.new("L",(750,280),245),{"tables":[]}))
+
+    def test_intact_fixture_tables_are_preserved(self):
+        for path in (ROOT / "Tests").glob("*Fixtures/*.png"):
+            with self.subTest(image=path.name), Image.open(path) as original:
+                rows = json.loads(path.with_suffix(".json").read_bytes())["cells"]
+                self.assertIsNone(recover(original.convert("L"),{"tables":[{"cells":rows}]}))
+
+
+if __name__ == "__main__":
+    unittest.main()

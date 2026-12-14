@@ -519,7 +519,8 @@ test("a rapid selection change and return cannot authorize automatic insertion",
 });
 
 test("incompatible inherited masks stop auto-insert and manual repair is undoable", async () => {
-  for (const code of ["0%", "mm/dd/yyyy", ";;;","0,,", "0", "0.0;0.0", "0.0%", "0.0 \"m\""]) {
+  for (const code of ["0%", "mm/dd/yyyy", ";;;","0,,", "0", "0.0;0.0", "0.0%", "0.0 \"m\"",
+                       '"¥"#,##0.00', "$0.00", '0.00"€"', "\\£0.00", "[$€-407]0.00", '0.0;("$"0.0)']) {
     const f = fixture();
     f.target.numbers[3][1] = code;
     const anchor = await f.api.capture();
@@ -534,8 +535,8 @@ test("incompatible inherited masks stop auto-insert and manual repair is undoabl
   }
 });
 
-test("compatible templates stay intact and yen formats are accepted", async () => {
-  for (const code of ["0.00", "#,##0.0", "0.00;[Red](0.00)", '"¥"#,##0.00']) {
+test("compatible templates stay intact and explicit yen formats are accepted", async () => {
+  for (const code of ["0.00", "#,##0.0", "0.00;[Red](0.00)", "0.00;\\(0.00\\)"]) {
     const f = fixture();
     f.target.numbers[3][1] = code;
     const anchor = await f.api.capture();
@@ -548,6 +549,28 @@ test("compatible templates stay intact and yen formats are accepted", async () =
   assert.equal(f.target.numbers[3][1],yen);
   await f.api.undo();
   assert.equal(f.target.numbers[3][1],"General");
+});
+
+test("source currency replaces conflicting masks with styling off and Undo restores every mask", async () => {
+  const policy = readFileSync(join(__dirname,"public/policy.js"),"utf8");
+  const {decorate} = await import("data:text/javascript;base64,"+Buffer.from(policy).toString("base64"));
+  const cells = [["Region","Price"],["A","€125.00"],["B","$129.50"],["C","£199.00"]];
+  const values = [["Region","Price"],["A",125],["B",129.5],["C",199]];
+  const payload = decorate({values,percent:values.map(()=>[false,false])},
+    [{cells,masks:new Set(),flags:[]}],false,false);
+  for (const auto of [true,false]) {
+    const f = fixture();
+    f.target.numbers[1][1] = '"$"#,##0.00';
+    f.target.numbers[2][1] = "¥#,##0";
+    f.target.numbers[3][1] = "0%";
+    const original = structuredClone(f.target.numbers);
+    const anchor = await f.api.capture();
+    await f.api.insert(payload,anchor.address,auto ? anchor : undefined);
+    assert.deepEqual(f.target.values,values);
+    assert.deepEqual(f.target.numbers.map(row=>row[1]),["General",'"€"0.00','"$"0.00','"£"0.00']);
+    await f.api.undo();
+    assert.deepEqual(f.target.numbers,original);
+  }
 });
 
 test("a concurrent format or width change cannot become an undo baseline", async () => {

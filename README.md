@@ -40,7 +40,7 @@ brew upgrade gioguidi/tap/localtable && localtable install
 2. **Build your copy.** Run the following in Terminal. The first build downloads and verifies Office.js, the image libraries, and English OCR data. Normal scans work offline
 
 ```sh
-git clone --branch v1.5.0 --depth 1 https://github.com/gioguidi/LocalTable.git
+git clone --branch v1.6.0 --depth 1 https://github.com/gioguidi/LocalTable.git
 cd LocalTable
 ./script/verify_source.sh
 ./Pane/stage.sh
@@ -119,9 +119,9 @@ If two readers give different plausible numbers (e.g., `14` and `(14)`), the pan
 
 ### Numbers, formatting, and corrections
 
-- **Numbers → Automatic** interprets separators within each table and separates evidence by currency and unit. A lone `1,234` can remain text. Choose **US** for `1,234.56`, **Italian** for `1.234,56`, or **Keep as text** for identifiers
-- **Keep formatting** approximates headers, fills, rules, indentation, and number formats. **Fit widths** resizes entire worksheet columns and may affect data outside the inserted range
-- **Remember corrected labels** reuses an edited label after a manual insert when the original label, heading, and column match. It never learns numbers. Click **Forget corrections**, turn the option off, or close the pane to forget the edits
+- **Numbers → Automatic** interprets separators within each table and separates evidence by currency and unit. A lone `1,234` can remain text. Choose **US** for `1,234.56`, **Italian** for `1.234,56`, or **Keep as text** for identifiers. You can choose before or after scanning. The choice applies to all tables in the pane until you change it or close the sidebar
+- **Keep formatting** approximates headers, fills, rules, indentation, and number formats. Recognized currency symbols on numbers are preserved even with this option off. **Fit widths** resizes entire worksheet columns and may affect data outside the inserted range
+- **Remember corrected labels** reuses an edited label after a manual insert when the original label, heading, and column match. It excludes numbers and recognized currency and scale labels. Click **Forget corrections**, turn the option off, or close the pane to forget the edits
 - **Redactions** detected as solid bars are left blank. Never rely on OCR to sanitize a document. Inspect the source before sharing the resulting sheet
 
 ### PDFs and multiple tables
@@ -138,7 +138,11 @@ Apple Vision locates rows and columns. Tesseract reads the cells independently. 
 
 **Rounded figures are allowed.** Three items printed as `33` can legitimately total `100`. LocalTable allows half a unit in the last displayed place for each term and for the total. It never fills in a missing value by subtracting the other rows. Editing a value or changing the number format reruns the checks on the values Excel would receive, without repeating OCR.
 
-In [one reproducible 1.5.0 test](docs/DEVELOPMENT.md#benchmark), the median time through number conversion was **2.03 seconds** for 15 synthetic tables and **2.33 seconds** for eight smaller versions. The small images included a missed dash and a misread label. Hardware, image quality, and first-time model preparation affect results. These timings exclude writing to Excel.
+**A separator can change the amount by 1,000×.** If a column mixes `12,345` and `12.345`, compare the flagged cells with the image before selecting a convention. An explicit number setting can change the scale of every table in the import. If you see **Image fallback**, only Tesseract was available. Check the draft carefully or retry when Vision is ready. Auto-insert waits on fallback scans and on tables with potentially missing or shifted columns.
+
+The [public financial statement benchmark](Tests/PublicFilings/README.md) tests 10 Form 10-K excerpts at two resolutions and six scans of printed annual reports. It measures amounts in the correct row and year, counts wrong numbers separately from text and blanks, and simulates Auto-insert without opening Excel.
+
+In a [1.5.0 baseline](docs/DEVELOPMENT.md#benchmark) on an M1 Pro, the median time through number conversion was **2.03 seconds** for 15 synthetic tables and **2.33 seconds** for eight smaller versions. The small images included a missed dash and a misread label. Hardware, image quality, and first-time model preparation affect results. These timings exclude writing to Excel.
 
 ## What stays local
 

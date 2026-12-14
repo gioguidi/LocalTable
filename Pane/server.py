@@ -94,6 +94,7 @@ def add_second_reading(root, result, raw):
                            or not all(isinstance(t,str) for t in row) for row in cells)):
                 return
             rebuilt.append({"cells":cells, "estimated":True, "fallback":bool(grid.get("fallback")),
+                            "layoutWarning":bool(grid.get("layoutWarning")),
                             "recovered":True, "checkStatus":"unavailable"})
         tables = result["tables"] = rebuilt
     if not isinstance(readings, list) or len(readings) != len(tables):

@@ -18,6 +18,45 @@ class PayloadTests(unittest.TestCase):
     costs = [["Item", "Cost"], ["East", "$1,200"], ["West", "300"], ["Total", "$1,500"]]
     rates = [["Issue", "Yield", "Move (bp)"], ["A", "4.105%", "+2,5"], ["B", "4.080%", "-1,3"]]
 
+    def test_exchange_rates_in_statement_cannot_borrow_the_year_style(self):
+        cells = [["Metric","2023","2024"],["Net income","1,200.00","1,300.00"],
+                 ["EUR/USD","1,082","1,053"]]
+        result = payload(cells)
+        self.assertEqual(result["values"][1:], [["Net income",1200,1300],cells[2]])
+        self.assertEqual(result["reports"][0]["ambiguous"],[[2,1],[2,2]])
+        self.assertEqual(payload(cells,"italian")["values"][2][1:],[1.082,1.053])
+
+    def test_financial_grouping_requires_independent_rows(self):
+        rows = [["Financial position","2024","2023"],["Cash","42,900","25,800"],
+                ["Marketable securities","33,810","24.009"],["Goodwill","18,899","19,812"],
+                ["Total assets","16,020","20,000"],["Other","12,32€","1,200"]]
+        result = payload(rows)
+        self.assertEqual(result["values"][1:], [["Cash",42900,25800],
+            ["Marketable securities",33810,"24.009"],["Goodwill",18899,19812],
+            ["Total assets",16020,20000],["Other","12,32€",1200]])
+        self.assertEqual(result["reports"][0]["scaleRisk"], [[2,2],[5,1]])
+        self.assertEqual(payload(rows,"us")["reports"][0]["scaleRisk"], [[2,2],[5,1]])
+
+    def test_thousands_evidence_cannot_cross_units_or_override_local_conventions(self):
+        examples = [
+            ([["Item","USD","EUR"],["A","10,000,000","1,023"],["B","12,000,000","2,873"]],
+             [[1,2],[2,2]]),
+            ([["Item","Payments","Price"],["A","10,000,000","1,023"],["B","12,000,000","2,873"]],
+             [[1,2],[2,2]]),
+            ([["Valori in milioni di EUR","2025","2024"],["Ricavi","12,345","12,765"],
+              ["Utile","10,890","11,227"],["Spese","11,007","10,150"]],
+             [[r,c] for r in (1,2,3) for c in (1,2)]),
+            ([["Metric","2025","2024"],["Cash","$12,345","12,765"],["Income","10,890","11,227"],
+              ["Expenses","11,007","10,150"],["EBITDA margin","1,082","1,053"]],
+             [[4,1],[4,2]]),
+        ]
+        for rows,expected in examples:
+            with self.subTest(rows=rows):
+                data = payload(rows)
+                self.assertEqual(data["reports"][0]["ambiguous"],expected)
+                for r,c in expected:
+                    self.assertEqual(data["values"][r][c],rows[r][c])
+
     def test_override_rechecks_actual_payload(self):
         for mode in ("automatic", "us"):
             result = payload(self.costs, mode, columnModes=["italian"]*2)

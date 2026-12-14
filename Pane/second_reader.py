@@ -17,6 +17,7 @@ sys.path.insert(0, str(VENDOR))
 from PIL import Image, ImageOps
 import tesserocr
 import fast_layout
+import recover_layout as geometry
 import finance
 import visual_style
 import third_reader
@@ -140,7 +141,7 @@ def recover_layout(image, request):
     return reconstructed
 
 
-def scan_one(image, table, deadline, budget):
+def scan_one(image, table, deadline, budget, mask_image=None):
     bounds = table.get("boxes")
     if not bounds:
         return None
@@ -157,13 +158,15 @@ def scan_one(image, table, deadline, budget):
             for r,c,box in items:
                 if time.monotonic() > deadline:
                     break
-                if fast_layout.redacted(image, box):
+                if fast_layout.redacted(mask_image if mask_image is not None else image, box):
                     first[r][c] = checks[r][c] = ""
                     details.append((r,c,None))
                     continue
                 # Normal cells use line suppression. Very small print benefits from
                 # preserving antialiasing, so start with a tighter, enlarged crop.
-                if recovered:
+                if c and table.get("_textured"):
+                    crop = geometry.printed_crop(image, box)
+                elif recovered:
                     crop = alternate(image, box)
                 else:
                     crop = prepare(image, box)
@@ -214,7 +217,7 @@ def scan_one(image, table, deadline, budget):
             continue
         box = bounds[r][c]
         if budget[0] > 0:
-            preview = image.crop(tuple(box))
+            preview = (mask_image if mask_image is not None else image).crop(tuple(box))
             preview.thumbnail((384,96),Image.Resampling.LANCZOS)
             snippets[key] = "data:image/png;base64," + encode(preview)
             budget[0] -= len(snippets[key])
@@ -264,6 +267,19 @@ def scan_one(image, table, deadline, budget):
         return readings
 
     report = finance.reconcile(first, checks, decisions, closeups, redacted)
+    # Require a repeat reading of the final value, including any change
+    # made during reconciliation. A crop alone cannot resolve a unit conflict.
+    if not fallback:
+        for r,c,meta in details:
+            if meta is None:
+                continue
+            key = f"{r}:{c}"
+            chosen = decisions[key]["value"]
+            # Vision must support a Tesseract choice or vice versa. Repeating
+            # the same engine on a contrast variant is not an independent vote.
+            if chosen and ((chosen == checks[r][c] and chosen == extra.get(key)) or
+                           (chosen == first[r][c] and chosen == meta[1] and meta[2] >= 70)):
+                decisions[key]["cropConfirmed"] = True
     return {"checks":checks, "snippets":snippets, "decisions":decisions, "redacted":redacted,
             "arithmetic":report}
 
@@ -310,13 +326,18 @@ def check(request):
         else:
             color = source.convert("RGB")
         image = color.convert("L")
-    try:
-        recovered = recover_layout(image,request)
-    except (ValueError,IndexError,ArithmeticError):
-        recovered = None
+    recovered = None
+    for recover in (geometry.recover, recover_layout):
+        try:
+            recovered = recover(image,request)
+        except (ValueError,IndexError,ArithmeticError):
+            continue
+        if recovered:
+            break
     tables = recovered or request["tables"]
     budget = [2_000_000, 5_000_000, 12, .35]
-    results = [scan_one(image, table, deadline, budget) for table in tables]
+    results = [scan_one(table.pop("_image",image), table, deadline, budget, mask_image=image)
+               for table in tables]
     for table,result in zip(tables,results):
         if result and time.monotonic()<deadline:
             try:
@@ -325,7 +346,8 @@ def check(request):
                 pass  # Incomplete geometry cannot invalidate the transcription.
     corroborate(tables,results,deadline)
     if recovered:
-        return {"grids":[{"cells":table["cells"], "fallback":table["fallback"]} for table in tables],
+        return {"grids":[{"cells":table["cells"], "fallback":bool(table.get("fallback")),
+                         "layoutWarning":bool(table.get("layoutWarning"))} for table in tables],
                 "readings":results}
     return results
 

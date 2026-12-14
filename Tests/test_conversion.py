@@ -15,6 +15,12 @@ def convert(cells, numbers="automatic", **hints):
 
 
 class ConversionTests(unittest.TestCase):
+    def test_attached_currency_after_short_group_needs_confirmation(self):
+        cells = [["12,32€","(9.10$)","1,20 €","(14) ¥","€1,20"]]
+        result = convert(cells, columnModes=["italian","us","italian","us","italian"])
+        self.assertEqual(result["values"],[["12,32€","(9.10$)",1.2,-14,1.2]])
+        self.assertEqual(convert([["12,32€"]],"italian")["values"],[[12.32]])
+
     def test_printed_signs_fractional_amounts_and_grouped_spaces(self):
         samples = [["–120", "‒800", "(¥1 250)", "￥３５０", "1 250,40", "£1 200.50"],
                    ["$.50", "-.30", "(.50%)", ",25", "1 000 000", "1 234,567"]]

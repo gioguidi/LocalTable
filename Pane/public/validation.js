@@ -1,6 +1,7 @@
 // Reconcile the exact worksheet payload, keeping pixel evidence independent.
 function coordinate([r,c]) { return r+":"+c; }
-export const numericWarnings = ["issues","caution","ambiguous","unconverted","mixedPercent"];
+export const numericWarnings = ["issues","caution","ambiguous","unconverted","mixedPercent",
+  "mixedCurrency","scaleRisk"];
 
 // Bind any manual confirmation to the exact findings, including their positions.
 export function warningKey(report) {
@@ -44,11 +45,17 @@ export function applyReports(sources, data) {
 export function validationWarning(t) {
   if (t.validationError) return t.validationError;
   if (t.checking) return "Checking the selected number format…";
+  if (t.arithmetic?.scaleRisk?.length)
+    return "An amount could be off by 1,000×. Check " +
+      (t.arithmetic?.mixedCurrency?.length ? "separators, digits, and currency units" : "separators and digits") +
+      " against the source.";
+  if (t.arithmetic?.mixedCurrency?.length)
+    return "Mixed currencies. Check each amount’s currency before adding these values.";
   if (t.arithmetic?.mixedPercent?.length)
     return "This column mixes percentages and plain numbers. Check the units before inserting.";
   if (t.arithmetic?.unconverted?.length)
     return "Some figures would be inserted as text. Check the number format.";
   if (t.arithmetic?.ambiguous?.length)
-    return "Ambiguous separators. Choose a number format or insert these cells as text.";
+    return "Ambiguous separators. Choose US or Italian under Numbers to match the source, or keep these cells as text.";
   return "";
 }

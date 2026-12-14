@@ -109,6 +109,43 @@ def choose(vision, second, confidence, retry=None, retry_conf=0, local=None,
         if numeric_conflict(vision, second):
             return pick(vision, "A raised or lowered digit may be a note.", True)
         return pick(second if a == second else vision, "The readings use equivalent characters.")
+    # A crop cut off at its right edge may lose the closing parenthesis
+    # or leave only the left side of a digit. Keep the complete observed
+    # number for review. Never append punctuation or infer a digit.
+    for complete,short,source in ((a,b,vision),(b,a,second)):
+        if (short.startswith("(") and complete == short+")" and is_number(complete)
+                and complete.count("(") == 1 and complete.count(")") == 1):
+            return pick(source,"One reading contains the complete accounting parentheses.",True)
+        if (short.endswith("(") and short[:-1] == complete[:-1]
+                and re.fullmatch(r"\d{1,3}[.,]\d{3}",complete)):
+            return pick(source,"One reading contains a complete final group of digits.",True)
+    if is_number(a) and is_number(b):
+        # Preserve the actual symbol-bearing OCR string when the amount,
+        # including its sign and every separator, is otherwise identical.
+        x,y = _compact(vision), _compact(second)
+        left,right = (re.findall(r"[$€£¥]", s) for s in (x,y))
+        if len(left)+len(right) == 1 and _amount(x) == _amount(y):
+            return pick(vision if left else second, "Kept the currency printed beside the amount.")
+        if x.replace(",",".") == y.replace(",",".") and x != y:
+            # A multi-million amount may have a smudged final comma.
+            # Only choose an observed alternative with identical digits,
+            # sign and units plus repeated groups elsewhere in the column.
+            # A single separator could just as easily mark a decimal.
+            for candidate,source in ((x,vision),(y,second)):
+                for sep in (",","."):
+                    grouped = r"-?[1-9]\d{0,2}(?:"+re.escape(sep)+r"\d{3}){2,4}"
+                    if re.fullmatch(grouped,_amount(candidate)) and sum(
+                            bool(re.fullmatch(grouped,_amount(_compact(p)))) for p in peers) >= 3:
+                        return pick(source,"Repeated thousands groups support this reading. Check the separator.",True)
+        # A clipped final digit can resemble a currency glyph. Do not
+        # substitute that suffix for a full observed thousands group.
+        for complete,short,source in ((x,y,vision),(y,x,second)):
+            if (re.fullmatch(r"[1-9]\d{0,2}([.,])\d{3}",complete)
+                    and short[:-1] == complete[:-1] and short[-1] in "$€£¥"
+                    and sum(bool(re.fullmatch(r"\d{1,3}"+re.escape(complete[-4])+r"\d{3}",_compact(p)))
+                            for p in peers) >= 3
+                    and not any(re.search(r"[$€£¥]$",p) for p in peers)):
+                return pick(source, "A possible currency mark conflicts with the final digit.", True)
     if ((a in MONTHS) != (b in MONTHS) and sum(p in MONTHS for p in peers)>=2):
         return pick(vision if a in MONTHS else second,"This reading matches the month column.")
     if (a.replace(" ","") == b.replace(" ","") and re.fullmatch(r"[A-Za-z]+ \d+",a)

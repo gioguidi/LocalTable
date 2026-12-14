@@ -3,6 +3,16 @@ const label = s => typeof s === "string" && s.length >= 3 && s.length <= 80 &&
   /^\p{L}[\p{L}\p{M} .,'’()&/-]*$/u.test(s);
 const header = s => (s || "").trim().toLocaleLowerCase();
 const coordinate = (r,c) => r+":"+c;
+// Keep the supported currency codes in sync with finance._ISO.
+const iso = "(?:USD|EUR|GBP|JPY|CNY|CAD|AUD|CHF|INR|HKD|NZD|SGD|SEK|NOK|DKK|MXN|BRL|ZAR)";
+const scale = "(?:bps?|pct|[kmbt]|mm|mn|bn|thousands?|millions?|billions?|trillions?)";
+const unitWords = new RegExp("\\b(?:"+iso+scale+"?|"+scale+")\\b|[%‰\\p{Sc}]","giu");
+const unitHeader = /\b(?:currenc(?:y|ies)|ccy|units?|scale|exchange rates?|basis points?|percent(?:age)?s?|dollars?|euros?|pounds?|sterling|yen|yuan|rupees?|francs?|valut[ae]|divis[ae]|unità|migliaia|milion[ei]|miliard[io]|percentual[ei]|mln|mld|bln)(?!\p{L})/iu;
+function correctable(s) {
+  if (!label(s)) return false;
+  const normalized=s.normalize("NFKC");
+  return !unitHeader.test(normalized) && !normalized.match(unitWords);
+}
 const directNames = {pdf:"PDF text", html:"HTML table", tsv:"Copied cells"};
 export function sourceName(table) {
   return directNames[table.source] || (table.fallback ? "Image fallback" : "Image recognition");
@@ -18,11 +28,11 @@ export class Corrections {
     table.originalLabels = new Map();
     table.reused = new Set();
     table.cells.forEach((row,r) => row.forEach((s,c) => {
-      if (!r || !label(s) || !label(table.cells[0][c])) return;
+      if (!r || !correctable(s) || !correctable(table.cells[0][c])) return;
       const key = JSON.stringify([header(table.cells[0][c]),c,s]);
       const pos = coordinate(r,c);
       table.originalLabels.set(pos,key);
-      if (this.entries.has(key)) {
+      if (correctable(this.entries.get(key))) {
         // A spelling correction must never clear failed totals or close-up warnings.
         row[c] = this.entries.get(key);
         table.reused.add(pos);
@@ -35,7 +45,11 @@ export class Corrections {
         if (!table.edited?.has(pos)) continue;
         const [r,c] = pos.split(":").map(Number);
         const now = table.cells[r][c].trim();
-        if (!label(now) || JSON.parse(key)[2] === now) this.entries.delete(key);
+        const [originalHeader,,original]=JSON.parse(key);
+        const currentHeader=table.cells[0][c];
+        if (!correctable(original) || !correctable(now) || !correctable(originalHeader) ||
+            !correctable(currentHeader) || header(currentHeader)!==originalHeader || original===now)
+          this.entries.delete(key);
         else this.entries.set(key,now);
         if (this.entries.size > 100) this.entries.delete(this.entries.keys().next().value);
       }
@@ -51,12 +65,13 @@ const compact = s => (s || "").replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹₀-₉]+)/
 const amount = s => s.replace(/^([(+\-]?)[$£€¥]/,"$1").replace(/[$£€¥](\)?)$/,"$1")
   .replace(/^\((.+)\)$/,"-$1");
 const symbols = s => (s.match(/\p{Sc}/gu)||[]).join("");
+const unitToken = new RegExp("^(?:[()+%‰$£€¥-]+|(?:in)?(?:"+iso+"|[$£€¥])?(?:%|‰|"+scale+")?)$","i");
 function unit(s) {
   const token = (/\(([^()]+)\)$/.exec(s)?.[1] || s).toLowerCase();
-  return token!=="in" && /^(?:[()+%‰$£€¥\-]+|(?:in)?(?:usd|eur|gbp|jpy|cny|cad|aud|chf|inr|[$£€¥])?(?:%|‰|bps?|pct|[kmbt]|mm|mn|bn|thousands?|millions?|billions?|trillions?)?)$/.test(token) ? token : "";
+  return token!=="in" && unitToken.test(token) ? token : "";
 }
-const markers = s => s.replace(/[^()+%‰\-]/g,"");
 const digits = s => /\p{Nd}/u.test(s);
+const headingUnits = raw => (raw.normalize("NFKC").match(unitWords)||[]).join(" ").toLowerCase();
 
 // A damaged leading glyph may obscure part of the number. A separate reader
 // must confirm the plain figure, including every surviving digit in the crop.
@@ -69,27 +84,84 @@ export function material(item) {
   const first = compact(item.vision), second = compact(item.second);
   if (first===second) return false;
   if (!first || !second) {
-    if (!digits(first+second)) return false;
-    return !!item.contested || !!item.uncertain && !item.corroborated &&
-      !/^0([.,]0+)?$/.test(amount(first+second));
+    if (!digits(first+second)) return !/^-+$/.test(first+second) &&
+      (!!unit(first+second) || /\p{L}/u.test(first+second));
+    // Blank and zero have different worksheet meanings. Neither a confidence
+    // flag nor a retry count supplies a missing second reading.
+    return !!item.contested || compact(item.chosen)!==first+second || item.corroborated!==true;
   }
   const left = symbols(first), right = symbols(second);
-  if (left && right && left!==right) return true;
+  // Equivalent digits don't justify dropping the only printed currency.
+  if (left!==right && ((left && right) || symbols(compact(item.chosen))!==(left || right))) return true;
   const a = amount(first), b = amount(second);
   if (!digits(a+b)) {
     const u = unit(first), v = unit(second);
-    return !!u && !!v && u!==v;
+    return u!==v || headingUnits(item.vision)!==headingUnits(item.second);
   }
   if (a===b) return false;
   if (item.contested) return true;
-  if (!digits(a) || !digits(b)) return !!unit(first) || !!unit(second) || markers(a)!==markers(b);
+  if (!digits(a) || !digits(b)) return true;
   if (item.corroborated && !left && !right &&
       ((item.chosen===item.vision && damagedPrefix(a,b)) ||
        (item.chosen===item.second && damagedPrefix(b,a)))) return false;
   // Suffixes, annotations and fiscal periods need not parse as Excel numbers.
   return a.toLowerCase()!==b.toLowerCase() || /\d[kmbt]$/i.test(a);
 }
+
+// Read evidence only for the actual selected cell. Never use a previous
+// decision after editing or let the number of retries stand in for agreement.
+function confirmed(t,r,c) {
+  const key=coordinate(r,c), decision=t.decisions?.[key];
+  return !!decision && !decision.contested && !t.edited?.has(key) &&
+    decision.value===t.cells[r][c] && (decision.cropConfirmed===true || decision.corroborated===true);
+}
+
+const year = /^(?:19|20)\d{2}$/;
+const headingMark = /^["'_][ \u00a0]+/;
+const dollarMark = /^S[ \u00a0]+/;
+const yearLabel = /^(?:(?:fiscal )?(?:years?|periods?))?$/i;
+const monetary = /\b(?:assets?|liabilities|cash|revenue|sales|income|earnings|profit|loss|expenses?|costs?)\b/i;
+const printedAmount = /^(?:[1-9]\d{0,2}(?:,\d{3}){1,3}(?:\.\d{1,2})?|(?:0|[1-9]\d{0,8})\.\d{1,2})$/;
+
+function corroboratedMark(t,f) {
+  const {r,c,vision,second,chosen}=f;
+  if (!Number.isInteger(r) || !Number.isInteger(c) || c<0 || f.contested || f.key!==coordinate(r,c) ||
+      t.cells[r]?.[c]!==chosen || t.checks?.[r]?.[c]!==second ||
+      t.edited?.has(f.key) || t.masks.has(f.key)) return false;
+  const row=t.cells[r], checks=t.checks[r];
+  const repeated=confirmed(t,r,c);
+  if (!vision || !second) return repeated && chosen===(vision || second) &&
+    (digits(chosen) || (label(chosen) && !unit(compact(chosen)) && !headingUnits(chosen)));
+  if (!c || chosen!==vision) return false;
+  // A quoted year is a heading only alongside a matching sequence of years.
+  if (r<=1 && yearLabel.test(row[0].trim()) && year.test(chosen) && repeated &&
+      second.replace(headingMark,"")===chosen) {
+    return [c-1,c+1].some(i=>year.test(row[i]) && Math.abs(+row[i]-Number(chosen))===1 &&
+      (checks[i]===row[i] || (checks[i]?.replace(headingMark,"")===row[i] && confirmed(t,r,i))));
+  }
+  // A detached S in an accounting row can be the dollar glyph. Require
+  // identical printed digits AND separators. Never discard an attached S,
+  // replace an amount, infer a sign, or change the currency of a cell.
+  if (!printedAmount.test(chosen) || second.replace(dollarMark,"")!==chosen ||
+      !monetary.test(row[0]) || !/^[a-z ,&:-]+$/i.test(row[0]) ||
+      headingUnits(row[0]).replace(/\busd\b/g,"").trim()) return false;
+  let dollars=0, repeatedPeer=false;
+  for (const i of [c-2,c-1,c+1,c+2]) {
+    if (i<1 || i>=row.length || t.masks.has(coordinate(r,i)) || t.edited?.has(coordinate(r,i))) continue;
+    const peer=row[i], other=checks[i];
+    if (typeof other!=="string" || t.decisions?.[coordinate(r,i)]?.contested) continue;
+    if (/[^$]/.test(symbols(peer+other))) return false;
+    const figure=peer.replace(/^\$\s*/,"");
+    if (!printedAmount.test(figure)) continue;
+    if (dollarMark.test(other) && other.replace(dollarMark,"")===figure && peer===figure &&
+        confirmed(t,r,i)) repeatedPeer=true;
+    if (other.startsWith("$") && other.replace(/^\$\s*/,"")===figure) dollars++;
+  }
+  return dollars>=2 || (repeated && (dollars>0 || repeatedPeer));
+}
+
 export function assessment(t) {
+  if (t.layoutWarning) return ["review","Check the table layout. Rows or columns may be missing or misaligned."];
   if (t.skippedPages?.length) return ["review","Skipped PDF pages "+t.skippedPages.join(", ")+". Check the source file."];
   if (t.arithmetic?.different) return ["review","A check exceeds the rounding allowance."];
   if (t.arithmetic?.caution?.length) return ["review","A close-up conflicts with the original readings."];
@@ -98,7 +170,9 @@ export function assessment(t) {
   if ((t.estimated && !t.recovered) || t.fallback) return ["review","Only an estimated layout is available."];
   if (t.checkStatus !== "complete" || t.checked + t.masks.size !== t.cells.length*t.cells[0].length ||
       t.flags.some(f=>!f.decided)) return ["review","Some cells could not be checked."];
-  if (t.flags.some(material)) return ["review","The readers disagree on a figure or unit."];
+  const conflicts=t.flags.filter(material);
+  if (conflicts.some(f=>!corroboratedMark(t,f))) return ["review","The readers disagree on a figure or unit."];
+  if (conflicts.length) return ["check","Compare the highlighted cells with the source."];
   if (t.reused?.size || t.flags.some(f=>f.uncertain || f.contested)) return ["check","Yellow marks cells to check in Excel."];
   if (t.estimated) return ["check","The table layout was reconstructed."];
   return ["ready","No unresolved conflicts."];
@@ -106,10 +180,11 @@ export function assessment(t) {
 
 // Only fixed, locally generated formats reach Excel. Never forward an HTML
 // number format, CSS formula, cell style name or arbitrary text as a format.
-export function numberFormat(raw, value, isPercent, places) {
-  if (typeof value !== "number") return;
+export function numberFormat(raw, value, isPercent, places, currencyOnly=false) {
+  if (!Number.isFinite(value)) return;
   const s = raw.normalize("NFKC").trim();
   const currency = s.match(/[$€£¥]/)?.[0];
+  if (currencyOnly && !currency) return;
   const accounting = s.includes("(") && s.includes(")");
   const digits = s.replace(/[^\d,.]/g,"");
   const decimal = /[.,](\d+)$/.exec(digits);
@@ -131,7 +206,8 @@ export function decorate(data,sources,formatting,fit) {
       ...(table.reused || [])]);
     for (const [r,c] of [...(table.arithmetic?.issues||[]),...(table.arithmetic?.caution||[]),
                          ...(table.arithmetic?.ambiguous||[]),...(table.arithmetic?.unconverted||[]),
-                         ...(table.arithmetic?.mixedPercent||[])])
+                         ...(table.arithmetic?.mixedPercent||[]),...(table.arithmetic?.mixedCurrency||[]),
+                         ...(table.arithmetic?.scaleRisk||[])])
       marked.add(coordinate(r,c));
     const mapped = new Map((table.styles||[]).map(s=>[coordinate(s.r,s.c),s]));
     const head = table.cells.length>1 && table.cells[0].every(v=>
@@ -143,11 +219,17 @@ export function decorate(data,sources,formatting,fit) {
         if (table.masks.has(key)) return;
         const value = data.values[rr][c];
         if (marked.has(key)) highlights.push({r:rr,c});
-        if (!formatting) return;
+        // The numeric value alone loses its currency. Keep that unit and
+        // its printed precision even when picture styling is turned off.
+        const format=numberFormat(raw,value,data.percent?.[rr]?.[c],data.percentDigits?.[rr]?.[c] ?? 2,!formatting);
+        if (!formatting) {
+          if (format) styles.push({r:rr,c,numFormat:format});
+          return;
+        }
         const style = {...mapped.get(key), r:rr,c};
+        delete style.numFormat;
         if ((r===0 && head) || total) style.bold=true;
         if (total && !style.top) style.top="single";
-        const format=numberFormat(raw,value,data.percent[rr][c],data.percentDigits?.[rr]?.[c] ?? 2);
         if (format) style.numFormat=format;
         if (Object.keys(style).length>2) styles.push(style);
         widths[c]=Math.min(270,Math.max(widths[c],16+raw.length*(style.bold ? 7 : 6.5)+10*(style.indent||0)));

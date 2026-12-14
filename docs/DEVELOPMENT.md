@@ -6,7 +6,7 @@
 
 1. Excel loads the [manifest](../Pane/manifest.xml.in) and the [task pane](../Pane/public/taskpane.html) from a local HTTPS service. The Home command opens an idle pane. The clipboard button starts one native snapshot alongside destination capture. ⌘V uses the paste event’s own data, including its image fallback
 2. [Structured input](../Pane/structured.py) reads rectangular tab-separated cells or the visible fragment of a copied HTML table. Where both exist, hidden cells and selection boundaries take precedence over the plain text. A rejected HTML selection can use an image fallback. Raw HTML never runs in the pane. The [Swift worker](../Sources/LocalTableOCR) also extracts simple text-based PDF tables with PDFKit, checks placement against the rendered page, and reports skipped pages
-3. For images, Apple Vision identifies cells. [Tesseract](../Pane/second_reader.py) reads the same regions with a separate local model. A small or dense image can be enlarged, and [layout recovery](../Pane/fast_layout.py) can split nearby blocks. A fallback using two Tesseract passes requires manual insertion
+3. For images, Apple Vision identifies cells. [Tesseract](../Pane/second_reader.py) reads the same regions with a separate local model. A small or dense image can be enlarged, and [layout recovery](../Pane/fast_layout.py) can split nearby blocks. If the original grid appears incomplete, [column recovery](../Pane/recover_layout.py) looks for recurring amount edges, preserves the original pixels for redaction checks, and improves contrast on textured scans. These repairs and the fallback using two Tesseract passes require manual insertion
 4. [Reading selection](../Pane/choose_reading.py) weighs the observed strings, close-ups, and surrounding formats. The optional [third reader](../Pane/third_reader.py) checks up to 24 disputed crops with a 1.4-second timeout within the recognition budget. It can support or contest an existing reading. The pipeline has no generative model
 5. [Financial checks](../Pane/finance.py) recognize common labeled relationships. [Import policy](../Pane/public/policy.js) determines which tables qualify for automatic insertion. The [Excel integration](../Pane/public/excel.js) checks the destination, writes typed cells, and retains a single in-memory undo record for the open pane
 
@@ -36,7 +36,7 @@ source Pane/python.sh
 ./Pane/stage.sh
 xcrun swift test
 "$PYTHON" -I -B -S Pane/package.py
-for test_file in Pane/test_*.py Tests/test_*.py; do
+for test_file in Pane/test_*.py Tests/test_*.py Tests/PublicFilings/test_*.py; do
   "$PYTHON" -I -B -S "$test_file"
 done
 node --test Pane/test_*.js
@@ -45,6 +45,10 @@ node --test Pane/test_*.js
 The tests exercise Swift recognition and conversion, synthetic PDF generation, clipboard parsing, financial checks, reader policy, local HTTPS behavior, and Excel insertion against a simulated workbook. Build the ZIP before running the Python tests. The packaged installer test uses a temporary profile and simulated macOS registration to check installation, rejection of modified files, upgrade, rollback, and removal. The [macOS workflow](../.github/workflows/ci.yml) runs these checks on pushes and pull requests and verifies signatures on release tags.
 
 ## Benchmark
+
+For real financial statements, follow the [public filing benchmark](../Tests/PublicFilings/README.md). Its optional preparation step verifies the original report hashes. Keep downloaded material and results in `dist/`. The reader gets PNG pixels alone. The independent scoring step uses reference amounts and reviewed coordinates.
+
+### Synthetic tables
 
 Run against the default two-reader staged build, or omit the path to test your installed configuration.
 

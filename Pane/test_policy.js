@@ -9,6 +9,84 @@ function sample() {
   return {cells:[["Item","Amount"],["Revenve","(1,280)"]],masks:new Set(),flags:[],checked:4,
           checkStatus:"complete",edited:new Set()};
 }
+
+function accountingRow(label, values, readings, repeats=[]) {
+  const cells=[[label,...values]], checks=[[label,...readings]];
+  const table={...sample(),cells,checks,checked:values.length+1,decisions:{}};
+  for (const [i,vision] of values.entries()) {
+    const second=readings[i], c=i+1, key="0:"+c;
+    if (vision===second) continue;
+    table.decisions[key]={value:vision,cropConfirmed:repeats.includes(c),passes:4};
+    table.flags.push({r:0,c,key,vision,second,chosen:vision,uncertain:true,decided:true});
+  }
+  return table;
+}
+
+test("layout warnings take priority for images and structured tables",async()=>{
+  const {assessment}=await policy;
+  for (const source of [undefined,"html","tsv","pdf"]) {
+    const [level,reason]=assessment({...sample(),source,layoutWarning:true});
+    assert.equal(level,"review");
+    assert.match(reason,/layout.*rows or columns/i);
+  }
+});
+
+test("a detached mark needs the exact amount and independent accounting evidence",async()=>{
+  const {assessment,decorate}=await policy;
+  const pair=()=>accountingRow("Total assets",["28,175","23,654"],["S 28,175","S 23,654"],[1,2]);
+  const row=pair();
+  assert.equal(assessment(row)[0],"check");
+  assert.deepEqual(decorate({values:row.cells},[row],false,false).highlights,[{r:0,c:1},{r:0,c:2}]);
+  for(const mutate of [
+    t=>{ t.decisions["0:1"].cropConfirmed=false; },
+    t=>{ t.decisions["0:2"].value="23,655"; },
+    t=>{ t.flags[0].contested=true; },
+    t=>{ t.flags[1].decided=false; },
+    t=>{ t.checkStatus="partial"; },
+    t=>{ t.checked--; },
+    t=>{ t.edited.add("0:1"); },
+    t=>{ t.arithmetic={different:1}; },
+    t=>{ t.arithmetic={caution:[[0,1]]}; },
+    t=>{ t.cells[0][0]="Sales (EUR)"; },
+    t=>{ t.cells[0][0]="Seconds"; },
+  ]) {
+    const t=pair();
+    mutate(t);
+    assert.equal(assessment(t)[0],"review",String(mutate));
+  }
+  const money=other=>accountingRow("Net income",["$ 1,354","$ 2,676","8,231"],["$ 1,354","$ 2,676",other]);
+  assert.equal(assessment(money("S 8,231"))[0],"check");
+  for(const mark of ["S8,231","S 8.231","S 8,23","S 8,239","S +8,231","S (8,231)","S 8,231%",
+    "S 8,231m","S 8,231¹","¥ 8,230","S $ 8,231","S 8,231 USD","-8,231","8,231)","8,231x"])
+    assert.equal(assessment(money(mark))[0],"review",mark);
+  assert.equal(assessment(accountingRow("Revenue",["3,456"],["S 3,456"],[1]))[0],"review");
+  assert.equal(assessment(accountingRow("Revenue",["1,500","8,231"],["$ 1,500","S 8,231"]))[0],"review");
+});
+
+test("a stray quote can precede an independently confirmed year in a sequence",async()=>{
+  const {assessment}=await policy;
+  const dates=(noise,proof=[1,2])=>accountingRow("Fiscal year",["2025","2024"],[noise,"' 2024"],proof);
+  assert.equal(assessment(dates("' 2025"))[0],"check");
+  assert.equal(assessment(dates("_ 2025"))[0],"check");
+  assert.equal(assessment(dates("' 2025",[2]))[0],"review");
+  for(const other of ["' 2026","' 202","' 2025E","' 2025¹","- 2025","Q1 2025","202,5","2025/26"])
+    assert.equal(assessment(dates(other))[0],"review",other);
+  assert.equal(assessment(accountingRow("Units",["2025","2024"],["' 2025","2024"],[1]))[0],"review");
+  assert.equal(assessment(accountingRow("",["2025","2021"],["' 2025","2021"],[1]))[0],"review");
+});
+
+test("a missing value or unit cannot pass on a decision or pass count alone",async()=>{
+  const {assessment}=await policy;
+  for (const [a,b] of [["15",""],["","18"],["15","I"],["B",""],["Revenue ($mm)","Revenue"],
+                       ["Income in millions","Income in billions"],["Revenue EUR","Revenue USD"],
+                       ["Net sales",""],["Margin %","Margin"],
+                       ["%",""],["FY 2024","FY"],["Earnings (USD)","Earnings"]]) {
+    const t=accountingRow("Amount",[a],[b]);
+    t.flags[0].uncertain=false;
+    assert.equal(assessment(t)[0],"review",a+" vs "+b);
+  }
+});
+
 test("rounded, incomplete, conflicting and structured imports",async()=>{
   const {assessment}=await policy;
   const grid=sample();
@@ -21,7 +99,7 @@ test("rounded, incomplete, conflicting and structured imports",async()=>{
   assert.equal(level({source:"html",checked:0}),"ready");
   for(const [vision,second] of [["(14)","14"],["14%","14"],["10.50","10,50"],["36","39"]])
     assert.equal(level({flags:[{vision,second,uncertain:true,decided:true}]}),"review");
-  assert.equal(level({flags:[{vision:"4",second:"$ 4",decided:true,uncertain:true}]}),"check");
+  assert.equal(level({flags:[{vision:"4",second:"$ 4",chosen:"$ 4",decided:true,uncertain:true}]}),"check");
 });
 test("only a corroborated number can supersede an unreadable token",async()=>{
   const {assessment}=await policy;
@@ -69,9 +147,121 @@ test("equivalent printed formats and independently confirmed blanks remain autom
   }
   assert.equal(level("17","",{uncertain:true,corroborated:true}),"check");
   assert.equal(level("17","",{uncertain:true}),"review");
-  assert.equal(level("0","",{uncertain:true}),"check");
+  // A printed zero changes calculations such as AVERAGE and COUNT.
+  // A lone zero needs independent support just like any other figure.
+  assert.equal(level("0","",{uncertain:true}),"review");
+  assert.equal(level("0","",{uncertain:false}),"review");
+  assert.equal(level("0","",{uncertain:true,corroborated:true}),"check");
   assert.equal(level("0","",{contested:true}),"review");
   assert.equal(level("2022","P22",{contested:true,corroborated:true}),"review");
+});
+test("one reader finding zero or another number requires evidence for the chosen value",async()=>{
+  const {assessment}=await policy;
+  for (const value of ["0","0.00","0,0","０","14","(15)"]) {
+    for (const [a,b] of [[value,""],["",value]]) {
+      const t=accountingRow("Balance",[a],[b]);
+      const f=t.flags[0], d=t.decisions[f.key];
+      t.cells[0][1]=f.chosen=d.value=value;
+      f.uncertain=false;
+      assert.equal(assessment(t)[0],"review",JSON.stringify([a,b]));
+      d.cropConfirmed=true;
+      assert.equal(assessment(t)[0],"check");
+      d.value="unrelated";
+      assert.equal(assessment(t)[0],"review");
+      d.value=value;
+      d.contested=f.contested=true;
+      assert.equal(assessment(t)[0],"review");
+      d.contested=f.contested=false;
+      d.cropConfirmed=false;
+      d.corroborated=f.corroborated=true;
+      assert.notEqual(assessment(t)[0],"review");
+      t.cells[0][1]=f.chosen=d.value="";
+      assert.equal(assessment(t)[0],"review");
+    }
+  }
+});
+
+test("keeping a currency mark is safe, losing the only printed unit is not",async()=>{
+  const {assessment,decorate}=await policy;
+  for (const marked of ["€12.50","$ 12.50","12.50 £","￥ 12.50"]) {
+    for (const [a,b] of [[marked,"12.50"],["12.50",marked]]) {
+      const t=accountingRow("Revenue",[a],[b],[1]);
+      const f=t.flags[0], d=t.decisions[f.key];
+      f.corroborated=d.corroborated=true;
+      f.uncertain=false;
+      t.cells[0][1]=f.chosen=d.value="12.50";
+      assert.equal(assessment(t)[0],"review",marked);
+      assert.deepEqual(decorate({values:t.cells},[t],false,false).highlights,[{r:0,c:1}]);
+      t.cells[0][1]=f.chosen=d.value=marked;
+      assert.equal(assessment(t)[0],"ready",marked);
+    }
+  }
+});
+
+test("correction memory excludes old and new currency, scale, and unit headings",async()=>{
+  const {Corrections,assessment}=await policy;
+  const codes="USD EUR GBP JPY CNY CAD AUD CHF INR HKD NZD SGD SEK NOK DKK MXN BRL ZAR".split(" ");
+  const make=(h,s)=>({...sample(),cells:[[h,"Amount"],[s,"20"],[s,"30"]]});
+  const attempt=(oldHeading,oldLabel,newHeading,newLabel)=>{
+    const memory=new Corrections(), original=make(oldHeading,oldLabel);
+    memory.capture(original);
+    original.cells[0][0]=newHeading;
+    original.cells[1][0]=newLabel;
+    original.edited.add("1:0");
+    memory.learn([original]);
+    for (const h of [oldHeading,newHeading]) {
+      const following=make(h,oldLabel);
+      memory.capture(following);
+      assert.deepEqual(following.cells.map(r=>r[0]),[h,oldLabel,oldLabel]);
+      assert.equal(following.reused.size,0);
+    }
+    assert.equal(memory.entries.size,0);
+  };
+  attempt("Currency","USD","Currency","EUR");
+  for (const token of [...codes,"eur","ＵＳＤ","USDmn","in millions","Sales (SEK)","Revenue in billions",
+                        "Amounts in thousands","basis points","bps","Percent","US dollars","Milioni"]) {
+    attempt("Item",token,"Item","Corrected");
+    attempt("Item","Unchanged","Item",token);
+    attempt(token,"Revenve",token,"Revenue");
+  }
+  for (const code of codes) {
+    const t=accountingRow("Currency",[code],["CODE"],[1]);
+    assert.equal(assessment(t)[0],"review",code);
+  }
+  for (const h of ["Currency","Valuta","CCY","Unit","Unità","Scale","Exchange rates"]) {
+    attempt(h,"Revenve",h,"Revenue");
+    attempt("Item","Revenve",h,"Revenue");
+  }
+  const stale=new Corrections();
+  stale.entries.set(JSON.stringify(["item",0,"Revenve"]),"USD");
+  stale.entries.set(JSON.stringify(["item",0,"USD"]),"EUR");
+  for (const raw of ["USD","Revenve"]) {
+    const next=make("Item",raw);
+    stale.capture(next);
+    assert.equal(next.reused.size,0);
+    assert.equal(next.cells[1][0],raw);
+  }
+});
+
+test("the pane pauses for a lone zero or a dropped currency before writing",async()=>{
+  const {pane}=require("./test_pane.js");
+  for(const [vision,second,value,evidence,written] of [
+    ["","0","0",{},0], ["0","","0",{},0], ["","0","0",{cropConfirmed:true},1],
+    ["0","","0",{corroborated:true},1], ["","0","0",{contested:true,cropConfirmed:true},0],
+    ["12.50","€12.50","12.50",{corroborated:true},0],
+    ["€12.50","12.50","12.50",{cropConfirmed:true},0],
+    ["12.50","€12.50","€12.50",{},1], ["4","$ 4","$ 4",{},1]
+  ]) {
+    const {$,state,toggle,flush,writes}=await pane();
+    state.scan={tables:[{cells:[["Balance",vision]],checks:[["Balance",second]],checkStatus:"complete",
+      decisions:{"0:1":{value,uncertain:false,reason:"Synthetic decision",passes:3,...evidence}}}]};
+    toggle("autoInsert");
+    $("paste").onclick();
+    await flush();
+    assert.equal(writes.length,written,JSON.stringify({vision,second,value,evidence}));
+    if(written) assert.equal(writes[0].values[0][1],value);
+    else assert.match($("notice").textContent,/Auto-insert skipped/);
+  }
 });
 test("a saved spelling correction preserves failed checks and their highlights",async()=>{
   const {Corrections,assessment,decorate}=await policy;

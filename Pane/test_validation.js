@@ -55,3 +55,22 @@ test("new warning kinds, positions and invalid coordinates invalidate prior revi
   assert.equal(apply({}),false);
   assert.equal(validationWarning(draft),"");
 });
+
+test("currency and scale findings are bound to cell positions and survive concurrent checks",async()=>{
+  const {applyReports,validationWarning}=await validation;
+  const draft={cells:[["Q1","Q2"],["€100","$1,234"]],edited:new Set()};
+  const apply=extra=>applyReports([draft],{reports:[{...exact,...extra}]});
+  const currency={mixedCurrency:[[1,0],[1,1]]};
+  assert.equal(apply(currency),true);
+  assert.match(validationWarning(draft),/currency/);
+  assert.equal(apply({...currency,scaleRisk:[[1,1]]}),true);
+  assert.match(validationWarning(draft),/1,000×.*currency/);
+  assert.equal(apply({...currency,scaleRisk:[[1,1]]}),false);
+  draft.edited.add("1:0");
+  assert.equal(apply({scaleRisk:[[1,0]]}),true);
+  assert.match(validationWarning(draft),/1,000×/);
+  for (const key of ["mixedCurrency","scaleRisk"])
+    assert.throws(()=>apply({[key]:[[0,5]]}),/verify/);
+  assert.equal(apply({scaleRisk:[],mixedCurrency:[]}),false);
+  assert.equal(validationWarning(draft),"");
+});
