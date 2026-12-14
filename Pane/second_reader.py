@@ -1,7 +1,7 @@
 """Read Vision's cell crops with the bundled Tesseract model, in memory only."""
 import base64
 from io import BytesIO
-from itertools import islice
+from itertools import accumulate, islice
 import json
 import os
 from pathlib import Path
@@ -61,6 +61,21 @@ def prepare(image, box):
     return ImageOps.expand(cell, border=12, fill=255)
 
 
+def gray_paper_crop(image, box):
+    """Suppress gray paper texture only on small, already validated cell crops."""
+    x,y,right,bottom = box
+    if not (8 <= right-x <= 768 and 8 <= bottom-y <= 128):
+        return None
+    cell = image.crop((x+2,y+2,right-2,bottom-2))
+    median = next(i for i,n in enumerate(accumulate(cell.histogram())) if 2*n >= cell.width*cell.height)
+    if not 130 <= median <= 215:
+        return None
+    cutoff = int(median * .65)
+    cell = cell.point(lambda p: 255 if p > cutoff else p)
+    cell = cell.resize(tuple(2*d for d in cell.size), Image.Resampling.LANCZOS)
+    return ImageOps.expand(cell, border=12, fill=255)
+
+
 def recognize(api, image):
     if image is None or image.getextrema()[0] > 200:
         return "", 0
@@ -79,6 +94,46 @@ def native_digits(cell):
     """Keep large digits close to print size without losing tight margins."""
     cell.thumbnail((1200, 36), Image.Resampling.LANCZOS)
     return ImageOps.expand(cell, border=6, fill=255)
+
+
+def digit_crop(image, box, text, grouped, recovered):
+    """Choose a print scale from the ink, independent of the expected digits."""
+    height = box[3] - box[1]
+    native = not recovered and height >= 36 and not text.startswith("(")
+    if not grouped and not (native and _PLAIN_COUNT.fullmatch(text)):
+        return None
+    cell = fast_layout.clean_crop(image, box)
+    if cell is None:
+        return None
+    if native and 28 <= cell.height <= height:
+        return native_digits(cell)
+    # clean_crop adds 4px on each edge. Fivefold enlargement of medium
+    # print can make the dollar sign look like S and a 5 look like 9.
+    ink = cell.height - 8
+    if grouped and 16 <= ink <= 20 and ink <= height-6 and cell.width <= 512:
+        size = tuple(round(d * 36 / ink) for d in cell.size)
+        return ImageOps.expand(cell.resize(size, Image.Resampling.LANCZOS), border=4, fill=255)
+    return None
+
+
+def right_margin(image, box):
+    """Give a clipped end digit or parenthesis room in the last column only."""
+    x,y,right,bottom = box
+    height = bottom-y
+    room = image.width-right
+    if not (12 <= height <= 96 and 4 <= room <= 2*height and right-x >= 12):
+        return box
+    # Look only just outside the estimated edge. Require ink at the
+    # boundary and a clear gap beyond it, leaving isolated marks alone.
+    end = right + min(room, height//2, 16)
+    strip = image.crop((right-2,y+2,end,bottom-2))
+    ink = strip.point(lambda p: 255 if p < 170 else 0).getprojection()[0]
+    if not any(ink[:2]) or not any(ink[2:4]):
+        return box
+    for i in range(4,len(ink)-2):
+        if not any(ink[i:i+3]):
+            return [x,y,right+i+1,bottom]
+    return box
 
 
 def alternate(image, box, *, grouped=False):
@@ -158,6 +213,7 @@ def recover_layout(image, request):
 
 
 _GROUPED = re.compile(r"[1-9][0-9]{0,2}(?:,[0-9]{3}){1,4}")
+_STATEMENT_INTEGER = re.compile(r"(\()?" + _GROUPED.pattern + r"(?(1)\))")
 _PLAIN_COUNT = re.compile(r"[1-9][0-9]{1,8}")
 _PRINTED = re.compile(r"(?:\$ *|S\$? +)?([1-9][0-9]{0,2}(?:[.,][0-9]{3}){1,4}|[1-9][0-9]{3,14})")
 
@@ -313,7 +369,18 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None)
             for r,c,box in items:
                 if time.monotonic() > deadline:
                     break
-                if fast_layout.redacted(mask_image if mask_image is not None else image, box):
+                body = not fallback and r > 0 and c > 0 and not table.get("_textured")
+                grouped = body and bool(_STATEMENT_INTEGER.fullmatch(first[r][c]))
+                # Extending a crop can join a censor bar to nearby print.
+                # A mask detected at either width must survive the change.
+                source = mask_image if mask_image is not None else image
+                masked = fast_layout.redacted(source, box)
+                if not masked and grouped and not recovered and c == len(first[r])-1:
+                    wider = right_margin(image, box)
+                    if wider != box:
+                        masked = fast_layout.redacted(source, wider)
+                        bounds[r][c] = box = wider
+                if masked:
                     first[r][c] = checks[r][c] = ""
                     details.append((r,c,None))
                     continue
@@ -322,16 +389,9 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None)
                 # On a plain fallback table, read the enlarged crop first
                 # so its punctuation can guide the scale of the tight crop.
                 probe_grouping = fallback and recovered and c > 0 and not table.get("_textured")
-                # Enlarging already large digits can turn 5 into 9. Use
-                # native scale only for well-spaced body cells. On tight
-                # rows or reconstructed grids the ink can include rules.
-                tight = None
-                if (not fallback and not recovered and r and c and not table.get("_textured")
-                        and box[3]-box[1] >= 36
-                        and (_PLAIN_COUNT.fullmatch(first[r][c]) or _GROUPED.fullmatch(first[r][c]))):
-                    tight = fast_layout.clean_crop(image, box)
-                if tight is not None and 28 <= tight.height <= box[3]-box[1]:
-                    crop = native_digits(tight)
+                digits = digit_crop(image, box, first[r][c], grouped, recovered) if body else None
+                if digits is not None:
+                    crop = digits
                 elif c and table.get("_textured"):
                     crop = geometry.printed_crop(image, box)
                 elif recovered and not probe_grouping:
@@ -352,6 +412,18 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None)
                     else:
                         other = prepare(image, box) if recovered else alternate(image, box)
                     rerun, retry_conf = recognize(api, other)
+                # Only resolve a blank if an independent crop matches the entire
+                # amount, and the previous retry supplies no competing number.
+                if (second == "" and not fallback and not recovered and r and c
+                        and re.fullmatch(r"(\()?\$? ?(?:\d+|\d{1,3}(?:,\d{3})+)\.\d{1,2}(?(1)\))",first[r][c])
+                        and (not rerun or rerun == first[r][c] or
+                             (retry_conf < 40 and not re.search(r"\d",rerun)))
+                        and time.monotonic() < deadline):
+                    paper = gray_paper_crop(image, box)
+                    if paper is not None:
+                        probe, score = recognize(api, paper)
+                        if score >= 80 and probe == first[r][c]:
+                            second, conf = probe, score
                 # Thin zeros sometimes read as a lone parenthesis. Verify the
                 # actual glyph at a third scale before accepting it. Blank
                 # space and masked cells must never become calculated zeros.

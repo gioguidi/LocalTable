@@ -12,6 +12,31 @@ from fast_layout import clean_crop, detect, enlargement, redacted
 
 
 class LayoutTests(unittest.TestCase):
+    def test_outdented_heading_does_not_join_a_redaction_to_adjacent_text(self):
+        image = Image.new("L",(400,140),255)
+        for y in (12,72,102):
+            for left in (44,156,242):
+                for x in range(left,left+36,6):
+                    image.paste(0,(x,y,x+3,y+14))
+        image.paste(0,(33,42,53,56))
+        image.paste(0,(25,46,33,48))
+        grid, = detect(image)
+        self.assertFalse(redacted(image,[15,39,120,59]))
+        self.assertTrue(redacted(image,grid[1][0]))
+
+    def test_outdented_heading_extends_only_its_own_label_crop(self):
+        image = Image.new("L",(300,140),255)
+        for row in range(4):
+            y = 12+row*30
+            for left in ([8] if row==1 else [44,156,242]):
+                for x in range(left,left+36,6):
+                    image.paste(0,(x,y,x+3,y+14))
+        grid, = detect(image)
+        self.assertEqual([len(row) for row in grid],[3]*4)
+        self.assertLessEqual(grid[1][0][0],5)
+        self.assertGreater(grid[0][0][0],8)
+        self.assertEqual([box[0] for box in grid[0][1:]],[box[0] for box in grid[1][1:]])
+
     def test_fixture_positions(self):
         for path in (ROOT / "Tests/ReaderFixtures").glob("*.png"):
             with self.subTest(image=path.stem):

@@ -83,17 +83,22 @@ Check the year headers separately. In the initial 150 dpi Amazon assets run, the
 
 ## Review queue comparison
 
-The development build and 1.7.1 ran on the same Mac with PP-OCRv5 enabled, using Automatic mode on all 41 images above. The Excel host was simulated. Counts cover all table blocks after conversion checks. Orange flags count OCR differences in the preview. Separate numeric warnings may also mark a cell.
+All runs used the same Mac with PP-OCRv5 enabled, Automatic mode, a simulated Excel host, and all 41 images above. Counts cover all table blocks after conversion checks. Orange flags count OCR differences in the preview. Separate numeric warnings may also mark a cell. The first development pass changed the review queue. The second improved the crops and allowed individually verified amounts to clear in partially checked tables.
 
-| Measure | 1.7.1 | Development build |
-| --- | ---: | ---: |
-| Orange flags across all cells | 694 | 509 |
-| Correct numeric amounts flagged orange | 456 | 317 |
-| Other labeled amounts flagged orange | 25 | 25 |
-| Correct numbers out of 1,074 labeled amounts | 1,036 | 1,036 |
-| Images eligible for Auto-insert | 2 | 2 |
+| Measure | 1.7.1 | First pass | Second pass, first run | Second pass, repeat |
+| --- | ---: | ---: | ---: | ---: |
+| Orange flags across all cells | 694 | 509 | 426 | 412 |
+| Correct numeric amounts flagged orange | 456 | 317 | 224 | 225 |
+| Other labeled amounts flagged orange | 25 | 25 | 33 | 25 |
+| Correct numbers out of 1,074 labeled amounts | 1,036 | 1,036 | 1,027 | 1,036 |
+| Wrong numbers in labeled positions | 0 | 0 | 0 | 0 |
+| Images using fallback | 4 | 4 | 5 | 4 |
+| Images eligible for Auto-insert | 2 | 2 | 4 | 4 |
+| Auto-insert attempts with missed reference amounts | 0 | 0 | 0 | 0 |
 
-All proposed values and insertion decisions matched across these runs. Of the remaining 38 reference positions, 17 matched as text, 20 contained other text, and one was missing. These examples informed development. The results measure review effort on this collection and cannot predict the error rate on a new document.
+The second pass took a median of 2.10 seconds on the first run and 2.02 seconds on the repeat, after Vision preparation and before Excel writes. The first run used fallback on one extra image, the 85 dpi Walmart comprehensive income excerpt. Nine more amounts stayed as text. The pane blocked Auto-insert on that image in both runs.
+
+On the repeat, 17 reference positions matched as text, 20 contained other text, and one was missing. Comparing the repeat with the first development pass, 95 correct numbers lost their orange flags and three gained flags. All mapped numeric values matched between those runs. The Apple and Meta assets excerpts became eligible for Auto-insert. Check headings separately because the score only covers labeled amounts. These examples informed development and cannot predict error rates on new documents.
 
 ## 1.7.0 development results
 
@@ -141,7 +146,7 @@ If a layout differs, copy `layout.json` into the work directory and update the a
 - `wrongNumber` counts incorrect numeric values or percentage flags. `otherText` and `missing` count other strings and absent values. A failed scan counts all its amounts as missing
 - `complete` counts images with every scored amount correct and numeric. `attempts` counts mock insert calls. `attemptsWithMisses` counts calls on images with at least one amount that was wrong, absent, or left as text
 - `readFailures` counts images with no table. `fallbackImages` counts images where at least one table used two Tesseract passes without Vision. Report these alongside accuracy, since machine load and model preparation can change both
-- Each new replay records `automatic.orange` and `us.orange` in the output JSON. These are zero-based row and column pairs for orange preview cells, including blank rows between stacked tables. Compare them with the labeled coordinates to count correct figures that still prompted review. Excel highlights can also include separate number warnings
+- Each new replay records `automatic.orange` and `us.orange` in the output JSON. These are zero-based row and column pairs for orange preview cells, including blank rows between stacked tables. The scorer reports the total as `orange`, the subset on correct numeric amounts as `typedOrange`, and the subset on all other mapped amounts as `otherOrange`. The last two counts exclude headers and unscored cells. The summary omits these columns if any image lacks preview data. Excel highlights can also include separate number warnings
 - Source dashes, headers, row labels, footnotes, and extra cells outside mapped positions do not contribute to the amount score. Even a fully correct amount score does not verify the whole worksheet
 
 To test just the scorer without any documents or OCR, run `python3.13 -I -B -S Tests/PublicFilings/test_score.py`.

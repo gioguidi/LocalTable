@@ -34,6 +34,17 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual(classify("1 2", False, 12), "otherText")
         self.assertEqual(classify(-300, True, -300), "wrongNumber")
 
+    def test_only_correct_typed_amounts_count_toward_false_alarms(self):
+        self.assertNotIn("orange",self.score())
+        # A label, exact text, a correct number, a wrong number, and a dash.
+        self.run_data["automatic"]["orange"]=[[0,0],[0,1],[0,2],[1,1],[1,2]]
+        result=self.score()
+        self.assertEqual((result["orange"],result["typedOrange"],result["otherOrange"]),(5,1,2))
+        for points in (None, [[0,1],[0,1]], [[1,3]], [[-1,2]], [[True,1]], [1]):
+            with self.subTest(points=points), self.assertRaises(ValueError):
+                self.run_data["automatic"]["orange"]=points
+                self.score()
+
     def test_absence_stays_in_denominator(self):
         self.run_data["result"]["tables"][0]["fallback"] = True
         self.assertEqual(self.score()["fallbackImages"], 1)

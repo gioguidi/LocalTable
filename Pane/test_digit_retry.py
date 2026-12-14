@@ -22,6 +22,76 @@ def sample(a="18,562,012",b="19,562,012",rows=None):
         "snippets":{"1:1":text},"redacted":[]}]
 
 class DigitRetryTests(unittest.TestCase):
+    def test_outer_margin_cannot_lose_or_overlook_a_redaction(self):
+        for left,right,original in [(76,96,True),(88,102,False)]:
+            image = Image.new("L",(120,30),255)
+            image.paste(0,(left,8,right,20))
+            if original:
+                image.paste(0,(96,13,102,15))  # thin mark touches the bar
+            box = [0,0,96,30]
+            wide = reader.right_margin(image,box)
+            self.assertEqual(reader.fast_layout.redacted(image,box),original)
+            self.assertEqual(reader.fast_layout.redacted(image,wide),not original)
+            table = {"cells":[["Name","Total"],["East","1,234"]],
+                     "boxes":[[None,None],[None,box]]}
+            with (patch.object(reader.tesserocr,"PyTessBaseAPI"),
+                  patch.object(reader,"recognize") as read):
+                result = reader.scan_one(image,table,time.monotonic()+5,[0,0,0,0])
+            read.assert_not_called()
+            self.assertEqual(result["redacted"],["1:1"])
+            self.assertEqual(table["cells"][1][1],"")
+            self.assertEqual(result["checks"][1][1],"")
+            self.assertEqual(result["snippets"],{})
+
+    def test_outer_margin_requires_clipped_ink_and_a_clear_gap(self):
+        box = [0,0,96,30]
+        image = Image.new("L",(120,30),255)
+        image.paste(0,(100,8,103,24))  # detached mark
+        self.assertEqual(reader.right_margin(image,box),box)
+        image.paste(0,(92,8,98,24))  # last digit crosses the boundary
+        self.assertEqual(reader.right_margin(image,box),[0,0,106,30])
+        image.paste(0,(94,8,116,24))
+        self.assertEqual(reader.right_margin(image,box),box)
+        self.assertEqual(reader.right_margin(image,[0,0,120,30]),[0,0,120,30])
+
+    def test_medium_grouped_amounts_size_by_ink_without_muting_conflicts(self):
+        image = Image.new("L",(160,32),255)
+        for x in range(26,134,12):
+            image.paste(0,(x,7,x+4,24))
+        for recovered in (False,True):
+            table = {"cells":[["Name","Revenue"],["East","(1,234)"]],"recovered":recovered,
+                     "boxes":[[None,None],[None,[0,0,160,32]]]}
+            with (patch.object(reader.tesserocr,"PyTessBaseAPI"),
+                  patch.object(reader,"recognize",side_effect=[("1,234",95),("(1,234)",96)]) as read):
+                result = reader.scan_one(image,table,time.monotonic()+5,[0,0,0,0])
+            self.assertEqual(read.call_args_list[0].args[1].height,61)
+            self.assertEqual(result["checks"][1][1],"1,234")
+            self.assertTrue(result["decisions"]["1:1"]["uncertain"])
+
+    def test_gray_paper_retry_requires_an_exact_independent_confirmation(self):
+        for shade,second,retry,probe,confidence,accepted in [
+            (173,"","","(41.6)",92,True),
+            (173,"","","(41.6)",79,False),
+            (173,"","","41.6",95,False),
+            (173,"","","(41.8)",97,False),
+            (173,"","(41.8)","(41.6)",93,False),
+            (173,"41.6","","(41.6)",98,False),
+            (255,"","","(41.6)",98,False),
+        ]:
+            with self.subTest(shade=shade,second=second,retry=retry,probe=probe,confidence=confidence):
+                image = Image.new("L",(160,32),shade)
+                for x in range(30,132,10):
+                    image.paste(0,(x,7,x+3,24))
+                table = {"cells":[["Name","Loss"],["East","(41.6)"]],
+                         "boxes":[[None,None],[None,[0,0,160,32]]]}
+                with (patch.object(reader.tesserocr,"PyTessBaseAPI"),
+                      patch.object(reader,"recognize",side_effect=[(second,90),(retry,85),(probe,confidence)]) as read):
+                    result = reader.scan_one(image,table,time.monotonic()+5,[0,0,0,0])
+                self.assertEqual(result["checks"][1][1],probe if accepted else second)
+                self.assertEqual("1:1" in result["decisions"],not accepted)
+                if second or retry or shade==255:
+                    self.assertEqual(read.call_count,2)
+
     def test_independent_check_keeps_large_unsigned_digits_near_native_size(self):
         for token,height,native in [("56",24,True), ("5,500",30,True), ("56",12,False),
                                     ("(5,500)",30,False), ("5,50",30,False), ("056",24,False),

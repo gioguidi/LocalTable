@@ -55,7 +55,7 @@ def _row_bands(mask):
         yield block
 
 
-def _grid(mask, rows):
+def _grid(mask, rows, source):
     height = median(b - a for a, b in rows)
     gap = max(4, round(.8 * height))
     # Single uninterrupted lines are often captions or section headings. Do
@@ -95,7 +95,17 @@ def _grid(mask, rows):
         # The reader trims two pixels per side. Leave one additional pixel
         # for antialiased glyph edges but avoid adjoining ruled lines.
         y0, y1 = max(0, top - 3), min(mask.height, bottom + 3)
-        grid.append([[x0, y0, x1, y1] for x0, x1 in zip(edges, edges[1:])])
+        row = [[x0, y0, x1, y1] for x0, x1 in zip(edges, edges[1:])]
+        # Section headings may be outdented relative to the data rows
+        # used to locate columns. Include the full heading in its own
+        # crop without moving a divider or widening neighboring rows.
+        if source is not None and len(spans) == 1 and spans[0][1] <= breaks[0]:
+            left = max(0, spans[0][0] - gap)
+            # Preserve an existing censor bar even if extending the crop
+            # would connect it to other ink. The reader checks the new box.
+            if left < edges[0] and not redacted(source, row[0]):
+                row[0][0] = left
+        grid.append(row)
     return grid if len(grid) >= 2 else []
 
 
@@ -113,9 +123,9 @@ def _text_mask(image):
     return image, mask
 
 
-def _tables(mask):
+def _tables(mask, source=None):
     for rows in _row_bands(mask):
-        grid = _grid(mask, rows)
+        grid = _grid(mask, rows, source)
         if grid:
             yield rows, grid
 
@@ -125,7 +135,7 @@ def detect(image):
     if image.width < 20 or image.height < 10 or max(image.size) > 4096:
         return []
     _, mask = _text_mask(image)
-    return [grid for _, grid in _tables(mask)]
+    return [grid for _, grid in _tables(mask, image)]
 
 
 def enlargement(image):

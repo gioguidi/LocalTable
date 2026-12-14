@@ -132,7 +132,7 @@ const groupedInteger = /^(?:[1-9]\d{0,2}(?:,\d{3}){1,4}|\([1-9]\d{0,2}(?:,\d{3})
 function groupingCandidate(t,f) {
   const {r,c,key,vision,second,chosen} = f, decision = t.decisions?.[key];
   return f.decided && c>0 && key===coordinate(r,c) && !t.source && !t.fallback &&
-    !t.thirdReaderWarning && t.checkStatus==="complete" &&
+    !t.thirdReaderWarning && (t.checkStatus==="complete" || t.checkStatus==="partial") &&
     !t.edited?.has(key) && !t.masks.has(key) && !f.contested && !decision?.contested &&
     !decision?.separatorRetry && decision?.corroborated===true && decision.value===chosen &&
     chosen===vision && chosen===t.cells[r]?.[c] && second===t.checks?.[r]?.[c] &&
@@ -158,10 +158,11 @@ export function resolveReadings(t,data,offset=0) {
     f.resolution = !f.numberWarning && sameLabel(t,f) ?
       "The label matches apart from capitalization or trailing dots." : "";
   }
-  // A layout warning still blocks the entire table in assessment(). It
-  // does not negate independent agreement about the digits in a cell.
+  // Incomplete and misaligned tables still block Auto-insert in assessment().
+  // A missing reading elsewhere does not invalidate a checked pair. Missing
+  // peers never count toward the three independent amounts below.
   if (!data || !report?.groupedUS?.length || t.fallback || t.thirdReaderWarning ||
-      t.checkStatus!=="complete" || t.reused?.size || report.different || report.caution?.length ||
+      !["complete","partial"].includes(t.checkStatus) || t.reused?.size || report.different || report.caution?.length ||
       report.mixedCurrency?.length || report.mixedPercent?.length) return;
   // Only consider a value the local converter actually returned as a
   // grouped integer in Automatic mode. Count distinct, confirmed peers,

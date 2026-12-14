@@ -12,6 +12,7 @@ HERE = Path(__file__).resolve().parent
 MODES = ("automatic", "us")
 FIELDS = ("amounts", "typed", "rightText", "wrongNumber", "otherText", "missing",
           "complete", "attempts", "attemptsWithMisses", "readFailures", "fallbackImages")
+REVIEW_FIELDS = ("orange", "typedOrange", "otherOrange")
 
 
 def matches_text(value, expected):
@@ -63,6 +64,18 @@ def evaluate(case, mapping, record, mode):
         raise ValueError("The input grid and typed output shapes disagree.")
     validate_axis(rows, len(amounts), height)
     validate_axis(cols, len(case["columns"]), width)
+    flagged = set()
+    if "orange" in run:
+        points = run["orange"]
+        if not isinstance(points, list):
+            raise ValueError("Invalid preview warnings")
+        for p in points:
+            if (not isinstance(p, list) or len(p)!=2 or
+                    any(type(i) is not int or i<0 for i in p) or p[0]>=height or p[1]>=width
+                    or tuple(p) in flagged):
+                raise ValueError("Invalid or repeated preview coordinate")
+            flagged.add(tuple(p))
+        stats["orange"] = len(flagged)
     for row, targets in zip(rows, amounts, strict=True):
         for col, target in zip(cols, targets, strict=True):
             if target is None:
@@ -72,6 +85,8 @@ def evaluate(case, mapping, record, mode):
             else:
                 kind = classify(values[row-1][col-1], percent[row-1][col-1], target)
                 stats[kind] += 1
+                if (row-1, col-1) in flagged:
+                    stats["typedOrange" if kind == "typed" else "otherOrange"] += 1
     stats["complete"] = int(stats["typed"] == stats["amounts"])
     stats["attemptsWithMisses"] = stats["attempts"] if not stats["complete"] else 0
     return stats
@@ -105,7 +120,10 @@ def score(work, layout=None, *, holdout=False, issuers=False):
                 results[slug] = {"group": group, "readSeconds": record["readSeconds"]}
                 for mode in MODES:
                     stats = evaluate(case, maps[slug], record, mode)
-                    results[slug][mode] = {key: stats[key] for key in FIELDS}
+                    # Prior runs did not record preview flags. Missing data
+                    # must not be reported as a run with zero warnings.
+                    fields = FIELDS + REVIEW_FIELDS if "orange" in stats else FIELDS
+                    results[slug][mode] = {key: stats[key] for key in fields}
             except (ValueError, OSError, KeyError, TypeError, IndexError) as error:
                 failures.append(f"{slug} {error}")
     if len(runs) > 1:
@@ -128,11 +146,13 @@ def main():
         results = score(args.work, args.layout, holdout=args.holdout, issuers=args.issuers)
     except (OSError, ValueError) as error:
         sys.exit(f"{error}\nNo aggregate scores. Compare affected images with the outputs before remapping.")
-    print("group mode images", *FIELDS)
+    measured = all("orange" in v[m] for v in results.values() for m in MODES)
+    fields = FIELDS + REVIEW_FIELDS if measured else FIELDS
+    print("group mode images", *fields)
     for group in ("150dpi", "85dpi", "scan"):
         for mode in MODES:
             subset = [v[mode] for v in results.values() if v["group"] == group]
-            print(group, mode, len(subset), *(sum(s[k] for s in subset) for k in FIELDS))
+            print(group, mode, len(subset), *(sum(s[k] for s in subset) for k in fields))
     if args.json:
         args.json.write_text(json.dumps(results, indent=2) + "\n")
 

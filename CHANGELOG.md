@@ -5,6 +5,8 @@
 - Show unresolved readings in **Review choices** and keep settled alternatives under **View resolved**
 - Clear warnings for simple label differences and independently confirmed thousands separators after checking the exact Excel value and other amounts in the same column
 - Read large unsigned counts near their original print size to avoid unnecessary disagreements caused by enlargement
+- Keep outdented headings intact, give clipped last digits and parentheses more room, and recheck blank decimal amounts on gray paper
+- Resolve confirmed thousands separators even when unrelated cells lack a second reading. Incomplete tables still require manual insertion
 
 ## 1.7.1
 

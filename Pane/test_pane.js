@@ -406,6 +406,26 @@ test("only confirmed grouping can leave review after conversion, with both readi
   assert.equal(writes.length,1);
 });
 
+test("a missing check elsewhere blocks insertion without marking a verified amount",async()=>{
+  for (const missingPeer of [false,true]) {
+    const t=groupingScan();
+    t.checkStatus="partial";
+    t.checks[2][missingPeer ? 1 : 0]=null;
+    const {$,state,flush,writes,toggle}=await pane(groupedPayload);
+    state.scan={tables:[t]};
+    toggle("autoInsert");
+    $("paste").onclick();
+    await flush(); await flush();
+    assert.equal(writes.length,0);
+    assert.equal($("confidence").dataset.level,"review");
+    assert.match($("checked").textContent,/lack a second reading/);
+    const row=$("grid").tBodies[0].rows[1];
+    assert.equal(row.cells[2].classList.contains("flag"),missingPeer);
+    assert.equal($("resolvedChoices").hidden,missingPeer);
+    assert.equal($("reviewChoices").hidden,!missingPeer);
+  }
+});
+
 test("accepting a confirmed amount preserves the evidence for other rows, but editing it does not",async()=>{
   const t=groupingScan();
   t.checks[2][1]="8104";
