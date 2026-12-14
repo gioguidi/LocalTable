@@ -15,6 +15,42 @@ def payload(cells, numbers="automatic", **kwargs):
 
 
 class PayloadTests(unittest.TestCase):
+    @staticmethod
+    def attribution():
+        title="Other comprehensive income (loss), net of income taxes"
+        return [[title,"",""],["Hedging","1,300","(1,410)"],["Translation","250","100"],
+                [title,"1,550","(1,310)"],
+                ["Other comprehensive (income) loss attributable to noncontrolling interests","(200)","120"],
+                ["Other comprehensive income (loss) attributable to Example","1,350","(1,190)"]]
+
+    def test_signed_attribution_requires_two_distinct_exact_scale_checks(self):
+        rows=self.attribution()
+        data=payload(rows)
+        self.assertEqual([row[1:] for row in data["values"][1:]],
+                         [[1300,-1410],[250,100],[1550,-1310],[-200,120],[1350,-1190]])
+        self.assertEqual(payload(rows,"italian")["values"][3][1],1.55)
+        self.assertEqual(payload(rows,"text")["values"],rows)
+        for r,c,change in [(5,1,"1,351"),(4,2,"(120)"),(4,2,"0"),(4,2,"120%"),
+                           (1,0,"Weight (kg)"),(2,0,"Account number"),(2,1,"€250"),
+                           (4,0,"Less: income attributable to noncontrolling interests"),
+                           (5,0,"Net income attributable to Example")]:
+            sample=self.attribution()
+            sample[r][c]=change
+            with self.subTest(change=change):
+                self.assertEqual(payload(sample)["values"][3][1],"1,550")
+        self.assertEqual(payload([r[:2] for r in rows])["values"][3][1],"1,550")
+        self.assertEqual(payload([r[:2]+[r[1]] for r in rows])["values"][3][1],"1,550")
+
+    def test_component_checks_stay_local_and_never_fill_a_gap(self):
+        rows=self.attribution()
+        rows[2][1]="—"
+        data=payload(rows+[["","",""],["Item","Amount",""],["Other","1,300",""]],blockHeights=[6,2])
+        self.assertEqual(data["values"][1][1],"1,300")
+        self.assertEqual(data["values"][3][1],1550)
+        self.assertEqual(data["values"][-1][1],"1,300")
+        rows[2][1]=""
+        self.assertEqual(payload(rows,redacted=[["2:1"]])["values"][3][1],"1,550")
+
     costs = [["Item", "Cost"], ["East", "$1,200"], ["West", "300"], ["Total", "$1,500"]]
     rates = [["Issue", "Yield", "Move (bp)"], ["A", "4.105%", "+2,5"], ["B", "4.080%", "-1,3"]]
 

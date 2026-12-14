@@ -85,12 +85,31 @@ class DigitRetryTests(unittest.TestCase):
                 table = {"cells":[["Name","Loss"],["East","(41.6)"]],
                          "boxes":[[None,None],[None,[0,0,160,32]]]}
                 with (patch.object(reader.tesserocr,"PyTessBaseAPI"),
-                      patch.object(reader,"recognize",side_effect=[(second,90),(retry,85),(probe,confidence)]) as read):
+                      patch.object(reader,"recognize",side_effect=[(second,90),(retry,85),
+                                   (probe,confidence),(probe,confidence)]) as read):
                     result = reader.scan_one(image,table,time.monotonic()+5,[0,0,0,0])
                 self.assertEqual(result["checks"][1][1],probe if accepted else second)
                 self.assertEqual("1:1" in result["decisions"],not accepted)
                 if second or retry or shade==255:
                     self.assertEqual(read.call_count,2)
+
+    def test_paper_noise_cannot_be_a_unit_or_a_conflicting_figure(self):
+        self.assertTrue(reader.paper_noise("rH oo Te",18))
+        for text in ["10.2","HND 2","HND -","USD eee","A €","VAT 4%","S",""]:
+            self.assertFalse(reader.paper_noise(text,10))
+        self.assertFalse(reader.paper_noise("rH oo Te",65))
+
+    def test_gray_paper_borderline_retry_cannot_switch_digits_or_sign(self):
+        for final,accepted in [("(24.2)",True),("24.2",False),("(24.3)",False)]:
+            image=Image.new("L",(160,32),172)
+            table={"cells":[["Name","Loss"],["East","(24.2)"]],"boxes":[[None,None],[None,[0,0,160,32]]]}
+            with (patch.object(reader.tesserocr,"PyTessBaseAPI"),
+                  patch.object(reader,"recognize",side_effect=[("rH oo Te",18),("",0),
+                               ("(24.2)",73),(final,92)]) as read):
+                result=reader.scan_one(image,table,time.monotonic()+5,[0,0,0,0])
+            self.assertEqual(read.call_count,4)
+            self.assertEqual(result["checks"][1][1],"(24.2)" if accepted else "rH oo Te")
+            self.assertEqual("1:1" in result["decisions"],not accepted)
 
     def test_independent_check_keeps_large_unsigned_digits_near_native_size(self):
         for token,height,native in [("56",24,True), ("5,500",30,True), ("56",12,False),

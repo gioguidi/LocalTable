@@ -918,6 +918,70 @@ def _product_groups(rows, header, modes, excluded):
     return {(r,c) for r,cols in groups.items() if len(cols & supported) >= 2 for c in cols & supported}
 
 
+_INCOME = re.compile(r"((?:other )?comprehensive) income \(loss\)(?:,? net of (?:income )?tax(?:es)?)?")
+
+
+def _attribution_groups(rows, modes):
+    """Disambiguate only printed amounts supported by a signed attribution.
+
+    Require a self-contained statement section: a title repeated as a
+    subtotal, the signed minority adjustment, and the parent's share.
+    Two distinct columns must balance exactly and reject decimal commas.
+    """
+    if len(rows)<4 or len(rows[0])<3 or any(rows[0][1:]):
+        return set()
+    title = label(rows[0][0])
+    kind = _INCOME.fullmatch(title)
+    if not kind or label(rows[-3][0]) != title:
+        return set()
+    prefix = kind[1]
+    owner = label(rows[-1][0])
+    if (not re.fullmatch(prefix + r" \(income\) loss attributable to non[- ]?controlling interests?",
+                         label(rows[-2][0]))
+            or not re.fullmatch(prefix + r" income \(loss\) attributable to \w.+",owner)
+            or "controlling interest" in owner or not _us_context(rows)):
+        return set()
+    if any(not row[0].strip() or IDS.fullmatch(label(row[0])) or _NOT_AMOUNT.search(row[0])
+           or _FX.search(row[0]) or _RATE_LABEL.search(row[0]) for row in rows):
+        return set()
+    # A decimal point, explicit currency, or percentage needs its own
+    # convention. Don't spread this evidence to a different block.
+    if any(re.search(r"[.％%$€£¥]",s) for row in rows for s in row[1:]):
+        return set()
+    end = len(rows)-3
+    wins, points = set(), set()
+    for c in range(1,len(modes)):
+        column = [line[c].strip() for line in rows[1:]]
+        if not any(column):
+            continue  # Empty padding of a stacked range.
+        if modes[c] != AUTO:
+            return set()
+        terms = column[-3:]
+        us = [parse(s,US) for s in terms]
+        it = [parse(s,IT) for s in terms]
+        if not all(us+it) or any(p[2] for p in us+it):
+            return set()
+        a,b,total = (p[0] for p in us)
+        if a+b != total:
+            return set()
+        if abs(it[0][0]+it[1][0]-it[2][0]) <= sum(p[1] for p in it):
+            continue
+        wins.add((a,b,total))
+        start = end
+        # Only include preceding components when they independently tie.
+        # Never count a dash, an OCR fragment or a blank as zero.
+        parts = [parse(s,US) for s in column[:-3]]
+        if len(parts)>=2 and all(parts) and sum(p[0] for p in parts)==a:
+            alternate = [parse(s,IT) for s in column[:-3]]
+            if all(alternate) and (abs(sum(p[0] for p in alternate)-it[0][0]) >
+                                   sum(p[1] for p in alternate)+it[0][1]):
+                start = 1
+        for r in range(start,len(rows)):
+            if _US_GROUPED.fullmatch(rows[r][c].strip()):
+                points.add((r,c))
+    return points if len(wins)>=2 else set()
+
+
 def hints(cells, sizes, redacted=None):
     """Keep separate grids independent when a single Excel range stacks several."""
     width = len(cells[0])
@@ -929,6 +993,7 @@ def hints(cells, sizes, redacted=None):
         unit_columns,measure_rows,_ = _unit_layout(block,header)
         quotes = {c for c,h in enumerate(block[header]) if _NOT_AMOUNT.search(h)}
         product_groups = set() if unit_columns else _product_groups(block,header,modes,risky | mixed | masked)
+        attribution = set() if (unit_columns or measure_rows or risky or mixed or masked) else _attribution_groups(block,modes)
         if row_modes:
             row_modes.append([AUTO]*width)
         for r,row in enumerate(block):
@@ -941,7 +1006,7 @@ def hints(cells, sizes, redacted=None):
                 point = r,c
                 if point in risky:
                     hint = "text"
-                elif point in product_groups:
+                elif point in product_groups or point in attribution:
                     hint = US
                 elif ((quote or c in quotes) and modes[c] != "text" and len(raw) <= 64
                       and _GROUP.fullmatch(raw.strip().translate(SIGNS).strip(" $€£¥()+-"))):

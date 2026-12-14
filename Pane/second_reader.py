@@ -61,7 +61,7 @@ def prepare(image, box):
     return ImageOps.expand(cell, border=12, fill=255)
 
 
-def gray_paper_crop(image, box):
+def gray_paper_crop(image, box, threshold=.65):
     """Suppress gray paper texture only on small, already validated cell crops."""
     x,y,right,bottom = box
     if not (8 <= right-x <= 768 and 8 <= bottom-y <= 128):
@@ -70,10 +70,16 @@ def gray_paper_crop(image, box):
     median = next(i for i,n in enumerate(accumulate(cell.histogram())) if 2*n >= cell.width*cell.height)
     if not 130 <= median <= 215:
         return None
-    cutoff = int(median * .65)
+    cutoff = int(median * threshold)
     cell = cell.point(lambda p: 255 if p > cutoff else p)
     cell = cell.resize(tuple(2*d for d in cell.size), Image.Resampling.LANCZOS)
     return ImageOps.expand(cell, border=12, fill=255)
+
+
+def paper_noise(text, confidence):
+    """Low-confidence letter fragments. Never discard a digit, sign or currency."""
+    return bool(confidence < 40 and re.fullmatch(r"[A-Za-z ]{5,80}",text)
+                and len(text.split()) >= 2 and not finance._units(text))
 
 
 def recognize(api, image):
@@ -412,9 +418,9 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None)
                     else:
                         other = prepare(image, box) if recovered else alternate(image, box)
                     rerun, retry_conf = recognize(api, other)
-                # Only resolve a blank if an independent crop matches the entire
-                # amount, and the previous retry supplies no competing number.
-                if (second == "" and not fallback and not recovered and r and c
+                # A blank or weak letter fragments can be paper texture.
+                # Require the whole observed decimal amount, sign and currency.
+                if (body and not recovered and (second == "" or paper_noise(second,conf))
                         and re.fullmatch(r"(\()?\$? ?(?:\d+|\d{1,3}(?:,\d{3})+)\.\d{1,2}(?(1)\))",first[r][c])
                         and (not rerun or rerun == first[r][c] or
                              (retry_conf < 40 and not re.search(r"\d",rerun)))
@@ -422,6 +428,11 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None)
                     paper = gray_paper_crop(image, box)
                     if paper is not None:
                         probe, score = recognize(api, paper)
+                        # A borderline exact match may benefit from retaining
+                        # fainter ink. Never retry past a conflicting reading.
+                        if (probe == first[r][c] and 60 <= score < 80
+                                and time.monotonic() < deadline):
+                            probe, score = recognize(api, gray_paper_crop(image,box,.70))
                         if score >= 80 and probe == first[r][c]:
                             second, conf = probe, score
                 # Thin zeros sometimes read as a lone parenthesis. Verify the
