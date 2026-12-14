@@ -61,7 +61,7 @@ async function pane(convertBody) {
     querySelector:()=>element()
   });
   const calls=[], writes=[], timers=new Map();
-  const state = {scan:{tables:[grid()]}, reports:[clean]};
+  const state = {scan:{tables:[grid()]}, reports:[clean], signals:[], timers, intervals:new Set(), now:0};
   const anchor = {address:"Demo!D4",sheetId:"sheet-id"};
   const excel = {
     ready:async()=>true, canUndo:()=>false, capture:async()=>anchor, destination:async()=>anchor.address,
@@ -71,6 +71,7 @@ async function pane(convertBody) {
   async function fetch(route,args) {
     const {body}=args;
     calls.push({route,body});
+    state.signals.push(args.signal);
     let result;
     if (route==="/api/convert") {
       const request=JSON.parse(body);
@@ -96,14 +97,16 @@ async function pane(convertBody) {
     location:{pathname:"/test/taskpane.html",search:"?source=clipboard"},fetch,document,
     window:{LTExcel:excel},innerHeight:760,AbortController,TextEncoder,btoa,
     Option:function(textContent,value){this.textContent=textContent;this.value=value;},
+    performance:{now:()=>state.now},
+    setInterval:fn=>{state.intervals.add(fn);return fn;},clearInterval:id=>state.intervals.delete(id),
     requestAnimationFrame:fn=>fn(),
-    setTimeout:fn=>{timers.set(fn,fn);return fn;},clearTimeout:id=>timers.delete(id)
+    setTimeout:(fn,delay)=>{timers.set(fn,delay);return fn;},clearTimeout:id=>timers.delete(id)
   };
   vm.runInNewContext(code,context);
   await settle();
   async function flush() {
     await settle();
-    for (const timer of [...timers.values()]) {
+    for (const timer of [...timers.keys()]) {
       timers.delete(timer);
       await timer();
     }
@@ -129,6 +132,123 @@ test("legacy ribbon opens idle and a delayed anchor cannot replace the clicked c
   hold.resolve(anchor);
   await flush();
   assert.equal(writes[0].values[1][1],"100");
+});
+
+test("scan progress reports elapsed time, cancels cleanly, and restarts at zero",async()=>{
+  const {$,state,flush}=await pane();
+  const hold=deferred();
+  state.holdScan=hold.promise;
+  assert.equal($("loading").hidden,true);
+  assert.equal(state.intervals.size,0);
+  $("paste").onclick();
+  assert.equal($("loading").hidden,false);
+  assert.equal($("loadingText").textContent,"Reading table…");
+  assert.equal($("cancel").hidden,false);
+  assert.equal(state.intervals.size,1);
+  state.now=1700;
+  for (const tick of state.intervals) tick();
+  assert.equal($("elapsed").textContent,"1.7 s");
+  $("cancel").onclick();
+  assert.equal(state.intervals.size,0);
+  assert.equal($("loading").hidden,true);
+  $("paste").onclick();
+  assert.equal($("elapsed").textContent,"0.0 s");
+  hold.resolve();
+  await flush();
+  assert.equal($("loading").hidden,true);
+  assert.equal(state.intervals.size,0);
+  assert.equal($("review").hidden,false);
+});
+
+test("a failed scan clears the elapsed timer without showing stale progress",async()=>{
+  const {$,state,flush}=await pane();
+  state.scan={error:"Missing image"};
+  $("paste").onclick();
+  await flush();
+  assert.equal($("loading").hidden,true);
+  assert.equal(state.intervals.size,0);
+  assert.match($("notice").textContent,/Missing image/);
+});
+
+test("recognition times out at five seconds and a late reply cannot replace a newer import",async()=>{
+  const {$,state,writes,calls,toggle,flush}=await pane();
+  const hold=deferred();
+  state.holdScan=hold.promise;
+  toggle("autoInsert");
+  $("paste").onclick();
+  assert.deepEqual(calls.map(c=>c.route),["/api/clipboard"]);
+  assert.deepEqual([...state.timers.values()],[5000]);
+  await flush();
+  assert.ok(state.signals[0].aborted);
+  assert.equal(state.intervals.size,0);
+  assert.equal($("loading").hidden,true);
+  assert.match($("notice").textContent,/5-second limit/);
+  assert.equal($("paste").disabled,false);
+  assert.equal(writes.length,0);
+  state.holdScan=null;
+  state.scan={tables:[grid("321")]};
+  $("paste").onclick();
+  await flush();
+  hold.resolve();
+  await flush();
+  assert.equal(writes.length,1);
+  assert.equal(writes[0].values[1][1],"321");
+  assert.equal(state.timers.size,0);
+});
+
+test("a paste and its image fallback share the same timeout and cancellation releases it",async()=>{
+  const {$,state,paste,calls,writes,flush}=await pane();
+  const hold=deferred();
+  state.holdScan=hold.promise;
+  state.pasteError={error:"Use pixels",allowImageFallback:true};
+  paste([{type:"image/png"}],"","Name\tCost");
+  const initial=[...state.timers.keys()];
+  assert.equal(initial.length,1);
+  await settle();
+  assert.deepEqual(calls.map(c=>c.route),["/api/paste","/api/read"]);
+  assert.deepEqual([...state.timers.keys()],initial);
+  assert.equal(state.signals[0],state.signals[1]);
+  $("cancel").onclick();
+  await settle();
+  assert.equal(state.timers.size,0);
+  assert.ok(state.signals[1].aborted);
+  hold.resolve();
+  await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("notice").textContent,"");
+});
+
+test("the recognition timer ends before a delayed Excel selection, conversion, or write",async()=>{
+  const {$,state,excel,anchor,toggle,flush}=await pane();
+  const capture=deferred(), conversion=deferred(), insertion=deferred();
+  let started=false;
+  excel.capture=()=>capture.promise;
+  excel.insert=async()=>{started=true;await insertion.promise;return anchor.address;};
+  state.holdConvert=conversion.promise;
+  toggle("autoInsert");
+  $("paste").onclick();
+  await settle();
+  assert.equal(state.timers.size,0);
+  assert.equal($("loadingText").textContent,"Checking destination…");
+  capture.resolve(anchor);
+  await settle();
+  assert.equal($("loadingText").textContent,"Checking numbers…");
+  assert.equal($("cancel").hidden,false);
+  assert.equal(state.timers.size,0);
+  assert.notEqual(state.signals[0],state.signals[1]);
+  conversion.resolve();
+  await settle();
+  assert.ok(started);
+  assert.equal($("loading").hidden,false);
+  assert.equal($("loadingText").textContent,"Inserting into Excel…");
+  assert.equal($("cancel").hidden,true);
+  assert.equal(state.timers.size,0);
+  assert.equal(state.signals[1].aborted,false);
+  insertion.resolve();
+  await flush();
+  assert.equal(state.intervals.size,0);
+  assert.equal($("loading").hidden,true);
+  assert.equal($("paste").disabled,false);
 });
 
 test("rapid selection changes and cancellation block the old scan",async()=>{
@@ -426,6 +546,61 @@ test("matching Tesseract passes still require a deliberate insert without Vision
   $("insert").onclick();
   await flush();
   assert.equal(writes.length,1);
+});
+
+test("TSV, HTML and matching image readers pause on a detached accounting sign",async()=>{
+  for (const source of ["tsv","html","image"]) {
+    const {$,state,writes,toggle,paste,flush}=await pane();
+    const cells=source==="image"
+      ? [["Item","","Amount"],["Revenue","$","900.00"],["Returns","−","125.00"]]
+      : [["Item",source==="tsv"?"":"Amount",source==="tsv"?"Amount":"",""],
+         ["Revenue","$","900.00",""],["Returns","(","125.00",")"]];
+    const table=source==="image" ? {cells,checks:structuredClone(cells),checkStatus:"complete"} : {cells,source};
+    state.scan={tables:[table]};
+    toggle("autoInsert");
+    if (source==="tsv") paste([],"",cells.map(row=>row.join("\t")).join("\n"));
+    else if (source==="html") paste([],"<table><tr><th>Item</th><th colspan='3'>Amount</th></tr>"+
+      "<tr><td>Revenue</td><td>$</td><td>900.00</td><td></td></tr>"+
+      "<tr><td>Returns</td><td>(</td><td>125.00</td><td>)</td></tr></table>");
+    else $("paste").onclick();
+    await flush();
+    assert.equal(writes.length,0,source);
+    assert.match($("notice").textContent,/Auto-insert skipped.*Row 3.*accounting sign/);
+    assert.equal($("confidence").dataset.level,"review");
+    assert.deepEqual(state.request.cells,cells);
+  }
+});
+
+test("a separate minus read as a possible border still pauses automatic writes",async()=>{
+  for (const [vision,second] of [["−",""],["","−"]]) {
+    const {$,state,writes,toggle,flush}=await pane();
+    const rows=mark=>[["Line","","Amount"],["Sales","$","900"],["Returns",mark,"125"]];
+    state.scan={tables:[{cells:rows(vision),checks:rows(second),checkStatus:"complete",
+      decisions:{"2:1":{value:"",uncertain:true,reason:"Possible border",passes:1}}}]};
+    toggle("autoInsert");
+    $("paste").onclick();
+    await flush();
+    assert.equal(writes.length,0);
+    assert.match($("notice").textContent,/Auto-insert skipped.*Row 3.*accounting sign/);
+  }
+});
+
+test("a split sign in a second table blocks stacking while year-column placeholders do not",async()=>{
+  const {$,state,writes,toggle,flush}=await pane();
+  const years={source:"tsv",cells:[["Line","2024","2023"],["Expense","-","125.00"]]};
+  const signs={source:"html",cells:[["Line","Sign","Amount"],["Returns","-","125.00"]]};
+  state.scan={tables:[years,signs]};
+  state.reports=[clean,clean];
+  toggle("autoInsert");
+  $("paste").onclick();
+  await flush();
+  assert.equal(writes.length,0);
+  assert.match($("notice").textContent,/Auto-insert skipped.*Table 2.*accounting sign/);
+  state.scan={tables:[years]};
+  $("paste").onclick();
+  await flush();
+  assert.equal(writes.length,1);
+  assert.deepEqual(writes[0].values,years.cells);
 });
 
 module.exports={pane};

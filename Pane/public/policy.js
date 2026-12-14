@@ -160,12 +160,66 @@ function corroboratedMark(t,f) {
   return dollars>=2 || (repeated && (dollars>0 || repeatedPeer));
 }
 
+// Some statement exports put a sign or each parenthesis in a separate
+// alignment cell. Never merge columns or silently change an amount's sign.
+const signHeading = /^(?:sign|segno|[+]\/?-|±|dr\/cr|debit\/credit|dare\/avere)$/i;
+const amountHeading = /^(?:(?:fy)?(?:19|20)\d\d|amounts?|balances?|values?|totals?|actual|budget|import[oi]|sald[oi]|valor[ei])$/i;
+const unsigned = raw => !!raw && raw.length<=64 &&
+  /^(?:\p{Sc})?(?:\d[\d.,'’]*|[.,]\d+)(?:%|\p{Sc})?$/u.test(compact(raw));
+
+function splitAccountingRow({cells:rows, flags=[], edited}) {
+  const evidence=new Map();
+  // A border detector can prefer a blank to a printed minus. Keep that
+  // possible sign for review until the user explicitly resolves the cell.
+  const omitted=new Map();
+  for (const {key,vision,second} of flags) {
+    if ((!vision || !second) && !edited?.has(key)) omitted.set(key,vision || second);
+  }
+  function signColumn(c) {
+    if (evidence.has(c)) return evidence.get(c);
+    // A dash under a year or another data header is usually a placeholder.
+    // The same is true if that column holds ordinary values in other rows.
+    let kind="empty";
+    for (const row of rows) {
+      const token=compact(row[c]);
+      if (!token || /^-+$/.test(token)) continue;
+      if (signHeading.test(token) || /^[+()\p{Sc}]$/u.test(token)) kind="sign";
+      else { kind="data"; break; }
+    }
+    evidence.set(c,kind);
+    return kind;
+  }
+  for (const [r,row] of rows.entries()) for (let c=0;c<row.length;c++) {
+    const raw=row[c] || (omitted.size && omitted.get(coordinate(r,c)));
+    if (!raw || raw.length>12 || !/[()（）\-－−‐‑‒–—]/.test(raw)) continue;
+    const mark=compact(raw).replace(/^\p{Sc}|\p{Sc}$/gu,"");
+    if (mark!=="(" && mark!==")" && mark!=="-") continue;
+    for (const direction of mark==="(" ? [1] : mark===")" ? [-1] : [1,-1]) {
+      let next=c+direction;
+      if (/^\p{Sc}$/u.test(compact(row[next]))) next+=direction;
+      if (!unsigned(row[next])) continue;
+      if (mark!=="-") return r;
+      const kind=signColumn(c);
+      if (kind==="data") continue;
+      // An explicit sign column or a parallel dollar/plus marker supports
+      // a separate minus. For an otherwise empty column require a nearby
+      // amount header or the actual mathematical minus, not a dash alone.
+      if (kind==="sign" || raw.trim()==="−" ||
+          (r>0 && !rows[0][c].trim() && amountHeading.test(compact(rows[0][next])) &&
+           !/[–—]/.test(raw))) return r;
+    }
+  }
+  return -1;
+}
+
 export function assessment(t) {
   if (t.thirdReaderWarning) return ["review","The optional reader could not be verified. Check the scan before inserting."];
   if (t.layoutWarning) return ["review","Check the table layout. Rows or columns may be missing or misaligned."];
   if (t.skippedPages?.length) return ["review","Skipped PDF pages "+t.skippedPages.join(", ")+". Check the source file."];
   if (t.arithmetic?.different) return ["review","A check exceeds the rounding allowance."];
   if (t.arithmetic?.caution?.length) return ["review","A close-up conflicts with the original readings."];
+  const split=splitAccountingRow(t);
+  if (split>=0) return ["review","Row "+(split+1)+" may have a separate accounting sign. Check the amount before inserting."];
   if (t.source === "pdf") return ["check","Check the PDF column alignment."];
   if (t.source === "tsv" || t.source === "html") return ["ready","Copied directly from the table."];
   if ((t.estimated && !t.recovered) || t.fallback) return ["review","Only an estimated layout is available."];

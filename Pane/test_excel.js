@@ -553,6 +553,8 @@ test("a rapid selection change and return cannot authorize automatic insertion",
 
 test("incompatible inherited masks stop auto-insert and manual repair is undoable", async () => {
   for (const code of ["0%", "mm/dd/yyyy", ";;;","0,,", "0", "0.0;0.0", "0.0%", "0.0 \"m\"",
+                       "[<0]0.0;[Red](0.0);0", "0;[White](0.0)", "0;[Color2](0.0)",
+                       '0.0";(0.0);";0.0', "0.0\\;(0.0);0.0",
                        '"¥"#,##0.00', "$0.00", '0.00"€"', "\\£0.00", "[$€-407]0.00", '0.0;("$"0.0)']) {
     const f = fixture();
     f.target.numbers[3][1] = code;
@@ -568,8 +570,26 @@ test("incompatible inherited masks stop auto-insert and manual repair is undoabl
   }
 });
 
+test("hidden zeros are caught even with conditions, escaped delimiters, and literal semicolons", async () => {
+  const payload = structuredClone(data);
+  payload.values[3][1] = 0;
+  for (const code of ['[=0]"";0;0', "0;[Red](0);[White]0", '0";";(0);;@', "0\\;;(0);;@"]) {
+    const f = fixture();
+    f.target.numbers[3][1] = code;
+    const anchor = await f.api.capture();
+    await assert.rejects(f.api.insert(payload,anchor.address,anchor),/destination format/,code);
+    assert.equal(f.target.valuesAsJson,undefined);
+    await f.api.insert(payload,anchor.address);
+    assert.equal(f.target.values[3][1],0);
+    assert.equal(f.target.numbers[3][1],"General");
+    await f.api.undo();
+    assert.equal(f.target.numbers[3][1],code);
+  }
+});
+
 test("hidden or substituted labels stop automatic insertion and manual repair is undoable", async () => {
-  for (const code of [";;;", '0;0;0;"Unknown"', '0;0;0;"@"', "0;0;0;\\@", '0;0;0;"USD "@']) {
+  for (const code of [";;;", '0;0;0;"Unknown"', '0;0;0;"@"', "0;0;0;\\@", '0;0;0;"USD "@',
+                      "0;[Red](0);0;[White]@", "0;0;0;[Color2]@"]) {
     const f = fixture();
     f.target.numbers[0][1] = code;
     f.target.numbers[3][0] = ";;;"; // Empty source cell.
@@ -599,7 +619,8 @@ test("ordinary number, text, and accounting templates keep visible labels intact
 });
 
 test("compatible templates stay intact and explicit yen formats are accepted", async () => {
-  for (const code of ["0.00", "#,##0.0", "0.00;[Red](0.00)", "0.00;\\(0.00\\)"]) {
+  for (const code of ["0.00", "#,##0.0", "0.00;[Red](0.00)", "0.00;\\(0.00\\)",
+                      '0.00";";[Red](0.00)', "0.00\\;;[Red](0.00)"]) {
     const f = fixture();
     f.target.numbers[3][1] = code;
     const anchor = await f.api.capture();

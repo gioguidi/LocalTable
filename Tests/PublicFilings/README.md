@@ -25,7 +25,7 @@ The following command downloads six public PDFs and checks their [pinned digests
 dist/filing-tools/bin/python Tests/PublicFilings/prepare.py --work dist/filings --download
 ```
 
-For an offline rerun, omit `--download`. The default cache is `dist/filings/sources`. Use `--sources PATH` for an existing directory with the six filenames in `sources.json`. A missing or changed PDF stops preparation. [Cases](cases.json) use one-based PDF pages. Modern `rect` coordinates are left, top, right, and bottom in PDF points from the top left. Historical `crop` coordinates are left, top, width, and height in pixels at the given resolution.
+For an offline rerun, omit `--download`. The default cache is `dist/filings/sources`. Use `--sources PATH` for an existing directory with the filenames for the selected reports in `sources.json`. A missing or changed PDF stops preparation. [Cases](cases.json) use one-based PDF pages. Modern `rect` coordinates are left, top, right, and bottom in PDF points from the top left. Historical `crop` coordinates are left, top, width, and height in pixels at the given resolution.
 
 ## Run locally
 
@@ -66,6 +66,20 @@ dist/filing-tools/bin/python Tests/PublicFilings/prepare.py --holdout --work dis
 ```
 
 To prepare just the holdout from scratch, replace `--sources dist/filings/sources` with `--download`. Only the four required PDFs are fetched. With `--holdout`, the scorer uses the [holdout map](holdout/layout.json) from the 1.6.0 run unless you supply `--layout`.
+
+## Optional check on two additional issuers
+
+Use `--issuers` separately from `--holdout`. The [four excerpts](issuers/cases.json) cover operating results and assets from [Amazon 2024](https://s2.q4cdn.com/299287126/files/doc_financials/2025/ar/Amazon-2024-Annual-Report.pdf) (PDF pages 49 and 51), plus comprehensive income and equity from [Microsoft 2023](https://www.microsoft.com/investor/reports/ar23/index.html) ([PDF copy](https://www.annualreports.com/HostedData/AnnualReportArchive/m/NASDAQ_MSFT_2023.pdf), pages 45 and 48). The same 122 amounts appear at 150 and 85 dpi, giving eight images. Both reports are digital. The references were transcribed before OCR and checked against the printed totals.
+
+```sh
+set -e
+source Pane/python.sh
+dist/filing-tools/bin/python Tests/PublicFilings/prepare.py --issuers --work dist/filings-issuers --download
+"$PYTHON" -I -B -S Tests/PublicFilings/benchmark.py --issuers --work dist/filings-issuers
+"$PYTHON" -I -B -S Tests/PublicFilings/score.py --issuers --work dist/filings-issuers --json dist/filings-issuers/scores.json
+```
+
+Check the year headers separately. In the initial 150 dpi Amazon assets run, the 2024 header landed above the currency symbol, one column left of the amounts. The [map](issuers/layout.json) scores the two columns of amounts.
 
 ## Results on one Apple M1 Pro
 

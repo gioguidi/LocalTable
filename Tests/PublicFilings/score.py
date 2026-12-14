@@ -77,15 +77,17 @@ def evaluate(case, mapping, record, mode):
     return stats
 
 
-def score(work, layout=None, *, holdout=False):
-    fixtures = HERE / "holdout" if holdout else HERE
+def score(work, layout=None, *, holdout=False, issuers=False):
+    if holdout and issuers:
+        raise ValueError("Choose one of --holdout or --issuers.")
+    fixtures = HERE / ("holdout" if holdout else "issuers" if issuers else "")
     maps = json.loads((layout or fixtures / "layout.json").read_text())
     cases = json.loads((fixtures / "cases.json").read_text())
     hashes = json.loads((work / "images.json").read_text())
     expected = {name + ".png" for name in cases}
     expected.update(f"low-{name}.png" for name, case in cases.items() if "rect" in case)
     if set(hashes) != expected:
-        raise ValueError("Use the same --work and --holdout settings as prepare.py.")
+        raise ValueError("Use the same --work and dataset (--holdout, --issuers, or neither) as prepare.py.")
     results, failures, runs = {}, [], set()
     for name, case in cases.items():
         variants = [(name, "scan")] if "crop" in case else [(name, "150dpi"), ("low-" + name, "85dpi")]
@@ -116,12 +118,14 @@ def score(work, layout=None, *, holdout=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work", type=Path, required=True)
-    parser.add_argument("--holdout", action="store_true", help="Score only the seven holdout images")
+    sets = parser.add_mutually_exclusive_group()
+    sets.add_argument("--holdout", action="store_true", help="Score only the seven holdout images")
+    sets.add_argument("--issuers", action="store_true", help="Use only the Amazon and Microsoft excerpts")
     parser.add_argument("--layout", type=Path, help="Override the selected set's default layout")
     parser.add_argument("--json", type=Path, help="Optional per-image scores file")
     args = parser.parse_args()
     try:
-        results = score(args.work, args.layout, holdout=args.holdout)
+        results = score(args.work, args.layout, holdout=args.holdout, issuers=args.issuers)
     except (OSError, ValueError) as error:
         sys.exit(f"{error}\nNo aggregate scores. Compare affected images with the outputs before remapping.")
     print("group mode images", *FIELDS)

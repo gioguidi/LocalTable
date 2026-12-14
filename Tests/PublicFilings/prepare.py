@@ -47,12 +47,14 @@ def render(pdf, spec, target, dpi):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work", required=True, type=Path)
-    parser.add_argument("--holdout", action="store_true", help="Render the five additional excerpts only")
+    sets = parser.add_mutually_exclusive_group()
+    sets.add_argument("--holdout", action="store_true", help="Render the five additional excerpts only")
+    sets.add_argument("--issuers", action="store_true", help="Use only the Amazon and Microsoft excerpts")
     parser.add_argument("--sources", type=Path, help="PDF cache, defaults to WORK/sources")
     parser.add_argument("--download", action="store_true", help="Fetch missing public reports over HTTPS")
     args = parser.parse_args()
     cache = args.sources or args.work / "sources"
-    fixtures = HERE / "holdout" if args.holdout else HERE
+    fixtures = HERE / ("holdout" if args.holdout else "issuers" if args.issuers else "")
     cases = json.loads((fixtures / "cases.json").read_text())
     sources = json.loads((HERE / "sources.json").read_text())
     for name in dict.fromkeys(spec["pdf"] for spec in cases.values()):

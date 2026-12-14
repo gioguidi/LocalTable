@@ -69,9 +69,11 @@
       <button id="example" class="link">Try a sample table <span aria-hidden="true">→</span></button>
     </section>
     <section id="loading" hidden>
-      <div class="spinner"></div>
-      <strong id="loadingText" role="status">Reading on this Mac…</strong>
-      <p>Most scans take a few seconds.</p>
+      <div class="heading">
+        <strong id="loadingText" role="status" aria-atomic="true">Reading table…</strong>
+        <span id="elapsed" role="timer" aria-label="Elapsed time" aria-live="off">0.0 s</span>
+      </div>
+      <div class="scanTrack" role="progressbar" aria-labelledby="loadingText"></div>
       <button class="link" id="cancel">Cancel</button>
     </section>
     <section id="review" hidden>

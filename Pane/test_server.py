@@ -9,6 +9,7 @@ import sys
 import subprocess
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import patch
 import base64
@@ -196,6 +197,51 @@ print(json.dumps({'command': sys.argv[1:], 'size': len(payload)}))
             self.httpd.worker_timeout = 180
 
 
+class DeadlineTests(unittest.TestCase):
+    def test_capture_and_timeout_leave_one_shared_budget(self):
+        # A synthetic snapshot and a stalled Vision call. Never read a device.
+        now = [10.]
+        snapshot = {"scanPNG":base64.b64encode(b"synthetic").decode(),
+                    "tables":[], "preview":"thumb"}
+        def native(cmd, **options):
+            if cmd[-1] == "snapshot":
+                now[0] += .3
+                return subprocess.CompletedProcess(cmd, 0, json.dumps(snapshot).encode())
+            self.assertEqual(cmd[-1], "read")
+            self.assertAlmostEqual(options["timeout"], 2.10)
+            now[0] += options["timeout"]
+            raise subprocess.TimeoutExpired(cmd, options["timeout"])
+        def secondary(cmd, raw, env, deadline):
+            self.assertAlmostEqual(deadline, 14.85)
+            self.assertAlmostEqual(float(env["LOCALTABLE_SCAN_DEADLINE"]), 102.27)
+            return json.dumps({"grids":[{"cells":[["2"]], "fallback":True}],
+                               "readings":[{"checks":[["2"]]}]}).encode()
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root/"second_reader.py").touch()
+            with patch.object(server.time, "monotonic", side_effect=lambda: now[0]), \
+                    patch.object(server.time, "clock_gettime", return_value=100.), \
+                    patch.object(server.subprocess, "run", side_effect=native), \
+                    patch.object(server, "_run_secondary", side_effect=secondary), \
+                    patch.object(server, "prepare_vision"):
+                result = server.execute(root, "clipboard", b"", 180)
+        self.assertTrue(result["tables"][0]["fallback"])
+
+    def test_stalled_recheck_does_not_hold_open_secondary_pipes(self):
+        code = "import subprocess, sys; subprocess.run([sys.executable, '-I', '-c', 'import time; time.sleep(4)'])"
+        start = time.monotonic()
+        with self.assertRaises(subprocess.TimeoutExpired):
+            server._run_secondary([sys.executable, "-I", "-c", code], b"", {}, start+.35)
+        self.assertLess(time.monotonic()-start, 1.5)
+
+    def test_no_budget_keeps_vision_draft_unchecked(self):
+        result = {"tables":[{"cells":[["3"]], "boxes":[[None]]}], "scanPNG":"pixels"}
+        with patch.object(server, "_run_secondary") as secondary:
+            server.add_second_reading(Path("/private/helper"), result, b"", time.monotonic())
+        secondary.assert_not_called()
+        self.assertEqual(result, {"tables":[{"cells":[["3"]], "checkStatus":"unavailable"}]})
+
+
 class ReaderTests(unittest.TestCase):
     def sample(self):
         return {"scanPNG": "pixels", "preview": "thumb", "tables": [
@@ -206,11 +252,10 @@ class ReaderTests(unittest.TestCase):
 
     def run_readers(self, result, readings):
         from unittest.mock import patch
-        job = subprocess.CompletedProcess(["local"], 0, json.dumps(readings).encode())
-        with patch.object(server.subprocess, "run", return_value=job) as invoked:
+        with patch.object(server, "_run_secondary", return_value=json.dumps(readings).encode()) as invoked:
             raw = json.dumps(result).encode()
             server.add_second_reading(Path("/private/helper"), result, raw)
-            self.assertEqual(invoked.call_args.kwargs["input"], raw)
+            self.assertEqual(invoked.call_args.args[1], raw)
         self.assertNotIn("scanPNG", result)
         self.assertNotIn("boxes", result["tables"][0])
         self.assertEqual(result["tables"][1]["checkStatus"], "estimated")
@@ -234,7 +279,7 @@ class ReaderTests(unittest.TestCase):
     def test_no_secondary_when_layout_estimated(self):
         from unittest.mock import patch
         result = {"tables": [{"estimated": True, "cells": [["123"]]}]}
-        with patch.object(server.subprocess, "run") as invoked:
+        with patch.object(server, "_run_secondary") as invoked:
             server.add_second_reading(Path("/private/helper"), result, b"")
             invoked.assert_not_called()
         self.assertEqual(result["tables"][0]["checkStatus"], "estimated")
@@ -257,13 +302,13 @@ class ReaderTests(unittest.TestCase):
             pin = hashlib.sha256(f"{digest}  reader.so\n".encode()).hexdigest()
             with patch.object(integrity,"UNPACKED_SHA256",pin), \
                     patch.object(integrity,"verify_payload",wraps=integrity.verify_payload) as verify, \
-                    patch.object(server.subprocess,"run") as worker, patch("sys.stderr"):
-                worker.return_value.stdout = b'[{"checks":[["","A","0"]]},null]'
+                    patch.object(server,"_run_secondary") as worker, patch("sys.stderr"):
+                worker.return_value = b'[{"checks":[["","A","0"]]},null]'
                 def scan():
                     result = self.sample()
                     server.add_second_reading(root,result,b"{}")
                     self.assertEqual(result["tables"][0]["checkStatus"],"complete")
-                    return result,worker.call_args.kwargs["env"][integrity.STAMP_ENV]
+                    return result,worker.call_args.args[2][integrity.STAMP_ENV]
                 # No optional native loads or warnings for a disabled reader.
                 result,proof = scan()
                 self.assertEqual(proof,integrity.DISABLED)
@@ -298,7 +343,7 @@ class ReaderTests(unittest.TestCase):
         for problem in (OSError(), subprocess.TimeoutExpired("reader", 1),
                         subprocess.CalledProcessError(1, "reader")):
             result = self.sample()
-            with patch.object(server.subprocess, "run", side_effect=problem):
+            with patch.object(server, "_run_secondary", side_effect=problem):
                 server.add_second_reading(Path("/private/helper"), result, b"")
             self.assertEqual(result["tables"][0]["checkStatus"], "unavailable")
             self.assertEqual(result["tables"][0]["cells"], [["", "A", "0"]])

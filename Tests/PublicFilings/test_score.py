@@ -60,23 +60,40 @@ class ScoringTests(unittest.TestCase):
         amounts = [v for case in cases.values() for row in case["amounts"] for v in row if v is not None]
         self.assertEqual(len(amounts), 102)
 
-    def test_holdout_selects_its_own_images_and_reference_positions(self):
-        with TemporaryDirectory() as folder:
-            work = Path(folder)
-            (work / "outputs").mkdir()
-            hashes = (HERE / "holdout/image-hashes.json").read_text()
-            (work / "images.json").write_text(hashes)
-            for name, digest in json.loads(hashes).items():
-                record = {"image": name, "sha256": digest, "run": "test", "readSeconds": 0,
-                          "result": {"error": "no table"}}
-                (work / "outputs" / Path(name).with_suffix(".json")).write_text(json.dumps(record))
-            with self.assertRaisesRegex(ValueError, "--holdout"):
-                score(work)
-            results = score(work, holdout=True)
-            self.assertEqual(len(results), 7)
-            for group, expected in (("scan", 47), ("150dpi", 55), ("85dpi", 55)):
-                actual = sum(v["automatic"]["missing"] for v in results.values() if v["group"] == group)
-                self.assertEqual(actual, expected)
+    def test_additional_sets_have_separate_images_and_denominators(self):
+        for name, count, groups in [
+            ("holdout", 7, {"scan": 47, "150dpi": 55, "85dpi": 55}),
+            ("issuers", 8, {"150dpi": 122, "85dpi": 122}),
+        ]:
+            with self.subTest(name=name), TemporaryDirectory() as folder:
+                work = Path(folder)
+                (work / "outputs").mkdir()
+                hashes = (HERE / name / "image-hashes.json").read_text()
+                (work / "images.json").write_text(hashes)
+                for image, digest in json.loads(hashes).items():
+                    record = {"image": image, "sha256": digest, "run": "test", "readSeconds": 0,
+                              "result": {"error": "no table"}}
+                    target = work / "outputs" / Path(image).with_suffix(".json")
+                    target.write_text(json.dumps(record))
+                with self.assertRaisesRegex(ValueError, "--" + name):
+                    score(work)
+                with self.assertRaisesRegex(ValueError, "Choose one"):
+                    score(work, holdout=True, issuers=True)
+                results = score(work, **{name: True})
+                self.assertEqual(len(results), count)
+                for group, expected in groups.items():
+                    actual = sum(v["automatic"]["missing"] for v in results.values() if v["group"] == group)
+                    self.assertEqual(actual, expected)
+
+    def test_issuers_use_distinct_reports(self):
+        extra = HERE / "issuers"
+        cases = json.loads((extra / "cases.json").read_text())
+        reports = {case["pdf"] for case in cases.values()}
+        self.assertEqual(reports, {"amzn.pdf", "msft.pdf"})
+        self.assertTrue(reports.issubset(json.loads((HERE / "sources.json").read_text())))
+        for other in (HERE, HERE / "holdout"):
+            existing = json.loads((other / "cases.json").read_text())
+            self.assertTrue(reports.isdisjoint(case["pdf"] for case in existing.values()))
 
 
 if __name__ == "__main__":

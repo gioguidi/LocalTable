@@ -9,7 +9,7 @@ ROOT = HERE.parent
 sys.path[:0] = [str(HERE), str(ROOT / "dist/pane/stage/ocr-vendor")]
 from PIL import Image
 
-from recover_layout import printed_crop, recover
+from recover_layout import _restore_left_edge, printed_crop, recover
 
 
 def schedule(textured=False, caption=False):
@@ -41,6 +41,25 @@ def schedule(textured=False, caption=False):
 
 
 class RecoverLayoutTests(unittest.TestCase):
+    def test_narrow_leading_digit_recovers_only_discarded_space(self):
+        image = Image.new("L", (100, 40), 255)
+        image.paste(24, (47, 13, 49, 26))
+        original = image.tobytes()
+        self.assertEqual(_restore_left_edge(image, 10, 50, 10, 30, 20), 30)
+        self.assertEqual(_restore_left_edge(image, 36, 50, 10, 30, 20), 36)
+        self.assertEqual(_restore_left_edge(image, 45, 50, 10, 30, 20), 50)
+        self.assertEqual(original, image.tobytes())
+        # A previous label at the proposed edge must not enter the cell.
+        image.paste(24, (30, 11, 33, 28))
+        self.assertEqual(_restore_left_edge(image, 10, 50, 10, 30, 20), 50)
+
+    def test_blank_margin_or_dotted_leader_does_not_move_edge(self):
+        image = Image.new("L", (100, 40), 255)
+        for x in range(30, 50, 4):
+            image.paste(24, (x, 24, x+2, 26))
+        self.assertEqual(_restore_left_edge(image, 10, 50, 10, 30, 20), 50)
+        self.assertEqual(_restore_left_edge(image, 10, 75, 10, 30, 20), 75)
+
     def test_merged_column_and_detached_rows(self):
         for textured in (False,True):
             image,cells,lines = schedule(textured)

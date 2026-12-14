@@ -57,10 +57,30 @@ function notice(message = "", warn = false) {
   $("notice").hidden = !message;
   $("notice").classList.toggle("warn", warn);
 }
+// The readers don't report a completion percentage. Show actual elapsed
+// time and only advance the label when the corresponding work begins.
+let progressTimer = null;
+function startProgress() {
+  const start = performance.now();
+  $("loadingText").textContent = "Reading table…";
+  $("elapsed").textContent = "0.0 s";
+  progressTimer = setInterval(() => {
+    $("elapsed").textContent = ((performance.now()-start)/1000).toFixed(1)+" s";
+  }, 100);
+  document.querySelector("main").scrollTop = 0;
+}
+
 function refresh() {
-  $("empty").hidden = !!pending || tables.length > 0;
-  $("review").hidden = !!pending || !tables.length;
-  $("loading").hidden = !pending;
+  // Only an automatic import keeps the scan visible during a workbook write.
+  if (progressTimer !== null && !pending && !writing) {
+    clearInterval(progressTimer);
+    progressTimer = null;
+  }
+  const active = progressTimer !== null;
+  $("empty").hidden = active || tables.length > 0;
+  $("review").hidden = active || !tables.length;
+  $("loading").hidden = !active;
+  $("cancel").hidden = !pending;
   $("paste").disabled = $("choose").disabled = writing || !!pending;
   $("destination").textContent = address || "Select a cell";
   $("destination").title = address;
@@ -73,8 +93,8 @@ function refresh() {
   $("review").inert = writing;
   $("undo").hidden = !excel?.canUndo?.();
   $("undo").disabled = !!pending || writing;
-  $("preferences").hidden = !!pending;
-  $("numberSettings").hidden = !!pending;
+  $("preferences").hidden = active;
+  $("numberSettings").hidden = active;
   $("numberNote").hidden = $("format").value === "automatic";
   $("fitOption").hidden = !$("formatting").checked;
   for (const id of ["format","formatting","fit","highlight","learn","forget"])
@@ -520,9 +540,32 @@ function autoBlock(table, anchor, revision) {
   if (revision !== selectionRevision || (address && address !== anchor.address)) return "The selection changed.";
   return "";
 }
+// One deadline covers the original snapshot and any permitted image fallback.
+// Keep Excel selection, conversion, and writes outside the recognition timer.
 async function readSource(source, signal) {
+  const request = new AbortController();
+  let timer, cancel;
+  const stopped = new Promise((_,reject) => {
+    const stop = message => {
+      reject(new Error(message));
+      request.abort();
+    };
+    cancel = () => stop("Recognition canceled.");
+    signal.addEventListener("abort", cancel, {once:true});
+    timer = setTimeout(() => stop("Recognition reached the 5-second limit. Try a smaller crop."), 5000);
+  });
+  try {
+    // Start synchronously and ignore late responses even if fetch ignores abort.
+    return await Promise.race([requestSource(source,request.signal), stopped]);
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", cancel);
+  }
+}
+async function requestSource(source, signal) {
   if (source === "clipboard") return post("clipboard", null, signal);
   if (source === "example") source = await (await fetch("/example.png", {signal})).blob();
+  if (signal.aborted) throw new Error("Recognition canceled.");
   if (source.pasted) {
     try { return await post("paste",source.pasted,signal); }
     catch (error) {
@@ -545,14 +588,17 @@ async function read(source) {
   const revision = selectionRevision;
   const numbers = $("format").value;
   pending = work;
-  $("loadingText").textContent = "Reading on this Mac…";
+  startProgress();
   notice();
   refresh();
   try {
     // Dispatch the snapshot in the click handler, before any asynchronous
     // selection lookup. Never re-read the system clipboard after a delay.
     const [result, {anchor,captureError}] = await Promise.all([
-      readSource(source,work.signal),auto ? captureAnchor() : {}
+      readSource(source,work.signal).then(result => {
+        if (auto && pending === work) $("loadingText").textContent = "Checking destination…";
+        return result;
+      }), auto ? captureAnchor() : {}
     ]);
     if (pending !== work) return;
     const incoming = result.tables;
@@ -628,7 +674,8 @@ $("file").onchange = () => {
 };
 $("example").onclick = () => read("example");
 $("cancel").onclick = () => {
-  pending?.abort();
+  if (!pending) return;
+  pending.abort();
   pending = null;
   refresh();
   scheduleChecks(0);
@@ -658,7 +705,7 @@ $("clear").onclick = clear;
 async function insertTable(expected, numbers, auto) {
   cancelPreview();
   const table = tables[selected];
-  if (auto) $("loadingText").textContent = "Preparing cells…";
+  if (auto) $("loadingText").textContent = "Checking numbers…";
   else writing = true;
   refresh();
   notice();
@@ -698,6 +745,7 @@ async function insertTable(expected, numbers, auto) {
       const reason = autoBlock(table, auto.anchor, auto.revision);
       if (reason) return notice("Auto-insert skipped. " + reason, true);
       // Cancel is available through conversion, never while Excel is committing a write.
+      $("loadingText").textContent = "Inserting into Excel…";
       pending = null;
       writing = true;
       refresh();

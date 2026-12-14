@@ -78,6 +78,25 @@ def _anchors(bands, height, width):
     return anchors, pitch
 
 
+def _restore_left_edge(image, floor, cut, top, bottom, height):
+    """Keep a thin stroke lost to the minimum span width, e.g. the 1 in 1,234."""
+    # Only reclaim previously discarded padding inside this column. Require
+    # whitespace before the glyph and substantial ink just outside the cut.
+    left = max(floor, cut - round(height))
+    if cut - left < .6 * height:
+        return cut
+    strip = image.crop((left, top, cut, bottom)).point(lambda p: int(p < 140))
+    raw = strip.transpose(Image.Transpose.TRANSPOSE).tobytes()
+    h = bottom - top
+    border = max(1, round(.2 * height))
+    if raw[:border*h].count(1) > .12 * height:
+        return cut
+    for offset in range(h, min(len(raw), round(.35 * height) * h) + 1, h):
+        if raw[len(raw)-offset:len(raw)-offset+h].count(1) >= .45 * height:
+            return left
+    return cut
+
+
 def _boxes(image, bands, height, anchors, pitch):
     # Leave room after the final digit for a closing parenthesis. Preserve
     # detached currency marks at the left of each amount, not in a new column.
@@ -107,7 +126,8 @@ def _boxes(image, bands, height, anchors, pitch):
                     # Only trim blank leader padding. Tiny punctuation and
                     # signs can be below the projection threshold.
                     pad = .35 if inside[0][1]-inside[0][0] < height*.65 else .7
-                    a = max(a,round(inside[0][0]-height*pad))
+                    cut = max(a,round(inside[0][0]-height*pad))
+                    a = _restore_left_edge(image, a, cut, top, bottom, height)
             row.append([a,y0,b,y1])
         grid.append(row)
     return grid

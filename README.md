@@ -92,6 +92,8 @@ Try the built-in example before using a real document.
 
 ### One-click imports
 
+While LocalTable reads a table, a moving bar and elapsed time show that the scan is running. The bar does not estimate completion. Recognition stops after five seconds. Checking the destination, converting numbers, and writing to Excel can take additional time. You can cancel until Excel starts the write.
+
 Choose a single empty cell and turn on **Auto-insert** before clicking **From Clipboard**. The option resets when you reopen the pane. It also turns on **Stack all tables**, which you can turn off. Opening the ribbon button never starts a scan.
 
 LocalTable checks the destination again before writing. It stops if the selection changes or the target includes occupied, hidden, filtered-out, merged, or protected cells. An inherited number format that could hide a label or misrepresent an amount also pauses Auto-insert. Choose a visible, empty area with General formatting, or insert manually to reset conflicting formats to General. Undo includes those format changes. On a shared sheet, another edit can still land between Excel’s last check and the write.

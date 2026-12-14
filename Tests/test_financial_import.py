@@ -22,6 +22,32 @@ def replay(text):
 
 
 class FinancialImportTests(unittest.TestCase):
+    def test_mixed_units_in_rows_cannot_rescale_money(self):
+        body = ("Metric\tUnits\tValue\nRevenue\tUSD\t$1,023\nCash\tUSD\t$2,873\n"
+                "Waste\tkg\t0,50\nScrap\tkg\t0,40")
+        result = replay(body)["automatic"]
+        self.assertEqual([r[2] for r in result["payload"]["values"][1:]], [1023, 2873, 0.5, 0.4])
+
+    def test_qualified_currency_label_does_not_validate_a_mixed_total(self):
+        body = ("Fund\tLocal currency\tNet assets\nA\tUSD\t2025\nB\tEUR\t1060\n"
+                "C\tEUR\t1233\nTotal\t\t4318")
+        for result in replay(body).values():
+            self.assertEqual((result["level"], result["writes"]), ("review", 0))
+            report, = result["payload"]["reports"]
+            self.assertEqual(report["exact"] + report["rounded"], 0)
+        self.assertEqual(replay(body.replace("EUR", "USD"))["automatic"]["writes"], 1)
+
+    def test_preserve_unsupported_payments_for_review(self):
+        for text in ("Item\t\tAmount\t\nSales\t$\t900.00\t\nReturns\t(\t125.00\t)",
+                     "Item\tAmount\nSales\t900.00\nExpense\t-2.50E+05",
+                     "Item\tAmount\nSales\t900.00\nExpense\t(1,250.00) CR"):
+            with self.subTest(text=text):
+                for result in replay(text).values():
+                    self.assertEqual((result["level"], result["writes"]), ("review", 0))
+        safe = replay("Item\tAmount\nSales\t900.00\nReturns\t(125.00)")["automatic"]
+        self.assertEqual(safe["payload"]["values"][-1][-1], -125)
+        self.assertEqual(safe["writes"], 1)
+
     def test_weights_cannot_rescale_dollars(self):
         for a, b in (("0,000", "0,000"), ("0,750", "0,125"), ("12,25", "14,25")):
             with self.subTest(a=a, b=b):

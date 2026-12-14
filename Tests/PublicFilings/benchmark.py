@@ -12,14 +12,16 @@ HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
 
 
-def read(root, work, *, holdout=False):
+def read(root, work, *, holdout=False, issuers=False):
     import server
 
     images = json.loads((work / "images.json").read_text())
-    fixtures = HERE / "holdout" if holdout else HERE
+    if holdout and issuers:
+        raise ValueError("Choose one of --holdout or --issuers.")
+    fixtures = HERE / ("holdout" if holdout else "issuers" if issuers else "")
     expected = {name + ".png" for name in json.loads((fixtures / "layout.json").read_text())}
     if set(images) != expected:
-        sys.exit("Unexpected image list. Use the same --work and --holdout settings as prepare.py.")
+        sys.exit("Unexpected image list. Use the same --work and dataset (--holdout, --issuers, or neither) as prepare.py.")
     output = work / "outputs"
     output.mkdir(exist_ok=True)
     run = uuid4().hex
@@ -49,7 +51,9 @@ def read(root, work, *, holdout=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work", type=Path)
-    parser.add_argument("--holdout", action="store_true", help="Read the seven holdout images only")
+    sets = parser.add_mutually_exclusive_group()
+    sets.add_argument("--holdout", action="store_true", help="Read the seven holdout images only")
+    sets.add_argument("--issuers", action="store_true", help="Use only the Amazon and Microsoft excerpts")
     parser.add_argument("--root", type=Path, default=PROJECT / "dist/pane/stage")
     parser.add_argument("--convert", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -70,7 +74,7 @@ def main():
         if source != (root / "public" / script).read_bytes():
             sys.exit(f"Runtime {script} differs from this checkout. Restage or use the matching release.")
     print("Third reader enabled:", (root / "third-vendor/.ready").is_file())
-    read(root, args.work, holdout=args.holdout)
+    read(root, args.work, holdout=args.holdout, issuers=args.issuers)
 
 
 if __name__ == "__main__":

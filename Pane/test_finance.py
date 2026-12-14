@@ -465,6 +465,31 @@ class ConvertedTests(unittest.TestCase):
         self.assertEqual(report["mixedCurrency"],[[1,2],[2,2]])
         self.assertEqual(report["exact"]+report["rounded"]+report["different"],0)
 
+    def test_local_currency_and_reporting_currency_totals(self):
+        rows = [["Fund","Local currency","Net assets"],["A","USD","2025"],["B","EUR","1060"],
+                ["C","EUR","1233"],["Total","","4318"]]
+        values = [rows[0]] + [[a,b,int(c)] for a,b,c in rows[1:]]
+        for mode in (AUTO,US,IT):
+            report, = self.reports(rows,values,mode)
+            self.assertEqual(report["mixedCurrency"], [[1,2],[2,2],[3,2]])
+            self.assertEqual(report["exact"]+report["rounded"]+report["different"],0)
+        rows[0][2] = "Net assets (USD)"
+        report, = self.reports(rows,values)
+        self.assertEqual(report["mixedCurrency"],[])
+        self.assertEqual(report["exact"],1)
+        rows[2][2] = "€1060"  # The printed symbol conflicts with the reporting heading.
+        report, = self.reports(rows,values)
+        self.assertIn([2,2],report["mixedCurrency"])
+        self.assertEqual(report["exact"],0)
+
+    def test_measurement_plus_currency_is_not_a_verified_sum(self):
+        rows = [["Metric","Units","Value"],["Cash","USD","120"],["Waste","kg","50"],["Total","","170"]]
+        values = [rows[0]] + [[a,b,int(c)] for a,b,c in rows[1:]]
+        report, = self.reports(rows,values)
+        self.assertEqual(report["mixedCurrency"], [[1,2],[2,2],[3,2]])
+        self.assertEqual(report["exact"],0)
+        self.assertEqual(self.reports(rows[:3],values[:3])[0]["mixedCurrency"],[])
+
     def test_year_like_payment_cannot_be_dropped_from_currency_check(self):
         rows = [["Branch","Currency","Amount"],["A","USD","2025"],["B","EUR","1060"],
                 ["C","EUR","1233"],["Total","","4318"]]

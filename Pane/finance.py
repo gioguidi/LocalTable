@@ -441,9 +441,9 @@ _STATEMENT = re.compile(
     r"attivo|passivo|ricavi|utile|spese|crediti|debiti)\b", re.I)
 _NOT_AMOUNT = re.compile(
     r"\b(?:per (?:share|unit)|eps|growth|margins?|ratios?|yields?|rates?|prices?|quotes?|"
-    r"beta|dps|volumes?|units?|quantit(?:y|ies|à)|qty|weights?|mass|length|distance|area|"
+    r"beta|dps|mw|mwh|kwh|volumes?|units?|quantit(?:y|ies|à)|qty|weights?|mass|length|distance|area|"
     r"duration|hours?|minutes?|kg|lbs?|tons?|tonnes?|gallons?|liters?|litres?|meters?|metres?|"
-    r"multiples?|tass[oi]|prezz[oi]|margine|crescita|rendimento|pes[oi]|ore|unità)\b|%", re.I)
+    r"multiples?|tass[oi]|prezz[oi]|margine|crescita|rendimento|pes[oi]|ore|unità)\b|%|\(x\)", re.I)
 _VALUE_LABEL = re.compile(r"\b(?:amounts?|costs?|prices?|values?|payments?|balances?|totals?|"
                           r"import[oi]|cost[oi]|valor[ei]|sald[oi]|total[ei])\b",re.I)
 _MONTH = re.compile(r"\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|"
@@ -451,6 +451,46 @@ _MONTH = re.compile(r"\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|
 _ITALIAN = re.compile(r"\b(?:euro|valori|milioni|migliaia|ricavi|utile|spese|attivo|passivo|debiti|crediti)\b",re.I)
 _GROUP = re.compile(r"[1-9]\d{0,2}(?:[.,]\d{3})+")
 _SPLIT = re.compile(r"\(?[-+]?\d{1,3}[.,]")
+_UNIT_HEADER = re.compile(r"\b(?:currency|ccy|valuta|units?|uom|unità)\b", re.I)
+
+
+def _unit_layout(rows, header):
+    """Read unit metadata separately from the values governed by it.
+
+    A column called 'Local currency' may itself contain amounts. Require
+    textual metadata, or repeated standalone currency codes in an otherwise
+    unnamed column. Physical units must not vote on a monetary convention.
+    """
+    columns = set()
+    for c,h in enumerate(rows[header]):
+        if IDS.fullmatch(label(h)):
+            continue
+        entries = [s[c].strip() for s in rows[header+1:] if s[c].strip()]
+        if not entries or any(_numeric_text(s) or s.isdigit() for s in entries):
+            continue
+        if _UNIT_HEADER.search(h) or (len(entries) >= 2 and all(_CURRENCY.fullmatch(s) for s in entries)):
+            columns.add(c)
+    measures = {r for r,row in enumerate(rows) if _NOT_AMOUNT.search(row[0])}
+    metadata = {}
+    for r,row in enumerate(rows):
+        if r <= header:
+            continue
+        units = set()
+        for c in columns:
+            token = row[c].strip()
+            if not token:
+                continue
+            marks = _units(token)
+            units.update(marks)
+            if not marks or _NOT_AMOUNT.search(token):
+                measures.add(r)
+        if units:
+            metadata[r] = units
+    return columns, measures, metadata
+
+
+def _row_units(row, columns):
+    return set() if 0 in columns or _numeric_text(row[0]) else _units(row[0])
 
 
 def _unrelated_columns(rows, header):
@@ -489,7 +529,7 @@ def _context(rows):
     header = _header_index(rows)
     headers = rows[header]
     ids = {i for i,h in enumerate(headers) if IDS.fullmatch(label(h))}
-    unit_columns = [i for i,h in enumerate(headers) if label(h) in ("currency","ccy","valuta")]
+    unit_columns, measure_rows, metadata = _unit_layout(rows,header)
     currencies = [_units(h) for h in headers]
     money = {}
     risky, grouped, fragments = set(), {}, Counter()
@@ -506,10 +546,9 @@ def _context(rows):
             continue
         # A numeric first column may itself carry currencies. Never let
         # those markers leak into the payment in the adjoining column.
-        units = set() if _numeric_text(name) else _units(name)
-        for i in unit_columns:
-            units.update(_units(row[i]))
-        ordinary = not _NOT_AMOUNT.search(name) and "fx" not in units
+        units = _row_units(row,unit_columns)
+        metadata_units = metadata.get(r,set())
+        ordinary = r not in measure_rows and "fx" not in units and "fx" not in metadata_units
         if ordinary and _STATEMENT.search(name):
             labels.add(name)
         summary |= name.startswith(("total ", "net cash ", "cash generated "))
@@ -530,7 +569,9 @@ def _context(rows):
                 continue
             if not _numeric_text(text):
                 continue
-            marks = (currencies[c] | units | _units(text)) - {"fx"}
+            # A reporting column explicitly labelled 'Net assets (USD)'
+            # supersedes the fund's local currency, never an inline €.
+            marks = ((currencies[c] or metadata_units) | units | _units(text)) - {"fx"}
             if marks:
                 money[r,c] = marks
                 dollar |= "USD" in marks
@@ -552,6 +593,17 @@ def _context(rows):
     for (_,c),units in money.items():
         distinct.setdefault(c,set()).update(units)
     mixed = {(r,c) for r,c in money if len(distinct[c]) > 1}
+    # A mixed KPI list can be legitimate. A single printed total across
+    # dollars and kilograms cannot be verified, even if the digits add up.
+    if money and unit_columns and measure_rows:
+        for equation in relations(rows):
+            if equation[-1][2] in ("margin","growth"):
+                continue
+            points = {(r,c) for r,c,_ in equation}
+            if (points & money.keys() and any(
+                    r in measure_rows and (r,c) not in money and _numeric_text(rows[r][c])
+                    and any(rows[r][i].strip() for i in unit_columns) for r,c in points)):
+                mixed.update(points)
     shared_currency = len(set().union(*distinct.values())) <= 1
     votes = Counter(m for p,m in grouped.items() if p not in mixed)
     # Repeated groups in several monetary rows corroborate each other.
@@ -588,7 +640,7 @@ def _context(rows):
         # A value like 60,034.216 amidst 3,500,000 and 15,100,000
         # could be a damaged thousands group. Leave the original visible.
         for r,row in enumerate(rows):
-            if IDS.fullmatch(label(row[0])) or _NOT_AMOUNT.search(row[0]) or _FX.search(row[0]):
+            if IDS.fullmatch(label(row[0])) or r in measure_rows or _FX.search(row[0]):
                 continue
             for c,raw in enumerate(row):
                 if not c or c in ids or c in excluded or len(raw)>64:
@@ -642,7 +694,7 @@ def infer(rows, equations=None):
     # Measurements, prices and ratios may use a different precision and
     # convention from payments, even in a single fiscal-year column.
     measures = {c for c,s in enumerate(heads) if _NOT_AMOUNT.search(s)}
-    measure_rows = {r for r,row in enumerate(rows) if _NOT_AMOUNT.search(row[0])}
+    unit_columns, measure_rows, metadata = _unit_layout(rows,header)
     unrelated = _unrelated_columns(rows,header)
     votes = Counter()
     # A decimal rate and a grouped amount can share a row. A monetary column
@@ -651,7 +703,7 @@ def infer(rows, equations=None):
     currencies = [_units(s) for s in heads]
     fx_columns = {c for c,units in enumerate(currencies) if "fx" in units}
     fx_votes = [Counter() for _ in range(width)]
-    currency_columns = [c for c,s in enumerate(heads) if label(s) in ("currency","ccy","valuta")]
+    reporting = {c for c,units in enumerate(currencies) if units}
     rates, amounts = set(), set()
     rate_votes = [Counter() for _ in range(width)]
     dollars = groups = 0
@@ -659,9 +711,7 @@ def infer(rows, equations=None):
     for r,row in enumerate(rows):
         if r > header and IDS.fullmatch(label(row[0])):
             continue
-        row_units = _units(row[0]) if r > header and not _numeric_text(row[0]) else set()
-        for c in currency_columns:
-            row_units.update(_units(row[c]))
+        units = _row_units(row,unit_columns) if r > header else set()
         for c,raw in enumerate(row):
             if c in ids or len(raw)>64 or not any(mark in raw for mark in ".$,€£¥，．＄￥￡%％"):
                 continue
@@ -671,6 +721,7 @@ def infer(rows, equations=None):
             us, it = parse(raw,US), parse(raw,IT)
             if not us and not it:
                 continue
+            row_units = units if c in reporting else units | metadata.get(r,set())
             value,_,unit = us or it
             if unit != "%" and not (c in fx_columns or "fx" in row_units) and (
                     r in measure_rows or c in measures):
@@ -799,6 +850,7 @@ def hints(cells, sizes, redacted=None):
         modes = infer(block,relations(block,{r for r,c in masked}))
         evidence,risky,mixed = _context(block)
         header = _header_index(block)
+        _,measure_rows,_ = _unit_layout(block,header)
         quotes = {c for c,h in enumerate(block[header]) if _NOT_AMOUNT.search(h)}
         if row_modes:
             row_modes.append([AUTO]*width)
@@ -807,7 +859,7 @@ def hints(cells, sizes, redacted=None):
                 row_modes.append(["text"]*width)
                 continue
             line = modes
-            quote = _NOT_AMOUNT.search(row[0])
+            quote = r in measure_rows
             for c,raw in enumerate(row):
                 point = r,c
                 if point in risky:
@@ -877,6 +929,8 @@ def _converted_reading(raw, value, percent, numbers):
 
 _RATE_LABEL = re.compile(r"%|\b(?:yield|growth|margin|irr|yoy|rates?|returns?|percentage|percent|rendimento)\b",re.I)
 _NUMBER_TEXT = re.compile(r"[\d\s.,'’()+−‐‑‒–—%‰$€£¥₹₩₽¢-]+")
+_UNSUPPORTED_VALUE = re.compile(
+    r"0\d+|(?=.*\d)[\d\s.,'’()+−‐‑‒–—%$€£¥-]+(?:e[+-]?\d+\)?|cr|dr)",re.I)
 
 
 def _numeric_text(raw):
@@ -916,11 +970,12 @@ def _conversion_warnings(rows, values, percent, numbers, ids, header):
                 continue
             value = values[r][c]
             if isinstance(value,str):
-                # Keep zero-padded codes intact. In a column of amounts the
-                # same text would otherwise be silently omitted from SUM.
-                padded = (c in value_columns or c and value_row) and re.fullmatch(
-                    r"0\d+",raw.strip().translate(SIGNS))
-                if _numeric_text(raw) or padded:
+                # An unsupported scientific amount, debit/credit notation
+                # or padded amount would be omitted from SUM. Keep it as
+                # printed and ask for review, without guessing a sign.
+                unsupported = (c in value_columns or c and value_row) and _UNSUPPORTED_VALUE.fullmatch(
+                    raw.strip().translate(SIGNS))
+                if _numeric_text(raw) or unsupported:
                     us,it = parse(raw,US),parse(raw,IT)
                     key = "ambiguous" if numbers == AUTO and us and it and us != it else "unconverted"
                     warnings[key].append([r,c])

@@ -18,6 +18,37 @@ class PayloadTests(unittest.TestCase):
     costs = [["Item", "Cost"], ["East", "$1,200"], ["West", "300"], ["Total", "$1,500"]]
     rates = [["Issue", "Yield", "Move (bp)"], ["A", "4.105%", "+2,5"], ["B", "4.080%", "-1,3"]]
 
+    def test_separate_units_do_not_rescale_dollars_or_reinterpret_measurements(self):
+        for heading in ("Units","Unit","UOM","Unit of measure","Unità"):
+            rows = [["Metric",heading,"Value"],["Revenue","USD","$1,023"],["Cash","USD","$2,873"]]
+            baseline = payload(rows)["values"]
+            for unit in ("kg","MWh","bps"):
+                with self.subTest(heading=heading,unit=unit):
+                    data = payload(rows + [["A",unit,"0,50"],["B",unit,"0,40"],["C",unit,"1,023"]])
+                    self.assertEqual(data["values"][:3],baseline)
+                    self.assertEqual([row[2] for row in data["values"][1:]], [1023,2873,.5,.4,"1,023"])
+                    self.assertEqual(data["reports"][0]["ambiguous"], [[5,2]])
+
+    def test_local_and_reporting_currencies_govern_separate_values(self):
+        for heading in ("Local currency","Currency code","CCY (local)","Valuta locale","Units","Denom."):
+            rows = [["Fund",heading,"Amount","Amount (USD)"],["A","USD","1,200.00","1,200.00"],
+                    ["B","EUR","1,023","1,023"],["C","EUR","2,873","2,873"]]
+            with self.subTest(heading=heading):
+                result = payload(rows)
+                self.assertEqual(result["values"][2:], [["B","EUR","1,023",1023],["C","EUR","2,873",2873]])
+                self.assertEqual(result["reports"][0]["mixedCurrency"], [[1,2],[2,2],[3,2]])
+                self.assertEqual(result["reports"][0]["ambiguous"], [[2,2],[3,2]])
+
+    def test_unsupported_amounts_stay_printed_and_require_review(self):
+        values = ["-2.50E+05","(1,250.00) CR","1,25e-4","245.00 DR"]
+        rows = [["ID","Amount"]] + [[s,s] for s in values]
+        for mode in ("automatic","us","italian","text"):
+            with self.subTest(mode=mode):
+                data = payload(rows,mode)
+                self.assertEqual(data["values"],rows)
+                self.assertEqual(data["reports"][0]["unconverted"],
+                                 [] if mode == "text" else [[1,1],[2,1],[3,1],[4,1]])
+
     def test_leading_titles_preserve_id_currency_and_price_columns(self):
         titles = [["Branch costs","",""],["Prepared in December","",""]]
         rows = titles + [["ID","CCY","Amount"],["123","USD","1,200.00"],

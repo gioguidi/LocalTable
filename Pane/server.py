@@ -11,10 +11,12 @@ import socket
 import socketserver
 import ssl
 import stat
+import signal
 import struct
 import subprocess
 import sys
 import threading
+import time
 from urllib.parse import parse_qs
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import finance
@@ -99,7 +101,25 @@ def optional_reader(root):
     return OptionalReader(root)
 
 
-def add_second_reading(root, result, raw):
+def _run_secondary(command, raw, environment, deadline):
+    # Start a separate group so an overrun cannot leave crop readers behind.
+    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL, env=environment, start_new_session=True) as job:
+        try:
+            output, _ = job.communicate(raw, timeout=max(.001, deadline-time.monotonic()))
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(job.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            job.wait()
+            raise
+        if job.returncode:
+            raise subprocess.CalledProcessError(job.returncode, command)
+        return output
+
+
+def add_second_reading(root, result, raw, deadline=None):
     """Share only the strings and preview with Excel. Never discard the Vision draft."""
     image = result.pop("scanPNG", None)
     result.pop("lines", None)
@@ -118,12 +138,17 @@ def add_second_reading(root, result, raw):
     try:
         # Native libraries stay outside the service. A crash or a timeout leaves
         # the original OCR editable, with an explicit warning in the task pane.
-        job = subprocess.run(
-            [sys.executable, "-I", "-B", "-S", str(root / "second_reader.py")],
-            input=raw, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            timeout=11, check=True, env=environment,
-        )
-        readings = json.loads(job.stdout)
+        cmd = [sys.executable, "-I", "-B", "-S", str(root / "second_reader.py")]
+        if deadline is None:
+            deadline = time.monotonic() + 4.85
+        # CLOCK_MONOTONIC has a common epoch across processes, even on
+        # macOS versions of Python with process-relative time.monotonic().
+        left = deadline - time.monotonic() - .18
+        if left < .05:
+            return
+        environment["LOCALTABLE_SCAN_DEADLINE"] = str(time.clock_gettime(time.CLOCK_MONOTONIC) + left)
+        output = _run_secondary(cmd, raw, environment, deadline)
+        readings = json.loads(output)
     except (OSError, subprocess.SubprocessError, ValueError, RecursionError):
         return
     if isinstance(readings, dict):
@@ -243,10 +268,29 @@ def prepare_vision(root):
 
 
 def execute(root, command, body, timeout):
+    # A single budget includes capture, preprocessing, Vision and fallback.
     worker = str(root / "bin/LocalTableOCR")
+    deadline = time.monotonic() + min(5.0, timeout) - min(.15, .10*timeout)
+
+    def remaining():
+        seconds = deadline-time.monotonic()
+        if seconds <= 0:
+            raise subprocess.TimeoutExpired(command, timeout)
+        return seconds
+
     def run(action, data):
+        if action == "convert":
+            limit = timeout
+        else:
+            left = remaining()
+            reserve = 1.45 if action == "read" else .75 if action == "normalize" else 0.
+            limit = left - min(reserve, left*.55)
+            # A slow primary read can consume the time needed for a full
+            # fallback plus one independent check. Keep both in the budget.
+            if action == "read" and (root / "second_reader.py").is_file():
+                limit = min(limit, 2.10)
         return subprocess.run([worker,action],input=data,stdout=subprocess.PIPE,
-                              stderr=subprocess.DEVNULL,timeout=timeout,check=True).stdout
+                              stderr=subprocess.DEVNULL,timeout=limit,check=True).stdout
     def decode(raw):
         result = json.loads(raw)
         if not isinstance(result, dict):
@@ -321,7 +365,7 @@ def execute(root, command, body, timeout):
             and max(struct.unpack(">II",body[16:24]))<=800):
         try:
             enlarged = subprocess.run([sys.executable,"-I","-B","-S",str(root/"second_reader.py"),"--enlarge"],
-                input=body, capture_output=True, check=True, timeout=1.5).stdout
+                input=body, capture_output=True, check=True, timeout=min(.40, remaining())).stdout
         except (OSError,subprocess.SubprocessError):
             pass
     try:
@@ -345,7 +389,7 @@ def execute(root, command, body, timeout):
         prepare_vision(root)
         result = snapshot if snapshot and "tables" in snapshot and "preview" in snapshot else decode(run("normalize",body))
         raw = json.dumps(result).encode()
-    add_second_reading(root, result, raw)
+    add_second_reading(root, result, raw, deadline)
     if snapshot and snapshot.get("skippedPages"):
         for t in result.get("tables",[]):
             t["skippedPages"] = snapshot["skippedPages"]

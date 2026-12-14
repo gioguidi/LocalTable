@@ -3,6 +3,7 @@ import base64
 from io import BytesIO
 from itertools import islice
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -25,7 +26,7 @@ import visual_style
 import third_reader
 
 # Leave time for the service to return partial results on a very large scan.
-TIME_BUDGET = 8
+TIME_BUDGET = 5
 MAX_EDGE = 4096
 SEPARATOR_LIMIT = 12
 SEPARATOR_SECONDS = .30
@@ -239,6 +240,16 @@ def separator_targets(first, decisions, snippets, deadline):
             yield key,r,c
 
 
+def enlarged_preview(snippet):
+    """Only disagreement previews made in this worker. The model sees no proposed value."""
+    png = base64.b64decode(snippet.split(",",1)[1], validate=True)
+    with Image.open(BytesIO(png),formats=["PNG"]) as source:
+        if source.width > 384 or source.height > 96:
+            raise ValueError("Oversized preview")
+        cell = ImageOps.expand(source.convert("L"), 5, 255)
+    return cell.resize((cell.width*4,cell.height*4), Image.Resampling.LANCZOS)
+
+
 def retry_separators(first, checks, decisions, snippets, fallback, deadline, allowance):
     """One small batch per eligible table, sharing a cap across the whole picture."""
     start = time.monotonic()
@@ -253,13 +264,8 @@ def retry_separators(first, checks, decisions, snippets, fallback, deadline, all
             for key,r,c in targets:
                 if time.monotonic() >= until:
                     break
-                # Only disagreement previews made in this worker (at most
-                # 384 x 96). Never feed a proposed number to the recognizer.
-                png = base64.b64decode(snippets[key].split(",",1)[1], validate=True)
-                with Image.open(BytesIO(png),formats=["PNG"]) as source:
-                    cell = ImageOps.expand(source.convert("L"), 5, 255)
                 allowance[0] -= 1
-                text, score = recognize(api, cell.resize((cell.width*4,cell.height*4), Image.Resampling.LANCZOS))
+                text, score = recognize(api, enlarged_preview(snippets[key]))
                 item = decisions[key]
                 item["passes"] += 1
                 if score < 70:
@@ -353,7 +359,7 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None)
             redacted.append(key)
             continue
         box = bounds[r][c]
-        if budget[0] > 0:
+        if budget[0] > 0 and time.monotonic()<deadline:
             preview = (mask_image if mask_image is not None else image).crop(tuple(box))
             preview.thumbnail((384,96),Image.Resampling.LANCZOS)
             snippets[key] = "data:image/png;base64," + encode(preview)
@@ -424,6 +430,56 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None)
             "arithmetic":report}
 
 
+def fallback_disputes(tables, results, deadline):
+    """Two grouped, unsigned integers, identical except for one digit."""
+    for i,result in enumerate(results):
+        if not result or not tables[i].get("fallback"):
+            continue
+        first = tables[i]["cells"]
+        protected = None
+        for key,decision in result["decisions"].items():
+            if time.monotonic() >= deadline:
+                return
+            if (not decision["uncertain"] or decision.get("separatorRetry")
+                    or key not in result["snippets"] or key in result.get("redacted",())):
+                continue
+            r,c = map(int,key.split(":"))
+            a,b = first[r][c], result["checks"][r][c]
+            if (not c or not _GROUPED.fullmatch(a) or not _GROUPED.fullmatch(b)
+                    or len(a) != len(b) or sum(x!=y for x,y in zip(a,b)) != 1
+                    or decision["value"] not in (a,b)):
+                continue
+            # This runs after reconciliation. Don't change a term in a
+            # reported equation or silently invalidate a completed check.
+            if protected is None:
+                rows = finance.selected(first,result["decisions"])
+                masks = {int(k.split(":")[0]) for k in result.get("redacted",())}
+                protected = {(y,x) for eq in finance.relations(rows,masks) for y,x,_ in eq}
+            if (r,c) not in protected:
+                yield i,key
+
+
+def retry_fallback(results, pending, deadline):
+    """Only switch existing choices if an independent and a larger crop agree."""
+    start = time.monotonic()
+    until = min(deadline, start+.24)
+    if not pending or until-start < .12:
+        return
+    try:
+        with tesserocr.PyTessBaseAPI(path=str(VENDOR), lang="eng", psm=tesserocr.PSM.SINGLE_LINE) as api:
+            for (i,key),reading in pending.items():
+                if time.monotonic() >= until:
+                    break
+                item = results[i]["decisions"][key]
+                text,score = recognize(api, enlarged_preview(results[i]["snippets"][key]))
+                item["passes"] += 1
+                if text == reading and score >= 90 and time.monotonic() < until:
+                    item.update(value=reading, uncertain=True, fallbackDigitRetry=True,
+                                reason="PP-OCRv5 and a larger crop agree. Verify the digit in the image.")
+    except (RuntimeError, OSError, ValueError):
+        pass  # Optional work cannot invalidate the original OCR.
+
+
 def corroborate(tables, results, deadline):
     """One optional local batch for the entire picture, never a third answer."""
     if not third_reader.available():
@@ -446,16 +502,31 @@ def corroborate(tables, results, deadline):
                 break
         if len(jobs) == third_reader.MAX_CROPS:
             break
-    for (i,key),reading in third_reader.confirm(jobs,deadline).items():
+    # Use spare capacity in the existing batch only. Preserve the original
+    # deadline for ordinary jobs and leave time for the enlarged crop.
+    spare = min(4, third_reader.MAX_CROPS-len(jobs))
+    fallback = set(islice(fallback_disputes(tables,results,deadline-.75), spare))
+    for i,key in sorted(fallback):
+        jobs[i,key] = results[i]["snippets"][key].split(",",1)[1]
+    pending = {}
+    for (i,key),reading in third_reader.confirm(jobs,deadline-.16 if fallback else deadline).items():
         result = results[i]
         result["thirdChecks"] = result.get("thirdChecks",0)+1
         r,c = map(int,key.split(":"))
         first,second = tables[i]["cells"][r][c], result["checks"][r][c]
-        record_confirmation(result["decisions"][key], first, second, reading)
+        item = result["decisions"][key]
+        if (i,key) in fallback:
+            item["passes"] += 1
+            if reading in (first,second) and reading != item["value"]:
+                pending[i,key] = reading
+        else:
+            record_confirmation(item, first, second, reading)
+    retry_fallback(results,pending,deadline)
 
 
 def check(request):
-    deadline = time.monotonic() + TIME_BUDGET
+    cutoff = float(os.environ.get("LOCALTABLE_SCAN_DEADLINE", "inf"))
+    deadline = time.monotonic() + min(TIME_BUDGET, cutoff - time.clock_gettime(time.CLOCK_MONOTONIC))
     with Image.open(BytesIO(base64.b64decode(request["scanPNG"], validate=True)), formats=["PNG"]) as source:
         if max(source.size) > MAX_EDGE:
             raise ValueError("Unexpected scan dimensions")
@@ -468,6 +539,8 @@ def check(request):
         image = color.convert("L")
     recovered = None
     for recover in (geometry.recover, recover_layout):
+        if time.monotonic() >= deadline:
+            break
         try:
             recovered = recover(image,request)
         except (ValueError,IndexError,ArithmeticError):
@@ -478,7 +551,7 @@ def check(request):
     budget = [2_000_000, 5_000_000, 12, .35]
     retry_budget = [SEPARATOR_LIMIT, SEPARATOR_SECONDS]
     results = [scan_one(table.pop("_image",image), table, deadline, budget, mask_image=image,
-                        retry_budget=retry_budget)
+                        retry_budget=retry_budget) if time.monotonic()<deadline else None
                for table in tables]
     for table,result in zip(tables,results):
         if result and time.monotonic()<deadline:
@@ -486,7 +559,8 @@ def check(request):
                 result["styles"] = visual_style.detect(color,table)
             except (ArithmeticError, ValueError, TypeError, IndexError):
                 pass  # Incomplete geometry cannot invalidate the transcription.
-    corroborate(tables,results,deadline)
+    if deadline-time.monotonic() >= .25:
+        corroborate(tables,results,deadline)
     if recovered:
         return {"grids":[{"cells":table["cells"], "fallback":bool(table.get("fallback")),
                          "layoutWarning":bool(table.get("layoutWarning"))} for table in tables],

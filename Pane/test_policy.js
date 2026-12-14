@@ -31,6 +31,49 @@ test("layout warnings take priority for images and structured tables",async()=>{
   }
 });
 
+test("split accounting signs require review without changing source cells",async()=>{
+  const {assessment}=await policy;
+  const cases=[
+    [["Item","","Amount",""],["Revenue","$","900.00",""],["Returns","(","125.00",")"]],
+    [["Item","Amount","",""],["Returns","（","１２０","）"]],
+    [["Item","","","Amount",""],["Refund","(","€","1.025,40",")"]],
+    [["Item","Amount",""],["Loss","125",")"]],
+    [["Item","","Amount"],["Fees","(","1 234,50"]],
+    [["Item","Sign","Amount"],["Refund","-","125"]],
+    [["Item","Amount","Segno"],["Reso","125","−"]],
+    [["Item","","Amount"],["Refund","-","125"]],
+    [["Item","","2024","","2023"],["Sales","$","900","$","800"],["Returns","−","125","−","110"]],
+    [["Item","","Rate"],["Change","−","4.5%"]],
+    [["Refund","−","125"]]
+  ];
+  for (const cells of cases) {
+    const original=structuredClone(cells);
+    for(const source of ["tsv","html","pdf",undefined]) {
+      const t={...sample(),cells,source,checked:cells.length*cells[0].length};
+      const [level,message]=assessment(t);
+      assert.equal(level,"review",JSON.stringify(cells));
+      assert.match(message,/Row \d+.*accounting sign/);
+      assert.deepEqual(cells,original);
+    }
+  }
+});
+
+test("ordinary dash placeholders, signed values and empty cells remain eligible",async()=>{
+  const {assessment}=await policy;
+  const ready=cells=>assert.equal(assessment({...sample(),source:"tsv",cells})[0],"ready",JSON.stringify(cells));
+  for (const dash of ["-","–","—","−","‒"]) {
+    ready([["Item","2024","2023"],["Interest",dash,"350"]]);
+    ready([["Account","Current","Prior"],["Tax","1,250.00",dash]]);
+    ready([["Item","Note","Balance"],["Cash",dash,"450"]]);
+    ready([["Line","","Amount"],["Sales","200","275"],["Returns",dash,"125"]]);
+  }
+  ready([["Tax","—","50"]]);
+  ready([["Item","","Amount"],["Tax","—","50"]]);
+  ready([["Item","Amount"],["Pre-tax income","(125)"],["Loss","−50"]]);
+  ready([["Item","Sign","Amount"],["Refund","-",""]]);
+  ready([["Item","","Amount"],["Revenue","$","125"]]);
+});
+
 test("a detached mark needs the exact amount and independent accounting evidence",async()=>{
   const {assessment,decorate}=await policy;
   const pair=()=>accountingRow("Total assets",["28,175","23,654"],["S 28,175","S 23,654"],[1,2]);

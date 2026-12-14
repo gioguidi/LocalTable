@@ -40,5 +40,19 @@
     "kind": "scan",
     "url": "https://archive.org/download/kelloggcoannualreports/kellogg2001.pdf",
     "sha256": "5513bfdc3c587a1357916a5fc0513f0edca40b05451ca2c853d2c2855884b1e6"
+  },
+  "amzn.pdf": {
+    "company": "Amazon.com, Inc.",
+    "year": 2024,
+    "kind": "10-K",
+    "url": "https://s2.q4cdn.com/299287126/files/doc_financials/2025/ar/Amazon-2024-Annual-Report.pdf",
+    "sha256": "d6c8919af431fbf38d5d92f2060ba8f45d084f26495c6f17ce81232102977908"
+  },
+  "msft.pdf": {
+    "company": "Microsoft Corporation",
+    "year": 2023,
+    "kind": "Annual Report",
+    "url": "https://www.annualreports.com/HostedData/AnnualReportArchive/m/NASDAQ_MSFT_2023.pdf",
+    "sha256": "3c318819680126f6817c2fbb3b8ffa7c01eae31dcfea7e174406e4fa70a5cf29"
   }
 }

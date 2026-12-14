@@ -271,16 +271,32 @@ function presentation(data, height, width) {
   return {numbers:numbers.some(row => row.some(Boolean)) ? numbers : null, formats, widths, formulaLikeText};
 }
 
+// Only unescaped semicolons separate sections. Discard accounting padding
+// and keep literal parentheses for sign checks. Other literals must not be
+// mistaken for placeholders or separators.
+function formatSections(code) {
+  return code.replace(/"[^"]*"|\\.|_.|\*./g, token => {
+    if (token.startsWith("_") || token === "* ") return "";
+    if (token === "\\(" || token === "\\)") return token[1];
+    return "!";
+  }).split(";");
+}
+
+// White and workbook palette colors can hide values on a blank sheet.
+const ordinaryColor = /^\[(?:black|blue|cyan|green|magenta|red|yellow)\]/i;
+
 // A blank cell may already display ordinary amounts as percentages, dates,
 // scaled thousands, or nothing at all. Keep compatible numeric templates.
 function compatibleAmount(code, value) {
   if (/^general$/i.test(code)) return true;
   // Explicit source currencies get their own format in presentation().
   // A plain amount must never acquire a unit from the destination cell.
-  const parts = code.split(";");
+  // Conditions override the usual positive/negative/zero section order.
+  if (/\[\s*[<>=]/.test(code)) return false;
+  const parts = formatSections(code);
+  if (parts.length > 4) return false;
   const section = (value < 0 ? parts[1] : value === 0 ? parts[2] : undefined) ?? parts[0];
-  const mask = section.replace(/^\[(?:black|blue|cyan|green|magenta|red|white|yellow|color\d+)\]/i,"")
-    .replace(/_./g,"").replace(/\* /g,"").replace(/\\([()])/g,"$1").trim();
+  const mask = section.replace(ordinaryColor,"").trim();
   const match = /^[-() ]*(?:#,##)?[0#]+(?:\.([0#]+))?[-() ]*$/.exec(mask);
   if (!match || (value === 0 && !mask.includes("0"))) return false;
   if (value < 0 && parts.length > 1 && !/[-(]/.test(mask)) return false;
@@ -289,15 +305,13 @@ function compatibleAmount(code, value) {
 }
 
 // A fourth section can suppress every label (e.g. ";;;") or substitute
-// literal text. Ignore accounting padding and distinguish literal @ and ;
-// from a real text placeholder and section separator.
+// literal text. Require the real text placeholder in that section.
 function compatibleText(code) {
   if (typeof code !== "string" || !code) return false;
-  const parts = code.replace(/"[^"]*"|\\.|_.|\*./g, token =>
-    token.startsWith("_") || token === "* " ? "" : "!").split(";");
+  const parts = formatSections(code);
   if (parts.length > 4) return false;
   const text = parts.length === 4 ? parts[3] : parts.find(part => part.includes("@"));
-  return text === undefined || /^(?:\[(?:black|blue|cyan|green|magenta|red|white|yellow|color\d+)\])?@$/i.test(text.trim());
+  return text === undefined || text.trim().replace(ordinaryColor,"") === "@";
 }
 
 function checkInheritedFormats(target, cells, plan, automatic) {
