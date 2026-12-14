@@ -1,5 +1,15 @@
 # Release history
 
+## 1.7.0
+
+- Show a moving progress bar, elapsed time, and the current step in the Excel sidebar. Cancel remains available until Excel starts writing
+- Share a five-second recognition limit across the local readers. Ignore late replies and keep an available draft for review if a secondary check times out
+- Preserve thin leading digits in reconstructed columns. Let the optional reader and a larger crop check a disputed digit on a fallback scan. Keep both readings available for review
+- Separate currencies and physical units in shared value columns. Pause Auto-insert on split accounting signs, unsupported scientific or credit notation, and destination formats that could misrepresent amounts
+- Add eight public benchmark images from Amazon and Microsoft reports. See the [accuracy and timing comparison](Tests/PublicFilings/README.md#170-development-results)
+
+To update, save your work, quit Excel, and run `brew update` followed by `brew upgrade gioguidi/tap/localtable && localtable install`. Reopen Excel and look for **LocalTable v1.7.0** below **Insert table**.
+
 ## 1.6.1
 
 - Prevent an unrelated measurement column from scaling dollar amounts by 1,000. Recognize currencies and account numbers below a title, and keep year-like payments in currency checks

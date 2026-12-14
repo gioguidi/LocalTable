@@ -538,7 +538,7 @@ test("matching Tesseract passes still require a deliberate insert without Vision
   $("paste").onclick();
   await flush();
   assert.equal(writes.length,0);
-  assert.match($("checked").textContent,/Only Tesseract/);
+  assert.match($("checked").textContent,/Tesseract read the table without Apple Vision/);
   $("insert").onclick();
   await flush();
   assert.equal(writes.length,0);

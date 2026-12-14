@@ -16,6 +16,8 @@ Automatic mode looks for a header below a leading title, tracks currency columns
 
 For eligible separator disputes, one extra Tesseract pass enlarges up to 12 small crops across the image, with a 300 ms scheduling budget inside the existing deadline. It checks neighboring formats before accepting an observed alternative. The grid keeps the earlier reading available for comparison. A retry cannot authorize Auto-insert or contribute an independent vote.
 
+On a fallback scan, the optional reader can use up to four spare crop slots to check grouped integers that differ by one digit. The proposed value can switch only if PP-OCRv5 and an enlarged Tesseract crop agree on an existing alternative. The check skips redactions and terms in recognized equations. The table still requires review.
+
 Suppose sales of `100` and costs of `67` give gross profit of `34`. The printed values appear off by one. If each amount is rounded to a whole unit, the three displayed numbers can jointly differ by up to `0.5 + 0.5 + 0.5 = 1.5`. A one-unit gap is plausible. A larger unexplained gap warrants review.
 
 The allowance follows each printed precision. Rate checks use intervals for the amount, base, and rate. Missing terms, detected masks, mixed currencies, and ambiguous formats can prevent a check. A mathematical identity alone cannot justify a new reading. For a correction, an observed alternative also needs supporting image evidence. Unrecognized relationships receive no check.
@@ -24,7 +26,7 @@ The [preview checks](../Pane/public/validation.js) use the same local conversion
 
 ### Practical limits
 
-- The main Vision request has a five-second timeout. Subsequent checks, fallback, rendering, and conversion add time. A background warm-up uses the bundled example when necessary
+- The sidebar allows five seconds for recognition, including an image retry after a rejected paste. The helper shares its budget across the snapshot, Vision, fallback, and local rechecks. With the fallback installed, Vision gets up to 2.1 seconds. A background warm-up uses the bundled example when necessary. Excel selection, conversion, and writes can take additional time
 - Image layout can merge cells, lose a spanning title, or group nearby tables incorrectly. English OCR can struggle with unfamiliar scripts. Both readers can share an error
 - PDF imports support simple layouts. Hidden content, annotations, or complex drawing operations can prevent direct extraction. Use a tightly cropped screenshot if the original and the preview disagree
 - The sidebar’s formatting is approximate. Undo tracks the most recent import while the pane is open. Events and range snapshots help detect overlapping edits. A change that arrives after Excel accepts a write or clear cannot retroactively cancel it

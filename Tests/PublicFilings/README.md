@@ -81,6 +81,23 @@ dist/filing-tools/bin/python Tests/PublicFilings/prepare.py --issuers --work dis
 
 Check the year headers separately. In the initial 150 dpi Amazon assets run, the 2024 header landed above the currency symbol, one column left of the amounts. The [map](issuers/layout.json) scores the two columns of amounts.
 
+## 1.7.0 development results
+
+On the same Mac, we compared the five-second recognition limit with a 9.8-second experiment across all three sets. The experiment allowed up to 6.7 seconds for the main Vision request instead of 2.1 seconds. Both runs used Automatic number conversion and the optional reader. The 41 images cover 25 distinct excerpts and 625 source amounts. Rendering the 16 digital excerpts twice produces 1,074 amount positions in all.
+
+| Measure | 1.6.1 | 1.7.0 candidate | Longer trial |
+| --- | ---: | ---: | ---: |
+| Correct Excel numbers | 1,034 | 1,036 | 1,036 |
+| Incorrect Excel numbers | 2 | 0 | 0 |
+| Correct amounts left as text | 17 | 17 | 17 |
+| Other text or missing | 21 | 21 | 21 |
+| Images with all scored amounts correct | 29 | 30 | 30 |
+| Simulated automatic insertions | 2 | 2 | 2 |
+| Median recognition time | 2.15 s | 2.09 s | 2.20 s |
+| Slowest recognition | 6.28 s | 4.14 s | 8.47 s |
+
+Timing covers local image recognition after model preparation and excludes Excel writes. These images informed development. Results can change with model readiness, hardware, and layout. Across the two candidate runs, the Apple sales images missed one year heading each, and one Amazon heading was misplaced. Only two images qualified for simulated automatic insertion. Review dates, labels, and scales before relying on a financial import.
+
 ## Results on one Apple M1 Pro
 
 Both runs used Automatic number conversion with the optional reader enabled. Only amounts in the expected positions with the correct sign and type count as correct. Text, missing cells, and incorrect numeric proposals all count against the score.

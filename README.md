@@ -40,7 +40,7 @@ brew upgrade gioguidi/tap/localtable && localtable install
 2. **Build your copy.** Run the following in Terminal. The first build downloads and verifies Office.js, the image libraries, and English OCR data. Normal scans work offline
 
 ```sh
-git clone --branch v1.6.1 --depth 1 https://github.com/gioguidi/LocalTable.git
+git clone --branch v1.7.0 --depth 1 https://github.com/gioguidi/LocalTable.git
 cd LocalTable
 ./script/verify_source.sh
 ./Pane/stage.sh
@@ -92,7 +92,7 @@ Try the built-in example before using a real document.
 
 ### One-click imports
 
-While LocalTable reads a table, a moving bar and elapsed time show that the scan is running. The bar does not estimate completion. Recognition stops after five seconds. Checking the destination, converting numbers, and writing to Excel can take additional time. You can cancel until Excel starts the write.
+While LocalTable reads a table, a moving bar and elapsed time show that the scan is running. The bar does not estimate completion. The sidebar stops waiting for recognition after five seconds. Checking the destination, converting numbers, and writing to Excel can take additional time. You can cancel until Excel starts the write.
 
 Choose a single empty cell and turn on **Auto-insert** before clicking **From Clipboard**. The option resets when you reopen the pane. It also turns on **Stack all tables**, which you can turn off. Opening the ribbon button never starts a scan.
 
@@ -142,9 +142,9 @@ Apple Vision locates rows and columns. Tesseract reads the cells independently. 
 
 **Rounded figures are allowed.** Three items printed as `33` can legitimately total `100`. LocalTable allows half a unit in the last displayed place for each term and for the total. It never fills in a missing value by subtracting the other rows. Editing a value or changing the number format reruns the checks on the values Excel would receive, without repeating OCR.
 
-**A separator can change the amount by 1,000×.** If a column mixes `12,345` and `12.345`, compare the flagged cells with the image before selecting a convention. An explicit number setting can change the scale of every table in the import. If you see **Image fallback**, only Tesseract was available. Check the draft carefully or retry when Vision is ready. Auto-insert waits on fallback scans and on tables with potentially missing or shifted columns.
+**A separator can change the amount by 1,000×.** If a column mixes `12,345` and `12.345`, compare the flagged cells with the image before selecting a convention. An explicit number setting can change the scale of every table in the import. If you see **Image fallback**, Tesseract supplied the initial table without Apple Vision. Check the draft carefully or retry when Vision is ready. Auto-insert waits on fallback scans and on tables with potentially missing or shifted columns.
 
-The [public financial statement benchmark](Tests/PublicFilings/README.md) tests 10 Form 10-K excerpts at two resolutions and six scans of printed annual reports. Five additional excerpts form a separate test set. The benchmark measures amounts in the correct row and year, counts wrong numbers separately from text and blanks, and simulates Auto-insert without opening Excel.
+The [public financial statement benchmark](Tests/PublicFilings/README.md) tests 10 Form 10-K excerpts at two resolutions and six scans of printed annual reports. Two additional sets include five excerpts from those reports and four from [Amazon and Microsoft](Tests/PublicFilings/README.md#optional-check-on-two-additional-issuers). The benchmark measures amounts in the correct row and year, counts wrong numbers separately from text and blanks, and simulates Auto-insert without opening Excel.
 
 In a [1.5.0 baseline](docs/DEVELOPMENT.md#benchmark) on an M1 Pro, the median time through number conversion was **2.03 seconds** for 15 synthetic tables and **2.33 seconds** for eight smaller versions. The small images included a missed dash and a misread label. Hardware, image quality, and first-time model preparation affect results. These timings exclude writing to Excel.
 

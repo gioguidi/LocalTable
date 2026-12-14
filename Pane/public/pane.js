@@ -239,7 +239,7 @@ function showSummary(table) {
   const warnings = [];
   if (table.thirdReaderWarning) warnings.push(table.thirdReaderWarning);
   if (table.layoutWarning) warnings.push("Compare each amount with its row and column headings. If they don’t line up, crop one table and retry.");
-  if (table.fallback) warnings.push("Only Tesseract read this image. Check digits and separators, or retry when Apple Vision is ready.");
+  if (table.fallback) warnings.push("Tesseract read the table without Apple Vision. Check for missing rows, digits, and separators, or retry when Vision is ready.");
   else if (!table.layoutWarning && table.estimated && !table.source) warnings.push("Estimated layout. Check column alignment.");
   if (unchecked > 0) warnings.push(!table.checked ?
     "Second reading unavailable." : unchecked + " cells lack a second reading. Look for dotted lines.");
@@ -732,7 +732,7 @@ async function insertTable(expected, numbers, auto) {
           const where = sources.length>1 && indices.length ?
             "Check "+(indices.length===1 ? "table " : "tables ")+indices.join(", ")+". " :
             first?.layoutWarning ? "Check the table layout. " :
-            first?.fallback ? "Check the single-reader result. " : "Check the number warnings. ";
+            first?.fallback ? "Check the fallback result. " : "Check the number warnings. ";
           return notice(where+"Choose Insert anyway to keep these values.",true);
         }
       }
