@@ -3,6 +3,7 @@ import base64
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from structured import extract
@@ -111,6 +112,16 @@ class ClipboardTests(unittest.TestCase):
             for tsv in (None, "Item\tAmount\nSales\t123"):
                 with self.subTest(cell=cell, tsv=bool(tsv)):
                     self.assertIsNone(html(table.format(cell), tsv))
+
+    def test_rejected_html_never_parses_its_parallel_text(self):
+        parallel = "Item\tCost\nFreight\t125"
+        with patch("structured._tsv", side_effect=AssertionError("Read unverified text")) as parse:
+            for mode in ("table-column", "table-column-group"):
+                markup = f'<table><tr><td>Item<td>Cost<tr><td>Freight<td style="display:{mode}">125</table>'
+                self.assertIsNone(html(markup, parallel))
+            self.assertIsNone(extract({"clipboardHTML": "invalid", "clipboardTSV": parallel}))
+            self.assertIsNone(html("<table hidden><tr><td>Item<td>Cost</table>", parallel))
+            parse.assert_not_called()
 
     def test_visible_table_displays_preserve_values_and_styles(self):
         markup = """<table style="display:table"><colgroup><col><col></colgroup>

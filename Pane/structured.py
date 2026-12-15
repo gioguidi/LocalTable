@@ -361,18 +361,22 @@ def extract(snapshot):
     """Return structured tables or None to let the caller try image recognition."""
     if not isinstance(snapshot, dict) or snapshot.get("clipboardHTMLUnavailable"):
         return None
+    # The plain-text copy may include cells absent from the visible selection.
+    # Establish visibility before even parsing that parallel representation.
+    has_html = "clipboardHTML" in snapshot
+    if has_html:
+        try:
+            tables, truncated, fragment = _html(snapshot["clipboardHTML"])
+        except (ValueError, binascii.Error, AssertionError, OverflowError, RecursionError):
+            return None
+        if not tables:
+            return None
     try:
         text = _tsv(snapshot.get("clipboardTSV"))
     except (ValueError, csv.Error):
         text = None
-    if "clipboardHTML" not in snapshot:
+    if not has_html:
         return {"tables": [text]} if text else None
-    try:
-        tables, truncated, fragment = _html(snapshot["clipboardHTML"])
-    except (ValueError, binascii.Error, AssertionError, OverflowError, RecursionError):
-        return None
-    if not tables:
-        return None
     if text and len(tables) == 1:
         visible, plain = tables[0]["cells"], text["cells"]
         # A plain-text flavor can include concealed and out-of-selection data.

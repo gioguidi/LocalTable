@@ -1,11 +1,19 @@
 # Release history
 
+## 2.0.2
+
+- Check copied HTML before parsing the accompanying tab-separated text. If the visible table cannot be verified, skip that text entirely and use an available image or request a screenshot
+- Add a regression test that confirms unsupported column displays, hidden tables, and invalid HTML cannot trigger parsing of the parallel text
+- Includes the worker command changes in 2.0.1. Recognition and review rules are unchanged
+
+[Update the package and the Excel sidebar](docs/INSTALL.md#update). Reopen Excel and check for **LocalTable v2.0.2**.
+
 ## 2.0.1
 
 - Keep all request data out of the OCR worker’s command line. Pass the selected page with the PDF on standard input and reject unsupported operations before starting the worker
 - Add regression tests for page selection and worker dispatch. The recognition and review rules from 2.0.0 are unchanged
 
-[Update the package and the Excel sidebar](docs/INSTALL.md#update). Reopen Excel and check for **LocalTable v2.0.1**.
+This intermediate tag is included in 2.0.2.
 
 ## 2.0.0
 
