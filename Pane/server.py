@@ -31,10 +31,17 @@ MIME = {
     "js": "text/javascript; charset=utf-8", "json": "application/json",
     "png": "image/png", "woff": "font/woff", "woff2": "font/woff2",
 }
-ASSET = re.compile(
-    r"/(?:pane\.css|pane\.js|excel\.js|policy\.js|validation\.js|example\.png|icons/[A-Za-z0-9_-]+\.png|"
-    r"office/(?:[a-zA-Z0-9_-]+/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\.(?:js|css|json|png|woff2?))"
-)
+# Only the bundled resources are public. A URL selects a fixed tuple of
+# components and never supplies a filename. The pane itself requires the token.
+PUBLIC_ASSETS = {
+    "/" + name: tuple(name.split("/"))
+    for name in (
+        "pane.css", "pane.js", "excel.js", "policy.js", "validation.js", "example.png",
+        "icons/16.png", "icons/32.png", "icons/64.png", "icons/80.png",
+        "office/index.js", "office/excel/index.js",
+        "office/excel/lib/officebase.js", "office/excel/lib/excelapis.js",
+    )
+}
 CSP = (
     "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
     "connect-src 'self'; worker-src 'self'; font-src 'self'; img-src 'self' data: blob:; "
@@ -42,10 +49,10 @@ CSP = (
 )
 
 
-def read_asset(root, name):
+def _read_asset(root, parts):
     # Open each component relative to its parent. Never follow a symlink, even
     # if a file changes while servicing a request. Only vetted names get here.
-    *folders, file = name.split("/")
+    *folders, file = parts
     directory = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
     base = os.open(root / "public", directory)
     try:
@@ -435,16 +442,16 @@ class Handler(BaseHTTPRequestHandler):
         if entry and hmac.compare_digest(entry[1], self.server.token):
             if parse_qs(query, keep_blank_values=True).get("source") not in (None, ["clipboard"], ["file"]):
                 return self.send_error(404)
-            name = "taskpane.html"
-        elif ASSET.fullmatch(path):
-            name = path[1:]
+            parts = ("taskpane.html",)
         else:
-            return self.send_error(404)
+            parts = PUBLIC_ASSETS.get(path)
+            if parts is None:
+                return self.send_error(404)
         try:
-            data = read_asset(self.server.root, name)
+            data = _read_asset(self.server.root, parts)
         except OSError:
             return self.send_error(404)
-        self.reply(200, data, MIME[name.rsplit(".", 1)[1]])
+        self.reply(200, data, MIME[parts[-1].rsplit(".", 1)[1]])
 
     do_HEAD = do_GET
 

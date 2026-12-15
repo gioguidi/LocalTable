@@ -918,7 +918,10 @@ def _product_groups(rows, header, modes, excluded):
     return {(r,c) for r,cols in groups.items() if len(cols & supported) >= 2 for c in cols & supported}
 
 
-_INCOME = re.compile(r"((?:other )?comprehensive) income \(loss\)(?:,? net of (?:income )?tax(?:es)?)?")
+_INCOME_KIND = r"((?:other )?comprehensive)"
+_INCOME = re.compile(_INCOME_KIND + r" income \(loss\)(?:,? net of (?:income )?tax(?:es)?)?")
+_INCOME_MINORITY = re.compile(_INCOME_KIND + r" \(income\) loss attributable to non[- ]?controlling interests?")
+_INCOME_PARENT = re.compile(_INCOME_KIND + r" income \(loss\) attributable to \w.+")
 
 
 def _attribution_groups(rows, modes):
@@ -934,11 +937,11 @@ def _attribution_groups(rows, modes):
     kind = _INCOME.fullmatch(title)
     if not kind or label(rows[-3][0]) != title:
         return set()
-    prefix = kind[1]
+    # Match fixed grammars, then compare the statement kinds as literal text.
+    minority = _INCOME_MINORITY.fullmatch(label(rows[-2][0]))
     owner = label(rows[-1][0])
-    if (not re.fullmatch(prefix + r" \(income\) loss attributable to non[- ]?controlling interests?",
-                         label(rows[-2][0]))
-            or not re.fullmatch(prefix + r" income \(loss\) attributable to \w.+",owner)
+    parent = _INCOME_PARENT.fullmatch(owner)
+    if (not minority or minority[1] != kind[1] or not parent or parent[1] != kind[1]
             or "controlling interest" in owner or not _us_context(rows)):
         return set()
     if any(not row[0].strip() or IDS.fullmatch(label(row[0])) or _NOT_AMOUNT.search(row[0])

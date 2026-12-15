@@ -387,6 +387,20 @@ class FormatTests(unittest.TestCase):
             rows[1][0] = name
             self.assertEqual(infer(rows)[1:], [AUTO]*3)
 
+    def test_attribution_requires_the_same_literal_income_kind(self):
+        base, other = "Comprehensive", "Other comprehensive"
+        for title, minority, parent, expected in [
+                (base, base, base, US), (other, other.upper(), other, US),
+                (other, base, other, AUTO), (other, other, base, AUTO), (base, other, other, AUTO),
+                ("Comprehens.ve", base, base, AUTO), (base, base + "?", base, AUTO),
+                (base, base, base + "|", AUTO)]:
+            with self.subTest(title=title, minority=minority, parent=parent):
+                heading = title + " income (loss), net of taxes"
+                rows = [[heading, "", ""], [heading, "1,550", "(1,310)"],
+                        [minority + " (income) loss attributable to non-controlling interests", "(200)", "120"],
+                        [parent + " income (loss) attributable to Example", "1,350", "(1,190)"]]
+                self.assertEqual(hints(rows, [4])["rowModes"][-1][1:], [expected, expected])
+
     def test_same_column_different_currency_and_id_rows(self):
         for rows in [
                 [["Price","Cost"],["A","$1,200.00"],["B","€1.250"]],

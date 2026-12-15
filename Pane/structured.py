@@ -14,6 +14,12 @@ _VOID = set("area base br col embed hr img input link meta param source track wb
 _SKIP = set("script style noscript template iframe svg object head canvas title datalist rp".split())
 _ROW_TAGS = {"tr", "thead", "tbody", "tfoot"}
 _CONTROLS = {"input", "textarea", "button", "meter", "progress", "output"}
+# CSS column and column-group boxes suppress their contents. Decline these
+# and unknown display modes even if a parallel TSV copy includes the text.
+_SUPPORTED_DISPLAY = {
+    "none", "inline", "block", "inline-block", "table", "table-caption", "table-cell",
+    "table-row", "table-row-group", "table-header-group", "table-footer-group",
+}
 _MARKER = re.compile(rb"<!--\s*(start|end)fragment\s*-->", re.I)
 _SAFE_CSS = re.compile(
     r"(?:background(?:-color)?|color|font-(?:size|weight|style|family)|border(?:-[a-z-]+)?|"
@@ -76,7 +82,7 @@ def _appearance(tag, attrs, inherited):
         _check(_SAFE_CSS.fullmatch(name) and name not in css and value and "!" not in value)
         css[name] = value
     _check(css.get("visibility", "visible") in ("visible", "hidden", "collapse"))
-    _check(re.fullmatch(r"(?:none|inline|block|inline-block|table(?:-[a-z-]+)?)", css.get("display", "inline")))
+    _check(css.get("display", "inline") in _SUPPORTED_DISPLAY)
     _check(css.get("mso-hide", "none") in ("none", "all"))
     _check(re.fullmatch(r"(?:0+(?:\.0+)?%?|\.0+%?|1(?:\.0+)?|100%)", css.get("opacity", "1")))
     _check(re.fullmatch(r"[1-9][0-9]*(?:\.\d+)?(?:px|pt|em|rem|%)|(?:x-)?(?:small|medium|large)",

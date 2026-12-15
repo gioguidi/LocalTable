@@ -20,6 +20,23 @@ spec.loader.exec_module(server)
 
 
 class InputRoutingTests(unittest.TestCase):
+    def test_hidden_columns_do_not_fall_back_to_plain_text(self):
+        root = Path(__file__).resolve().parent
+        html = b'<table><tr><td>Item<td>Cost<tr><td>Sales<td style="display:table-column">123</table>'
+        payload = json.dumps({"clipboardHTML": base64.b64encode(html).decode(),
+                              "clipboardTSV": "Item\tCost\nSales\t123"}).encode()
+        with patch.object(server.subprocess, "run") as native:
+            pasted = server.execute(root, "paste", payload, 5)
+            self.assertTrue(pasted["allowImageFallback"])
+            native.assert_not_called()
+            native.return_value.stdout = payload
+            copied = server.execute(root, "clipboard", b"", 5)
+            native.assert_called_once()
+            for result in (pasted, copied):
+                self.assertIn("error", result)
+                self.assertNotIn("tables", result)
+                self.assertNotIn("123", str(result))
+
     def test_paste_is_bound_to_event_and_never_reads_clipboard(self):
         source = {"clipboardTSV":"Item\tCost\nSales\t5"}
         with patch.object(server.subprocess, "run") as native:
@@ -100,7 +117,11 @@ print(json.dumps({'command': sys.argv[1:], 'size': len(payload)}))
         (public / "taskpane.html").write_bytes(b"pane")
         (public / "pane.js").write_bytes(b"script")
         (public / "example.png").write_bytes(b"example")
-        (public / "icons/icon-32.png").write_bytes(b"icon")
+        (public / "icons/32.png").write_bytes(b"icon")
+        (public / "icons/extra.png").write_bytes(b"unlisted")
+        (public / "office/extra.js").write_bytes(b"unlisted")
+        (public / "icons/64.png").symlink_to(root / "token")
+        (public / "office/excel/lib/excelapis.js").symlink_to(root / "token")
         (public / "icons/leak.png").symlink_to(root / "token")
         (public / "office/link").symlink_to(public)
         cert = root / "localhost.pem"
@@ -140,9 +161,30 @@ print(json.dumps({'command': sys.argv[1:], 'size': len(payload)}))
             self.assertNotIn("http", headers["Content-Security-Policy"])
 
     def test_public_assets(self):
-        for path in ["/pane.js", "/example.png", "/icons/icon-32.png", "/office/excel/lib/officebase.js"]:
+        for path in ["/pane.js", "/example.png", "/icons/32.png", "/office/excel/lib/officebase.js"]:
             self.assertEqual(self.request(path)[0], 200)
             self.assertEqual(self.request(path, "HEAD")[2], b"")
+        self.assertEqual(self.request("/pane.js?v=1")[2], b"script")
+
+    def test_only_shipped_asset_names_reach_the_filesystem(self):
+        with patch.object(server.os, "open", wraps=server.os.open) as opened:
+            for path in ["/icons/extra.png", "/office/extra.js", "/office/excel//index.js",
+                         "/office/" + "directory/" * 100 + "index.js", "/taskpane.html"]:
+                for method in ("GET", "HEAD"):
+                    self.assertEqual(self.request(path, method)[0], 404, path)
+            opened.assert_not_called()
+
+    def test_listed_assets_still_reject_symlinks(self):
+        for path in ("/icons/64.png", "/office/excel/lib/excelapis.js"):
+            self.assertEqual(self.request(path)[0], 404, path)
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "public").mkdir()
+            (root / "public/icons").symlink_to(root)
+            (root / "32.png").write_bytes(b"outside")
+            with self.assertRaises(OSError):
+                server._read_asset(root, server.PUBLIC_ASSETS["/icons/32.png"])
 
     def test_other_paths(self):
         for path in ["/", "/token", "/taskpane.html", "/office/", "/icons/leak.png",

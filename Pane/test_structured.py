@@ -102,6 +102,26 @@ class ClipboardTests(unittest.TestCase):
         self.assertNotIn("secret", str(item))
         self.assertNotIn("_ink", str(item))
 
+    def test_column_display_declines_html_even_with_matching_tsv(self):
+        table = "<table><tr><th>Item<th>Amount<tr><td>Sales{}</table>"
+        for cell in ('<td style="display:table-column">123',
+                     '<td style="display:table-column-group">123',
+                     '<td><span style="DISPLAY: TABLE-COLUMN !important">123</span>',
+                     '<td><span style="display:table&#45;column-group"><b>123</b></span>'):
+            for tsv in (None, "Item\tAmount\nSales\t123"):
+                with self.subTest(cell=cell, tsv=bool(tsv)):
+                    self.assertIsNone(html(table.format(cell), tsv))
+
+    def test_visible_table_displays_preserve_values_and_styles(self):
+        markup = """<table style="display:table"><colgroup><col><col></colgroup>
+                    <thead style="display:table-header-group"><tr><th>Item<th>Amount</thead>
+                    <tbody style="display:table-row-group"><tr style="display:table-row">
+                    <td>Sales<td style="display:table-cell"><b>123</b></tbody></table>"""
+        item, = html(markup, "Item\tAmount\nSales\t123")["tables"]
+        self.assertEqual(item["source"], "html")
+        self.assertEqual(item["cells"], [["Item", "Amount"], ["Sales", "123"]])
+        self.assertIn({"r": 1, "c": 1, "bold": True}, item["styles"])
+
     def test_removed_row_consumes_rowspan_before_visible_rows_are_numbered(self):
         plain = "Region\tQuarter\t2025\nNorth\tQ1\t10\nSouth\tQ1\t30"
         for attribute in ("hidden", 'style="display:none"', 'style="mso-hide:all"'):
