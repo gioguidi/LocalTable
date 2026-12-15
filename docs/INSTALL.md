@@ -1,4 +1,4 @@
-# Install LocalTable 2.0.0 on Mac
+# Install LocalTable 2.0.1 on Mac
 
 [Walkthrough](../README.md) · [Homebrew](#homebrew) · [Dependencies](#dependencies) · [Manual install](#build-and-install) · [Optional reader](#optional-third-reader) · [Update](#update) · [Remove](#remove) · [Troubleshooting](#troubleshooting)
 
@@ -71,10 +71,10 @@ This release depends on Mac frameworks, Apple silicon OCR libraries, Keychain, a
 
 ### 1. Get and verify the source
 
-Download **Source code (tar.gz)** from the [2.0.0 release](https://github.com/gioguidi/LocalTable/releases/tag/v2.0.0) and expand it. In Terminal, type `cd` followed by a space, drag the expanded folder into Terminal, and press Return. Alternatively, clone the tag.
+Download **Source code (tar.gz)** from the [2.0.1 release](https://github.com/gioguidi/LocalTable/releases/tag/v2.0.1) and expand it. In Terminal, type `cd` followed by a space, drag the expanded folder into Terminal, and press Return. Alternatively, clone the tag.
 
 ```sh
-git clone --branch v2.0.0 https://github.com/gioguidi/LocalTable.git
+git clone --branch v2.0.1 https://github.com/gioguidi/LocalTable.git
 cd LocalTable
 ```
 
@@ -84,7 +84,7 @@ Before building, check the release signing key against the fingerprint below. Us
 shasum -a 256 release/signing.pub
 ```
 
-The SHA-256 fingerprint for the 2.0.0 release key is `1be714bda045f5d827ea4079fba4ceb968f7a16668d479a246eddf4afa09e2da`. If it matches, verify the signed source files from the project root.
+The SHA-256 fingerprint for the 2.0.1 release key is `1be714bda045f5d827ea4079fba4ceb968f7a16668d479a246eddf4afa09e2da`. If it matches, verify the signed source files from the project root.
 
 ```sh
 ./script/verify_source.sh
@@ -128,7 +128,7 @@ Select **C3** and click **Try a sample table → Insert table**. Confirm **D4** 
 
 To try a multipage PDF, choose **Open file** and enter a selection in **Pages** (e.g., `2, 4-6`). Select **Join matching tables** if the same table continues across pages. Choose **Read pages** and compare the source previews with the draft. You can select up to 20 pages per import. Recognition has an eight-second budget per page, so several pages can take longer.
 
-Check the version under **Insert table** at the bottom of the Excel sidebar. After an upgrade, it should read **LocalTable v2.0.0**. If the previous version is still visible, save your work, quit Excel, rerun the registration step, and reopen Excel. The sidebar reads its version locally. The command `localtable --version` shows the Homebrew package version, which can differ until registration is complete.
+Check the version under **Insert table** at the bottom of the Excel sidebar. After an upgrade, it should read **LocalTable v2.0.1**. If the previous version is still visible, save your work, quit Excel, rerun the registration step, and reopen Excel. The sidebar reads its version locally. The command `localtable --version` shows the Homebrew package version, which can differ until registration is complete.
 
 ## Optional third reader
 
@@ -194,7 +194,7 @@ If the formula is already current, run `localtable install` directly. For a **ma
 
 **Most users can skip this step.** Registration reuses a current, verified reader and keeps its enabled or disabled state. A two-reader installation has nothing to migrate.
 
-**Upgrading the optional reader from 1.4.x?** Registration no longer downloads dependencies. Use `localtable third-reader --sources` or the [manual equivalent](#optional-third-reader) from 2.0.0. Obtain the four listed files in advance. Setup can reuse the previous model and license if their hashes match, but requires the Python 3.13 wheels locally. After upgrading the Homebrew formula or staging the manual build, replace the usual registration command with the matching command below. Homebrew and a first source build still need their dependencies.
+**Upgrading the optional reader from 1.4.x?** Registration no longer downloads dependencies. Use `localtable third-reader --sources` or the [manual equivalent](#optional-third-reader) from 2.0.1. Obtain the four listed files in advance. Setup can reuse the previous model and license if their hashes match, but requires the Python 3.13 wheels locally. After upgrading the Homebrew formula or staging the manual build, replace the usual registration command with the matching command below. Homebrew and a first source build still need their dependencies.
 
 ```sh
 # Homebrew

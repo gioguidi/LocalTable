@@ -4,7 +4,7 @@
     xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
     xsi:type="TaskPaneApp">
   <Id>de5c226d-0f7d-44b0-a0fb-7fc6ac1605ec</Id>
-  <Version>2.0.0.0</Version>
+  <Version>2.0.1.0</Version>
   <ProviderName>LocalTable</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="LocalTable"/>

@@ -104,11 +104,19 @@ class PDFRoutingTests(unittest.TestCase):
             info = server.execute(self.root,"pdf",self.body,8)
             result = server.execute(self.root,"page",self.body,8,page=23)
             self.assertEqual(info, responses[0])
-            self.assertEqual([call.args[0][1:] for call in worker.call_args_list], [["pdf"],["page","23"]])
+            self.assertEqual([call.args[0][1:] for call in worker.call_args_list], [["pdf"],["page"]])
+            self.assertEqual(worker.call_args_list[0].kwargs["input"], self.body)
+            self.assertEqual(worker.call_args_list[1].kwargs["input"], b"23\n"+self.body)
             self.assertNotIn("secret",json.dumps(result))
             self.assertEqual(result["tables"][0]["cells"], self.grid)
             self.assertEqual(result["tables"][0]["checkStatus"], "direct")
             self.assertEqual({k:result[k] for k in self.page}, self.page)
+
+    def test_unsupported_operation_never_starts_a_worker(self):
+        with patch.object(server.subprocess, "run") as worker:
+            for command in ("", "unknown", "snapshot", "normalize", "document", "recheck"):
+                self.assertIn("error", server.execute(self.root, command, b"", 8))
+            worker.assert_not_called()
 
     def test_bad_metadata_mismatched_pages_and_copy_restrictions_fail_closed(self):
         with patch.object(server.subprocess,"run") as worker:

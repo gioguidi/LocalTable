@@ -40,8 +40,10 @@ def table(top=270):
                  ["Total expenses", "", "43"]], top=top)
 
 
-def document(payload, command="document", *args):
-    result = subprocess.run([str(WORKER), command, *args], input=payload, check=True,
+def document(payload, command="document", page=None):
+    if page is not None:
+        payload = page.encode("ascii") + b"\n" + payload
+    result = subprocess.run([str(WORKER), command], input=payload, check=True,
                             capture_output=True, timeout=15)
     return json.loads(result.stdout)
 
@@ -188,6 +190,14 @@ class DocumentTests(unittest.TestCase):
         for index in ["", "0", "-1", "01", "2", "3.0", "100000000000000000000"]:
             with self.subTest(index=index):
                 self.assertIn("error", document(pdf(table()), "page", index))
+
+    def test_page_requires_framed_stdin_and_no_page_argument(self):
+        content = pdf(table())
+        for raw in (content, b"1" + content, b"1\n2\n" + content, b"1\r\n" + content):
+            self.assertIn("error", document(raw, "page"))
+        legacy = subprocess.run([str(WORKER), "page", "1"], input=content, check=True,
+                                capture_output=True, timeout=15)
+        self.assertIn("error", json.loads(legacy.stdout))
 
     def test_reject_invalid_and_excess_pages(self):
         self.assertIn("error", document(b"not a PDF"))

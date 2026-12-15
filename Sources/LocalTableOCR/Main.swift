@@ -37,10 +37,6 @@ enum LocalTableOCR {
 
     private static func handle() async throws -> [String: Any] {
         let args = CommandLine.arguments
-        if args.count == 3, args[1] == "page", let number = Int(args[2]),
-           number > 0, String(number) == args[2] {
-            return try document(FileHandle.standardInput.readToEnd() ?? Data(), request: .page(number))
-        }
         guard args.count == 2 else { return ["error": "Choose an input method."] }
         let input: Data
         switch CommandLine.arguments[1] {
@@ -80,6 +76,16 @@ enum LocalTableOCR {
                 return ["error": "Copy a table or take a screenshot with ⌃⇧⌘4 first."]
             }
             input = bytes
+        case "page":
+            // One canonical decimal page number, LF, and the untouched PDF bytes.
+            let bytes = try FileHandle.standardInput.readToEnd() ?? Data()
+            guard let end = bytes.prefix(8).firstIndex(of: 10),
+                  let header = String(data: bytes[..<end], encoding: .ascii),
+                  let number = Int(header), (1...1_000_000).contains(number),
+                  String(number) == header else {
+                return ["error": "Choose a valid PDF page."]
+            }
+            return try document(bytes.dropFirst(end + 1), request: .page(number))
         case "document", "pdf":
             return try document(FileHandle.standardInput.readToEnd() ?? Data(),
                                 request: args[1] == "pdf" ? .info : .document)

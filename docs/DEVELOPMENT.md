@@ -12,7 +12,7 @@
 
 ### Multiple PDF pages
 
-For an opened PDF, the helper checks file size and copying permissions before reporting the page count. The pane submits up to 20 selected pages sequentially. Each request includes the file and a page number, so the helper can validate access without keeping an open document or a PDF history. A text page uses native extraction where possible. Scanned pages use local image recognition. The same eight-second limit applies separately to each page.
+For an opened PDF, the helper checks file size and copying permissions before reporting the page count. The pane submits up to 20 selected pages sequentially. The Python helper uses fixed worker commands and passes the validated page number on the first line of standard input, followed by the PDF bytes. Each request includes the file and a page number, so the helper can validate access without keeping an open document or a PDF history. A text page uses native extraction where possible. Scanned pages use local image recognition. The same eight-second limit applies separately to each page.
 
 [Joining](../Pane/public/document.js) requires adjacent pages, one table per page, a matching unambiguous header, and a consistent source type. The pane retains page boundaries, warnings, and cell evidence. A gap ends the current join. Skipped pages require review. The sample, PDF picker, and page plan cannot initiate Auto-insert.
 

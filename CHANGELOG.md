@@ -1,5 +1,12 @@
 # Release history
 
+## 2.0.1
+
+- Keep all request data out of the OCR worker’s command line. Pass the selected page with the PDF on standard input and reject unsupported operations before starting the worker
+- Add regression tests for page selection and worker dispatch. The recognition and review rules from 2.0.0 are unchanged
+
+[Update the package and the Excel sidebar](docs/INSTALL.md#update). Reopen Excel and check for **LocalTable v2.0.1**.
+
 ## 2.0.0
 
 - Choose up to 20 pages from a PDF, read text and scanned pages locally, and optionally join tables with matching headers. Inspect the source page and any skipped pages before inserting

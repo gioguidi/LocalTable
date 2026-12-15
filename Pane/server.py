@@ -311,8 +311,8 @@ def execute(root, command, body, timeout, *, page=None):
             # fallback plus one independent check. Keep both in the budget.
             if action == "read" and (root / "second_reader.py").is_file():
                 limit = min(limit, 2.10)
-        args = [worker, action, str(page)] if action == "page" else [worker, action]
-        return subprocess.run(args,input=data,stdout=subprocess.PIPE,
+        # Only constant operation names reach argv. Page selection is part of stdin.
+        return subprocess.run([worker, action],input=data,stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL,timeout=limit,check=True).stdout
     def decode(raw):
         result = json.loads(raw)
@@ -352,8 +352,12 @@ def execute(root, command, body, timeout, *, page=None):
     snapshot = None
     pdf = command == "page" or (command == "read" and body.startswith(b"%PDF-"))
     if pdf or (command == "clipboard" and (root/"second_reader.py").is_file()):
-        action = "page" if command == "page" else "document" if pdf else "snapshot"
-        snapshot = decode(run(action,body))
+        if command == "page":
+            snapshot = decode(run("page", str(page).encode("ascii") + b"\n" + body))
+        elif pdf:
+            snapshot = decode(run("document", body))
+        else:
+            snapshot = decode(run("snapshot", body))
         if command == "page":
             if "error" in snapshot:
                 return {"error": snapshot["error"]}
@@ -402,7 +406,7 @@ def execute(root, command, body, timeout, *, page=None):
                 inferred = finance.hints(rows, sizes, redacted)
                 request.update(inferred)
             body = json.dumps(request,ensure_ascii=False).encode()
-        converted = decode(run(command,body))
+        converted = decode(run("convert",body))
         if not isinstance(converted.get("values"), list):
             return converted
         # Validate the final Excel values in every mode, including user overrides.
@@ -412,8 +416,10 @@ def execute(root, command, body, timeout, *, page=None):
         if request["numbers"] == "automatic":
             converted["ambiguous"] = sum(len(report["ambiguous"]) for report in reports)
         return converted
+    if command == "clipboard":
+        return decode(run("clipboard",body))
     if command != "read":
-        return decode(run(command,body))
+        return {"error":"Choose a supported input method."}
 
     enlarged = b""
     if (len(body)>24 and body.startswith(b"\x89PNG\r\n\x1a\n")
