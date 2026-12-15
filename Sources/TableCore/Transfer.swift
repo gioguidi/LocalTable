@@ -36,7 +36,10 @@ public enum Transfer {
                 let value = clean(raw)
                 let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines.union(.init(charactersIn: "\u{FEFF}")))
                 if let first = trimmed.first, "=+-@＝＋－＠".contains(first),
-                   Workbook.numericValue(trimmed, numbers: .automatic) == nil {
+                   // Excel reparses clipboard text. A signed code or quoted
+                   // thousands group is only safe in the typed transfer.
+                   (trimmed.contains(where: { $0.isLetter || "'’＇".contains($0) }) ||
+                    Workbook.numericValue(trimmed, numbers: .automatic) == nil) {
                     return "'" + value
                 }
                 if value.hasPrefix("\"") {

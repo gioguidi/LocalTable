@@ -98,6 +98,29 @@ class ReadinessTests(unittest.TestCase):
         self.assertNotIn("/api/read", self.calls)
         self.assertNotIn("/api/clipboard", self.calls)
 
+    def test_full_check_reports_actionable_diagnosis_without_repair_or_ocr_retry(self):
+        import installer
+        with (patch.object(check_install, "check", side_effect=ValueError("registration failed")) as check,
+              patch.object(Path, "home", return_value=self.root),
+              patch.object(installer, "check_mac"),
+              patch.object(installer.Registration, "diagnose",
+                           side_effect=installer.Problem("Use localtable repair")) as diagnostics):
+            root = self.root / "Library/Application Support/LocalTable"
+            self.assertEqual(check_install.run_check(root), "Use localtable repair")
+            check.assert_called_once_with(root, None)
+            diagnostics.assert_called_once_with(probe=False)
+            for mode in ("--ready", "--sample"):
+                self.assertEqual(check_install.run_check(root, mode), "registration failed")
+            self.assertEqual(check_install.run_check(self.root), "registration failed")
+            check.side_effect = Busy()
+            self.assertIn("LocalTable is busy", check_install.run_check(root))
+            self.assertEqual(diagnostics.call_count, 1)
+
+    def test_document_script_is_verified(self):
+        self.files["/document.js"] = b"stale"
+        with self.assertRaisesRegex(ValueError, "scripts"):
+            check_install.check(self.root, "--ready")
+
     def test_footer_must_match_excel_registration(self):
         self.registration.return_value = "1.6.1"
         with self.assertRaisesRegex(ValueError, "sidebar page"):

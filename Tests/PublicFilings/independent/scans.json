@@ -1,0 +1,142 @@
+{
+  "referenceSha256": "140bb0ca5807f511f85243cb28daed825a26817be3a1c0f6ddaa6b8593c48f0e",
+  "reports": {
+    "ford1970": {
+      "url": "https://www.energylawprof.com/wp-content/uploads/2015/03/Ford-Motor-Company-Annual-Report-1970.pdf",
+      "sha256": "71cdafaf24b8a3cb57f85ce7574ab9b9dd07b41be3530af0c2b1affa9d61715d"
+    },
+    "ge1970": {
+      "url": "https://archive.org/download/generalelectriccompanyannualreports/generalelectric1970.pdf",
+      "sha256": "c144791198a6ddd4dcef3202865d73cfaaf63d0761e59d3c1fb91738e8e71d76"
+    },
+    "pep1970": {
+      "url": "https://archive.org/download/pepsicofritolayannualreports/pepsico1970.pdf",
+      "sha256": "3f0c0e5e82c8eccd3f41cc927ad69c8b61d772a8ace6b99a22eafeed33dc5900"
+    }
+  },
+  "tables": {
+    "ford1970-income": {
+      "page": 28,
+      "native": [2152, 2828],
+      "matrixPoints": [515, 678],
+      "crop": [80, 645, 1980, 770],
+      "pngSha256": "4841abb9347e4c57480e683482dd3a70672646d6ce434601ece5a9e6bf5eed06",
+      "headerRows": 2,
+      "cells": [
+        ["", "1970", "1969"],
+        ["", "(in millions of dollars)", ""],
+        ["Sales", "$14,979.9", "$14,755.6"],
+        ["Costs and Expenses", "", ""],
+        ["Costs, excluding items listed below", "12,043.1", "11,743.5"],
+        ["Depreciation", "413.6", "385.2"],
+        ["Amortization of special tools", "409.9", "418.5"],
+        ["Selling and administrative", "910.5", "903.8"],
+        ["Employe retirement plans", "160.5", "158.1"],
+        ["Provision for supplemental compensation", "27.5", "36.5"],
+        ["", "13,965.1", "13,645.6"]
+      ]
+    },
+    "ford1970-assets": {
+      "page": 29,
+      "native": [2136, 2837],
+      "matrixPoints": [511, 680],
+      "crop": [35, 640, 1980, 913],
+      "pngSha256": "1de284bb3111a1c5380db2298dc1c1011dcf08d762f4e4c06b9080a37e85f708",
+      "headerRows": 2,
+      "cells": [
+        ["Assets", "1970", "1969"],
+        ["", "(in millions of dollars)", ""],
+        ["Current Assets", "", ""],
+        ["Cash", "$ 228.5", "$ 252.0"],
+        ["Marketable securities, at cost and accrued interest (approximates market)", "600.0", "445.1"],
+        ["Receivables (including $55.9 million in 1970 and $107.4 million in 1969 from unconsolidated subsidiaries)", "653.0", "786.1"],
+        ["Inventories, at the lower of cost (substantially first-in, first-out) or market", "2,486.5", "2,285.9"],
+        ["Income taxes allocable to the following year", "317.2", "246.4"],
+        ["Prepaid expenses and other current assets", "72.8", "71.6"],
+        ["Total current assets", "4,358.0", "4,087.1"],
+        ["Investments and Other Assets", "", ""],
+        ["Equities in net assets of unconsolidated subsidiaries", "774.1", "572.0"]
+      ]
+    },
+    "ge1970-income": {
+      "page": 27,
+      "native": [1810, 2214],
+      "crop": [78, 455, 1090, 485],
+      "pngSha256": "ca5af2fa2e07aada3dbb3ceafdf8da9c8cc662b528adf3d73821380f2c82520a",
+      "headerRows": 1,
+      "cells": [
+        ["For the year", "1970", "1969"],
+        ["Sales of products and services to customers", "$8,726,738,000", "$8,447,965,000"],
+        ["Other income", "106,766,000", "98,727,000"],
+        ["", "8,833,504,000", "8,546,692,000"],
+        ["Costs", "", ""],
+        ["Employee compensation, including benefits", "3,776,378,000", "3,510,787,000"],
+        ["Materials, supplies, services and other costs", "4,073,931,000", "4,126,105,000"],
+        ["Depreciation", "334,683,000", "351,282,000"],
+        ["Taxes, except those on income", "88,797,000", "81,714,000"],
+        ["Interest and other financial charges", "101,349,000", "78,113,000"]
+      ]
+    },
+    "ge1970-assets": {
+      "page": 28,
+      "native": [1806, 2208],
+      "crop": [142, 410, 1090, 486],
+      "pngSha256": "32d78ae77c37a2463f55a1b261a2c4bbd001b66df9224bdd25b3b53909b03482",
+      "headerRows": 1,
+      "cells": [
+        ["December 31", "1970", "1969"],
+        ["Assets", "", ""],
+        ["Cash on hand and in banks", "$ 190,766,000", "$ 201,570,000"],
+        ["Marketable securities", "14,997,000", "127,705,000"],
+        ["Current receivables", "1,573,716,000", "1,367,862,000"],
+        ["Inventories", "1,555,305,000", "1,590,657,000"],
+        ["Current assets", "3,334,784,000", "3,287,794,000"],
+        ["Investments", "701,694,000", "417,893,000"],
+        ["Plant and equipment—less accumulated depreciation", "1,749,372,000", "1,814,961,000"],
+        ["Other assets", "524,095,000", "486,842,000"]
+      ]
+    },
+    "pep1970-income": {
+      "page": 34,
+      "native": [1140, 2202],
+      "crop": [70, 505, 980, 415],
+      "pngSha256": "40cd14cc0c5c522b9f34528becb873e96662d3ac7a477af6e2f0142a701a1861",
+      "headerRows": 2,
+      "cells": [
+        ["", "1970", "1969*"],
+        ["", "(in thousands)", ""],
+        ["Revenues", "", ""],
+        ["Net sales", "$1,122,593", "$ 949,390"],
+        ["Interest and other income", "11,036", "6,564"],
+        ["Total revenues", "1,133,629", "955,954"],
+        ["Costs and Expenses", "", ""],
+        ["Cost of sales", "613,122", "504,671"],
+        ["Marketing, administrative and other expenses", "409,447", "354,897"],
+        ["Interest expense", "13,819", "5,392"],
+        ["Total costs and expenses", "1,036,388", "864,960"],
+        ["", "97,241", "90,994"]
+      ]
+    },
+    "pep1970-assets": {
+      "page": 32,
+      "native": [1130, 2204],
+      "crop": [73, 530, 980, 468],
+      "pngSha256": "92677190c8f14fcff7cdfdd754af3882773eb59143a674f4c10ce1ec480d862e",
+      "headerRows": 2,
+      "cells": [
+        ["ASSETS", "1970", "1969*"],
+        ["", "(in thousands)", ""],
+        ["Current Assets", "", ""],
+        ["Cash", "$ 30,848", "$ 31,413"],
+        ["Short-term securities (approximates market)", "45,184", "28,813"],
+        ["Notes and accounts receivable, less allowance", "109,362", "83,851"],
+        ["Inventories — at cost (average or first-in, first-out method) not in excess of market", "113,234", "58,876"],
+        ["Prepaid expenses", "12,760", "13,526"],
+        ["", "311,388", "216,479"],
+        ["Investments and Long-Term Receivables", "", ""],
+        ["Leasing subsidiaries—at equity", "76,348", "66,012"],
+        ["Receivables (non-current) and other investments—at cost", "19,806", "8,279"]
+      ]
+    }
+  }
+}

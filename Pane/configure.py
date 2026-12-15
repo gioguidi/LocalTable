@@ -22,8 +22,8 @@ def python_command(root: Path) -> list[str]:
     return [str(binary), "-I", "-B", "-S"]
 
 
-def configure(root, *, destination=None):
-    """Write descriptors in staging, using the final location for launchd."""
+def descriptors(root, *, destination=None):
+    """Generate the exact registration bytes for setup or a read-only comparison."""
     if root.is_symlink() or any((root/name).is_symlink() for name in
                                ("token", "LocalTable.xml", IDENTIFIER + ".plist")):
         raise ValueError("Unexpected link in LocalTable configuration")
@@ -42,8 +42,6 @@ def configure(root, *, destination=None):
     resources = {el.attrib["id"] for el in parsed.iter() if "id" in el.attrib}
     if any(el.attrib["resid"] not in resources for el in parsed.iter() if "resid" in el.attrib):
         raise ValueError("The add-in contains an unresolved resource.")
-    (root / "LocalTable.xml").write_text(xml)
-    (root / "LocalTable.xml").chmod(0o600)
     descriptor = {
         "Label": IDENTIFIER,
         "ProgramArguments": python_command(target) + [str(target / "server.py")],
@@ -55,8 +53,14 @@ def configure(root, *, destination=None):
         "LimitLoadToSessionType": "Aqua",
         "Umask": 0o077
     }
-    with (root / (IDENTIFIER + ".plist")).open("wb") as stream:
-        plistlib.dump(descriptor, stream)
+    return {"LocalTable.xml": xml.encode(), IDENTIFIER + ".plist": plistlib.dumps(descriptor)}
+
+
+def configure(root, *, destination=None):
+    """Write descriptors in staging, using the final location for launchd."""
+    for name, content in descriptors(root, destination=destination).items():
+        (root / name).write_bytes(content)
+        (root / name).chmod(0o600)
 
 
 if __name__ == "__main__":

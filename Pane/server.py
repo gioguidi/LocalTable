@@ -24,7 +24,11 @@ import structured
 import third_integrity
 
 PORT = 43827
-LIMITS = {"/api/clipboard": 0, "/api/paste": 6_000_000, "/api/read": 80_000_000,
+SCAN_SECONDS = 8
+REPLY_MARGIN = .25
+MAX_FILE_BYTES = 80_000_000
+LIMITS = {"/api/clipboard": 0, "/api/paste": 6_000_000, "/api/read": MAX_FILE_BYTES,
+          "/api/pdf": MAX_FILE_BYTES, "/api/page": MAX_FILE_BYTES,
           "/api/convert": 8_000_000, "/api/status": 0}
 MIME = {
     "html": "text/html; charset=utf-8", "css": "text/css; charset=utf-8",
@@ -36,7 +40,7 @@ MIME = {
 PUBLIC_ASSETS = {
     "/" + name: tuple(name.split("/"))
     for name in (
-        "pane.css", "pane.js", "excel.js", "policy.js", "validation.js", "example.png",
+        "pane.css", "pane.js", "excel.js", "policy.js", "validation.js", "document.js", "example.png",
         "icons/16.png", "icons/32.png", "icons/64.png", "icons/80.png",
         "office/index.js", "office/excel/index.js",
         "office/excel/lib/officebase.js", "office/excel/lib/excelapis.js",
@@ -147,7 +151,7 @@ def add_second_reading(root, result, raw, deadline=None):
         # the original OCR editable, with an explicit warning in the task pane.
         cmd = [sys.executable, "-I", "-B", "-S", str(root / "second_reader.py")]
         if deadline is None:
-            deadline = time.monotonic() + 4.85
+            deadline = time.monotonic() + SCAN_SECONDS - REPLY_MARGIN
         # CLOCK_MONOTONIC has a common epoch across processes, even on
         # macOS versions of Python with process-relative time.monotonic().
         left = deadline - time.monotonic() - .18
@@ -241,6 +245,11 @@ def direct_result(result):
             table["skippedPages"] = skipped
         table["arithmetic"] = finance.reconcile(grid,grid,{},lambda _: {},table.get("redacted",[]))
         out["tables"].append(table)
+    if "pageCount" in result:
+        out["pageCount"] = result["pageCount"]
+        out["skippedPages"] = skipped
+        if "page" in result:
+            out["page"] = result["page"]
     if isinstance(result.get("preview"),str) and result["preview"].startswith("data:image/png;base64,"):
         out["preview"] = result["preview"]
     pages = result.get("pagePreviews")
@@ -274,10 +283,16 @@ def prepare_vision(root):
     threading.Thread(target=warm, daemon=True).start()
 
 
-def execute(root, command, body, timeout):
+def skipped_page(snapshot, reason):
+    page = snapshot["page"]
+    return {"tables": [], "page": page, "pageCount": snapshot["pageCount"],
+            "skippedPages": [page], "skipReason": reason}
+
+
+def execute(root, command, body, timeout, *, page=None):
     # A single budget includes capture, preprocessing, Vision and fallback.
     worker = str(root / "bin/LocalTableOCR")
-    deadline = time.monotonic() + min(5.0, timeout) - min(.15, .10*timeout)
+    deadline = time.monotonic() + min(SCAN_SECONDS, timeout) - min(REPLY_MARGIN, .10*timeout)
 
     def remaining():
         seconds = deadline-time.monotonic()
@@ -296,7 +311,8 @@ def execute(root, command, body, timeout):
             # fallback plus one independent check. Keep both in the budget.
             if action == "read" and (root / "second_reader.py").is_file():
                 limit = min(limit, 2.10)
-        return subprocess.run([worker,action],input=data,stdout=subprocess.PIPE,
+        args = [worker, action, str(page)] if action == "page" else [worker, action]
+        return subprocess.run(args,input=data,stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL,timeout=limit,check=True).stdout
     def decode(raw):
         result = json.loads(raw)
@@ -316,11 +332,41 @@ def execute(root, command, body, timeout):
         return {"error":"Couldn’t verify the copied cells. Paste a screenshot instead.",
                 "allowImageFallback":True}
 
+    # The pane resubmits the same local File object for each selected page.
+    # Do not store a document, path, session identifier or text layer here.
+    if command in ("pdf", "page"):
+        if not body.startswith(b"%PDF-") or len(body) > MAX_FILE_BYTES:
+            return {"error": "Choose a readable PDF up to 80 MB."}
+        if command == "pdf":
+            info = decode(run("pdf", body))
+            if "error" in info:
+                return {"error": info["error"]}
+            if (type(info.get("pageCount")) is not int or not 1 <= info["pageCount"] <= 1_000_000
+                    or type(info.get("maxPages")) is not int or not 1 <= info["maxPages"] <= 20):
+                raise ValueError("Invalid PDF metadata")
+            return {"pageCount": info["pageCount"], "maxPages": info["maxPages"]}
+        if type(page) is not int or not 1 <= page <= 1_000_000:
+            return {"error": "Choose a valid PDF page."}
+
     # Read the clipboard only once, even if a slow Vision model needs a fallback.
     snapshot = None
-    pdf = command == "read" and body.startswith(b"%PDF-")
+    pdf = command == "page" or (command == "read" and body.startswith(b"%PDF-"))
     if pdf or (command == "clipboard" and (root/"second_reader.py").is_file()):
-        snapshot = decode(run("document",body) if pdf else run("snapshot",b""))
+        action = "page" if command == "page" else "document" if pdf else "snapshot"
+        snapshot = decode(run(action,body))
+        if command == "page":
+            if "error" in snapshot:
+                return {"error": snapshot["error"]}
+            if (type(snapshot.get("page")) is not int or snapshot["page"] != page
+                    or type(snapshot.get("pageCount")) is not int or not page <= snapshot["pageCount"] <= 1_000_000
+                    or not isinstance(snapshot.get("tables", []), list)
+                    or any(not isinstance(t, dict) or t.get("source") != "pdf" or t.get("page") != page
+                           for t in snapshot.get("tables", []))):
+                raise ValueError("Invalid PDF page")
+            if not snapshot.get("tables") and not snapshot.get("scanPNG"):
+                return skipped_page(snapshot, "The page was blank or could not be rendered.")
+            if snapshot.get("skippedPages") != []:
+                raise ValueError("Inconsistent PDF page")
         direct = structured.extract(snapshot) if not pdf else None
         if direct and direct.get("tables"):
             return direct_result(direct)
@@ -399,9 +445,21 @@ def execute(root, command, body, timeout):
         result = snapshot if snapshot and "tables" in snapshot and "preview" in snapshot else decode(run("normalize",body))
         raw = json.dumps(result).encode()
     add_second_reading(root, result, raw, deadline)
-    if snapshot and snapshot.get("skippedPages"):
-        for t in result.get("tables",[]):
-            t["skippedPages"] = snapshot["skippedPages"]
+    if snapshot and snapshot.get("pageCount"):
+        # OCR returns only the rendered crop. Recover its source page from the
+        # trusted snapshot so that page numbers survive both reader fallbacks.
+        if not result.get("tables"):
+            if page is not None:
+                return skipped_page(snapshot, "Couldn’t locate a table on this page.")
+            return {"error": "No table found on the first PDF page. Use Open file to select pages."}
+        if sum(len(row) for t in result["tables"] for row in t["cells"]) > 30_000:
+            return {"error": "Select fewer than 30,000 cells."}
+        result.update(page=snapshot["page"], pageCount=snapshot["pageCount"],
+                      skippedPages=snapshot["skippedPages"])
+        for t in result["tables"]:
+            t.update(page=result["page"], source="pdf-ocr")
+            if result["skippedPages"]:
+                t["skippedPages"] = result["skippedPages"]
     if result.get("tables") == []:
         return {"error":"Couldn’t locate the cells. Try a tighter crop of one table."}
     return result
@@ -463,6 +521,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(403)
         if self.path not in LIMITS:
             return self.send_error(404)
+        pages = self.headers.get_all("X-LocalTable-Page", [])
+        if self.path == "/api/page":
+            if len(pages) != 1 or not re.fullmatch(r"[1-9][0-9]{0,5}|1000000", pages[0]):
+                return self.send_error(400)
+        elif pages:
+            return self.send_error(400)
         sizes = self.headers.get_all("Content-Length", ["0"])
         if ("Transfer-Encoding" in self.headers or len(sizes) != 1
                 or not re.fullmatch("[0-9]{1,10}", sizes[0])):
@@ -485,7 +549,8 @@ class Handler(BaseHTTPRequestHandler):
             if len(body) != size:
                 return self.send_error(400)
             try:
-                payload = execute(self.server.root, self.path[5:], body, self.server.worker_timeout)
+                payload = execute(self.server.root, self.path[5:], body, self.server.worker_timeout,
+                                  page=int(pages[0]) if pages else None)
             except subprocess.TimeoutExpired:
                 return self.send_error(504)
             except (OSError, subprocess.CalledProcessError, ValueError, RecursionError):
@@ -497,7 +562,7 @@ class Handler(BaseHTTPRequestHandler):
 
 class LocalServer(ThreadingHTTPServer):
     request_queue_size = 16
-    worker_timeout = 5
+    worker_timeout = SCAN_SECONDS
 
     def __init__(self, root, port=PORT):
         self.root = Path(root).resolve()

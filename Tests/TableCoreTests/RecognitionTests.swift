@@ -39,6 +39,30 @@ struct RecognitionTests {
         #expect(TableReader.alignRows(table, lines: lines(0)).cells == table.cells)
     }
 
+    @Test func includeAnIsolatedPeriodOnlyAboveAMatchingYearRow() {
+        let cells = [["(in dollars)", "2024", "2023"], ["Gross", "2", "1"], ["Net", "1", "0"]]
+        var table = ReadTable(cells: cells, estimated: false)
+        table.boxes = cells.indices.map { r in
+            [0, 1, 2].map { c in CGRect(x: c * 100, y: 24 + r * 26, width: 100, height: 26) }
+        }
+        let title = TableReader.Line(text: "Fiscal Years Ended July 3,", box: CGRect(x: 108, y: 11, width: 174, height: 12))
+        let lines = cells[0].enumerated().map { c, text in
+            TableReader.Line(text: text, box: CGRect(x: c * 100 + 5, y: 31, width: 80, height: 12))
+        }
+        let size = CGSize(width: 300, height: 110)
+        let result = TableReader.includePeriod(table, lines: [title] + lines, size: size)
+        #expect(result.cells == [[title.text, "", ""]] + cells)
+        #expect(result.boxes?[0][0]?.maxY == 26)
+        #expect(result.boxes?[1][1]?.minY == 26)
+        #expect(result.boxes?[2] == table.boxes?[1])
+        #expect(TableReader.includePeriod(table, lines: [title, title] + lines, size: size).cells == cells)
+        #expect(TableReader.includePeriod(table, lines: [title] + lines.dropLast(), size: size).cells == cells)
+        let other = TableReader.Line(text: "Revenue per unit", box: title.box)
+        #expect(TableReader.includePeriod(table, lines: [other] + lines, size: size).cells == cells)
+        table.cells[0][2] = "Total"
+        #expect(TableReader.includePeriod(table, lines: [title] + lines, size: size).cells == table.cells)
+    }
+
     @Test func sparseRowsPreservePositions() {
         let observed = [
             piece("99", 270, 61), piece("Fees", 10, 30), piece("$20,400", 115, 30, 65),

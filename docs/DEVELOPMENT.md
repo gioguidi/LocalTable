@@ -6,9 +6,15 @@
 
 1. Excel loads the [manifest](../Pane/manifest.xml.in) and the [task pane](../Pane/public/taskpane.html) from a local HTTPS service. The Home command opens an idle pane. The clipboard button starts one native snapshot alongside destination capture. ⌘V uses the paste event’s own data, including its image fallback
 2. [Structured input](../Pane/structured.py) reads rectangular tab-separated cells or the visible fragment of a copied HTML table. Where both exist, hidden cells and selection boundaries take precedence over the plain text. A rejected HTML selection can use an image fallback. Raw HTML never runs in the pane. The [Swift worker](../Sources/LocalTableOCR) also extracts simple text-based PDF tables with PDFKit, checks placement against the rendered page, and reports skipped pages
-3. For images, Apple Vision identifies cells. [Tesseract](../Pane/second_reader.py) reads the same regions with a separate local model. A small or dense image can be enlarged, and [layout recovery](../Pane/fast_layout.py) can split nearby blocks. If the original grid appears incomplete, [column recovery](../Pane/recover_layout.py) looks for recurring amount edges, preserves the original pixels for redaction checks, and improves contrast on textured scans. These repairs and the fallback using two Tesseract passes require manual insertion
+3. For images, Apple Vision identifies cells. [Tesseract](../Pane/second_reader.py) reads the same regions with a separate local model. A small or dense image can be enlarged, and [layout recovery](../Pane/fast_layout.py) can split nearby blocks. If the original grid appears incomplete, [column recovery](../Pane/recover_layout.py) looks for recurring amount edges, preserves the original pixels for redaction checks, and improves contrast on textured scans. Recovered layouts need manual insertion unless the independent line and column checks pass. The fallback using two Tesseract passes requires manual insertion
 4. [Reading selection](../Pane/choose_reading.py) weighs the observed strings, close-ups, and surrounding formats. The optional [third reader](../Pane/third_reader.py) checks up to 24 disputed crops with a 1.4-second timeout within the recognition budget. It can support or contest an existing reading. The pipeline has no generative model
 5. [Financial checks](../Pane/finance.py) recognize common labeled relationships. [Import policy](../Pane/public/policy.js) determines which tables qualify for automatic insertion. The [Excel integration](../Pane/public/excel.js) checks the destination, writes typed cells, and retains a single in-memory undo record for the open pane
+
+### Multiple PDF pages
+
+For an opened PDF, the helper checks file size and copying permissions before reporting the page count. The pane submits up to 20 selected pages sequentially. Each request includes the file and a page number, so the helper can validate access without keeping an open document or a PDF history. A text page uses native extraction where possible. Scanned pages use local image recognition. The same eight-second limit applies separately to each page.
+
+[Joining](../Pane/public/document.js) requires adjacent pages, one table per page, a matching unambiguous header, and a consistent source type. The pane retains page boundaries, warnings, and cell evidence. A gap ends the current join. Skipped pages require review. The sample, PDF picker, and page plan cannot initiate Auto-insert.
 
 ### Rounding and uncertainty
 
@@ -46,7 +52,7 @@ A blank or split interior row is repaired only when every cell matches a separat
 
 ### Practical limits
 
-- The sidebar allows five seconds for recognition, including an image retry after a rejected paste. The helper shares its budget across the snapshot, Vision, fallback, and local rechecks. With the fallback installed, Vision gets up to 2.1 seconds. A background warm-up uses the bundled example when necessary. Excel selection, conversion, and writes can take additional time
+- The sidebar allows eight seconds per image or selected PDF page, including an image retry after a rejected paste. The helper shares its budget across the snapshot, Vision, fallback, and local rechecks. With the fallback installed, Vision gets up to 2.1 seconds. A background warm-up uses the bundled example when necessary. Excel selection, conversion, and writes can take additional time
 - Image layout can merge cells, lose a spanning title, or group nearby tables incorrectly. English OCR can struggle with unfamiliar scripts. Both readers can share an error
 - PDF imports support simple layouts. Hidden content, annotations, or complex drawing operations can prevent direct extraction. Use a tightly cropped screenshot if the original and the preview disagree
 - The sidebar’s formatting is approximate. Undo tracks the most recent import while the pane is open. Events and range snapshots help detect overlapping edits. A change that arrives after Excel accepts a write or clear cannot retroactively cancel it
@@ -62,7 +68,7 @@ source Pane/python.sh
 ./Pane/stage.sh
 xcrun swift test
 "$PYTHON" -I -B -S Pane/package.py
-for test_file in Pane/test_*.py Tests/test_*.py Tests/PublicFilings/test_*.py; do
+for test_file in Pane/test_*.py Tests/test_*.py Tests/PublicFilings/test_*.py Tests/PublicFilings/independent/test_*.py; do
   "$PYTHON" -I -B -S "$test_file"
 done
 node --test Pane/test_*.js Tests/ExcelSmoke/guards.test.cjs
@@ -72,11 +78,11 @@ The tests exercise Swift recognition and conversion, synthetic PDF generation, c
 
 ## Benchmark
 
-For real financial statements, follow the [public filing benchmark](../Tests/PublicFilings/README.md). Its optional preparation step verifies the original report hashes. Keep downloaded material and results in `dist/`. The reader gets PNG pixels alone. The independent scoring step uses reference amounts and reviewed coordinates.
+Read the [2.0 validation results](VALIDATION.md) before comparing runs. The [new issuer benchmark](../Tests/PublicFilings/independent/README.md) uses a fixed printed grid, including positions lost to layout shifts. For the previous financial statements, follow the [public filing benchmark](../Tests/PublicFilings/README.md). Its optional preparation step verifies the original report hashes. Keep downloaded material and results in `dist/`. The reader gets PNG pixels alone. The independent scoring step uses reference amounts and reviewed coordinates.
 
 ### Synthetic tables
 
-The [120-image financial suite](../Tests/PublicFilings/README.md#synthetic-financial-suite) includes annual schedules, yield percentages, accounting signs, and rounded totals. Run it in addition to the public reports. Report the two groups separately. The smaller baseline below remains available for compatibility.
+The [350-image international stress set](../Tests/FINANCIAL_BENCHMARK.md) tests 25 layouts at 14 settings each. The [120-image financial suite](../Tests/PublicFilings/README.md#synthetic-financial-suite) includes annual schedules, yield percentages, accounting signs, and rounded totals. Run it in addition to the public reports. Report the two groups separately. The smaller baseline below remains available for compatibility.
 
 Run against the default two-reader staged build, or omit the path to test your installed configuration.
 

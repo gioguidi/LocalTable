@@ -59,3 +59,22 @@ test("stacked unit and scale warnings share offsets, omit masks, and do not dupl
     assert.deepEqual(data.styles.filter(s=>s.numFormat).map(s=>[s.r,s.numFormat]),[[1,'"€"0'],[4,'"$"0']]);
   }
 });
+
+test("ISO currency, apostrophe grouping, and parentheses retain precision", async () => {
+  const {numberFormat} = await policy;
+  const examples = [
+    ["CHF 1’000.40",1000.4,'"CHF "#,##0.00'],
+    ["1'200,50 EUR",1200.5,'"EUR "#,##0.00'],
+    ["(1’200 CHF)",-1200,'"CHF "#,##0;("CHF "#,##0)'],
+    ["R$ 1.300,12",1300.12,'"R$ "#,##0.00'],
+    ["PLN 23,80",23.8,'"PLN "0.00'],
+    ["₹12,304.45",12304.45,'"₹"#,##0.00'],
+    ["₽ 9 123,10",9123.1,'"₽"#,##0.00'],
+    ["₩ 23",23,'"₩"0'],
+    ["3’012.500",3012.50,"#,##0.000"]
+  ];
+  for (const [raw,value,expected] of examples) assert.equal(numberFormat(raw,value,false),expected,raw);
+  assert.equal(numberFormat("(12,50) %",-.125,true,2),"0.00%;(0.00%)");
+  assert.equal(numberFormat("ABC 23",23,false),undefined);
+  assert.equal(numberFormat("CHF 1.200","CHF 1.200",false),undefined);
+});

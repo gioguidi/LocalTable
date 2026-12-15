@@ -894,3 +894,25 @@ test("unavailable event subscription leaves the static snapshot guards in place"
   await assert.rejects(f.api.undo(),/changed/);
   assert.equal(f.target.cleared,undefined);
 });
+
+test("only fixed international currency masks reach Excel and Undo restores the template", async () => {
+  const policy = readFileSync(join(__dirname,"public/policy.js"),"utf8");
+  const {decorate} = await import("data:text/javascript;base64,"+Buffer.from(policy).toString("base64"));
+  const cells = [["Name","Amount"],["A","CHF 1’230.50"],["B","(13,40 EUR)"],["C","R$ 13,00"]];
+  const values = [["Name","Amount"],["A",1230.50],["B",-13.4],["C",13]];
+  for (const formatting of [true,false]) {
+    const payload = decorate({values,percent:values.map(()=>[false,false])},
+      [{cells,masks:new Set(),flags:[]}],formatting,false);
+    const f = fixture(), original = structuredClone(f.target.numbers);
+    await f.api.insert(payload,"Sheet1!B7");
+    assert.deepEqual(f.target.values,values);
+    assert.deepEqual(f.target.numbers.map(row=>row[1]),
+      ["General",'"CHF "#,##0.00','"EUR "0.00;("EUR "0.00)','"R$ "0.00']);
+    await f.api.undo();
+    assert.deepEqual(f.target.numbers,original);
+  }
+  for (const numFormat of ['"ABC "0.00','"CHF "0.00%','"EUR "0;("USD "0)','"CHF "=1+2','"USD "0;[Blue]0']) {
+    const f = fixture();
+    await assert.rejects(f.api.insert({...data,styles:[{r:1,c:1,numFormat}]},"Sheet1!B7"),/Invalid formatting/);
+  }
+});

@@ -1,0 +1,54 @@
+{
+  "apple-products": {
+    "dollars": [1, 6],
+    "labels": [
+      "iPhone (1)", "Mac (1)", "iPad (1)", "Wearables, Home and Accessories (1)",
+      "Services (2)", "Total net sales"
+    ]
+  },
+  "wmt-oci": {
+    "period": "Fiscal Years Ended January 31,",
+    "units": "(Amounts in millions)",
+    "sections": {"4": ["Other comprehensive income (loss), net of income taxes"]},
+    "dollars": [1, 13],
+    "labels": [
+      "Consolidated net income", "Consolidated net (income) loss attributable to noncontrolling interest",
+      "Consolidated net income attributable to Walmart", "Currency translation and other", "Net investment hedges",
+      "Cash flow hedges", "Minimum pension liability", "Other comprehensive income (loss), net of income taxes",
+      "Other comprehensive (income) loss attributable to noncontrolling interest",
+      "Other comprehensive income (loss) attributable to Walmart", "Comprehensive income, net of income taxes",
+      "Comprehensive (income) loss attributable to noncontrolling interest", "Comprehensive income attributable to Walmart"
+    ]
+  },
+  "cola70-surplus": {
+    "dotLeaders": true,
+    "period": "YEAR ENDED DECEMBER 31,",
+    "dollars": [1, 5],
+    "labels": [
+      "Balance at January 1", "Net profit for the year", "",
+      "Dividends paid in cash (per share—1970, $1.44; 1969, $1.32)", "BALANCE AT DECEMBER 31"
+    ]
+  },
+  "cola70-capital": {
+    "dotLeaders": true,
+    "period": "YEAR ENDED DECEMBER 31,",
+    "sections": {"1": ["SOURCE OF WORKING CAPITAL", "From operations:"], "2": ["Non-cash items:"]},
+    "dollars": [1],
+    "labels": [
+      "Net profit for year", "Provision for depreciation", "Deferred income taxes", "Other",
+      "TOTAL FROM OPERATIONS", "Disposals of property, plant and equipment", "Proceeds from exercise of stock options",
+      "Other items, net", ""
+    ]
+  },
+  "kellogg01-debt": {
+    "units": "(millions)",
+    "dollars": [1, 13],
+    "notes": ["(a)", "(b)", "(c)", "(d)", "(e)", "(e)", "(e)", "(e)", "(f)", "", "", "", ""],
+    "labels": [
+      "4.875% U.S. Dollar Notes due 2005", "6.625% Euro Dollar Notes due 2004", "6.125% Euro Dollar Notes due 2001",
+      "5.75% U.S. Dollar Notes due 2001", "5.5% U.S. Dollar Notes due 2003", "6.0% U.S. Dollar Notes due 2006",
+      "6.6% U.S. Dollar Notes due 2011", "7.45% U.S. Dollar Debentures due 2031", "4.49% U.S. Dollar Notes due 2006",
+      "Other", "", "Less current maturities", "Balance, December 31"
+    ]
+  }
+}

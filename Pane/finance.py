@@ -8,11 +8,41 @@ US, IT, AUTO = "us", "italian", "automatic"
 AMOUNT = re.compile(r"(?:0|[1-9][0-9]*|[1-9][0-9]{0,2}(?:,[0-9]{3})+)(?:\.[0-9]+)?")
 SWAP = str.maketrans(".,", ",.")
 SIGNS = str.maketrans("（）−－‒–＋％０１２３４５６７８９，．＄￥￡", "()----+%0123456789,.$¥£")
-MONEY = "$€£¥"
+SIGNS.update({n:n-0xfee0 for n in range(0xff21,0xff3b)})  # Full-width ISO letters.
+SIGNS.update(str.maketrans("＇￦","'₩"))
+MONEY = "$€£¥₹₩₽"
+_CODES = "USD EUR GBP JPY CNY CAD AUD CHF INR HKD NZD SGD SEK NOK DKK MXN BRL ZAR PLN CZK HUF RON KRW RUB".split()
+_ISO = "(?:" + "|".join(_CODES) + ")"
+_SYMBOLS = {"$":"USD", "€":"EUR", "£":"GBP", "¥":"JPY", "₹":"INR", "₩":"KRW", "₽":"RUB", "R$":"BRL"}
+_APOSTROPHE = re.compile(r"[1-9][0-9]{0,2}(?:(?:'[0-9]{3})+|(?:’[0-9]{3})+)(?:[.,][0-9]+)?")
 SPACED = re.compile(r"[1-9][0-9]{0,2}(?:[ \u00a0\u2009\u202f][0-9]{3})+(?:[.,][0-9]+)?")
-IDS = re.compile(r"(?:id|identifier|code|codice|invoice(?: no\.?| number| id| #)?|fattura|sku|lot|account (?:no\.?|number|id)|zip|postal code|cusip|isin)")
+IDS = re.compile(r"(?:id|identifier|code|codice|invoice(?: no\.?| number| id| #)?|fattura|sku|lot|account (?:no\.?|number|id)|zip|postal code|cusip|isin|"
+                 r"código|codigo|referencia|référence|número de cuenta|número de conta|nummer|kontonummer|"
+                 r"numéro de compte|numero di conto|postleitzahl|code postal|código postal|"
+                 r"facture|factura|rechnungsnummer|kundennummer|artikelnummer)")
 UNIT = Decimal("0.5")
-_ATTACHED_SUFFIX = re.compile(r"[()+-]?[1-9]\d{0,2}[.,]\d{1,2}[$€£¥]\)?")
+_ATTACHED_SUFFIX = re.compile(r"[()+-]?[1-9]\d{0,2}[.,]\d{1,2}[$€£¥₹₩₽]\)?")
+
+
+def _take_currency(s):
+    """A three-letter code is a separate token. Do not turn EUR123 into 123."""
+    if s.startswith("R$"):
+        return "R$", s[2:].strip()
+    if s and s[0] in MONEY:
+        return s[0], s[1:].strip()
+    if s and s[-1] in MONEY:
+        return s[-1], s[:-1].strip()
+    spaces = " \u00a0\u2009\u202f"
+    if len(s) > 3:
+        if s[3] in spaces and s[:3] in _CODES:
+            return s[:3], s[3:].strip()
+        if s[-4] in spaces and s[-3:] in _CODES:
+            return s[-3:], s[:-3].strip()
+    return "", s
+
+
+def _bare_group(text):
+    return _take_currency(text.strip(" ()+-"))[1].strip(" ()+-")
 
 
 def parse(raw, mode):
@@ -22,20 +52,14 @@ def parse(raw, mode):
     s = raw.strip().translate(SIGNS)
     if mode == AUTO and _ATTACHED_SUFFIX.fullmatch(s):
         return None
-    currency = ""
-    if s and s[0] in MONEY:
-        currency, s = s[0], s[1:].strip()
-    elif s and s[-1] in MONEY:
-        currency, s = s[-1], s[:-1].strip()
+    currency,s = ("%",s[:-1].strip()) if s.endswith("%") else _take_currency(s)
     negative = s.startswith("(") and s.endswith(")")
     if negative:
         s = s[1:-1].strip()
     elif s.startswith(("-", "+")):
         negative, s = s[0] == "-", s[1:].strip()
-    if not currency and s and s[0] in MONEY:
-        currency, s = s[0], s[1:].strip()
-    if not currency and s and s[-1] in MONEY + "%":
-        currency, s = s[-1], s[:-1].strip()
+    if not currency:
+        currency,s = ("%",s[:-1].strip()) if s.endswith("%") else _take_currency(s)
     if not s or sum(ch.isdigit() for ch in s) > (14 if s.startswith((".",",")) else 15):
         return None
     if mode == AUTO:
@@ -45,6 +69,8 @@ def parse(raw, mode):
     # arbitrary digits is not enough evidence to join them into one amount.
     if SPACED.fullmatch(s):
         s = "".join(s.split())
+    elif _APOSTROPHE.fullmatch(s):
+        s = s.replace("'","").replace("’","")
     if s.startswith((".", ",")):
         s = "0" + s
     if mode == IT:
@@ -99,6 +125,29 @@ _LABELS = {
                "net increase (decrease) in cash and cash equivalents",
                "net change in cash and cash equivalents", "net increase in cash and cash equivalents"),
 }
+# Match entire localized line items. Keep the visible labels intact, and
+# never use their language to choose a decimal separator.
+for _role, _terms in {
+    "sales": ("ventes", "chiffre daffaires", "chiffre daffaires net", "umsatz", "umsatzerlöse",
+              "ventas", "ventas netas", "ingresos", "receita", "receita líquida", "vendas", "fatturato"),
+    "cost": ("cost of goods", "coût des ventes", "coût des produits vendus", "umsatzkosten",
+             "herstellungskosten des umsatzes", "coste de ventas", "costo de ventas", "costes",
+             "custo das vendas", "custos"),
+    "gross": ("résultat brut", "bénéfice brut", "bruttoergebnis", "bruttogewinn",
+              "beneficio bruto", "utilidad bruta", "resultado bruto", "lucro bruto"),
+    "opex": ("charges dexploitation", "betriebskosten", "betriebsaufwand", "gastos operativos",
+             "despesas operacionais"),
+    "operating": ("résultat dexploitation", "betriebsergebnis", "resultado operativo", "resultado operacional"),
+    "net": ("résultat net", "jahresüberschuss", "nettogewinn", "resultado neto", "utilidad neta",
+            "lucro líquido", "resultado líquido"),
+    "assets": ("totale attività", "total de lactif", "total actif", "summe aktiva", "bilanzsumme",
+               "total activos", "total del activo", "total do ativo"),
+    "liabilities": ("total des dettes", "summe verbindlichkeiten", "total pasivos", "total del pasivo"),
+    "equity": ("capitaux propres", "eigenkapital", "patrimonio neto", "patrimônio líquido", "capital próprio"),
+    "open": ("solde initial", "anfangsbestand", "saldo inicial"),
+    "close": ("solde final", "endbestand", "saldo final"),
+}.items():
+    _LABELS[_role] += _terms
 _ROLE = {name: key for key, names in _LABELS.items() for name in names}
 for category in ("assets","liabilities"):
     for prefix in ("","total "):
@@ -109,6 +158,14 @@ _MARGINS = {"gross margin": "gross", "gross profit margin": "gross",
             "operating margin": "operating", "operating profit margin": "operating",
             "ebit margin": "ebit", "ebitda margin": "ebitda", "net margin": "net",
             "net income margin": "net", "net profit margin": "net"}
+_MARGINS.update({
+    "margine lordo":"gross", "marge brute":"gross", "bruttomarge":"gross",
+    "margen bruto":"gross", "margem bruta":"gross", "margine operativo":"operating",
+    "marge opérationnelle":"operating", "operative marge":"operating",
+    "margen operativo":"operating", "margem operacional":"operating",
+    "margine netto":"net", "marge nette":"net", "nettomarge":"net",
+    "margen neto":"net", "margem líquida":"net"
+})
 _PROFITS = frozenset(_MARGINS.values())
 _OPEX_ITEMS = {"sg&a", "selling, general and administrative",
                "selling, general and administrative expenses", "r&d",
@@ -118,6 +175,8 @@ _OPEX_ITEMS = {"sg&a", "selling, general and administrative",
 _OUTFLOWS = {"withdrawals", "payments", "cash paid", "dividends paid", "repayments",
              "write-offs", "bad debt write-offs"}
 _YEAR = re.compile(r"(?:fy\s*)?((?:19|20)\d\d)\s*(?:a|e|f|actual|estimate|forecast)?")
+_TOTAL = re.compile(r"(?:total|subtotal|grand total|totale|subtotale|sous-total|summe|gesamtsumme|"
+                    r"zwischensumme|insgesamt|totalt)(?:\s|$)")
 _CASH = re.compile(r"cash(?: and cash equivalents)?(?: at|,) (?:the )?(beginning|end) of (?:the )?(?:year|period)")
 _NON_AMOUNT = re.compile(r"(?:notes?|refs?|variance|growth|yoy|%|% change|change %|change \(%\)|bps|mix|share)")
 
@@ -228,7 +287,7 @@ def _statement(names, roles, years, columns):
             for c in columns:
                 yield ((unique[numerator],c,1),(unique["sales"],c,1),(r,c,"margin"))
         growth = None
-        if name in ("growth","yoy growth","y/y growth","growth yoy","crescita"):
+        if name in ("growth","yoy growth","y/y growth","growth yoy","crescita","croissance","wachstum","crecimiento","crescimento"):
             growth = previous
         elif name.endswith(" yoy growth"):
             growth = _ROLE.get(name[:-11])
@@ -305,7 +364,7 @@ def _relations(rows, masked_rows):
             if movement is not None:
                 # Do not skip intervening lines such as an FX adjustment.
                 terms = [opening] + list(range(movement,r))
-            if 2 <= len(terms) <= 30 and not any(labels[t].startswith(("total ","subtotal ")) for t in terms):
+            if 2 <= len(terms) <= 30 and not any(_TOTAL.match(labels[t]) for t in terms):
                 for c in columns:
                     yield tuple((i,c,"deduct" if names[i] in _OUTFLOWS else 1)
                                 for i in terms) + ((r,c,-1),)
@@ -328,7 +387,7 @@ def _relations(rows, masked_rows):
             incomplete |= r in masked_rows or (r > start and not section) or (r>0 and not title)
             start = r+1
             continue
-        if re.match(r"^(?:total|subtotal|grand total|totale|subtotale)(?:\s|$)",text):
+        if _TOTAL.match(text):
             terms = list(range(start,r)) if 2 <= r-start <= 30 else []
             if not terms and r == start and 2 <= len(subtotals) <= 30:
                 terms = subtotals
@@ -347,7 +406,7 @@ def _relations(rows, masked_rows):
                         for c in columns:
                             yield ((prior,c,1),) + tuple((i,c,1) for i in terms) + ((r,c,-1),)
                     terms = []
-                elif prior >= 0 and names[prior].startswith(("total ","subtotal ")):
+                elif prior >= 0 and _TOTAL.match(names[prior]):
                     terms = []  # A different subtotal may be an omitted component.
             # Named statement totals can start a new section or repeat an
             # identity checked above. Never sum across an unrelated section.
@@ -377,6 +436,7 @@ def _rate_balance(terms, growth):
     is 100 plus the growth rate. Cross-products keep boundary comparisons exact.
     """
     (amount, a_half, a_unit), (base, b_half, b_unit), (rate, r_half, unit) = terms
+    a_unit,b_unit = _SYMBOLS.get(a_unit,a_unit),_SYMBOLS.get(b_unit,b_unit)
     if (unit != "%" or "%" in (a_unit,b_unit) or (a_unit and b_unit and a_unit != b_unit)
             or base <= b_half):
         return None
@@ -418,7 +478,7 @@ def _evaluate(equation, reading):
             continue
         number, half, unit = value
         if unit:
-            units.add(unit)
+            units.add(_SYMBOLS.get(unit,unit))
         if len(units) > 1 or unit == "%":
             return None
         residual += -abs(number) if sign == "deduct" else sign * number
@@ -441,17 +501,15 @@ def convention(rows, equations):
         return next(iter(wins))
 
 
-_ISO = r"(?:USD|EUR|GBP|JPY|CNY|CAD|AUD|CHF|INR|HKD|NZD|SGD|SEK|NOK|DKK|MXN|BRL|ZAR)"
-_CURRENCY = re.compile(rf"[$€£¥]|\b{_ISO}\b", re.I)
-_SYMBOLS = {"$":"USD", "€":"EUR", "£":"GBP", "¥":"JPY"}
+_CURRENCY = re.compile(rf"R\$|[$€£¥₹₩₽]|\b{_ISO}\b", re.I)
 _FX = re.compile(rf"\b(?:[A-Z]{{3}}\s*/\s*[A-Z]{{3}}|{_ISO}[- ]?{_ISO}|exchange rates?|"
-                 r"fx(?: rates?)?|tass[oi] di cambio|cambio)\b", re.I)
+                 r"fx(?: rates?)?|tass[oi] di cambio|cambio|taux de change|wechselkurs|tipo de cambio|taxa de câmbio)\b", re.I)
 
 
 def _units(text):
     if _FX.search(text):
         return {"fx"}
-    return {_SYMBOLS.get(m, m.upper()) for m in _CURRENCY.findall(text)}
+    return {_SYMBOLS.get(m.upper(), m.upper()) for m in _CURRENCY.findall(text)}
 
 
 _STATEMENT = re.compile(
@@ -462,15 +520,18 @@ _NOT_AMOUNT = re.compile(
     r"\b(?:per (?:share|unit)|eps|growth|margins?|ratios?|yields?|rates?|prices?|quotes?|"
     r"beta|dps|mw|mwh|kwh|volumes?|units?|quantit(?:y|ies|à)|qty|weights?|mass|length|distance|area|"
     r"duration|hours?|minutes?|kg|lbs?|tons?|tonnes?|gallons?|liters?|litres?|meters?|metres?|"
+    r"marges?|margen|margem|bruttomarge|nettomarge|taux|zins|rendite|precio|prix|preis|preço|"
+    r"croissance|wachstum|crecimiento|crescimento|quantité|menge|cantidad|quantidade|poids|gewicht|peso|"
+    r"heures?|stunden|horas?|par action|por acción|por ação|je aktie|per azione|"
     r"multiples?|tass[oi]|prezz[oi]|margine|crescita|rendimento|pes[oi]|ore|unità)\b|%|\(x\)", re.I)
 _VALUE_LABEL = re.compile(r"\b(?:amounts?|costs?|prices?|values?|payments?|balances?|totals?|"
-                          r"import[oi]|cost[oi]|valor[ei]|sald[oi]|total[ei])\b",re.I)
+                          r"montants?|beträge|betrag|importe|valor|import[oi]|cost[oi]|valor[ei]|sald[oi]|total[ei])\b",re.I)
 _MONTH = re.compile(r"\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|"
                     r"aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b",re.I)
 _ITALIAN = re.compile(r"\b(?:euro|valori|milioni|migliaia|ricavi|utile|spese|attivo|passivo|debiti|crediti)\b",re.I)
 _GROUP = re.compile(r"[1-9]\d{0,2}(?:[.,]\d{3})+")
 _SPLIT = re.compile(r"\(?[-+]?\d{1,3}[.,]")
-_UNIT_HEADER = re.compile(r"\b(?:currency|ccy|valuta|units?|uom|unità)\b", re.I)
+_UNIT_HEADER = re.compile(r"\b(?:currency|ccy|valuta|units?|uom|unità|währung|devise|moneda|divisa|moeda|unité|einheit|unidad|unidade)\b", re.I)
 
 
 def _unit_layout(rows, header):
@@ -523,7 +584,7 @@ def _unrelated_columns(rows, header):
              or (c and (_VALUE_LABEL.search(h) or _STATEMENT.search(h)))}
     for row in rows:
         for c,text in enumerate(row):
-            if c not in money and any(mark in text for mark in "$€£¥＄￥￡") and _numeric_text(text):
+            if c not in money and _CURRENCY.search(text.translate(SIGNS)) and _numeric_text(text):
                 money.add(c)
     if not money:
         return set()
@@ -596,7 +657,7 @@ def _context(rows):
                 dollar |= "USD" in marks
             if not c or not ordinary or c in excluded:
                 continue
-            bare = text.strip(" $€£¥()+-")
+            bare = _bare_group(text)
             if not _GROUP.fullmatch(bare):
                 continue
             sep = "," if "," in bare else "."
@@ -665,7 +726,7 @@ def _context(rows):
                 if not c or c in ids or c in excluded or len(raw)>64:
                     continue
                 text = raw.strip().translate(SIGNS)
-                if _GROUP.fullmatch(text.strip(" $€£¥()+-")) and "." in text and "," in text:
+                if _GROUP.fullmatch(_bare_group(text)) and "." in text and "," in text:
                     risky.add((r,c))
     for c,count in fragments.items():
         if count >= 2 and statement:
@@ -787,9 +848,11 @@ def infer(rows, equations=None):
             continue
         units = _row_units(row,unit_columns) if r > header else set()
         for c,raw in enumerate(row):
-            if c in ids or len(raw)>64 or not any(mark in raw for mark in ".$,€£¥，．＄￥￡%％"):
+            if c in ids or len(raw)>64:
                 continue
             raw = raw.translate(SIGNS)
+            if not any(mark in raw for mark in ".,%"+MONEY) and not _CURRENCY.search(raw):
+                continue
             if _ATTACHED_SUFFIX.fullmatch(raw.strip()):
                 continue
             us, it = parse(raw,US), parse(raw,IT)
@@ -808,7 +871,7 @@ def infer(rows, equations=None):
                 amounts.add(c)
                 currencies[c].update(row_units)
                 if unit:
-                    currencies[c].add(_SYMBOLS[unit])
+                    currencies[c].add(_SYMBOLS.get(unit,unit))
                 if (c in fx_columns or "fx" in row_units) and us and it and us != it:
                     unsafe_rate.add((c, US if "," in raw else IT))
             # A printed zero is still a value, but cannot settle the scale
@@ -816,8 +879,8 @@ def infer(rows, equations=None):
             if not value:
                 continue
             if c not in unrelated:
-                dollars += int("$" in raw)
-                foreign |= any(ch in raw for ch in "€£¥")
+                dollars += int(unit in ("$","USD"))
+                foreign |= unit not in ("","%","$","USD")
                 groups += int(unit != "%" and bool(us) and "," in raw)
             if bool(us) != bool(it):
                 mode = US if us else IT
@@ -1042,10 +1105,11 @@ def _attribution_groups(rows, modes):
         return set()
     # A decimal point, explicit currency, or percentage needs its own
     # convention. Don't spread this evidence to a different block.
-    if any(re.search(r"[.％%$€£¥]",s) for row in rows for s in row[1:]):
+    if any(re.search(r"[.％%]",s) or _CURRENCY.search(s) for row in rows for s in row[1:]):
         return set()
     end = len(rows)-3
     wins, points = set(), set()
+    verified, partial = set(), set()
     for c in range(1,len(modes)):
         column = [line[c].strip() for line in rows[1:]]
         if not any(column):
@@ -1072,9 +1136,22 @@ def _attribution_groups(rows, modes):
             if all(alternate) and (abs(sum(p[0] for p in alternate)-it[0][0]) >
                                    sum(p[1] for p in alternate)+it[0][1]):
                 start = 1
+                verified.add(c)
+        elif (len(parts) >= 4 and parts.count(None) == 1 and
+              all(p or s in ("–","—") for p,s in zip(parts,column))):
+            partial.add(c)
         for r in range(start,len(rows)):
             if _US_GROUPED.fullmatch(rows[r][c].strip()):
                 points.add((r,c))
+    # A dash is never a zero. A partial schedule may inherit the scale
+    # of that same line if another period fully reconciles it, a third
+    # period prints a smaller whole amount, and the signed totals agree.
+    if verified and partial and len(wins)>=2:
+        for r,row in enumerate(rows[1:end],1):
+            if (any((r,c) in points for c in verified) and
+                    any(re.fullmatch(r"\(?[1-9][0-9]{0,2}\)?",s.strip()) and parse(s,US)
+                        for s in row[1:])):
+                points.update((r,c) for c in partial if _US_GROUPED.fullmatch(row[c].strip()))
     return points if len(wins)>=2 else set()
 
 
@@ -1223,7 +1300,7 @@ def hints(cells, sizes, redacted=None):
                 elif point in product_groups or point in attribution:
                     hint = US
                 elif ((quote or c in quotes) and modes[c] != "text" and len(raw) <= 64
-                      and _GROUP.fullmatch(raw.strip().translate(SIGNS).strip(" $€£¥()+-"))):
+                      and _GROUP.fullmatch(_bare_group(raw.strip().translate(SIGNS)))):
                     # A price or a margin may legitimately have three
                     # decimal places. Neighbouring payments cannot decide.
                     hint = AUTO
@@ -1290,7 +1367,8 @@ def _converted_reading(raw, value, percent, numbers):
     return number, printed[1], printed[2]
 
 
-_RATE_LABEL = re.compile(r"%|\b(?:yield|growth|margin|irr|yoy|rates?|returns?|percentage|percent|rendimento)\b",re.I)
+_RATE_LABEL = re.compile(r"%|\b(?:yields?|growth|margin|irr|yoy|rates?|returns?|percentage|percent|rendimento|"
+                         r"margen|margem|margine|marge|rendite|taux|tass[oi]|wachstum|crecimiento|croissance|crescimento)\b",re.I)
 _NUMBER_TEXT = re.compile(r"[\d\s.,'’()+−‐‑‒–—%‰$€£¥₹₩₽¢-]+")
 _UNSUPPORTED_VALUE = re.compile(
     r"0\d+|(?=.*\d)[\d\s.,'’()+−‐‑‒–—%$€£¥-]+(?:e[+-]?\d+\)?|cr|dr)",re.I)
@@ -1570,7 +1648,7 @@ def reconcile(first, second, decisions, closeups, redacted=()):
         # Never let that alone override a complete reading.
         if (text != rows[r][c] and rows[r][c] and not parse(rows[r][c],US) and not parse(rows[r][c],IT)
                 and not any(ch.isalpha() for ch in rows[r][c])
-                and not any(mark in rows[r][c] for mark in "()（）+-−$€£%")):
+                and not any(mark in rows[r][c] for mark in "()（）+-−%"+MONEY)):
             rows[r][c] = item["value"] = text
             item.update(reason="An enlarged crop confirms this printed number.", uncertain=True)
 

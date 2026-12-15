@@ -33,6 +33,20 @@ struct WorkbookTests {
         }
     }
 
+    @Test func internationalAmountsAndMasks() throws {
+        let cells = [["CHF 1’200.60", "12,70 EUR", "R$ 1.250,00", "₩2 500", "(0,30) %"]]
+        let xml = String(decoding: try Workbook.data(for: cells), as: UTF8.self)
+        for code in ["&quot;CHF &quot;#,##0.00", "&quot;EUR &quot;0.00",
+                     "&quot;R$ &quot;#,##0.00", "&quot;₩&quot;#,##0", "0.00%"] {
+            #expect(xml.contains(code))
+        }
+        #expect(xml.contains("<v>-0.0030</v>"))
+        for raw in ["1'00", "2’400'560", "3’230 120", "CHF001", "EUR 12 USD", "GBP 12%",
+                    "USD -₩40", "CHF 1,200", "ABC 123", "(-3)%", "(3%) %", "EUR =1+2"] {
+            #expect(Workbook.numericValue(raw, numbers: .automatic) == nil)
+        }
+    }
+
     @Test func hintOnlyResolvesAmbiguity() {
         #expect(Workbook.numericValue("1,234", numbers: .automatic, columnHint: .us)?.value == 1234)
         #expect(Workbook.numericValue("1,234", numbers: .automatic, columnHint: .italian)?.value == 1.234)

@@ -40,8 +40,8 @@ def table(top=270):
                  ["Total expenses", "", "43"]], top=top)
 
 
-def document(payload):
-    result = subprocess.run([str(WORKER), "document"], input=payload, check=True,
+def document(payload, command="document", *args):
+    result = subprocess.run([str(WORKER), command, *args], input=payload, check=True,
                             capture_output=True, timeout=15)
     return json.loads(result.stdout)
 
@@ -146,6 +146,48 @@ class DocumentTests(unittest.TestCase):
         scans = document(pdf(blank, blank))
         self.assertIn("scanPNG", scans)
         self.assertEqual(scans["skippedPages"], [2])
+
+    def test_selected_pages_are_independent_even_in_long_filings(self):
+        first = grid([["First page", "Year"], ["Cost", "777"]])
+        long = pdf(*([first] * 22 + [table()]))
+        self.assertEqual(document(long, "pdf"), {"pageCount": 23, "maxPages": 20})
+        result = document(long, "page", "23")
+        self.assertEqual((result["page"], result["pageCount"], result["skippedPages"]), (23, 23, []))
+        self.assertEqual([t["page"] for t in result["tables"]], [23])
+        single = document(pdf(table()))
+        self.assertEqual(result["tables"][0]["cells"], single["tables"][0]["cells"])
+        self.assertEqual(result["preview"], single["preview"])
+        self.assertNotIn("pagePreviews", result)
+
+    def test_mixed_document_sends_only_selected_visible_pixels_to_ocr(self):
+        # The covered amount and all neighboring pages must have no effect on
+        # the selected page's raster. It has no selectable text in the reply.
+        hidden = table() + "\n1 g 318 240 55 20 re f"
+        mixed = pdf(table(), hidden, "", table(180))
+        scan = document(mixed, "page", "2")
+        self.assertEqual((scan["page"], scan["pageCount"], scan["skippedPages"]), (2, 4, []))
+        self.assertNotIn("tables", scan)
+        self.assertEqual(scan["scanPNG"], document(pdf(hidden.replace("0023", "")))["scanPNG"])
+        blank = document(mixed, "page", "3")
+        self.assertEqual((blank["page"], blank["tables"], blank["skippedPages"]), (3, [], [3]))
+        self.assertTrue(blank["skipReason"])
+        self.assertNotIn("scanPNG", blank)
+        self.assertEqual(document(mixed, "page", "4")["tables"][0]["page"], 4)
+
+    def test_selected_image_only_pdf_is_rasterized(self):
+        image = "q 200 0 0 120 30 40 cm BI /W 2 /H 2 /BPC 8 /CS /G /F /AHx ID 00FFFF00> EI Q"
+        page = document(pdf(table(), image), "page", "2")
+        self.assertEqual(page["page"], 2)
+        self.assertNotIn("tables", page)
+        self.assertTrue(base64.b64decode(page["scanPNG"]).startswith(b"\x89PNG"))
+
+    def test_metadata_and_page_selection_reject_malformed_files_and_indices(self):
+        for payload in (b"", b"not a PDF", b"%PDF-1.4\ntruncated"):
+            self.assertIn("error", document(payload, "pdf"))
+            self.assertIn("error", document(payload, "page", "1"))
+        for index in ["", "0", "-1", "01", "2", "3.0", "100000000000000000000"]:
+            with self.subTest(index=index):
+                self.assertIn("error", document(pdf(table()), "page", index))
 
     def test_reject_invalid_and_excess_pages(self):
         self.assertIn("error", document(b"not a PDF"))

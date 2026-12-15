@@ -1,6 +1,6 @@
 # Financial tables from public reports
 
-This optional benchmark measures how many printed amounts become usable Excel numbers. It sends only PNG pixels to the local reader. The original PDFs, rendered images, and OCR results stay in a local work directory. Normal builds and tests fetch none of these reports.
+This optional benchmark measures how many printed amounts become usable Excel numbers. A separate check compares the rest of each table with the public report, including headings, units, labels, and printed dashes. It sends only PNG pixels to the local reader. The original PDFs, rendered images, and OCR results stay in a local work directory. Normal builds and tests fetch none of these reports.
 
 | Input | Distinct excerpts | Amounts per pass |
 | --- | ---: | ---: |
@@ -9,7 +9,7 @@ This optional benchmark measures how many printed amounts become usable Excel nu
 
 The default set has **16 distinct excerpts, 401 amounts, and 26 images**. The two resolutions of each modern table overlap. Only the historical annual reports are paper scans.
 
-Across all three public sets, there are **41 images of 25 excerpts**, with **1,074 scored positions**. The [synthetic financial suite](#synthetic-financial-suite) adds 120 images with 1,861 positions, bringing coverage to **161 images and 2,935 positions**. Keep the results separate. Generated data can expose rounding, layout, and conversion errors, but it cannot predict accuracy on another issuer's report.
+Across the three development sets, there are **41 images of 25 excerpts**, with **1,074 scored positions**. Keep these results separate from the [18 new issuer images](independent/README.md) and the [two generated suites](../FINANCIAL_BENCHMARK.md). See [2.0 validation](../../docs/VALIDATION.md) for scores and limitations.
 
 ## Prepare the images
 
@@ -67,7 +67,7 @@ dist/filing-tools/bin/python Tests/PublicFilings/prepare.py --holdout --work dis
 "$PYTHON" -I -B -S Tests/PublicFilings/score.py --holdout --work dist/filings-holdout --json dist/filings-holdout/scores.json
 ```
 
-To prepare just the holdout from scratch, replace `--sources dist/filings/sources` with `--download`. Only the four required PDFs are fetched. With `--holdout`, the scorer uses the [holdout map](holdout/layout.json) from the 1.6.0 run unless you supply `--layout`.
+To prepare just the holdout from scratch, replace `--sources dist/filings/sources` with `--download`. Only the four required PDFs are fetched. With `--holdout`, the scorer uses the [holdout map](holdout/layout.json) unless you supply `--layout`.
 
 ## Optional check on two additional issuers
 
@@ -81,7 +81,39 @@ dist/filing-tools/bin/python Tests/PublicFilings/prepare.py --issuers --work dis
 "$PYTHON" -I -B -S Tests/PublicFilings/score.py --issuers --work dist/filings-issuers --json dist/filings-issuers/scores.json
 ```
 
-Check the year headers separately. In the initial 150 dpi Amazon assets run, the 2024 header landed above the currency symbol, one column left of the amounts. The [map](issuers/layout.json) scores the two columns of amounts.
+In the initial 150 dpi Amazon assets run, the 2024 header landed above the currency symbol, one column left of the amounts. The [map](issuers/layout.json) scores the two columns of amounts. The additional check below catches misplaced year headers even if every number is correct.
+
+## Check entire public tables
+
+After the benchmark, run [score_tables.py](score_tables.py) against the saved outputs. This requires no additional OCR, downloads, or Excel access. Use only the commands for the sets you prepared.
+
+```sh
+source Pane/python.sh
+"$PYTHON" -I -B -S Tests/PublicFilings/score_tables.py --work dist/filings --json dist/filings/tables.json
+"$PYTHON" -I -B -S Tests/PublicFilings/score_tables.py --holdout --work dist/filings-holdout --json dist/filings-holdout/tables.json
+"$PYTHON" -I -B -S Tests/PublicFilings/score_tables.py --issuers --work dist/filings-issuers --json dist/filings-issuers/tables.json
+```
+
+The [main](references.json), [holdout](holdout/references.json), and [additional issuer](issuers/references.json) references cover all 25 public excerpts and 41 images. Each label corresponds to one amount row in its set’s `cases.json`. Section keys identify the next one-based amount row, and `dollars` lists the amount rows with a printed dollar sign in each year column. A `null` source amount indicates a printed dash. Only visible information counts. The Apple cash flow crop starts below its year headings.
+
+- `complete` and `attemptsWithMisses` retain the existing numeric definitions. `fullTables` also requires the expected year and date over each amount column, period and scale text, ordered sections, row labels, footnote markers, dashes, currency symbols, and no unexpected nonempty cells
+- `attemptsWithTableErrors` counts simulated Auto-insert calls failing any of those checks, including numeric misses. Inspect `problems` in the JSON file to distinguish a missing caption from a wrong amount. A single discrepancy can affect several counters. Failed reads and missing mapped rows or columns fail the table check
+- The check uses the typed grid and compares currency symbols in the pane input before conversion removes them. It tolerates blank separators, wrapped labels, case differences, equivalent apostrophes and dashes, whitespace, and trailing dot leaders on the 1970 statements. It does not compare visual formatting or verify the workbook after insertion
+
+### Archived 1.9.0 comparison
+
+For archived runs, supply the corresponding [main](layout-1.9.0.json), [holdout](holdout/layout-1.9.0.json), or [additional issuer](issuers/layout-1.9.0.json) map to either scorer (e.g., `--layout Tests/PublicFilings/issuers/layout-1.9.0.json` with `--issuers`). Current maps allow an extra heading row where the reader recovered a caption and a second row where the 150 dpi Apple sales excerpt split dates from years. Only the grid coordinates changed. Source amounts and year order remain fixed.
+
+| Automatic mode in 1.9.0 | Main | Holdout | Additional issuers |
+| --- | ---: | ---: | ---: |
+| Images | 26 | 7 | 8 |
+| All amounts correct and numeric | 23 | 6 | 7 |
+| All content checks passed | 3 | 0 | 4 |
+| Simulated Auto-insert calls | 6 | 0 | 2 |
+| Calls with a numeric miss | 0 | 0 | 0 |
+| Calls with any content mismatch | 6 | 0 | 0 |
+
+Of eight simulated writes, five omitted a period heading and one omitted a section title. One of the five also lost two printed dashes. Both Microsoft comprehensive income images passed every check. These are retrospective checks on development examples. The references were reviewed against public images after the 1.9.0 results were available.
 
 ## Synthetic financial suite
 
@@ -182,4 +214,9 @@ If a layout differs, copy `layout.json` into the work directory and update the a
 - Each new replay records `automatic.orange` and `us.orange` in the output JSON. These are zero-based row and column pairs for orange preview cells, including blank rows between stacked tables. The scorer reports the total as `orange`, the subset on correct numeric amounts as `typedOrange`, and the subset on all other mapped amounts as `otherOrange`. The last two counts exclude headers and unscored cells. The summary omits these columns if any image lacks preview data. Excel highlights can also include separate number warnings
 - Source dashes, headers, row labels, footnotes, and extra cells outside mapped positions do not contribute to the amount score. Even a fully correct amount score does not verify the whole worksheet
 
-To test just the scorer without any documents or OCR, run `python3.13 -I -B -S Tests/PublicFilings/test_score.py`.
+To test both scorers without any documents or OCR, run the following from the repository root.
+
+```sh
+python3.13 -I -B -S Tests/PublicFilings/test_score.py
+python3.13 -I -B -S Tests/PublicFilings/test_score_tables.py
+```

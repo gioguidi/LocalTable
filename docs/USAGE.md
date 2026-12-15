@@ -1,0 +1,60 @@
+# Import and review tables
+
+[Install on Mac](INSTALL.md) · [Try the sample](../README.md#your-first-import) · [Measured accuracy](VALIDATION.md)
+
+## Capture the whole table
+
+Include the column headings, units, minus signs, and rightmost digits. Leave a small border and avoid surrounding paragraphs. For detailed statements, capture one section at a time. A single clear screenshot can work better than a dense full page.
+
+Use **From Clipboard** for images and copied tables. A copied web table may include hidden cells. LocalTable checks the selected fragment, leaves hidden positions blank, and falls back to an image or asks for a screenshot when visibility is uncertain. **⌘V** works only if Excel passes the table or picture to the pane. If it does not, click **From Clipboard**.
+
+## PDFs and multiple tables
+
+Open or drop a PDF of up to 80 MB that allows copying. A single page opens directly. For a longer document, select up to 20 pages (e.g., `2, 4-6`) and choose **Read pages**. Text and scanned pages can share a file. Opening a PDF file always stops at the preview. Use **Open file** for page selection, since a PDF on the clipboard can fall back to scanning only page one.
+
+Select a table in the picker or use **Stack all tables** to separate blocks by a blank row. **Join matching tables** combines compatible tables on consecutive pages and keeps the first header. Different headings, uncertain boundaries, a gap, or a change between text and scanned input can keep blocks separate. Check the original for skipped pages, repeated headers, subtotals, and page breaks before inserting.
+
+## One-click imports
+
+While LocalTable reads a table, a moving bar and elapsed time show that the scan is running. The bar does not estimate completion. The sidebar stops waiting for recognition after eight seconds per image or selected PDF page. Checking the destination, converting numbers, and writing to Excel can take additional time. You can cancel until Excel starts the write.
+
+Choose a single empty cell and turn on **Auto-insert** before clicking **From Clipboard**. The option resets when you reopen the pane. It also turns on **Stack all tables**, which you can turn off. Opening the ribbon button never starts a scan.
+
+LocalTable checks the destination again before writing. It stops if the selection changes or the target includes occupied, hidden, filtered-out, merged, or protected cells. An inherited number format that could hide a label or misrepresent an amount also pauses Auto-insert. Choose a visible, empty area with General formatting, or insert manually to reset conflicting formats to General. Undo includes those format changes. On a shared sheet, another edit can still land between Excel’s last check and the write.
+
+The version printed below **Insert table** identifies the sidebar loaded in this Excel pane. After an update, reopen Excel to load the new version. Displaying it needs no network request.
+
+## When to review
+
+<table>
+<tr><th>Compare two readings</th><th>Choose how much to automate</th></tr>
+<tr>
+<td width="50%" valign="top" align="center"><a href="images/compare.png"><img src="images/compare.png" width="320" alt="A close-up confirms zero where Vision saw a blank and Tesseract read 0"></a></td>
+<td width="50%" valign="top" align="center"><a href="images/preferences.png"><img src="images/preferences.png" width="320" alt="Dark-mode sidebar with Auto-insert, Keep formatting, Stack all tables, and Import preferences"></a></td>
+</tr>
+<tr><td>Here the crop shows a zero. Choose either reading, type a correction, or move to the next difference.</td><td>These screenshots illustrate an earlier version with optional settings enabled. Open <b>Import preferences</b> to control yellow highlights and label memory.</td></tr>
+</table>
+
+| Status | With Auto-insert enabled | What to check |
+| --- | --- | --- |
+| 🟢 **Ready** | Can insert | No unresolved conflicts were detected. Verify critical figures |
+| 🟡 **Check** | Can insert | Inspect yellow cells, headings, and column alignment |
+| 🔴 **Review needed** | Waits for you | Inspect conflicting figures, failed checks, and incomplete scans. Opened PDFs always pause for manual review |
+
+Orange cells in the draft need a second look. **Review choices** shows the available crop and alternate readings. Use **Figures** or **Labels** to focus on one kind of uncertainty when both occur. Accept a suggestion only after checking it against the original. **View resolved** lets you inspect or change readings that LocalTable settled automatically. Yellow highlights in Excel mark unresolved readings and number warnings by default. A green result cannot rule out an error shared by multiple readers.
+
+For example, one reader might see `6,341` and another `6.341`. In **Automatic** mode, LocalTable can resolve that difference when Apple Vision and the optional third reader agree on the comma, other amounts in the column support it, and conversion confirms the exact signed integer. A disagreement about the digits or sign still needs review.
+
+If two readers give different plausible numbers (e.g., `14` and `(14)`), the pane suggests a value and waits for you. Unresolved separators, mixed percentage conventions, and unexpected numbers stored as text also pause Auto-insert. For stacked tables, check every flagged table. Choose **Insert anyway** only if you want to keep the flagged values. You can edit the draft without scanning again.
+
+## Numbers, formatting, and corrections
+
+- **Numbers → Automatic** interprets separators within each table and separates evidence by currency and unit. A lone `1,234` can remain text. Choose **US** for `1,234.56`, **European** for `1.234,56`, or **Keep as text** for identifiers. You can choose before or after scanning. The choice applies to all tables in the pane until you change it or close the sidebar
+- **Quantities and hours** can use the thousands separator in a product comparison when several products show grouped unit counts and consistent dollar prices. Per-unit measurements and rates stay separate. For an ambiguous entry, check the source before choosing a convention
+- **Keep formatting** approximates headers, fills, rules, indentation, and number formats. With this option off, numbers in General cells still retain printed grouping, decimal places, and parentheses for negatives. Compatible number templates keep their own formatting. Recognized currencies and percentages keep their units in either mode. **Fit widths** resizes entire worksheet columns and may affect data outside the inserted range
+- **Remember corrected labels** reuses an edited label after a manual insert when the original label, heading, and column match. It excludes numbers and recognized currency and scale labels. Click **Forget corrections**, turn the option off, or close the pane to forget the edits
+- **Redactions** detected as solid bars are left blank. Never rely on OCR to sanitize a document. Inspect the source before sharing the resulting sheet
+
+**Rounded figures are allowed.** Three items printed as `33` can legitimately total `100`. LocalTable allows half a unit in the last displayed place for each term and for the total. It never fills in a missing value by subtracting the other rows. Editing a value or changing the number format reruns the checks on the values Excel would receive, without repeating OCR.
+
+**A separator can change the amount by 1,000×.** If a column mixes `12,345` and `12.345`, compare the flagged cells with the image before selecting a convention. An explicit number setting can change the scale of every table in the import. If you see **Image fallback**, Tesseract supplied the initial table without Apple Vision. Check the draft carefully or retry when Vision is ready. Auto-insert waits on fallback scans and on tables with potentially missing or shifted columns.

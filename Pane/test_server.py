@@ -89,6 +89,74 @@ class InputRoutingTests(unittest.TestCase):
                     self.assertEqual((table["page"],table["skippedPages"]),(2,[1]))
 
 
+class PDFRoutingTests(unittest.TestCase):
+    root = Path(__file__).resolve().parent
+    body = b"%PDF-1.4"
+    grid = [["Region","Sales"],["East","5500"]]
+    page = {"page":23, "pageCount":40, "skippedPages":[]}
+
+    def test_metadata_is_private_and_page_is_routed_as_one_index(self):
+        table = {"source":"pdf", "page":23, "cells":self.grid}
+        responses = [{"pageCount":40, "maxPages":20}, dict(self.page, tables=[table])]
+        with patch.object(server.subprocess,"run") as worker:
+            worker.side_effect = [subprocess.CompletedProcess([],0,json.dumps(dict(reply, private="secret")).encode())
+                                  for reply in responses]
+            info = server.execute(self.root,"pdf",self.body,8)
+            result = server.execute(self.root,"page",self.body,8,page=23)
+            self.assertEqual(info, responses[0])
+            self.assertEqual([call.args[0][1:] for call in worker.call_args_list], [["pdf"],["page","23"]])
+            self.assertNotIn("secret",json.dumps(result))
+            self.assertEqual(result["tables"][0]["cells"], self.grid)
+            self.assertEqual(result["tables"][0]["checkStatus"], "direct")
+            self.assertEqual({k:result[k] for k in self.page}, self.page)
+
+    def test_bad_metadata_mismatched_pages_and_copy_restrictions_fail_closed(self):
+        with patch.object(server.subprocess,"run") as worker:
+            for number in (True,0,-2,3.0,None,"3"):
+                self.assertIn("error",server.execute(self.root,"page",self.body,8,page=number))
+            self.assertIn("error",server.execute(self.root,"pdf",b"not a PDF",8))
+            worker.assert_not_called()
+            for command,payload in [("pdf", {"pageCount":0,"maxPages":20}),
+                                    ("page", dict(self.page,page=7)),
+                                    ("page", dict(self.page,tables=[{"source":"pdf","page":22}]))]:
+                worker.return_value.stdout = json.dumps(payload).encode()
+                with self.assertRaises(ValueError):
+                    server.execute(self.root,command,self.body,8,page=23)
+            worker.return_value.stdout = b'{"error":"Copying denied","private":"secret"}'
+            for command in ("pdf","page"):
+                self.assertEqual(server.execute(self.root,command,self.body,8,page=23),{"error":"Copying denied"})
+
+    def test_selected_ocr_and_legacy_clipboard_never_lose_source_pages(self):
+        def native(cmd, **options):
+            command = cmd[1]
+            if command == "snapshot":
+                result = {"page":1,"pageCount":3,"skippedPages":[2,3],"scanPNG":"cG5n"}
+            elif command == "page":
+                result = dict(self.page,scanPNG="cG5n")
+            else:
+                self.assertEqual((command, options["input"]), ("read",b"png"))
+                result = {"tables":[{"cells":self.grid}],"preview":"data:image/png;base64,cG5n"}
+            return subprocess.CompletedProcess(cmd,0,json.dumps(result).encode())
+        with patch.object(server.subprocess,"run",side_effect=native) as worker:
+            selected = server.execute(self.root,"page",self.body,8,page=23)
+            clipboard = server.execute(self.root,"clipboard",b"",8)
+            self.assertEqual([c.args[0][1] for c in worker.call_args_list], ["page","read","snapshot","read"])
+        for result,page,skips in [(selected,23,[]),(clipboard,1,[2,3])]:
+            self.assertEqual(result["skippedPages"],skips)
+            table = result["tables"][0]
+            self.assertEqual((table["source"], table["page"]),("pdf-ocr",page))
+            self.assertEqual(table.get("skippedPages",[]),skips)
+
+    def test_blank_and_failed_ocr_have_explicit_page_and_no_table(self):
+        for jobs in [[dict(self.page,tables=[],skippedPages=[23])],
+                     [dict(self.page,scanPNG="cG5n"),{"tables":[]}]]:
+            responses = [subprocess.CompletedProcess([],0,json.dumps(x).encode()) for x in jobs]
+            with patch.object(server.subprocess,"run",side_effect=responses):
+                result = server.execute(self.root,"page",self.body,8,page=23)
+            self.assertEqual((result["tables"],result["page"],result["skippedPages"]),([],23,[23]))
+            self.assertTrue(result["skipReason"])
+
+
 class ServerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -116,6 +184,7 @@ print(json.dumps({'command': sys.argv[1:], 'size': len(payload)}))
         (public / "office/excel/lib/officebase.js").write_bytes(b"office")
         (public / "taskpane.html").write_bytes(b"pane")
         (public / "pane.js").write_bytes(b"script")
+        (public / "document.js").write_bytes(b"pdf")
         (public / "example.png").write_bytes(b"example")
         (public / "icons/32.png").write_bytes(b"icon")
         (public / "icons/extra.png").write_bytes(b"unlisted")
@@ -161,7 +230,7 @@ print(json.dumps({'command': sys.argv[1:], 'size': len(payload)}))
             self.assertNotIn("http", headers["Content-Security-Policy"])
 
     def test_public_assets(self):
-        for path in ["/pane.js", "/example.png", "/icons/32.png", "/office/excel/lib/officebase.js"]:
+        for path in ["/pane.js", "/document.js", "/example.png", "/icons/32.png", "/office/excel/lib/officebase.js"]:
             self.assertEqual(self.request(path)[0], 200)
             self.assertEqual(self.request(path, "HEAD")[2], b"")
         self.assertEqual(self.request("/pane.js?v=1")[2], b"script")
@@ -200,6 +269,30 @@ print(json.dumps({'command': sys.argv[1:], 'size': len(payload)}))
             self.assertEqual(status, 200)
             self.assertEqual(json.loads(data), {"command": [command], "size": len(body)})
             self.assertNotIn("Access-Control-Allow-Origin", headers)
+
+    def test_pdf_routes_share_private_origin_size_and_page_guards(self):
+        payload = b"%PDF-1.4"
+        selected = {**self.headers, "X-LocalTable-Page":"3"}
+        for path, headers in [("/api/pdf", self.headers), ("/api/page", selected)]:
+            self.assertEqual(self.request(path, "POST", payload)[0], 403)
+            for header in ("Origin", "X-LocalTable-Token"):
+                self.assertEqual(self.request(path, "POST", payload, {**headers,header:"bad"})[0], 403)
+            self.assertEqual(self.request(path, "POST", b"", headers)[0], 400)
+            over = {**headers, "Content-Length":"80000001"}
+            self.assertEqual(self.request(path, "POST", b"", over)[0], 413)
+        for header in ("", "0", "01", "+1", "-1", "1,2", "1-3", "1000001", "1.0", "one"):
+            request = {**selected, "X-LocalTable-Page":header}
+            self.assertEqual(self.request("/api/page", "POST", payload, request)[0], 400)
+        duplicate = {**selected, "x-localtable-page":"3"}
+        self.assertEqual(self.request("/api/page", "POST", payload, duplicate)[0], 400)
+        self.assertEqual(self.request("/api/page", "POST", payload, self.headers)[0], 400)
+        self.assertEqual(self.request("/api/read", "POST", payload, selected)[0], 400)
+        with patch.object(server, "execute", return_value={"page":3}) as execute:
+            status, headers, data = self.request("/api/page", "POST", payload, selected)
+            self.assertEqual((status, json.loads(data)), (200, {"page":3}))
+            self.assertEqual(headers["Cache-Control"], "no-store")
+            self.assertEqual(execute.call_args.args[1:3], ("page", payload))
+            self.assertEqual(execute.call_args.kwargs, {"page":3})
 
     def test_origin_token_and_limits(self):
         self.assertEqual(self.request("/api/paste", "POST", b"{}")[0], 403)
@@ -254,8 +347,8 @@ class DeadlineTests(unittest.TestCase):
             now[0] += options["timeout"]
             raise subprocess.TimeoutExpired(cmd, options["timeout"])
         def secondary(cmd, raw, env, deadline):
-            self.assertAlmostEqual(deadline, 14.85)
-            self.assertAlmostEqual(float(env["LOCALTABLE_SCAN_DEADLINE"]), 102.27)
+            self.assertAlmostEqual(deadline, 17.75)
+            self.assertAlmostEqual(float(env["LOCALTABLE_SCAN_DEADLINE"]), 105.17)
             return json.dumps({"grids":[{"cells":[["2"]], "fallback":True}],
                                "readings":[{"checks":[["2"]]}]}).encode()
         with tempfile.TemporaryDirectory() as temp:

@@ -36,6 +36,20 @@ test("grouping and balance evidence must point inside their own table",async()=>
       assert.throws(()=>applyReports([draft],{reports:[{...exact,[field]:bad}]}));
 });
 
+test("repeated or masked coordinates do not earn confidence in the worksheet payload",async()=>{
+  const {applyReports}=await validation;
+  const draft={cells:[["A","3"],["B","7"],["Total","10"]],masks:new Set(),edited:new Set()};
+  const apply=extra=>applyReports([draft],{reports:[{...exact,...extra}]});
+  const balanced=[[0,1],[1,1],[2,1]];
+  assert.equal(apply({balanced}),false);
+  for (const extra of [{balanced,exact:0,rounded:1},{balanced:[[0,1],[2,1]]},
+       {balanced:[[0,1],[0,1],[2,1]]},{groupedUS:[[1,1],[1,1]]}])
+    assert.throws(()=>apply(extra),/verify/);
+  draft.masks.add("1:1");
+  assert.throws(()=>apply({balanced}),/verify/);
+  assert.throws(()=>apply({groupedUS:[[1,1]]}),/verify/);
+});
+
 test("each block needs its own result before Auto-insert",async()=>{
   const {applyReports,validationWarning} = await validation;
   const drafts = [{checking:true},{checking:true}];

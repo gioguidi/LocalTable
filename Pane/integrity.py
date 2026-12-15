@@ -18,7 +18,7 @@ VERSION = ET.parse(Path(__file__).with_name("manifest.xml.in")).findtext("{*}Ver
 STATE = {"localhost.pem", "localhost.key", "token", "LocalTable.xml", "local.gguidi.LocalTable.plist",
          ".localtable-install", ".localhost.sha256", "LocalTable.fallback.xlam"}
 ESSENTIAL = {"bin/LocalTableOCR", "server.py", "second_reader.py", "third_reader.py", "third_integrity.py",
-             "public/excel.js", "public/pane.js", "public/validation.js", "public/policy.js",
+             "public/excel.js", "public/pane.js", "public/document.js", "public/validation.js", "public/policy.js",
              "public/taskpane.html", "public/office/index.js", "ocr-vendor/eng.traineddata"}
 
 

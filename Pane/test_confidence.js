@@ -188,3 +188,186 @@ test("a disputed minus blocks auto-insert with either two or three readers", asy
     await exercise(sampleData, false, "the sign must remain visible for review");
   }
 });
+
+function repeated(vision,second,value,chosen=vision) {
+  const x=sample(vision,second,value);
+  Object.assign(x.decision,{value:chosen,corroborated:false,cropRepeat:chosen,crossCheck:chosen});
+  if (chosen.includes(",")) x.report.groupedUS.push([1,1]);
+  return x;
+}
+
+test("repeat crops need independent agreement on the exact printed sign, units, digits, and grouping",async()=>{
+  for (const [a,b,n,allow] of [
+    ["12,345","12.345",12345,true],["(1,230)","(1230)",-1230,true],
+    ["2,345","2.345",2.345,false],["$ 12,345","$ 12.345",12345,true],
+    ["1,234,567","1.234,567",1234567,false],["1,234,567","1 234.567",1234567,false],
+    ["3,210","3.201",3210,false],["(1,230)","1230",-1230,false],
+    ["2,345","$345",2345,false],["2,345","€ 2.345",2345,false],
+    ["$ 2,345","R$ 2.345",2345,false],["23.45","23.45%",23.45,false],
+    ["12,345","12,345k",12345,false]
+  ]) {
+    const x=repeated(a,b,n);
+    x.decision.contested=true;
+    await exercise(x,allow,a+" / "+b);
+  }
+  for (const mutate of [
+    x=>{x.decision.crossCheck="";},x=>{x.decision.cropRepeat="12.345";},
+    x=>{x.decision.targetedRetry=true;},x=>{x.report.groupedUS.shift();},
+    x=>{x.report.scaleRisk=[[1,1]];},x=>{x.report.ambiguous=[[1,1]];},
+    x=>{x.payload.percent[1][1]=true;},x=>{x.table.fallback=true;}
+  ]) {
+    const x=repeated("12,345","12.345",12345);
+    x.decision.contested=true;
+    mutate(x);
+    await exercise(x,false,mutate);
+  }
+});
+
+test("recovered separators must also match every digit and unit on the original crop",async()=>{
+  for (const [previousCheck,allow] of [
+    ["$ 2.340",true],["$ 2340",true],["$ 2.341",false],["$ 234.0",false],
+    ["$ (2.340)",false],["2.340",false],["€ 2.340",false],["",false]
+  ]) {
+    const x=repeated("2,340","$ 2,340",2340,"$ 2,340");
+    Object.assign(x.decision,{separatorRetry:true,previousCheck});
+    await exercise(x,allow,previousCheck);
+  }
+});
+
+test("a printed zero over a blank requires two readers even when repeated",async()=>{
+  for (const [other,allow] of [["0",true],["",false],["00",false],["O",false]]) {
+    const x=repeated("","0",0,"0");
+    x.decision.crossCheck=other;
+    await exercise(x,allow,other);
+  }
+  for (const second of ["-","(0)","$0","0%","10"]) {
+    const x=repeated("0",second,0);
+    await exercise(x,false,second);
+  }
+  const x=repeated("","0",0,"0");
+  x.decision.targetedRetry=true;
+  await exercise(x,false,"an invalid original reading is still a manual check");
+});
+
+test("annual peer support is confined to a checked sequence with matching amounts",async()=>{
+  for (const change of [null,
+    x=>{x.decision.cropConfirmed=false;},x=>{x.table.cells[0][3]="2022";x.table.checks[0][3]="2022";},
+    x=>{x.report.groupedUS.pop();},x=>{x.report.groupedUS.shift();},
+    x=>{x.table.checks[1][3]="12.740";},x=>{x.payload.values[1][3]=12.74;},
+    x=>{x.payload.values[1][2]=12740;x.table.cells[1][2]=x.table.checks[1][2]="12,740";}
+  ]) {
+    const x=sample("4,567","4.567",4567);
+    x.decision.cropConfirmed=true;
+    x.table.cells=[["","2025","2024","2023"],["Cost","4,567","8,694","12,740"]];
+    x.table.checks=structuredClone(x.table.cells);
+    x.table.checks[1][1]="4.567";
+    x.report.groupedUS=[[1,1],[1,2],[1,3]];
+    x.payload.values=[x.table.cells[0],["Cost",4567,8694,12740]];
+    x.payload.percent=x.payload.values.map(row=>row.map(()=>false));
+    if (change) change(x);
+    await exercise(x,!change,change);
+  }
+});
+
+test("corroborated damage does not extend to alternate valid amounts or unit changes",async()=>{
+  for (const [a,b,n,allow] of [
+    ["€1.234,70","€1.234,7C",1234.7,true],["$ 7.56","7.56 $",7.56,true],
+    ["€1.234,70","€1.234,78",1234.7,false],["€1.234,70","€1.234,7C",12347,false],
+    ["(321.5)","(321.5]",-321.5,true],["(321.5)","321.5]",-321.5,false],
+    ["$ 7.56","7.56 ₹",7.56,false],["₹7.56","₽7.56",7.56,false],
+    ["7.56 KRW","7.56 RUB",7.56,false],["₩ 7.56","₽ 7.56",7.56,false],
+    ["586","S86",586,false],["$7.56","R$7.56",7.56,false]
+  ]) {
+    const x=equation(a,b,n);
+    x.decision.cropConfirmed=true;
+    await exercise(x,allow,a+" / "+b);
+  }
+});
+
+test("manual review is always required for PDF text and scanned PDF pages",async()=>{
+  for (const source of ["pdf","pdf-ocr"]) {
+    const x=sample("4,567","4.567",4567);
+    x.report.groupedUS.push([1,1]);
+    x.table.source=source;
+    await exercise(x,false,source);
+    x.table.skippedPages=[1,3];
+    const {$}=await exercise(x,false,source+" gaps");
+    assert.match($("notice").textContent,/Skipped PDF pages 1, 3/);
+  }
+});
+
+test("only the punctuation after the entire printed date is cosmetic",async()=>{
+  for (const [alt,allow] of [
+    ["September 24.",true],["september 24",true],["September 23,",false],
+    ["September 24, 2024",false],["2025 September 24,",false],["September 24%",false]
+  ]) {
+    const x=sample("September 24,",alt,"September 24,");
+    x.decision.contested=true;
+    await exercise(x,allow,alt);
+  }
+});
+
+test("a retained label note stays highlighted and needs exact checks on the entire row",async()=>{
+  for (const [second,allow] of [
+    ["Services ')",true],["Services",true],["Services (2)",false],
+    ["Services (USD)",false],["Other services",false]
+  ]) {
+    const x=equation("932","932",932);
+    x.table.cells[1][0]=x.payload.values[1][0]="Services (1)";
+    x.table.checks[1][0]=second;
+    x.table.decisions={"1:0":{...x.decision,value:"Services (1)"}};
+    x.table.cells[3][2]=x.table.checks[3][2]="7,044";
+    x.report.exact=2;
+    x.report.balanced.push([1,2],[2,2],[3,2]);
+    const {writes}=await exercise(x,allow,second);
+    if (allow) {
+      assert.deepEqual(Array.from(writes[0].highlights,p=>[p.r,p.c]),[[1,0]]);
+      x.report.balanced.splice(3);
+      await exercise(x,false,"the other amount in the row is unchecked");
+    }
+  }
+});
+
+test("a detached accounting sign blocks every import path with inline or detached currencies",async()=>{
+  const codes="USD EUR GBP JPY CNY CAD AUD CHF INR HKD NZD SGD SEK NOK DKK MXN BRL ZAR PLN CZK HUF RON KRW RUB".split(" ");
+  const examples=[
+    ...codes.map(code=>[["Item","Sign","Amount"],["Cost","−",code+" 21.50"]]),
+    [["Item","Sign","Amount"],["Cost","−","R$ 15"]],
+    [["Item","Sign","Amount"],["Cost","−","10 EUR"]],
+    [["Item","Sign","Amount"],["Cost","−","ＣＨＦ １’２３４.５０"]],
+    [["Item","Sign","Currency","Amount"],["Cost","-","CHF","21.50"]],
+    [["Item","Amount","Currency","Sign"],["Cost","21.50","R$","−"]],
+    [["Item","Amount","Sign"],["Cost","5,00 PLN","−"]],
+    [["Item","","Currency","Amount",""],["Cost","(","CHF","1’234.20",")"]],
+    [["Item","","Amount","Currency",""],["Cost","","1'234.20","CHF",")"]],
+    [["Item","","Amount"],["Cost","(R$","1.234,20"]],
+    [["Item","","Amount"],["Cost","CHF (","1.50"]],
+    [["Item","Amount",""],["Cost","85",") EUR"]],
+    [["Item","Sign","Amount"],["Cost","R$ −","21.50"]],
+    [["Item","","Balance"],["Sales","CHF","70"],["Cost","-","17"]]
+  ];
+  for (const source of ["tsv","html",undefined]) for (const cells of examples) {
+    const table={source,cells,checkStatus:"complete",checks:structuredClone(cells)};
+    const payload={values:cells,percent:cells.map(row=>row.map(()=>false)),reports:[{exact:0,rounded:0,different:0,issues:[]}]};
+    const {$}=await exercise({table,payload},false,JSON.stringify([source,cells]));
+    assert.match($("notice").textContent,/separate accounting sign/,JSON.stringify([source,cells]));
+  }
+});
+
+test("a damaged glyph requires all readers, immutable peers and exact conversion",async()=>{
+  const example=()=>{
+    const x=sample("427","42?",427);
+    Object.assign(x.decision,{crossCheck:"427",cropRepeat:"427"});
+    return x;
+  };
+  const trusted=await exercise(example(),true,"identical confirmed digits");
+  assert.equal(trusted.$("reviewChoices").hidden,true);
+  for (const alternative of ["421","42-","?27","42%","(427)","42$","4.27","42","4?.7"]) {
+    const x=example();
+    x.table.checks[1][1]=alternative;
+    const {state,$,flush}=await pane(()=>structuredClone(x.payload));
+    state.scan={tables:[x.table]};
+    $("paste").onclick();await flush();await flush();
+    assert.equal($("reviewChoices").hidden,false,alternative);
+  }
+});

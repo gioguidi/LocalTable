@@ -36,7 +36,7 @@ def read_images(root, work, images):
             sys.exit(f"Modified image {name}. Run prepare.py again.")
         start = time.monotonic()
         try:
-            result = server.execute(root, "read", body, 5)
+            result = server.execute(root, "read", body, 8)
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             result = {"error": type(error).__name__}
         seconds = round(time.monotonic() - start, 3)
@@ -56,7 +56,7 @@ def read_images(root, work, images):
 def check_runtime(root):
     sys.path.insert(1, str(PROJECT / "Pane"))
     import integrity
-    for script in ("pane.js", "taskpane.html", "policy.js", "validation.js"):
+    for script in ("pane.js", "taskpane.html", "policy.js", "validation.js", "document.js"):
         source = integrity.pane_html() if script == "taskpane.html" else (PROJECT / "Pane/public" / script).read_bytes()
         if source != (root / "public" / script).read_bytes():
             sys.exit(f"Runtime {script} differs from this checkout. Restage or use the matching release.")

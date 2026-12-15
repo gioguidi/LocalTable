@@ -1,4 +1,4 @@
-# Install LocalTable 1.9.0 on Mac
+# Install LocalTable 2.0.0 on Mac
 
 [Walkthrough](../README.md) · [Homebrew](#homebrew) · [Dependencies](#dependencies) · [Manual install](#build-and-install) · [Optional reader](#optional-third-reader) · [Update](#update) · [Remove](#remove) · [Troubleshooting](#troubleshooting)
 
@@ -18,7 +18,7 @@ brew install gioguidi/tap/localtable && localtable install
 
 If you ran only `brew install`, quit Excel and run `localtable install` to finish. A previous manual installation uses the same sidebar and identity. If you have an older optional third reader, see [offline migration](#migrate-an-existing-third-reader) before running the second command.
 
-**Want to check first?** After Homebrew builds the package, run `localtable install --check`. You can leave Excel open. A successful check ends with **Preflight passed**. Save your work, quit Excel, and run `localtable install` when ready. The normal installer repeats the checks automatically.
+**Want to check first?** After Homebrew builds the package, run `localtable install --check`. You can leave Excel open. The installer shows the package version and, when available, the version already registered with Excel. A successful check ends with **Preflight passed**. Save your work, quit Excel, and run `localtable install` when ready. The normal installer repeats the checks automatically.
 
 **Sharing with someone else?** Send them the full command above or [this guide](https://github.com/gioguidi/LocalTable/blob/main/docs/INSTALL.md#homebrew). Each account creates its own local identity. Keep your installed folder, certificate, and generated Excel manifest private.
 
@@ -26,6 +26,8 @@ If you ran only `brew install`, quit Excel and run `localtable install` to finis
 | --- | --- |
 | `localtable --version` | Prints the version installed by Homebrew |
 | `localtable install --check` | Checks prerequisites, package files, and registration conflicts before installing or updating |
+| `localtable doctor` | [Diagnoses the installed sidebar](#diagnose-and-repair) without changing it or running OCR |
+| `localtable repair` | Restores missing registration files and starts the login helper if it is unloaded |
 | `localtable check` | Checks the installed files, Excel registration, login helper, and certificate, then tests OCR and number conversion with the sample |
 | `brew test gioguidi/tap/localtable` | Tests the packaged command and readers without registering the add-in |
 | `localtable --help` | Lists available commands |
@@ -69,10 +71,10 @@ This release depends on Mac frameworks, Apple silicon OCR libraries, Keychain, a
 
 ### 1. Get and verify the source
 
-Download **Source code (tar.gz)** from the [1.9.0 release](https://github.com/gioguidi/LocalTable/releases/tag/v1.9.0) and expand it. In Terminal, type `cd` followed by a space, drag the expanded folder into Terminal, and press Return. Alternatively, clone the tag.
+Download **Source code (tar.gz)** from the [2.0.0 release](https://github.com/gioguidi/LocalTable/releases/tag/v2.0.0) and expand it. In Terminal, type `cd` followed by a space, drag the expanded folder into Terminal, and press Return. Alternatively, clone the tag.
 
 ```sh
-git clone --branch v1.9.0 https://github.com/gioguidi/LocalTable.git
+git clone --branch v2.0.0 https://github.com/gioguidi/LocalTable.git
 cd LocalTable
 ```
 
@@ -82,7 +84,7 @@ Before building, check the release signing key against the fingerprint below. Us
 shasum -a 256 release/signing.pub
 ```
 
-The SHA-256 fingerprint for the 1.9.0 release key is `1be714bda045f5d827ea4079fba4ceb968f7a16668d479a246eddf4afa09e2da`. If it matches, verify the signed source files from the project root.
+The SHA-256 fingerprint for the 2.0.0 release key is `1be714bda045f5d827ea4079fba4ceb968f7a16668d479a246eddf4afa09e2da`. If it matches, verify the signed source files from the project root.
 
 ```sh
 ./script/verify_source.sh
@@ -124,7 +126,9 @@ Open a blank workbook. Look for **LocalTable** on the **Home** ribbon. If it is 
 
 Select **C3** and click **Try a sample table → Insert table**. Confirm **D4** contains `1250` and **F4** displays `40%`. Click **Undo** before editing. Follow the [screenshot walkthrough](../README.md#your-first-import) for a clipboard import.
 
-Check the version under **Insert table** at the bottom of the Excel sidebar. After an upgrade, it should read **LocalTable v1.9.0**. If the previous version is still visible, save your work, quit Excel, rerun the registration step, and reopen Excel. The sidebar reads its version locally. The command `localtable --version` shows the Homebrew package version, which can differ until registration is complete.
+To try a multipage PDF, choose **Open file** and enter a selection in **Pages** (e.g., `2, 4-6`). Select **Join matching tables** if the same table continues across pages. Choose **Read pages** and compare the source previews with the draft. You can select up to 20 pages per import. Recognition has an eight-second budget per page, so several pages can take longer.
+
+Check the version under **Insert table** at the bottom of the Excel sidebar. After an upgrade, it should read **LocalTable v2.0.0**. If the previous version is still visible, save your work, quit Excel, rerun the registration step, and reopen Excel. The sidebar reads its version locally. The command `localtable --version` shows the Homebrew package version, which can differ until registration is complete.
 
 ## Optional third reader
 
@@ -188,9 +192,9 @@ If the formula is already current, run `localtable install` directly. For a **ma
 
 ### Migrate an existing third reader
 
-Upgrading from 1.4.x moves the optional reader to CPython 3.13 and keeps its enabled or disabled state. Setup reuses the previous model and license when their hashes match and fetches the required Python 3.13 wheels. A two-reader installation skips this step.
+**Most users can skip this step.** Registration reuses a current, verified reader and keeps its enabled or disabled state. A two-reader installation has nothing to migrate.
 
-For an **offline migration**, use the 1.9.0 `--sources` command under [Optional third reader](#optional-third-reader) to prepare the files in advance. After upgrading the Homebrew formula or staging the manual build, replace the usual registration command with the matching command below. The `--offline DIR` flag covers optional reader migration during registration. Homebrew and a first source build still need their dependencies.
+**Upgrading the optional reader from 1.4.x?** Registration no longer downloads dependencies. Use `localtable third-reader --sources` or the [manual equivalent](#optional-third-reader) from 2.0.0. Obtain the four listed files in advance. Setup can reuse the previous model and license if their hashes match, but requires the Python 3.13 wheels locally. After upgrading the Homebrew formula or staging the manual build, replace the usual registration command with the matching command below. Homebrew and a first source build still need their dependencies.
 
 ```sh
 # Homebrew
@@ -199,6 +203,21 @@ localtable install --offline "/path/to/verified-files"
 # Manual build or personal ZIP
 ./Install\ Sidebar.command --offline "/path/to/verified-files"
 ```
+
+### Diagnose and repair
+
+**Start with `localtable doctor`** if the sidebar disappears or will not load. It checks the package, registered files, optional reader, local certificate, and login helper. When those checks pass, it verifies the sidebar scripts and number conversion over localhost. You can leave Excel open. No screenshot, workbook, or clipboard data is needed.
+
+If the result recommends **repair**, save your work, quit Excel, and run `localtable repair`. For a manual build or personal ZIP, use the equivalent commands from the matching release folder.
+
+| Action | Homebrew | Manual build or ZIP |
+| --- | --- | --- |
+| Inspect only | `localtable doctor` | `./Install\ Sidebar.command --doctor` |
+| Apply the suggested repair | `localtable repair` | `./Install\ Sidebar.command --repair` |
+
+Repair can restore a missing Excel registration, restore a missing login item, or start an unloaded helper. It checks the saved copies against the expected ones for your package and private identity. Existing files stay in place. If a later step fails, any missing files already restored remain available for the next attempt. It leaves loaded services, keys, and certificate trust alone. Both commands run locally and on demand.
+
+If either command reports changed files, check and back up your changes before reinstalling. A package upgrade, expired certificate, or interrupted installation needs the [installer](#recovery-and-certificate-renewal). Once setup passes, run `localtable check` or the [manual test](#troubleshooting) for a complete sample scan. A failed sample check automatically looks for local setup problems without applying repairs.
 
 ### Recovery and certificate renewal
 
@@ -243,8 +262,8 @@ Removal stops the helper, removes the matching certificate and trust, and moves 
 | LocalTable is absent from Home | Quit Excel completely, reopen a workbook, then check **Home → Add-ins**. If your organization disallows sideloading, ask its administrator |
 | Blank pane or certificate warning | Check the helper below. For expiry, follow [certificate renewal](#recovery-and-certificate-renewal). Never accept an unrelated certificate |
 | Insert disabled or blocked | Select one empty cell in a writable sheet and check the full destination for formulas and merged cells |
-| Wrong decimal separator | Select **US**, **Italian**, or **Keep as text** in the preview. Use **Undo** before retrying an existing import |
-| Partial image or PDF | Crop to one table including its headers. For scanned PDFs, capture each page separately. Skipped pages stop automatic insertion |
+| Wrong decimal separator | Select **US**, **European**, or **Keep as text** in the preview. Use **Undo** before retrying an existing import |
+| Partial image or PDF | Include the whole table and its headers. For a PDF, use **Open file → Pages**, enter up to 20 pages (e.g., `2, 4-6`), and choose **Read pages**. Retry a difficult page separately or crop the table |
 | A large table fails | Limit an import to 30,000 cells. For formatting or highlighting, use blocks of up to 2,000 cells. Fit widths supports up to 128 columns |
 
 Check the installation using the bundled example without opening a workbook or reading the clipboard. For Homebrew, run `localtable check`. For a staged source checkout or personal ZIP, run the following from the matching release folder.

@@ -36,7 +36,12 @@ enum LocalTableOCR {
     }
 
     private static func handle() async throws -> [String: Any] {
-        guard CommandLine.arguments.count == 2 else { return ["error": "Choose an input method."] }
+        let args = CommandLine.arguments
+        if args.count == 3, args[1] == "page", let number = Int(args[2]),
+           number > 0, String(number) == args[2] {
+            return try document(FileHandle.standardInput.readToEnd() ?? Data(), request: .page(number))
+        }
+        guard args.count == 2 else { return ["error": "Choose an input method."] }
         let input: Data
         switch CommandLine.arguments[1] {
         case "clipboard", "snapshot":
@@ -75,8 +80,9 @@ enum LocalTableOCR {
                 return ["error": "Copy a table or take a screenshot with ⌃⇧⌘4 first."]
             }
             input = bytes
-        case "document":
-            return try document(FileHandle.standardInput.readToEnd() ?? Data())
+        case "document", "pdf":
+            return try document(FileHandle.standardInput.readToEnd() ?? Data(),
+                                request: args[1] == "pdf" ? .info : .document)
         case "read", "normalize":
             input = try FileHandle.standardInput.readToEnd() ?? Data()
         case "recheck":

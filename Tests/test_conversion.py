@@ -31,6 +31,24 @@ class ConversionTests(unittest.TestCase):
         self.assertEqual(result["percentDigits"][1][2], 2)
         self.assertEqual(convert(samples, "text")["values"], samples)
 
+    def test_localized_currencies_and_rates(self):
+        cells = [["(CHF 1’234.50)", "€2 300,75", "3'920,40 EUR", "PLN 22,05", "₹15,500.25"],
+                 ["CHF 1’020’003", "₩500", "₽ 9 125,30", "R$ 1.500,90", "（１２，５０） ％"]]
+        result = convert(cells)
+        self.assertEqual(result["values"],[[-1234.5,2300.75,3920.4,22.05,15500.25],
+                                           [1020003,500,9125.3,1500.90,-.125]])
+        self.assertTrue(result["percent"][1][4])
+        self.assertEqual(result["percentDigits"][1][4],2)
+        self.assertEqual(convert(cells,"text")["values"],cells)
+        codes = "USD EUR GBP JPY CNY CAD AUD CHF INR HKD NZD SGD SEK NOK DKK MXN BRL ZAR PLN CZK HUF RON KRW RUB".split()
+        self.assertEqual(convert([[code + " 15.55" for code in codes]])["values"],[[15.55]*len(codes)])
+
+    def test_unrecognized_currency_and_ambiguous_scale_stay_text(self):
+        cells = [["CHF 1,250", "NZD123", "usd 5.00", "R$1,20 EUR", "CHF 3.050", "CHF 12 USD",
+                  "EUR +SUM(A1)", "€(19,10)%", "1'25", "1’234 500", "（EUR 12）％", "(5%)%"]]
+        self.assertEqual(convert(cells)["values"],cells)
+        self.assertEqual(convert([["CHF 1,250"]],columnModes=["us"])["values"],[[1250]])
+
     def test_incomplete_groups_never_concatenate(self):
         cells = [["1 2", "11 22", "1 23 456", "12  300", "2–3", "–", "00 123", "12.34 567",
                   ".123456789012345%"]]

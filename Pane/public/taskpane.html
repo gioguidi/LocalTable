@@ -46,7 +46,7 @@
         <select id="format" autocomplete="off" aria-describedby="numberNote">
           <option value="automatic">Automatic</option>
           <option value="us">US · 1,234.56</option>
-          <option value="italian">Italian · 1.234,56</option>
+          <option value="italian">European · 1.234,56</option>
           <option value="text">Keep as text</option>
         </select>
       </label>
@@ -68,6 +68,19 @@
       </div>
       <button id="example" class="link">Try a sample table <span aria-hidden="true">→</span></button>
     </section>
+    <section id="pages" aria-labelledby="pageTitle" hidden>
+      <div class="heading">
+        <h2 id="pageTitle">Select PDF pages</h2>
+        <button class="link" id="cancelPages">Cancel</button>
+      </div>
+      <p id="pageCount"></p>
+      <label for="pageRange">Pages</label>
+      <input type="text" id="pageRange" autocomplete="off" maxlength="128" aria-describedby="pageHelp" placeholder="1, 3-5">
+      <p id="pageHelp">Select up to 20 pages, e.g., 1, 3–5. Each page is checked on this Mac.</p>
+      <label class="auto"><input type="checkbox" id="joinPages" autocomplete="off">Join matching tables</label>
+      <p>Combine consecutive pages with the same column headings. Keep the first header.</p>
+      <button id="readPages" class="primary">Read pages</button>
+    </section>
     <section id="loading" hidden>
       <div class="heading">
         <strong id="loadingText" role="status" aria-atomic="true">Reading table…</strong>
@@ -77,6 +90,7 @@
       <button class="link" id="cancel">Cancel</button>
     </section>
     <section id="review" hidden>
+      <p id="pageWarnings" role="status" hidden></p>
       <div id="confidence" role="status"></div>
       <div id="stackWarnings" aria-label="Other tables to check" role="group" hidden></div>
       <div class="heading">
@@ -88,6 +102,7 @@
           <button id="clear" class="link">Clear</button>
         </div>
       </div>
+      <label class="row" id="previewPage" hidden>Source page<select id="pagePicker"></select></label>
       <div id="original"><img id="picture" alt="Source table"></div>
       <p id="missingPage" hidden></p>
       <div class="heading space">
@@ -109,11 +124,18 @@
             <button id="next" aria-label="Next difference"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button>
           </div>
         </div>
+        <div id="reviewFilters" role="group" aria-label="Show uncertain cells" hidden>
+          <button id="filterAll">All</button>
+          <button id="filterFigures">Figures</button>
+          <button id="filterLabels">Labels</button>
+        </div>
+        <p id="cellContext"></p>
         <div id="crop" hidden><img id="snippet" alt="Original cell"></div>
         <div id="choices">
           <button id="useVision"><span>Apple Vision</span><bdi id="visionText"></bdi></button>
           <button id="useTesseract"><span>Tesseract</span><bdi id="tessText"></bdi></button>
         </div>
+        <button id="acceptChoice" hidden>Keep suggestion</button>
         <p id="decisionReason"></p>
         <button class="link" id="keepRemaining">Accept remaining choices</button>
       </aside>

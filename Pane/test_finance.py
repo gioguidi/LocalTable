@@ -512,6 +512,76 @@ class StatementFormatTests(unittest.TestCase):
             self.assertNotIn("balanced",report)
 
 
+class InternationalTests(unittest.TestCase):
+    def test_currency_and_grouping_precision(self):
+        for raw,number,half,unit in [
+            ("CHF 1’245.60", "1245.60", ".005", "CHF"),
+            ("1'245,600 EUR", "1245.600", ".0005", "EUR"),
+            ("(1'000 CHF)", "-1000", ".5", "CHF"),
+            ("R$ 12.230,15", "12230.15", ".005", "R$"),
+            ("₹ 1,200.00", "1200", ".005", "₹"),
+            ("₽ 4 860,00", "4860", ".005", "₽"),
+            ("−₩ 1 500", "-1500", ".5", "₩"),
+            ("(1,50) %", "-1.50", ".005", "%"),
+        ]:
+            with self.subTest(raw=raw):
+                self.assertEqual(parse(raw,AUTO),(Decimal(number),Decimal(half),unit))
+        for raw in ("CHF001", "USD 004", "ABC 200", "CHF 12 USD", "₽12 EUR", "R$ 8%",
+                    "R$ 1.500", "euR 5", "1’203'309", "2 20'900", "(7%) %", "11'20"):
+            self.assertIsNone(parse(raw,AUTO),raw)
+
+    def test_currency_equivalence_and_incompatible_reporting_units(self):
+        self.assertEqual(balance([["EUR 12,40","€0,30","12,70 EUR"]],SUM,[AUTO]*3),"exact")
+        self.assertEqual(balance([["BRL 4,00","R$ 1,00","BRL 5,00"]],SUM,[AUTO]*3),"exact")
+        self.assertIsNone(balance([["USD 12.40","R$ 0.30","USD 12.70"]],SUM,[AUTO]*3))
+        for name in ("Währung","Moneda","Devise","Moeda"):
+            cells = [["ID",name,"Amount"],["001","EUR","12,50"],["002","CHF","20.00"]]
+            flags = [[False]*3 for _ in cells]
+            report, = validate_converted(cells,cells,flags,AUTO)
+            self.assertEqual(report["mixedCurrency"],[[1,2],[2,2]])
+
+    def test_translated_income_statements_use_the_printed_percentage(self):
+        for sales,cost,profit,margin in [
+            ("Fatturato","Costo del venduto","Utile lordo","Margine lordo"),
+            ("Chiffre d’affaires","Coût des ventes","Résultat brut","Marge brute"),
+            ("Umsatzerlöse","Umsatzkosten","Bruttoergebnis","Bruttomarge"),
+            ("Ventas","Coste de ventas","Beneficio bruto","Margen bruto"),
+            ("Receita líquida","Custo das vendas","Lucro bruto","Margem bruta"),
+        ]:
+            rows = [["Item","2025"],[sales,"1.200,00"],[cost,"(900,00)"],
+                    [profit,"300,00"],[margin,"25,00 %"]]
+            self.assertEqual([balance(rows,eq,[AUTO]*2) for eq in relations(rows)],["exact"]*2)
+            rows[-1][-1] = "25,50 %"
+            self.assertEqual([balance(rows,eq,[AUTO]*2) for eq in relations(rows)],["exact","different"])
+
+    def test_localized_ids_subtotals_and_measurements(self):
+        for name in ("Kontonummer","Código","Référence","NÚMERO DE CONTA"):
+            rows = [[name,"EUR"],["123","1.200,00"],["456","100,00"],["Summe","1.300,00"]]
+            self.assertEqual(infer(rows)[0],"text")
+            eq, = relations(rows)
+            self.assertEqual(balance(rows,eq,infer(rows)),"exact")
+        rows = [["Item","2023","2024"],["Receita","EUR 1.200,00","EUR 1.300,00"],
+                ["Preis","EUR 1.230","EUR 1.450"]]
+        self.assertEqual(hints(rows,None)["rowModes"][-1][1:],[AUTO,AUTO])
+
+    def test_dash_never_supplies_a_term_or_a_scale(self):
+        title = "Other comprehensive income (loss)"
+        rows = [[title,"","",""],["Translation","130","(1,810)","1,400"],
+                ["Hedges","(10)","—","(100)"],["Other","20","20","7"],["Tax","30","90","30"],
+                [title,"170","(1,700)","1,337"],
+                ["Other comprehensive (income) loss attributable to noncontrolling interests","30","200","100"],
+                ["Other comprehensive income (loss) attributable to Parent","200","(1,500)","1,437"]]
+        def hint():
+            return hints(rows,[len(rows)])["rowModes"][1][2]
+        self.assertEqual(hint(),US)
+        self.assertEqual(rows[2][2],"—")
+        for r,c,replacement in [(2,2,""),(2,2,"100"),(2,3,"(180)"),(1,1,""),(3,2,"—")]:
+            old = rows[r][c]
+            rows[r][c] = replacement
+            self.assertEqual(hint(),AUTO)
+            rows[r][c] = old
+
+
 class ConvertedTests(unittest.TestCase):
     def test_grouping_evidence_requires_the_exact_signed_number_and_inference(self):
         rows = [["Item","Amount"],["A","$1,250.00"],["B","(3,200)"]]

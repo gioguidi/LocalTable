@@ -203,7 +203,8 @@ async function observeEdits() {
 
 // The text of an image can never introduce arbitrary Excel directives.
 function validNumberFormat(code) {
-  return typeof code === "string" && /^((?:"[$£€¥]")?(?:#,##)?0(?:\.0{1,14})?%?)(?:;\(\1\))?$/.test(code);
+  return typeof code === "string" && !(code.startsWith('"') && code.includes("%")) &&
+    /^((?:"(?:[$£€¥₹₩₽]|(?:R\$|USD|EUR|GBP|JPY|CNY|CAD|AUD|CHF|INR|HKD|NZD|SGD|SEK|NOK|DKK|MXN|BRL|ZAR|PLN|CZK|HUF|RON|KRW|RUB) )")?(?:#,##)?0(?:\.0{1,14})?%?)(?:;\(\1\))?$/.test(code);
 }
 
 function presentation(data, height, width) {
@@ -450,7 +451,7 @@ function matchesPresentation(plan, after) {
     return expected === actual;
   }
   const numberCode = code => typeof code === "string" &&
-    code.replace(/"([$£€¥])"|\\([$£€¥()])/g,"$1$2").toLowerCase();
+    code.replace(/"([$£€¥₹₩₽])"|\\([$£€¥₹₩₽()])/g,"$1$2").toLowerCase();
   if (plan.numbers && !plan.numbers.every((row,r) => row.every((code,c) =>
     !code || numberCode(code) === numberCode(after.numbers[r][c])))) return false;
   if (plan.formats && !matches(plan.formats, after.formats)) return false;

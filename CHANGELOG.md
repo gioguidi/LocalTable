@@ -1,5 +1,15 @@
 # Release history
 
+## 2.0.0
+
+- Choose up to 20 pages from a PDF, read text and scanned pages locally, and optionally join tables with matching headers. Inspect the source page and any skipped pages before inserting
+- Compare uncertain figures and labels separately. Recheck small or disputed cells at different scales and contrast levels, with an eight-second limit per image or selected page
+- Retain more headings and blank positions, recognize additional currencies and regional number formats, and check more multilingual subtotal labels. Ambiguous signs and conflicting values still need review
+- Diagnose installation problems with `localtable doctor`. If suggested, use `localtable repair` to restore missing registration files or start a stopped helper
+- Test complete tables as well as individual amounts. The [validation report](docs/VALIDATION.md) covers new issuers, original paper scans, and separate generated tests. Keep Auto-insert off for complex reports
+
+[Update the package and the Excel sidebar](docs/INSTALL.md#update). Look for **LocalTable v2.0.0** below **Insert table** after reopening Excel.
+
 ## 1.9.0
 
 - Improve recognition of small printed amounts, joined minus signs, and accidental blank rows. Keep disputed signs in review, including when the optional third reader confirms a negative amount

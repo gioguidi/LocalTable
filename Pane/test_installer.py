@@ -49,6 +49,12 @@ class MockMac:
     def validate(self, root):
         assert (root / "bin/LocalTableOCR").is_file()
 
+    def inspect(self, root, stage):
+        if (root / "server.py").read_bytes() != (stage / "server.py").read_bytes():
+            raise app.Problem("Package mismatch")
+        if self.needs_certificate(root) or app.digest(root / "localhost.pem").upper() not in self.trusted:
+            raise app.Problem("Certificate needs attention")
+
     def migrate_reader(self, previous, root, offline):
         shutil.copytree(previous / "third-vendor", root / "third-vendor")
 
@@ -216,11 +222,168 @@ class InstallerTests(unittest.TestCase):
 
     def test_check_option_cannot_be_combined_with_a_change(self):
         for arguments in [("remove", "--check"), ("install", "--offline", "--check"),
-                          ("install", "--check", "--offline", ".")]:
+                          ("install", "--check", "--offline", "."), ("install", "--offline", "--doctor"),
+                          ("install", "--doctor", "--repair"), ("install", "--repair", "--offline", "."),
+                          ("install", "--offline", "--repair"), ("remove", "--repair")]:
             with self.assertRaisesRegex(app.Problem, "Expected install"):
                 self.run_cli(*arguments)
         self.assertFalse(self.reg.home.exists())
         self.assertEqual(self.mac.events, [])
+
+    def test_doctor_reports_nonprivate_excel_registration_without_modifying_it(self):
+        self.install()
+        self.reg.wef.chmod(0o644)
+        for option in ("--doctor", "--repair"):
+            with self.assertRaisesRegex(app.Problem, "registration must be private"):
+                self.run_cli("install", option)
+            self.assertEqual(self.reg.wef.stat().st_mode & 0o777, 0o644)
+
+    def test_doctor_and_repair_do_not_install(self):
+        for option in ("--doctor", "--repair"):
+            with self.assertRaisesRegex(app.Problem, "localtable install"):
+                self.run_cli("install", option)
+            self.assertFalse(self.reg.root.exists())
+            self.assertEqual(self.mac.events, [])
+        self.install()
+        before = {p: p.read_bytes() for p in self.reg.home.rglob("*") if p.is_file()}
+        self.mac.events.clear()
+        for option in ("--doctor", "--repair"):
+            report = self.run_cli("install", option)
+            self.assertIn("No repair needed", report)
+            self.assertNotIn("1" * 64, report)
+            self.assertNotIn("https://", report)
+            self.assertEqual(before, {p: p.read_bytes() for p in self.reg.home.rglob("*") if p.is_file()})
+        self.assertEqual(self.mac.events, ["ready", "ready"])
+
+    def test_doctor_is_read_only_and_repair_restores_only_missing_files_and_stopped_helper(self):
+        self.install()
+        r = self.reg
+        other = r.wef.with_name("Personal.xml")
+        other.write_text("unchanged")
+        before = {p: p.read_bytes() for p in r.home.rglob("*") if p.is_file()}
+        for path in r.descriptors:
+            path.unlink()
+        self.mac.running = False
+        self.mac.events.clear()
+        with self.assertRaisesRegex(app.Problem, "localtable repair"):
+            self.run_cli("install", "--doctor")
+        self.assertFalse(any(path.exists() for path in r.descriptors))
+        self.assertEqual(self.mac.events, [])
+        self.assertIn("Repair verified", self.run_cli("install", "--repair"))
+        self.assertEqual(self.mac.events, ["start", "ready"])
+        self.assertEqual(before, {p: p.read_bytes() for p in r.home.rglob("*") if p.is_file()})
+        self.assertTrue(all(p.stat().st_mode & 0o077 == 0 for p in r.descriptors))
+        r.agent.unlink()
+        self.mac.events.clear()
+        self.run_cli("install", "--repair")
+        self.assertEqual(self.mac.events, ["ready"])
+        self.assertEqual(r.agent.read_bytes(), before[r.agent])
+
+    def test_repair_will_not_bootstrap_modified_files_or_touch_trust(self):
+        self.install()
+        r = self.reg
+        self.mac.running = False
+        self.mac.events.clear()
+        r.wef.unlink()
+        for target in (r.agent, r.root / "server.py", r.root / r.wef.name):
+            original = target.read_bytes()
+            target.write_text("changed")
+            with self.assertRaises(app.Problem):
+                self.run_cli("install", "--repair")
+            self.assertFalse(r.wef.exists())
+            self.assertEqual(target.read_text(), "changed")
+            target.write_bytes(original)
+        # A matching but modified pair must also fail against trusted output.
+        r.agent.write_text("changed")
+        (r.root / r.agent.name).write_text("changed")
+        with self.assertRaisesRegex(app.Problem, "saved login item"):
+            self.run_cli("install", "--repair")
+        self.mac.trusted.clear()
+        with self.assertRaisesRegex(app.Problem, "Certificate"):
+            self.run_cli("install", "--repair")
+        self.assertEqual(self.mac.events, [])
+        self.assertFalse(r.wef.exists())
+
+    def test_repair_does_not_overwrite_a_concurrent_edit(self):
+        self.install()
+        r = self.reg
+        r.wef.unlink()
+        self.mac.events.clear()
+        publish = app.publish_missing
+        def simultaneous_change(path, data):
+            path.write_bytes(b"a personal change")
+            publish(path, data)
+        with (patch.object(app, "publish_missing", side_effect=simultaneous_change),
+              self.assertRaisesRegex(app.Problem, "Nothing was overwritten")):
+            self.run_cli("install", "--repair")
+        self.assertEqual(r.wef.read_bytes(), b"a personal change")
+        self.assertEqual(self.mac.events, [])
+
+    def test_repair_does_not_recover_incomplete_transactions(self):
+        self.install()
+        r = self.reg
+        self.mac.events.clear()
+        r.work.mkdir(mode=0o700)
+        r.journal.write_text("pending")
+        with self.assertRaisesRegex(app.Problem, "interrupted"):
+            self.run_cli("install", "--repair")
+        self.assertEqual(r.journal.read_text(), "pending")
+        self.assertEqual(self.mac.events, [])
+
+    def test_repair_rechecks_before_start_and_is_retryable(self):
+        self.install()
+        r = self.reg
+        r.wef.unlink()
+        self.mac.running = False
+        self.mac.events.clear()
+        with (patch.object(self.mac, "busy", side_effect=[False, True]),
+              self.assertRaisesRegex(app.Problem, "changed")):
+            self.run_cli("install", "--repair")
+        self.assertEqual(r.wef.read_bytes(), (r.root / r.wef.name).read_bytes())
+        self.assertFalse(self.mac.running)
+        self.assertEqual(self.mac.events, [])
+        self.run_cli("install", "--repair")
+        self.assertEqual(self.mac.events, ["start", "ready"])
+
+    def test_repair_refuses_links_and_exposed_credentials(self):
+        self.install()
+        r = self.reg
+        r.wef.unlink()
+        r.wef.symlink_to(r.root / r.wef.name)
+        self.mac.events.clear()
+        with self.assertRaisesRegex(app.Problem, "symbolic link"):
+            self.run_cli("install", "--repair")
+        self.assertTrue(r.wef.is_symlink())
+        self.assertFalse(self.mac.events)
+        (r.root / "token").chmod(0o644)
+        with patch("integrity.verify_installed"), self.assertRaisesRegex(app.Problem, "private"):
+            app.Mac(r.home).inspect(r.root, r.stage)
+
+    def test_inspection_requires_intact_files_and_existing_trust(self):
+        self.install()
+        r = self.reg
+        host = app.Mac(r.home)
+        with (patch("integrity.verify_installed") as verify,
+              patch.object(host, "needs_certificate", return_value=False),
+              patch.object(app, "certificate_hash", return_value=app.saved_hash(r.root)),
+              patch.object(host, "certificate_trusted", return_value=False) as trusted):
+            with self.assertRaisesRegex(app.Problem, "login keychain"):
+                host.inspect(r.root, r.stage)
+            trusted.assert_called_once_with(r.root / "localhost.pem")
+            verify.side_effect = ValueError("mismatch")
+            with self.assertRaisesRegex(app.Problem, "local changes"):
+                host.inspect(r.root, r.stage)
+
+    def test_legacy_registration_needs_explicit_files_and_never_starts_downloads(self):
+        self.legacy()
+        host = app.Mac(self.reg.home)
+        with (patch.dict(app.os.environ, LOCALTABLE_THIRD_ASSETS=""),
+              patch("setup_third_reader.prepare_upgrade") as upgrade):
+            with self.assertRaisesRegex(app.Problem, "--offline DIR"):
+                host.migrate_reader(self.reg.root, self.reg.new, None)
+            upgrade.assert_not_called()
+            host.migrate_reader(self.reg.root, self.reg.new, self.reg.source)
+            upgrade.assert_called_once_with(self.reg.root, self.reg.new, offline=self.reg.source)
 
     def test_platform_check_explains_unsupported_systems_without_opening_excel(self):
         with (patch.object(app.os, "geteuid", return_value=501),

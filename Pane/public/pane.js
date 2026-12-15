@@ -1,3 +1,4 @@
+import {selectedPages, collectPages} from "/document.js";
 import {assessment as scanAssessment, sourceName, Corrections, decorate, material, needsReview, resolveReadings} from "/policy.js";
 import {applyReports, validationWarning, numericWarnings, warningKey} from "/validation.js";
 
@@ -16,7 +17,7 @@ const $ = id => document.getElementById(id);
 const token = location.pathname.split("/")[1];
 let excel, address = "", pending = null, tables = [], selected = 0, writing = false;
 let isExcel = false, selectionRevision = 0;
-let confirmation = null;
+let confirmation = null, pdf = null;
 // Auto-insert is opt-in for this open pane. No restored state can trigger a write.
 $("autoInsert").checked = false;
 $("stack").checked = false;
@@ -77,8 +78,9 @@ function refresh() {
     progressTimer = null;
   }
   const active = progressTimer !== null;
-  $("empty").hidden = active || tables.length > 0;
-  $("review").hidden = active || !tables.length;
+  $("pages").hidden = active || !pdf;
+  $("empty").hidden = active || !!pdf || tables.length > 0;
+  $("review").hidden = active || !!pdf || !tables.length;
   $("loading").hidden = !active;
   $("cancel").hidden = !pending;
   $("paste").disabled = $("choose").disabled = writing || !!pending;
@@ -87,13 +89,13 @@ function refresh() {
   $("autoInsert").disabled = !isExcel || !!pending || writing;
   $("stackOption").hidden = !$("autoInsert").checked && tables.length < 2;
   $("stack").disabled = !!pending || writing;
-  $("insert").disabled = !address || !tables.length || !!pending || writing || !isExcel;
+  $("insert").disabled = !address || !tables.length || !!pdf || !!pending || writing || !isExcel;
   $("insert").textContent = writing ? "Inserting…" : confirmation ? "Insert anyway" :
     importingAll() ? "Insert all tables" : "Insert table";
   $("review").inert = writing;
   $("undo").hidden = !excel?.canUndo?.();
   $("undo").disabled = !!pending || writing;
-  $("preferences").hidden = active;
+  $("preferences").hidden = active || !!pdf;
   $("numberSettings").hidden = active;
   $("numberNote").hidden = $("format").value === "automatic";
   $("fitOption").hidden = !$("formatting").checked;
@@ -101,10 +103,10 @@ function refresh() {
     $(id).disabled = !!pending || writing;
   $("forget").hidden = !corrections.entries.size;
 }
-async function post(route, body, signal) {
+async function post(route, body, signal, page) {
   const response = await fetch("/api/" + route, {
     method:"POST", mode:"cors", cache:"no-store", redirect:"error",
-    headers:{"X-LocalTable-Token":token}, body, signal
+    headers:{"X-LocalTable-Token":token,...(page ? {"X-LocalTable-Page":String(page)} : {})}, body, signal
   });
   if (response.status === 413) throw new Error("This picture is too large. Crop the table and try again.");
   if (response.status === 504) throw new Error("Recognition took too long. Please retry with a smaller crop.");
@@ -131,6 +133,7 @@ function addHeading(row, label) {
 // that was actually read. Retain both originals even after choosing a winner.
 function prepareReview(table) {
   table.flags = [];
+  table.filter = "All";
   table.edited = new Set();
   table.cursor = 0;
   table.reviewing = false;
@@ -152,11 +155,12 @@ function prepareReview(table) {
       typeof result.uncertain === "boolean" && typeof result.reason === "string" &&
       Number.isInteger(result.passes) && result.passes >= 0;
     if (decided) row[c] = result.value;
-    const previous = result?.separatorRetry && result.previousCheck;
+    const retry = result?.separatorRetry || result?.targetedRetry;
+    const previous = retry && result.previousCheck;
     const original = typeof previous === "string" && previous !== second && previous !== vision
       ? " Earlier crop reading was “" + previous + "”." : "";
     table.flags.push({r, c, vision, second, key, decided, chosen:row[c],
-      uncertain: !decided || result.uncertain || !!result.separatorRetry,
+      uncertain: !decided || result.uncertain || !!retry,
       corroborated: result?.corroborated, contested: result?.contested,
       reason: decided ? result.reason + original : "No automatic choice available. Kept the first reading."});
   }));
@@ -172,7 +176,23 @@ function uncertainCount(table) {
   return table.flags.filter(needsReview).length;
 }
 function choices(table) {
-  return table.flags.filter(f=>needsReview(f)===(table.reviewing==="uncertain"));
+  const uncertain=table.reviewing==="uncertain";
+  const items=table.flags.filter(f=>needsReview(f)===uncertain);
+  if (!uncertain || table.filter==="All") return items;
+  const filtered=items.filter(f=>category(f)===table.filter);
+  if (filtered.length) return filtered;
+  // Never hide the next kind of issue when a group is exhausted.
+  table.filter="All";
+  return items;
+}
+function category(f) {
+  return f.numberWarning || /[\p{N}\p{Sc}%‰]|^\s*[-–—−]\s*$/u.test(f.vision+f.second) ? "Figures" : "Labels";
+}
+function visibleContext(table,item) {
+  const name=item.c ? table.cells[item.r][0] : "";
+  const first=item.r ? table.cells[0][item.c] : "";
+  const labels=[name,first].map(v=>v.trim()).filter(Boolean);
+  return labels.length ? labels.join(" · ") : (category(item)==="Figures" ? "Check amount or unit" : "Check label");
 }
 function explanation(f) {
   if (f.numberWarning) return "Check the number warning for this cell. " + f.reason;
@@ -195,6 +215,7 @@ function updateReadings(sources,data,numbers) {
     if (current) {
       // Keep the same cell selected if validation finishes during review.
       table.reviewing=needsReview(current) ? "uncertain" : "resolved";
+      if (!choices(table).includes(current)) table.filter="All";
       table.cursor=choices(table).indexOf(current);
     }
     if (table===tables[selected]) {
@@ -262,14 +283,22 @@ function showSummary(table) {
   status.dataset.level=combined;
   const title=document.createElement("strong");
   title.textContent = ({ready:"Ready",check:"Check",review:"Review needed"})[combined] +
-    (combined!==level ? " · Stacked tables" : " · " + sourceName(table) + (table.page ? " · Page " + table.page : ""));
+    (combined!==level ? " · Stacked tables" : " · " + sourceName(table) + (table.rowsByPage?.length>1 ?
+      " · Pages "+table.page+"–"+table.rowsByPage.at(-1).page : table.page ? " · Page " + table.page : ""));
   status.replaceChildren(title, document.createTextNode((combined!==level ?
     "Select a warning below to inspect that table." : message) +
     (table.thirdChecks ? " PP-OCRv5 checked "+table.thirdChecks+(table.thirdChecks===1 ? " cell." : " cells.") : "") +
     (table.reused?.size ? " Applied "+table.reused.size+" saved label edits." : "")));
+  const pageNotes=[];
+  if (table.skippedPages?.length && (combined!==level || !message.includes("Skipped PDF pages")))
+    pageNotes.push("Skipped PDF pages "+table.skippedPages.join(", ")+". Check them in the original.");
+  if (table.rowsByPage?.length>1)
+    pageNotes.push("Joined pages "+table.rowsByPage.map(p=>p.page).join(", ")+". Check the shared headings.");
+  $("pageWarnings").textContent=pageNotes.join(" ");
+  $("pageWarnings").hidden=!pageNotes.length;
   const count = table.flags.length;
   const total = table.cells.length * table.cells[0].length;
-  const unchecked = table.source ? 0 : total - table.checked - table.masks.size;
+  const unchecked = table.source && table.source!=="pdf-ocr" ? 0 : total - table.checked - table.masks.size;
   const warnings = [];
   if (table.thirdReaderWarning) warnings.push(table.thirdReaderWarning);
   if (table.layoutWarning) warnings.push("Compare each amount with its row and column headings. If they don’t line up, crop one table and retry.");
@@ -319,11 +348,29 @@ function showDifference(reveal) {
   $("compare").hidden = !item;
   $("checked").hidden = $("choicesBar").hidden = true;
   $("snippet").removeAttribute("src");
+  $("cellContext").textContent=$("acceptChoice").textContent="";
   for (const id of ["visionText","tessText","difference","summary","decisionReason","checked"]) $(id).textContent = "";
   if (!table) return;
   showSummary(table);
   if (!item) return;
   const count = items.length;
+  const unresolved = table.flags.filter(needsReview);
+  const amounts = unresolved.filter(f=>category(f)==="Figures").length;
+  $("reviewFilters").hidden=table.reviewing!=="uncertain" || !amounts || amounts===unresolved.length;
+  for (const [name,n] of [["All",unresolved.length],["Figures",amounts],["Labels",unresolved.length-amounts]]) {
+    const filter=$("filter"+name);
+    filter.textContent=name+" "+n;
+    filter.setAttribute("aria-pressed",table.filter===name);
+  }
+  $("cellContext").textContent=visibleContext(table,item);
+  const page=table.rowsByPage?.findLast(p=>p.start<=item.r)?.page;
+  if (page && page!==table.pageShown) {
+    $("pagePicker").value=String(page);
+    sourceImage(table,page);
+  }
+  $("acceptChoice").hidden=table.reviewing!=="uncertain" || !item.decided ||
+    !!item.numberWarning || !!item.contested || !item.chosen;
+  $("acceptChoice").textContent=$("acceptChoice").hidden ? "" : "Keep "+item.chosen;
   $("difference").textContent = columnName(item.c) + (item.r + 1) + " · " + (table.cursor + 1) + " of " + count;
   $("decisionReason").textContent = explanation(item);
   for (const [i,id] of ["useVision","useTesseract"].entries()) {
@@ -331,7 +378,11 @@ function showDifference(reveal) {
     $(id).setAttribute("aria-pressed", table.cells[item.r][item.c] === (i ? item.second : item.vision));
   }
   $("previous").hidden = $("next").hidden = count < 2;
-  $("keepRemaining").hidden = table.reviewing!=="uncertain" || count < 2;
+  // Bulk acceptance covers only non-numeric labels. Require an individual
+  // choice for signs, units and any conflict the readers still contest.
+  $("keepRemaining").hidden = table.reviewing!=="uncertain" || count<2 ||
+    items.some(f=>category(f)!=="Labels" || f.contested || material(f));
+  $("keepRemaining").textContent="Keep "+count+" labels as shown";
   const snippet = table.snippets?.[item.key];
   $("crop").hidden = !snippet;
   if (snippet) $("snippet").src = snippet;
@@ -396,6 +447,7 @@ function chooseReading(reader) {
 }
 function toggleChoices(group) {
   const table = tables[selected];
+  table.filter="All";
   table.reviewing = table.reviewing===group ? false : group;
   table.cursor=0;
   showDifference(table.reviewing);
@@ -406,12 +458,24 @@ $("previous").onclick = () => focusDifference(-1);
 $("next").onclick = () => focusDifference(1);
 $("useVision").onclick = () => chooseReading("vision");
 $("useTesseract").onclick = () => chooseReading("second");
+for (const name of ["All","Figures","Labels"]) $("filter"+name).onclick=()=>{
+  const table=tables[selected];
+  if (table?.reviewing!=="uncertain") return;
+  table.filter=name;
+  table.cursor=0;
+  showDifference(true);
+};
+$("acceptChoice").onclick=()=>{
+  if (!$("acceptChoice").hidden) chooseReading("chosen");
+};
 $("keepRemaining").onclick = () => {
   const table = tables[selected];
-  if (table.reviewing!=="uncertain") return;
-  choices(table).forEach(unflag);
-  table.flags = table.flags.filter(f=>!needsReview(f));
-  table.reviewing=false;
+  if (table.reviewing!=="uncertain" || $("keepRemaining").hidden) return;
+  const accepted=new Set(choices(table));
+  accepted.forEach(unflag);
+  table.flags = table.flags.filter(f=>!accepted.has(f));
+  table.filter="All";
+  table.reviewing=uncertainCount(table) ? "uncertain" : false;
   table.cursor = 0;
   showDifference(false);
   refresh();
@@ -475,6 +539,7 @@ function renderTable() {
         input.select();
         if (item && table.reviewing && table.flags.includes(item)) {
           table.reviewing=needsReview(item) ? "uncertain" : "resolved";
+          if (!choices(table).includes(item)) table.filter="All";
           table.cursor = choices(table).indexOf(item);
           showDifference(false);
         }
@@ -494,20 +559,32 @@ function setExpanded(expanded) {
   $("original").hidden = !expanded;
   $("zoom").hidden = !expanded;
 }
-function showOriginal(table) {
+function sourceImage(table, page) {
+  table.pageShown=page;
+  const preview=table.previews?.[page] || (page===table.page ? table.preview : null);
   $("picture").removeAttribute("src");
-  if (table.preview) $("picture").src=table.preview;
+  if (preview) $("picture").src=preview;
   $("originalLabel").textContent="Original" +
-    (table.page || table.skippedPages?.length ? " · Page "+(table.page || 1) : "");
-  $("toggle").hidden=!table.preview;
-  $("missingPage").hidden=!!table.preview || !table.page;
-  $("missingPage").textContent=table.page && !table.preview ?
-    "Check page "+table.page+" in the source PDF. No preview available." : "";
+    (page ? " · Page "+page : "");
+  $("toggle").hidden=!preview;
+  $("missingPage").hidden=!!preview || !page;
+  $("missingPage").textContent=page && !preview ?
+    "Check page "+page+" in the source PDF. No preview available." : "";
   $("original").classList.remove("big");
   $("zoom").title = "Enlarge original";
   $("zoom").setAttribute("aria-label", $("zoom").title);
-  setExpanded(!!table.preview && (!uncertainCount(table) || innerHeight >= 720));
+  setExpanded(!!preview && (page!==table.page || !uncertainCount(table) || innerHeight >= 720));
 }
+function showOriginal(table) {
+  const pages=table.rowsByPage || [];
+  $("previewPage").hidden=pages.length<2;
+  $("pagePicker").replaceChildren(...pages.map(p=>new Option("Page "+p.page+" · row "+(p.start+1),p.page)));
+  sourceImage(table,table.page);
+}
+$("pagePicker").onchange=()=>{
+  sourceImage(tables[selected],Number($("pagePicker").value));
+  if (!$("toggle").hidden) setExpanded(true);
+};
 // A scan may contain several vertical table blocks. Write one rectangular range
 // with a blank separator row, so Excel can check the entire destination first.
 function importingAll() {
@@ -547,7 +624,7 @@ function scheduleChecks(delay=200) {
   if (confirmation) notice();
   confirmation = null;
   const table = tables[selected];
-  if (!table) return;
+  if (!table || pdf) return;
   refresh();
   const sources = importingAll() ? tables : [table];
   const numbers = $("format").value;
@@ -603,7 +680,7 @@ async function readSource(source, signal) {
     };
     cancel = () => stop("Recognition canceled.");
     signal.addEventListener("abort", cancel, {once:true});
-    timer = setTimeout(() => stop("Recognition reached the 5-second limit. Try a smaller crop."), 5000);
+    timer = setTimeout(() => stop("Recognition reached the 8-second limit. Try a smaller crop."), 8000);
   });
   try {
     // Start synchronously and ignore late responses even if fetch ignores abort.
@@ -614,6 +691,8 @@ async function readSource(source, signal) {
   }
 }
 async function requestSource(source, signal) {
+  if (source.kind==="pdfInfo") return post("pdf",source.file,signal);
+  if (source.kind==="pdfPage") return post("page",source.file,signal,source.page);
   if (source === "clipboard") return post("clipboard", null, signal);
   if (source === "example") source = await (await fetch("/example.png", {signal})).blob();
   if (signal.aborted) throw new Error("Recognition canceled.");
@@ -630,12 +709,50 @@ async function captureAnchor() {
   try { return {anchor:await excel.capture()}; }
   catch (error) { return {captureError:error.message || "Choose one blank starting cell."}; }
 }
+async function readPages(plan,signal) {
+  const results=[];
+  let cells=0, imageBytes=0;
+  for (const [i,page] of plan.numbers.entries()) {
+    if (signal.aborted) throw new Error("Recognition canceled.");
+    $("loadingText").textContent="Page "+page+" · "+(i+1)+" of "+plan.numbers.length;
+    const result=await readSource({kind:"pdfPage",file:plan.file,page},signal)
+      .catch(error=>{ throw new Error("Page "+page+". "+error.message); });
+    if (result.page!==page || result.pageCount!==plan.count || !Array.isArray(result.tables))
+      throw new Error("Couldn’t verify this PDF page. Reopen the file.");
+    imageBytes+=(result.preview?.length || 0);
+    for (const t of result.tables) {
+      cells+=t.cells.reduce((sum,row)=>sum+row.length,0);
+      imageBytes+=Object.values(t.snippets || {}).reduce((sum,s)=>sum+s.length,0);
+    }
+    if (cells>30000 || imageBytes>48_000_000)
+      throw new Error("Select fewer pages to stay within the table and preview limits.");
+    results.push(result);
+  }
+  return collectPages(results,plan.join);
+}
+$("cancelPages").onclick=()=>{
+  pdf=null;
+  notice();
+  refresh();
+  if (tables.length) scheduleChecks(0);
+};
+$("readPages").onclick=()=>{
+  if (!pdf || pending || writing) return;
+  try {
+    const numbers=selectedPages($("pageRange").value,pdf.count);
+    read({...pdf,numbers,kind:"pdfPlan",join:$("joinPages").checked});
+  } catch (error) { notice(error.message,true); }
+};
+$("pageRange").onkeydown=event=>{ if (event.key==="Enter") $("readPages").click(); };
 async function read(source) {
   if (writing || pending) return;
   confirmation = null;
   cancelPreview();
   const work = new AbortController();
-  const auto = source !== "example" && isExcel && $("autoInsert").checked;
+  const plan=source.kind==="pdfPlan";
+  const file=source.type==="application/pdf" || /\.pdf$/i.test(source.name || "");
+  if (!plan) pdf=null;
+  const auto = !file && !plan && source !== "example" && isExcel && $("autoInsert").checked;
   const revision = selectionRevision;
   const numbers = $("format").value;
   pending = work;
@@ -643,10 +760,24 @@ async function read(source) {
   notice();
   refresh();
   try {
+    if (file) {
+      if (source.size>80_000_000) throw new Error("Choose a PDF under 80 MB.");
+      const info=await readSource({kind:"pdfInfo",file:source},work.signal);
+      if (pending!==work) return;
+      selectedPages("1",info.pageCount);
+      pdf={file:source,count:info.pageCount};
+      if (info.pageCount>1) {
+        $("pageRange").value="1-"+Math.min(20,info.pageCount);
+        $("pageCount").textContent=info.pageCount+" pages in this PDF";
+        $("joinPages").checked=false;
+        return;
+      }
+      source={...pdf,kind:"pdfPlan",numbers:[1]};
+    }
     // Dispatch the snapshot in the click handler, before any asynchronous
     // selection lookup. Never re-read the system clipboard after a delay.
     const [result, {anchor,captureError}] = await Promise.all([
-      readSource(source,work.signal).then(result => {
+      (source.kind==="pdfPlan" ? readPages(source,work.signal) : readSource(source,work.signal)).then(result => {
         if (auto && pending === work) $("loadingText").textContent = "Checking destination…";
         return result;
       }), auto ? captureAnchor() : {}
@@ -658,9 +789,12 @@ async function read(source) {
         row.some(cell => typeof cell !== "string")))) throw new Error("No readable table found.");
     if (incoming.some(t => t.cells.length * t.cells[0].length > 30000)) throw new Error("Try cropping to fewer than 30,000 cells.");
     tables = incoming.map(prepareReview);
+    pdf=null;
     selected = 0;
     for (const t of tables) {
-      if (!t.source && typeof result.thirdReaderWarning === "string")
+      if (t.rowsByPage?.length>1) t.previews=result.pagePreviews;
+      if (result.skippedPages?.length) t.skippedPages=result.skippedPages;
+      if ((!t.source || t.source==="pdf-ocr") && typeof result.thirdReaderWarning === "string")
         t.thirdReaderWarning = result.thirdReaderWarning;
       const pageImage = result.pagePreviews?.[t.page] ??
         (t.page === tables[0].page ? result.preview : undefined);
@@ -680,7 +814,10 @@ async function read(source) {
       else await insertTable(anchor.address, numbers, {work, anchor, revision});
     } else scheduleChecks(0);
   } catch (error) {
-    if (pending === work) notice(error.message + (tables.length ? " Still showing the previous picture." : ""), true);
+    if (pending === work) {
+      if (file) pdf=null;
+      notice(error.message + (!pdf && tables.length ? " Still showing the previous picture." : ""), true);
+    }
   } finally {
     if (pending === work) {
       pending = null;
@@ -698,6 +835,8 @@ function clear() {
   showDifference(false);
   $("grid").replaceChildren();
   $("picture").removeAttribute("src");
+  $("pagePicker").replaceChildren();
+  $("pageWarnings").textContent="";
   notice();
   refresh();
 }
@@ -726,6 +865,7 @@ $("file").onchange = () => {
 $("example").onclick = () => read("example");
 $("cancel").onclick = () => {
   if (!pending) return;
+  if (pdf?.count===1) pdf=null;
   pending.abort();
   pending = null;
   refresh();
@@ -772,7 +912,7 @@ async function insertTable(expected, numbers, auto) {
       const warnings = sources.filter(t=>assessment(t)[0]==="review");
       // A background validation of a hidden table is not an acknowledgement.
       // A second click must still refer to the same draft, findings and selection.
-      const risky = warnings.some(t=>t.fallback || t.layoutWarning || t.arithmetic?.scaleRisk?.length ||
+      const risky = warnings.some(t=>t.skippedPages?.length || t.fallback || t.layoutWarning || t.arithmetic?.scaleRisk?.length ||
         t.arithmetic?.mixedCurrency?.length || t.edited.size);
       if (newWarning || resolved.some(needsReview) || risky || (sources.length>1 && warnings.length)) {
         const key=JSON.stringify([expected,selectionRevision,numbers,
@@ -784,6 +924,7 @@ async function insertTable(expected, numbers, auto) {
           const indices = warnings.map(t=>tables.indexOf(t)+1);
           const where = sources.length>1 && indices.length ?
             "Check "+(indices.length===1 ? "table " : "tables ")+indices.join(", ")+". " :
+            first?.skippedPages?.length ? "Some PDF pages were skipped. " :
             first?.layoutWarning ? "Check the table layout. " :
             first?.fallback ? "Check the fallback result. " : "Check the number warnings. ";
           return notice(where+"Choose Insert anyway to keep these values.",true);

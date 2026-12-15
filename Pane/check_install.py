@@ -3,13 +3,14 @@ from http.client import HTTPSConnection, HTTPException
 import json
 from pathlib import Path
 import ssl
+import subprocess
 import sys
 import time
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 PORT = 43827
-ASSETS = ("pane.css", "pane.js", "excel.js", "policy.js", "validation.js", "icons/32.png",
+ASSETS = ("pane.css", "pane.js", "excel.js", "document.js", "policy.js", "validation.js", "icons/32.png",
           "office/index.js", "office/excel/index.js", "office/excel/lib/excelapis.js",
           "office/excel/lib/officebase.js")
 RETRY = "Wait for preparation to finish, then run localtable check or rerun the installer."
@@ -151,14 +152,32 @@ def check(root, mode=None):
         check_sample(helper)
 
 
-if __name__ == "__main__":
+def run_check(root, mode=None):
+    """Offer a specific next step on failure, without running registration or repeating OCR."""
     try:
-        if len(sys.argv) not in (2, 3):
-            raise ValueError("Run localtable check to verify the installation.")
-        check(Path(sys.argv[1]), sys.argv[2] if len(sys.argv) == 3 else None)
+        check(root, mode)
     except Busy:
-        sys.exit("LocalTable is busy. " + RETRY)
-    except ValueError as exc:
-        sys.exit(str(exc))
-    except (OSError, HTTPException, KeyError, IndexError, TypeError, AttributeError):
-        sys.exit("Could not verify the local helper. Check the installation and retry.")
+        return "LocalTable is busy. " + RETRY
+    except (ValueError, OSError, HTTPException, KeyError, IndexError, TypeError, AttributeError) as error:
+        # Never recurse into diagnostics during an installer's own --ready or
+        # --sample probe. Only inspect the current user's standard profile.
+        if mode is None and root == Path.home() / "Library/Application Support/LocalTable":
+            import installer
+            print("Checking the local setup for a cause…", flush=True)
+            home = Path.home()
+            try:
+                installer.check_mac(home)
+                installer.Registration(home, HERE.parent, installer.Mac(home)).diagnose(probe=False)
+            except installer.Problem as reason:
+                return str(reason)
+            except (OSError, ValueError, subprocess.SubprocessError):
+                return "Could not inspect the local setup. Check file access and run localtable doctor."
+        if isinstance(error, ValueError):
+            return str(error)
+        return "Could not verify the local helper. Check the installation and retry."
+
+
+if __name__ == "__main__":
+    if len(sys.argv) not in (2, 3):
+        sys.exit("Run localtable check to verify the installation.")
+    sys.exit(run_check(Path(sys.argv[1]), sys.argv[2] if len(sys.argv) == 3 else None))

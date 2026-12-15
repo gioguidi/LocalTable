@@ -26,7 +26,7 @@ import visual_style
 import third_reader
 
 # Leave time for the service to return partial results on a very large scan.
-TIME_BUDGET = 5
+TIME_BUDGET = 6.4
 MAX_EDGE = 4096
 SEPARATOR_LIMIT = 12
 SEPARATOR_SECONDS = .30
@@ -505,7 +505,279 @@ def repeated_heading(api, image, box, heading, first, second):
         return probe
 
 
-def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None):
+# One additional allowance across all tables. Repeated readings from the
+# same model count as stability evidence only, never as independent votes.
+VERIFY_CELLS = 24
+VERIFY_SECONDS = .95
+
+
+def hollow_glyph(glyph):
+    """Reject a blank, dash, gridline, or solid mark before checking a possible zero."""
+    mask = glyph.point(_INK)
+    bounds = mask.getbbox()
+    if not bounds:
+        return False
+    ink = mask.crop(bounds)
+    w,h = ink.size
+    if not (7 <= h <= 60 and .35*h <= w <= .90*h):
+        return False
+    # A zero should have ink on both sides and above and below a clear
+    # center. The shape alone must never create or promote a number.
+    x,y = w//2,h//2
+    return (not ink.getpixel((x,y)) and all(ink.crop(region).getbbox() for region in (
+        (0,y-1,x,y+2), (x+1,y-1,w,y+2), (x-1,0,x+2,y), (x-1,y+1,x+2,h))))
+
+
+def verification_views(snippet, isolated=False, *, zero=False):
+    """Generate up to three alternate views without hints about the answer."""
+    png = base64.b64decode(snippet.split(",",1)[1], validate=True)
+    with Image.open(BytesIO(png), formats=["PNG"]) as source:
+        if not (10 <= source.width <= 384 and 10 <= source.height <= 96):
+            return []
+        image = source.convert("L")
+    cell = image.crop((2,2,image.width-2,image.height-2))
+    median = next(i for i,n in enumerate(accumulate(cell.histogram())) if 2*n >= cell.width*cell.height)
+    if median < 130:
+        return []
+    # A tight crop can separate an isolated glyph from a nearby rule.
+    # Preserve the unfiltered full crop for the preview and original OCR.
+    if isolated:
+        glyph = fast_layout.clean_crop(image,[0,0,*image.size])
+        if glyph is None or glyph.width > 4*glyph.height or (zero and not hollow_glyph(glyph)):
+            return []
+        variants = [(glyph,24,1), (glyph,34,1), (glyph,42,1)]
+    else:
+        def suppress(fraction):
+            threshold = int(fraction * median)
+            return cell.point(lambda p: 255 if p > threshold else p)
+        if median < 220:
+            variants = [(suppress(.6),24,1), (suppress(.7),30,1.25), (suppress(.8),34,1)]
+        else:
+            variants = [(suppress(.85),24,1), (ImageOps.autocontrast(cell),34,1), (suppress(.85),42,1)]
+    views = []
+    for raw,target,stretch in variants:
+        bounds = raw.point(lambda p: 255 if p < 164 else 0).getbbox()
+        if bounds is None:
+            continue
+        x,y,end,bottom = bounds
+        part = raw.crop((max(0,x-3),max(0,y-2),min(raw.width,end+3),min(raw.height,bottom+2)))
+        factor = min(7,target/max(4,bottom-y),1100/part.width)
+        size = round(part.width*factor*stretch), round(part.height*factor)
+        view = ImageOps.expand(part.resize(size,Image.Resampling.LANCZOS),10,255)
+        if all(view != previous for previous in views):
+            views.append(view)
+    return views
+
+
+def read_variants(first, checks, snippets, queries, budget, allowance, deadline):
+    """Add alternate OCR only for bounded, disputed amount cells."""
+    start = time.monotonic()
+    until = min(deadline-.15,start+allowance[1])
+    if allowance[0] <= 0 or until-start < .10:
+        return {}
+    jobs = {}
+    try:
+        for key,snippet in snippets.items():
+            if len(jobs)>=allowance[0] or time.monotonic()>=until:
+                break
+            r,c = map(int,key.split(":"))
+            if not r or not c:
+                continue
+            a,b = first[r][c], checks[r][c]
+            if max(len(a),len(b)) > 48 or a.strip() == b.strip():
+                continue
+            isolated = not a and (b=="0" or re.fullmatch(r"\([IiLl]{1,3}\)",b))
+            if not isolated and (not any(ch.isdigit() for ch in a+b)
+                    or (a.strip(" $€£")==b.strip(" $€£") and a.count("$")+b.count("$")<=1)):
+                continue
+            if isolated and b == "0" and (
+                    not any(finance.parse(s,finance.US) for s in first[r][1:16])
+                    or sum(bool(finance.parse(row[c],finance.US)) for row in first[:80])<3):
+                continue
+            views = verification_views(snippet,isolated,zero=b=="0")
+            if len(views)<2:
+                continue
+            if a.count("$")==2 and " $ " in a:
+                views.insert(0,enlarged_preview(snippet))
+            jobs[key] = views
+            if len(queries)<90 and budget[1]>0:
+                # An independent pass on the same pixels. Share the existing
+                # batch and byte budget, preserving the initial queries.
+                png = encode(views[1 if isolated else 0])
+                if len(png)<=budget[1]:
+                    queries["variant/"+key] = png
+                    budget[1] -= len(png)
+        if not jobs or time.monotonic()>=until:
+            return {}
+        found = {}
+        with tesserocr.PyTessBaseAPI(path=str(VENDOR), lang="eng", psm=tesserocr.PSM.SINGLE_LINE) as api:
+            for key,views in jobs.items():
+                if time.monotonic() >= until:
+                    break
+                allowance[0] -= 1
+                r,c = map(int,key.split(":"))
+                mode = (tesserocr.PSM.SINGLE_CHAR if not first[r][c] and checks[r][c]=="0"
+                        else tesserocr.PSM.SINGLE_LINE)
+                api.SetPageSegMode(mode)
+                votes = []
+                for view in views:
+                    if time.monotonic() >= until:
+                        break
+                    votes.append(recognize(api,view))
+                    if (len(votes)==2 and votes[0][0]==votes[1][0] and
+                            min(votes[0][1],votes[1][1]) >= 85):
+                        break
+                found[key] = votes
+        return found
+    except (OSError,RuntimeError,ValueError,IndexError):
+        return {}
+    finally:
+        allowance[1] -= time.monotonic()-start
+
+
+def replace_check(checks, decisions, r, c, text, reason):
+    key = f"{r}:{c}"
+    decisions[key].update(value=text, previousCheck=checks[r][c], uncertain=True,
+                          targetedRetry=True, reason=reason)
+    checks[r][c] = text
+
+
+def paired_currency(first, checks, decisions, readings):
+    """Split two printed amounts only if the two independent boxes agree."""
+    for key in readings:
+        r,c = map(int,key.split(":"))
+        other = f"{r}:{c+1}"
+        if other not in readings or first[r][c+1] or key not in decisions or other not in decisions:
+            continue
+        pair = re.fullmatch(r"(\$ ?[1-9][0-9]{0,2},[0-9]{3}) +(\$ ?[1-9][0-9]{0,2},[0-9]{3})",first[r][c])
+        if not pair or pair[1]==pair[2] or not finance._us_context(first):
+            continue
+        header = finance._header_index(first)
+        if header >= r or not all(re.fullmatch(r"(?:19|20)[0-9]{2}",first[header][i]) for i in (c,c+1)):
+            continue
+        valid = True
+        for i,k,amount in ((c,key,pair[1]),(c+1,other,pair[2])):
+            token = amount.strip("$ ")
+            view = checks[r][i]
+            # No unit, sign, leading-zero or digit substitutions. Require
+            # a cropped repeat of each printed comma in the proper column.
+            if (not view or decisions[k].get("previousCheck") is not None
+                    or not re.fullmatch(r"(?:\$|S\$?) +[1-9][0-9]{0,2}[.,]?[0-9]{3}",view)
+                    or view.strip("S$ ").replace(".","").replace(",","")!=token.replace(",","")
+                    or not any(v and v.strip("S$ ")==token and score>=70 for v,score in readings[k])):
+                valid = False
+        if valid:
+            for i in (c,c+1):
+                replace_check(checks,decisions,r,i,pair[i-c+1],
+                              "Two printed amounts share one reading. Verify both columns against the image.")
+
+
+def verify_disputes(first, checks, decisions, readings, extra, confidence):
+    """Preserve differences and exact evidence for review after conversion."""
+    for key,votes in readings.items():
+        if key not in decisions:
+            continue
+        r,c = map(int,key.split(":"))
+        item = decisions[key]
+        if item.get("signRetry"):
+            continue
+        a,b = first[r][c],checks[r][c]
+        independent = extra.get("variant/"+key)
+        item["passes"] += len(votes)+int(independent is not None)
+        repeated = next((text for text,score in votes if text and score>=85
+                        and sum(v==text and s>=75 for v,s in votes)>=2
+                        and not any(v and v!=text and s>=85 for v,s in votes)),None)
+        if repeated and "previousCheck" not in item:
+            if (a == repeated+" $" and b == repeated and
+                    re.fullmatch(r"\$ ?[1-9][0-9]{0,2}(?:,[0-9]{3}){1,4}",b)):
+                item.update(value=b,uncertain=True,targetedRetry=True,
+                            reason="The crop shows a single dollar mark. Check the neighboring column.")
+            elif (a == repeated == independent and _GROUPED.fullmatch(a)
+                    and re.fullmatch(r"[1-9][0-9]{0,2}[,.][0-9]{2} [0-9]",b)
+                    and b.replace(" ","").replace(".",",")==a):
+                item.update(value=a,uncertain=True,targetedRetry=True,
+                            reason="The enlarged crops agree on the final group. Check the separator.")
+            elif (repeated == independent and a!=repeated and finance._us_context(first)
+                    and any(finance.parse(v,finance.US) for i,v in enumerate(first[r]) if i and i!=c)
+                    and sum(bool(finance.parse(row[c],finance.US)) for row in first[:100])>=3
+                    and re.fullmatch(r"(?:\$ ?)?[1-9][0-9]{0,2}(?:,[0-9]{3}){0,3}\.[0-9]{1,2}",repeated)):
+                # Only text fragments that cannot express a competing value.
+                # Keep every surviving digit and reject any unit/sign conflict.
+                dollar = (a.startswith("S ") and repeated=="$"+a[1:]
+                          and paper_noise(b,confidence.get(key,100)))
+                fragment = (not b and re.fullmatch(r"[a-zA-Z0-9]{1,3},[a-zA-Z0-9]{3}\.{1,2}",a)
+                            and not finance._units(a) and not finance.parse(a,finance.US)
+                            and not repeated.startswith("$") and a.count(",")==repeated.count(",")==1
+                            and a.index(",")==repeated.index(",")
+                            and any(ch.isdigit() for ch in a)
+                            and all(ch==repeated[i] for i,ch in enumerate(a) if ch.isdigit()))
+                if dollar or fragment:
+                    replace_check(checks,decisions,r,c,repeated,
+                                  "The clearer crop and Vision agree. Verify the amount on the scan.")
+        chosen = item["value"]
+        if repeated == chosen:
+            item["cropRepeat"] = chosen
+        if independent == chosen and chosen:
+            item["crossCheck"] = chosen
+    paired_currency(first,checks,decisions,readings)
+
+
+def confirmed_dash(api,image,box):
+    """Keep one observed dash only when the ink is one short, centered stroke."""
+    x,y,right,bottom = box
+    width,height = right-x,bottom-y
+    if not (20 <= width <= 512 and 10 <= height <= 90):
+        return None
+    cell = image.crop((x+2,y+2,right-2,bottom-2))
+    mask = cell.point(_INK)
+    ink = mask.getbbox()
+    if not ink:
+        return None
+    left,top,end,foot = ink
+    w,h = end-left,foot-top
+    if not (max(5*h,height*.25) <= w <= min(width*.33,height*1.5)
+            and abs(top+foot-cell.height) <= height*.35
+            and 0 < left < end < cell.width and mask.histogram()[255] >= .85*w*h):
+        return None
+    crop = fast_layout.clean_crop(image,box)
+    if crop is None:
+        return None
+    value,confidence = recognize(api,crop.resize(tuple(3*d for d in crop.size),Image.Resampling.LANCZOS))
+    return (value,confidence) if value in ("–","—") and confidence>=75 else None
+
+
+def isolated_strokes(first,checks,decisions,readings,queries,extra,deadline):
+    """A blank with narrow bracketed strokes needs two independent crop models."""
+    jobs = {}
+    for key in readings:
+        r,c = map(int,key.split(":"))
+        query = "variant/"+key
+        printed = extra.get(query,"")
+        remaining = checks[r][c]
+        if (key not in decisions or first[r][c] or decisions[key]["value"] or not remaining
+                or not re.fullmatch(r"\([iIlL]{1,3}\)",remaining)
+                or not re.fullmatch(r"\(1{1,3}\)",printed)
+                or len(remaining)!=len(printed) or query not in queries):
+            continue
+        # A footnote such as (ii) is not a usable accounting column.
+        if (len(first)<5 or not any(finance.parse(s,finance.US) for s in first[r][1:])
+                or not any(re.fullmatch(r"\([0-9,]+\)",row[c]) for row in first[:80])
+                or sum(bool(re.fullmatch(r"\([0-9,]+\)",s)) for row in first[:80] for s in row[1:10])<3):
+            continue
+        jobs[key] = queries[query]
+        if len(jobs)>=3:
+            break
+    if not jobs or deadline-time.monotonic()<.35:
+        return
+    for key,reading in third_reader.confirm(jobs,min(deadline,time.monotonic()+1.1)).items():
+        decisions[key]["passes"]+=1
+        if reading == extra["variant/"+key]:
+            r,c = map(int,key.split(":"))
+            replace_check(checks,decisions,r,c,reading,
+                          "Two readers see a bracketed amount. Rule out a footnote before inserting.")
+
+
+def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None, verification=None):
     bounds = table.get("boxes")
     if not bounds:
         return None
@@ -549,7 +821,7 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None)
                          and re.fullmatch(r"[$S() 0-9.,、]{1,32}", amount)
                          and any(ch.isdigit() for ch in amount))
                 currency = body and amount.startswith("S ") and _GROUPED.fullmatch(amount[2:])
-                if (probe_grouping and r) or small or currency:
+                if (probe_grouping and r > table.get("_captionRows",0)) or small or currency:
                     digits = small_print(image, box)
                 if digits is None and body:
                     digits = digit_crop(image, box, first[r][c], grouped, recovered)
@@ -609,6 +881,11 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None)
                             second,conf = probe,score
                         elif probe=="-" and score>=75 and "-" in (second,rerun):
                             second,rerun,conf = probe,probe,score
+                if (not fallback and not first[r][c] and second in ("—-","–-")
+                        and not any(ch.isdigit() for ch in (rerun or "")) and time.monotonic()<deadline):
+                    dash = confirmed_dash(api,image,box)
+                    if dash:
+                        second,conf = dash
                 if fallback:
                     # Keep the tight crop as the primary fallback reading.
                     if not probe_grouping or rerun is None:
@@ -661,6 +938,9 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None)
                 cell.thumbnail((720,180), Image.Resampling.LANCZOS)
                 queries[key] = encode(cell)
                 budget[1] -= len(queries[key])
+    variants = {}
+    if verification is not None and not fallback:
+        variants = read_variants(first,checks,snippets,queries,budget,verification,deadline)
     extra = check_crops(queries, deadline)
     decisions = {}
     for r,c,meta in details:
@@ -691,6 +971,13 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None)
 
     retry_separators(first, checks, decisions, snippets, fallback, deadline,
                      retry_budget if retry_budget is not None else [SEPARATOR_LIMIT, SEPARATOR_SECONDS])
+
+    if variants:
+        confidence = {f"{r}:{c}":meta[0] for r,c,meta in details if meta}
+        verify_disputes(first,checks,decisions,variants,extra,confidence)
+        start = time.monotonic()
+        isolated_strokes(first,checks,decisions,variants,queries,extra,min(start+verification[1]+.3,deadline-.20))
+        verification[1] -= time.monotonic()-start
 
     def closeups(targets):
         # A shared time and crop allowance spans all tables in this screenshot.
@@ -795,7 +1082,8 @@ def corroborate(tables, results, deadline):
         if not result or tables[i].get("fallback"):
             continue
         for key, decision in result["decisions"].items():
-            if not decision["uncertain"] or decision.get("separatorRetry") or key not in result["snippets"]:
+            if (not decision["uncertain"] and decision.get("cropRepeat")!="0"
+                    or decision.get("separatorRetry") or key not in result["snippets"]):
                 continue
             r,c = map(int,key.split(":"))
             a,b = tables[i]["cells"][r][c],result["checks"][r][c]
@@ -803,7 +1091,21 @@ def corroborate(tables, results, deadline):
             # little information. Prioritize digits, signs and percentages.
             if not any(ch.isdigit() for ch in a+b) or a.strip(" $£€")==b.strip(" $£€"):
                 continue
-            jobs[i,key] = result["snippets"][key].split(",",1)[1]
+            snippet = result["snippets"][key]
+            jobs[i,key] = snippet.split(",",1)[1]
+            if not a and b == decision.get("cropRepeat") == "0":
+                # A thin rule along a box edge can dominate a lone numeral.
+                # The raw readings remain available in the draft.
+                views = verification_views(snippet,isolated=True,zero=True)
+                if views:
+                    jobs[i,key] = encode(views[0])
+            elif (decision.get("cropRepeat") and _GROUPED.fullmatch(a)
+                    and b == a.replace(",", ".")):
+                # Preserve antialiasing at the bottom of a small separator.
+                # Use one neutral view regardless of which token won.
+                views = verification_views(snippet)
+                if views:
+                    jobs[i,key] = encode(views[0])
             if len(jobs) == third_reader.MAX_CROPS:
                 break
         if len(jobs) == third_reader.MAX_CROPS:
@@ -831,6 +1133,10 @@ def corroborate(tables, results, deadline):
                 item.update(value=second, uncertain=True,
                             reason="An enlarged crop shows a minus sign. Verify the sign before inserting.")
             record_confirmation(item, first, second, reading)
+            if item.get("targetedRetry"):
+                item["uncertain"] = True
+            if item.get("corroborated") and item.get("cropRepeat")==reading:
+                item["crossCheck"] = reading
     retry_fallback(results,pending,deadline)
 
 
@@ -857,11 +1163,14 @@ def check(request):
             continue
         if recovered:
             break
+    if recovered:
+        geometry.restore_headings(image, request, recovered)
     tables = recovered or request["tables"]
     budget = [2_000_000, 5_000_000, 12, .35]
     retry_budget = [SEPARATOR_LIMIT, SEPARATOR_SECONDS]
+    verification = [VERIFY_CELLS,VERIFY_SECONDS]
     results = [scan_one(table.pop("_image",image), table, deadline, budget, mask_image=image,
-                        retry_budget=retry_budget) if time.monotonic()<deadline else None
+                        retry_budget=retry_budget,verification=verification) if time.monotonic()<deadline else None
                for table in tables]
     for table,result in zip(tables,results):
         if result and time.monotonic()<deadline:

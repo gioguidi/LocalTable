@@ -2,17 +2,42 @@ import AppKit
 import PDFKit
 
 extension LocalTableOCR {
-    /// PDFKit never opens a URL. Read a bounded number of pages from the selected bytes only.
-    static func document(_ bytes: Data) throws -> [String: Any] {
+    /// Page numbers exposed to the pane are one-based. A selected page is
+    /// rendered independently, even in a file longer than the per-import limit.
+    enum PDFRequest {
+        case document, info, page(Int)
+    }
+
+    /// PDFKit never opens a URL. Every request checks the same file permissions
+    /// before exposing metadata, visible text, or pixels.
+    static func document(_ bytes: Data, request: PDFRequest = .document) throws -> [String: Any] {
         guard bytes.count <= 80_000_000, bytes.starts(with: Data("%PDF-".utf8)),
               let document = PDFDocument(data: bytes), !document.isLocked, document.allowsCopying,
               document.pageCount > 0 else {
             return ["error": "Choose a readable PDF that allows copying."]
         }
         let count = document.pageCount
-        guard count <= 20 else {
-            return ["error": "Choose a table or an excerpt of up to 20 PDF pages."]
+        let limit = 20
+        guard count <= 1_000_000 else { return ["error": "Choose a smaller PDF excerpt."] }
+        let indices: Range<Int>
+        let single: Bool
+        switch request {
+        case .info:
+            return ["pageCount": count, "maxPages": limit]
+        case .page(let number):
+            guard (1...count).contains(number) else {
+                return ["error": "Choose a page within the PDF."]
+            }
+            indices = (number - 1)..<number
+            single = true
+        case .document:
+            guard count <= limit else {
+                return ["error": "Use Open file to select up to 20 pages from this PDF."]
+            }
+            indices = 0..<count
+            single = false
         }
+        let firstPage = indices.lowerBound + 1
         var tables: [[String: Any]] = []
         var preview: String?
         var pagePreviews: [String: String] = [:]
@@ -20,13 +45,17 @@ extension LocalTableOCR {
         var skipped: [Int] = []
         var firstRaster: CGImage?
         var capacity = 30_000
-        for index in 0..<count {
+        for index in indices {
             try autoreleasepool {
                 guard let page = document.page(at: index), let raster = PageRaster(page) else {
                     skipped.append(index + 1)
                     return
                 }
-                if index == 0 { firstRaster = raster.image }
+                if single && raster.blank {
+                    skipped.append(index + 1)
+                    return
+                }
+                if index == indices.lowerBound { firstRaster = raster.image }
                 let grids = raster.tables(on: page)
                 guard !grids.isEmpty else {
                     skipped.append(index + 1)
@@ -58,12 +87,18 @@ extension LocalTableOCR {
         }
         if tables.isEmpty {
             guard let firstRaster, let encoded = png(firstRaster) else {
+                if single {
+                    return ["tables": [], "page": firstPage, "pageCount": count, "skippedPages": [firstPage],
+                            "skipReason": "The page was blank or could not be rendered."]
+                }
                 return ["error": "Couldn’t render the PDF. Try a screenshot of the table."]
             }
             // Never pass the original text layer to the OCR path.
-            return ["scanPNG": encoded, "pageCount": count, "skippedPages": Array(skipped.dropFirst())]
+            return ["scanPNG": encoded, "page": firstPage, "pageCount": count,
+                    "skippedPages": Array(skipped.dropFirst())]
         }
         var result: [String: Any] = ["tables": tables, "pageCount": count, "skippedPages": skipped]
+        if single { result["page"] = firstPage }
         result["preview"] = preview
         if !pagePreviews.isEmpty { result["pagePreviews"] = pagePreviews }
         return result
@@ -78,7 +113,8 @@ private struct PageRaster {
 
     init?(_ page: PDFPage) {
         let bounds = page.bounds(for: .cropBox)
-        guard bounds.width.isFinite, bounds.height.isFinite, bounds.width > 0, bounds.height > 0 else { return nil }
+        guard bounds.minX.isFinite, bounds.maxX.isFinite, bounds.minY.isFinite, bounds.maxY.isFinite,
+              bounds.width.isFinite, bounds.height.isFinite, bounds.width > 0, bounds.height > 0 else { return nil }
         let scale = min(4, 2400 / max(bounds.width, bounds.height))
         let sideways = page.rotation % 180 != 0
         let width = Int(ceil((sideways ? bounds.height : bounds.width) * scale))
@@ -96,6 +132,17 @@ private struct PageRaster {
         self.context = bitmap
         self.scale = scale
         self.bounds = bounds
+    }
+
+    // Skip an entirely white rendered crop without inspecting its text layer.
+    var blank: Bool {
+        guard let raw = context.data else { return false }
+        let data = raw.assumingMemoryBound(to: UInt8.self)
+        for row in 0..<image.height {
+            let pixels = UnsafeBufferPointer(start: data + row * context.bytesPerRow, count: image.width)
+            if pixels.contains(where: { $0 != 255 }) { return false }
+        }
+        return true
     }
 
     /// A PDF can retain selectable text under a filled rectangle or on an invisible OCR layer.

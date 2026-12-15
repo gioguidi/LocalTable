@@ -10,9 +10,19 @@ export function warningKey(report) {
 function validReport(report, table) {
   if (!report || !["exact","rounded","different"].every(k=>Number.isInteger(report[k]) && report[k]>=0) ||
       !Array.isArray(report.issues)) return false;
-  return [...numericWarnings,"groupedUS","balanced"].every(key => report[key] === undefined || (Array.isArray(report[key]) &&
-    report[key].every(pair => Array.isArray(pair) && pair.length===2 &&
-      pair.every(n=>Number.isInteger(n) && n>=0) && (!table.cells || pair[1]<table.cells[pair[0]]?.length))));
+  return [...numericWarnings,"groupedUS","balanced"].every(key => {
+    const pairs=report[key];
+    if (pairs===undefined) return true;
+    if (!Array.isArray(pairs) || !pairs.every(pair => Array.isArray(pair) && pair.length===2 &&
+        pair.every(n=>Number.isInteger(n) && n>=0) && (!table.cells || pair[1]<table.cells[pair[0]]?.length)))
+      return false;
+    // A coordinate repeated three times is not three terms of an
+    // equation. Positive evidence must describe distinct, visible cells.
+    if (key!=="groupedUS" && key!=="balanced") return true;
+    const cells=new Set(pairs.map(coordinate));
+    return cells.size===pairs.length && pairs.every(p=>!table.masks?.has(coordinate(p))) &&
+      (key!=="balanced" || !cells.size || (report.exact>0 && cells.size>=3));
+  });
 }
 
 export function applyReports(sources, data) {
@@ -56,6 +66,6 @@ export function validationWarning(t) {
   if (t.arithmetic?.unconverted?.length)
     return "Some figures would be inserted as text. Check the number format.";
   if (t.arithmetic?.ambiguous?.length)
-    return "Ambiguous separators. Choose US or Italian under Numbers to match the source, or keep these cells as text.";
+    return "Ambiguous separators. Choose US or European under Numbers to match the source, or keep these cells as text.";
   return "";
 }

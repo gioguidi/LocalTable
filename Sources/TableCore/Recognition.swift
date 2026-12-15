@@ -63,7 +63,10 @@ public enum TableReader {
         var lines = documents.flatMap { $0.document.text.lines }
         let located = lines.map { Line(text: clean($0.transcript),
             box: $0.boundingBox.toImageCoordinates(size, origin: .upperLeft)) }
-        if tables.count == 1 { tables[0] = alignRows(tables[0], lines: located) }
+        if tables.count == 1 {
+            let aligned = alignRows(tables[0], lines: located)
+            tables[0] = includePeriod(aligned, lines: located, size: size)
+        }
         // A tight crop of a single row can make Vision invent a second row.
         // Recheck only if there is exactly one text region per expected column.
         if let detected = tables.first {
@@ -149,6 +152,41 @@ public enum TableReader {
             }
         }
         result.boxes = aligned
+        return result
+    }
+
+    /// Vision can leave a centered fiscal-period caption just above its native year row.
+    /// Preserve a single, nearby line from the document. Never infer the period from a year.
+    static func includePeriod(_ table: ReadTable, lines: [Line], size: CGSize) -> ReadTable {
+        guard !table.estimated, let head = table.cells.first, (3...10).contains(head.count),
+              table.cells.count >= 3, var boxes = table.boxes, boxes.count == table.cells.count,
+              boxes[0].count == head.count, let first = boxes[0][1], let last = boxes[0][head.count - 1],
+              head.dropFirst().allSatisfy({ $0.wholeMatch(of: /(?:19|20)[0-9]{2}/) != nil })
+        else { return table }
+        let above = lines.filter { $0.box.midY < first.minY && !$0.text.isEmpty }
+        guard above.count == 1, let line = above.first, line.text.count <= 80,
+              line.text.lowercased().wholeMatch(of: /(?:fiscal )?(?:years?|quarters?|months?) ended [a-z]{3,10} [0-9]{1,2}[,.]?/) != nil,
+              line.box.midX > first.minX, line.box.midX < last.maxX,
+              first.minY - line.box.midY <= 2 * line.box.height,
+              !head.contains(line.text), let caption = pixelBox(line.box.insetBy(dx: -4, dy: -3), size: size)
+        else { return table }
+        // Preserve a separate crop for every year. Require a line with the same
+        // year below the caption before narrowing any existing top boundary.
+        for c in head.indices {
+            guard let rect = boxes[0][c] else { return table }
+            let edge = max(caption.maxY, rect.minY)
+            guard rect.maxY - edge >= 8, lines.contains(where: {
+                $0.text == head[c] && rect.contains(CGPoint(x: $0.box.midX, y: $0.box.midY))
+                    && $0.box.midY > edge + 3
+            }) else { return table }
+            boxes[0][c] = CGRect(x: rect.minX, y: edge, width: rect.width, height: rect.maxY - edge)
+        }
+        // A merged caption has no independent checks for its covered cells.
+        // The normal incomplete-check guard keeps the result in review.
+        var result = table
+        result.cells.insert([line.text] + Array(repeating: "", count: head.count - 1), at: 0)
+        boxes.insert([caption] + Array(repeating: nil, count: head.count - 1), at: 0)
+        result.boxes = boxes
         return result
     }
 

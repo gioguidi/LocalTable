@@ -92,7 +92,7 @@ def evaluate(case, mapping, record, mode):
     return stats
 
 
-def score(work, layout=None, *, holdout=False, issuers=False):
+def score(work, layout=None, *, holdout=False, issuers=False, check_table=None):
     if holdout and issuers:
         raise ValueError("Choose one of --holdout or --issuers.")
     fixtures = HERE / ("holdout" if holdout else "issuers" if issuers else "")
@@ -124,6 +124,8 @@ def score(work, layout=None, *, holdout=False, issuers=False):
                     # must not be reported as a run with zero warnings.
                     fields = FIELDS + REVIEW_FIELDS if "orange" in stats else FIELDS
                     results[slug][mode] = {key: stats[key] for key in fields}
+                    if check_table:
+                        results[slug][mode].update(check_table(name, case, maps[slug], record, mode, stats))
             except (ValueError, OSError, KeyError, TypeError, IndexError) as error:
                 failures.append(f"{slug} {error}")
     if len(runs) > 1:

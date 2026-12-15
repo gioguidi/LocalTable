@@ -10,7 +10,7 @@ ROOT = HERE.parent
 sys.path[:0] = [str(HERE), str(ROOT / "dist/pane/stage/ocr-vendor")]
 from PIL import Image
 
-from recover_layout import _restore_left_edge, printed_crop, recover, separate_periods
+from recover_layout import _restore_left_edge, _split_dates, printed_crop, recover, restore_headings, separate_periods
 from second_reader import redundant_column
 
 
@@ -43,6 +43,97 @@ def schedule(textured=False, caption=False):
 
 
 class RecoverLayoutTests(unittest.TestCase):
+    def test_missing_caption_preserves_print_and_years(self):
+        image = Image.new("L", (300,100),255)
+        for x in range(140,234,5):
+            image.paste(30,(x,4,x+2,14))
+        def blank():
+            return {"cells":[["","2020","2019"],["X","11","12"],["Y","18","19"]],
+                    "boxes":[[[x,y,x+100,y+20] for x in (0,100,200)] for y in (25,50,75)]}
+        title = ("Quarter ended June 30,",187,9)
+        table = blank()
+        restore_headings(image,{"lines":[title]},[table])
+        self.assertEqual(table["cells"],[[title[0],"",""]]+blank()["cells"])
+        self.assertEqual(table["boxes"][1:],blank()["boxes"])
+        self.assertGreater(table["boxes"][0][0][2],234)
+        self.assertEqual(table["boxes"][0][-1][2],300)
+        # Never erase an unplaced number or accept two fragments as a title.
+        for lines in ([title,("42",260,9)], [("2021",187,9)], [("Heading",60,9)]):
+            table = blank()
+            restore_headings(image,{"lines":lines},[table])
+            self.assertEqual(table,blank())
+        table = blank()
+        table["fallback"] = True
+        restore_headings(image,{"lines":[]},[table])
+        self.assertEqual(table["cells"][0],["","",""])
+        self.assertEqual(table["cells"][1:],blank()["cells"])
+        self.assertTrue(table["fallback"])
+
+        # A bar removed by the ink splitter must still be checked on the source.
+        image.paste(0,(15,4,97,14))
+        table = blank()
+        restore_headings(image,{"lines":[title]},[table])
+        self.assertEqual(table,blank())
+
+    def test_stacked_table_title_stays_with_its_own_block(self):
+        image = Image.new("L",(300,180),255)
+        for x in range(118,203,5):
+            image.paste(0,(x,48,x+2,57))
+        cells = [["","2020","2019"],["X","11","12"],["Y","18","19"]]
+        def table(offset):
+            return {"cells":[r[:] for r in cells],
+                    "boxes":[[[x,y,x+100,y+20] for x in (0,100,200)]
+                             for y in (offset,offset+40,offset+60)]}
+        blocks = [table(20),table(100)]
+        restore_headings(image,{"lines":[("RECEIVABLES:",160*3,52*3)],"factor":3},blocks)
+        self.assertEqual(blocks[0]["cells"],[cells[0],["RECEIVABLES:","",""],*cells[1:]])
+        self.assertEqual(blocks[1],table(100))
+
+    def test_period_row_requires_complete_pairs_and_separate_baselines(self):
+        bounds = [[0,0,100,36],[100,0,200,36],[200,0,300,36]]
+        lines = [("2023",148,27),("June 30,",150,9),("2022",248,27),("June 29,",247,9)]
+        row = ["","2023 June 30,","June 29, 2022"]
+        cells,boxes = _split_dates(row,bounds,lines)
+        self.assertEqual(cells,[["","June 30,","June 29,"],["","2023","2022"]])
+        self.assertEqual(boxes[0][1],[100,0,200,18])
+        self.assertEqual(boxes[1][1],[100,18,200,36])
+        for alternate in (lines[:-1],lines+[("10",110,15)],lines[:-1]+[("June 29,",246,25)]):
+            self.assertIsNone(_split_dates(row,bounds,alternate))
+        self.assertIsNone(_split_dates(["Title",*row[1:]],bounds,lines))
+        self.assertIsNone(_split_dates(["","101",row[2]],bounds,lines))
+        self.assertIsNone(_split_dates(["",row[1],"Item 4 2022"],bounds,
+                                       lines[:-1]+[("Item 4",247,9)]))
+
+    def test_layout_requires_original_grid_and_every_transcript_line(self):
+        cells = [["","2023","2022"],["A","1","2"],["B","3","4"],["C","5","6"],["D","7","8"]]
+        lines = [(s,50+c*100,10+r*20) for r,row in enumerate(cells) for c,s in enumerate(row) if s]
+        original = [[a,b,"",c] for a,b,c in cells]
+        def repair(old,seen=lines):
+            table = {"cells":[row[:] for row in cells],"layoutWarning":True,
+                     "boxes":[[[x,y,x+100,y+20] for x in (0,100,200)] for y in range(0,100,20)]}
+            restore_headings(Image.new("L",(300,100),255),{"tables":[{"cells":old}],"lines":seen},[table])
+            return table
+        self.assertFalse(repair(original)["layoutWarning"])
+        self.assertTrue(repair(original,lines[:-1])["layoutWarning"])
+        self.assertTrue(repair(original,lines+[("$",203,40)])["layoutWarning"])
+        self.assertTrue(repair(original,lines[:-1]+[("8",150,90)])["layoutWarning"])
+        self.assertTrue(repair(original[:-1])["layoutWarning"])
+        original[-1][2] = "0"
+        self.assertTrue(repair(original)["layoutWarning"])
+        original[-1][2] = ""
+        original[2][3] = "1"
+        self.assertTrue(repair(original)["layoutWarning"])
+
+    def test_nonconsecutive_years_and_sparse_values_preserve_layout_warning(self):
+        for heading,amount in (("2020","8"),("2022",""),("2022","(87")):
+            cells = [["","2023",heading],["A","1","2"],["B","3","4"],["C","5","6"],["D","7",amount]]
+            table = {"cells":cells,"layoutWarning":True,
+                     "boxes":[[[x,y,x+100,y+20] for x in (0,100,200)] for y in range(0,100,20)]}
+            lines = [(s,50+c*100,10+r*20) for r,row in enumerate(cells) for c,s in enumerate(row) if s]
+            restore_headings(Image.new("L",(300,100),255),
+                             {"tables":[{"cells":cells}],"lines":lines},[table])
+            self.assertTrue(table["layoutWarning"])
+
     def test_two_amounts_under_merged_years_need_matching_row_positions(self):
         cells = [["Item","2025 2024"],["A","500 300"],["B","12.5 40.1"],
                  ["C","99"],["D","150 20"]]

@@ -1,7 +1,7 @@
 """Conservative repair of damaged, upright tables using recurring ink edges.
 
 This module supplies geometry for the existing readers. It does not recognize
-characters or infer any value. Every repaired table requires review.
+characters or infer any value. Unconfirmed repairs always require review.
 """
 import re
 from statistics import median
@@ -279,3 +279,178 @@ def recover(image, request):
     clean = image.point(lambda v: max(0,min(255,round((v-black)*255/(white-black)))))
     return [{"boxes":bounds,"cells":cells,"fallback":not lines,"estimated":True,
              "recovered":True,"layoutWarning":True,"_image":clean,"_textured":textured}]
+
+
+_MONTH_DAY = re.compile(
+    r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|"
+    r"sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|gennaio|febbraio|marzo|aprile|"
+    r"maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre) +(?:0?[1-9]|[12][0-9]|3[01])[.,]?",
+    re.IGNORECASE | re.ASCII,
+)
+_YEAR = re.compile(r"(?:19|20)[0-9]{2}")
+
+
+def _split_dates(row, bounds, lines):
+    """Two tightly stacked lines in one crop can put a year before its date."""
+    if row[0] or any(not b for b in bounds):
+        return
+    dates, years = [], []
+    for existing,(left,top,right,bottom) in zip(row[1:], bounds[1:]):
+        pair = sorted((y,s) for s,x,y in lines if left <= x < right and top <= y < bottom)
+        if (len(pair) != 2 or not _MONTH_DAY.fullmatch(pair[0][1])
+                or not _YEAR.fullmatch(pair[1][1])):
+            return
+        date, year = pair[0][1], pair[1][1]
+        if existing not in (date + " " + year, year + " " + date):
+            return
+        dates.append(pair[0])
+        years.append(pair[1])
+    split = (max(y for y,_ in dates) + min(y for y,_ in years)) // 2
+    if (any(abs(y-split) < 5 for y,_ in dates+years)
+            or max(y for y,_ in dates) >= min(y for y,_ in years)
+            or any(not (a+9 <= split <= b-9) for _,a,_,b in bounds)):
+        return
+    # Keep the two full readings, not a guessed year or a generated date.
+    return ([[""]+[s for _,s in values] for values in (dates, years)],
+            [[[x,a,r,split] for x,a,r,_ in bounds], [[x,split,r,b] for x,_,r,b in bounds]])
+
+
+def _caption_boxes(image, top, bottom, x, y, columns):
+    """Locate a single line of ink without slicing it at unrelated amount boundaries."""
+    if bottom-top < 6 or bottom-top > 256:
+        return
+    if fast_layout.redacted(image,[0,top,image.width,bottom]):
+        return
+    _, mask = fast_layout._text_mask(image.crop((0,top,image.width,bottom)))
+    # Ignore isolated horizontal rules outside the caption.
+    runs = [(a,b) for a,b in fast_layout._runs(mask.getprojection()[1], gap=2) if b-a > 2]
+    if len(runs) != 1:
+        return
+    a,b = runs[0]
+    if b-a < 5 or (y is not None and not a <= y-top < b):
+        return
+    band = mask.crop((0,a,mask.width,b))
+    left,_,right,_ = band.getbbox()
+    if (right-left < 2*(b-a) or (x is not None and abs((left+right)/2-x) > max(b-a,.12*(right-left)))
+            or (x is None and (left < .35*image.width or right-left < 4*(b-a)))
+            or len(fast_layout._runs(band.getprojection()[0], gap=b-a)) != 1):
+        return
+    # Keep a crop of actual blank paper for each remaining position. If the
+    # margin is too small to verify, a missing crop still forces review.
+    edge = min(image.width,right+4)
+    edges = [0] + [edge + i*(image.width-edge)//(columns-1) for i in range(columns)]
+    return [[l,max(top,top+a-3),r,min(bottom,top+b+3)] if r-l >= 6 else None
+            for l,r in zip(edges,edges[1:])]
+
+
+def restore_headings(image, request, recovered):
+    """Restore omitted captions near a year row in the first reconstructed block."""
+    table = recovered[0]
+    cells, boxes = table["cells"],table["boxes"]
+    lines = request.get("lines", [])
+    if (len(lines)>2000 or not 3 <= len(cells[0]) <= 10
+            or len(cells) < 3 or len(cells)*len(cells[0]) > 500
+            or any(not any(row) for row in boxes[:3])
+            or sum(len(t["cells"])*len(t["cells"][0]) for t in recovered) + 3*len(cells[0]) > 30000):
+        return
+    if not lines:
+        # After a Vision timeout the ink splitter may have skipped a spanning
+        # first line. Give it to the remaining reader, still in fallback mode.
+        if table.get("fallback") and boxes[0][0]:
+            crops = _caption_boxes(image,0,boxes[0][0][1],None,None,len(cells[0]))
+            if crops:
+                boxes.insert(0,crops)
+                cells.insert(0,[""]*len(crops))
+                # Keep the original header crop separate from body amounts.
+                table["_captionRows"] = 1
+        return
+    factor = request.get("factor",1)
+    if factor > 1:
+        lines = [(s,round(x/factor),round(y/factor)) for s,x,y in lines]
+    split = _split_dates(cells[0], boxes[0], lines)
+    if split and not any(fast_layout.redacted(image,box) for box in boxes[0]):
+        cells[:1], boxes[:1] = split
+    year = next((r for r,row in enumerate(cells[:2])
+                 if all(_YEAR.fullmatch(v) for v in row[1:])),None)
+    if year is None:
+        return
+    original_count = len(cells)
+    # A period heading may span the numeric columns above the years, or
+    # a centered section title may lie between the years and the first row.
+    for index in (year+1,0):
+        top = 0 if index == 0 else max(b[3] for b in boxes[index-1] if b)
+        bottom = min(b[1] for b in boxes[index] if b)
+        replace = index == 0 and year == 1 and sum(bool(v) for v in cells[0]) == 1
+        if replace:
+            if any(fast_layout.redacted(image,box) for box in boxes[0]):
+                continue
+            bottom = min(b[1] for b in boxes[1] if b)
+        candidates = [(s,x,y) for s,x,y in lines if top <= y < bottom]
+        if len(candidates) != 1:
+            continue
+        text,x,y = candidates[0]
+        if (not re.fullmatch(r"[^\W\d_][\w .,:'’-]{2,79}",text) or re.search(r"\d{3}",text)
+                or (replace and text not in cells[0])):
+            continue
+        crops = _caption_boxes(image,top,bottom,x,y,len(cells[0]))
+        if crops:
+            boxes[index:index+int(replace)] = [crops]
+            cells[index:index+int(replace)] = [[text]+[""]*(len(crops)-1)]
+    if (table.get("layoutWarning") and len(recovered) == 1 and not split
+            and original_count == len(cells) and _confirmed_grid(request,table,year,lines)):
+        table["layoutWarning"] = False
+
+
+def _confirmed_grid(request, table, year, lines):
+    """Require the ink grid, transcript lines and original grid to agree exactly.
+
+    This only removes a geometry warning. Every cell must still pass the
+    independent crop reader, number conversion and all normal review gates.
+    """
+    original = request.get("tables", [])
+    cells, boxes = table["cells"], table["boxes"]
+    if len(original) != 1 or table.get("fallback") or len(cells) < year+5:
+        return False
+    prior = original[0]["cells"]
+    if (len(prior) != len(cells) or len(prior[0]) > 20
+            or any(len(row) != len(prior[0]) for row in prior)):
+        return False
+    # The native reader sometimes models padding as a column. It must be
+    # entirely empty, even on rows with currency signs or isolated titles.
+    keep = [i for i in range(len(prior[0])) if any(row[i] for row in prior[year:])]
+    if len(keep) != len(cells[0]) or keep[0] != 0:
+        return False
+    if year and ([t for t in prior[0] if t] != [cells[0][0]] or any(cells[0][1:])):
+        return False
+    periods = [int(v) for v in cells[year][1:]]
+    step = periods[1]-periods[0]
+    if abs(step) != 1 or any(b-a != step for a,b in zip(periods,periods[1:])):
+        return False
+    full = 0
+    for old,new in zip(prior[year:],cells[year:]):
+        if [old[i] for i in keep] != new:
+            return False
+        if any(new[1:]):
+            if not all(re.fullmatch(r"(\()?[$€£¥]? ?[−+-]?[0-9]+(?:[,.][0-9]+)*(?(1)\))%?",s)
+                       for s in new[1:]):
+                return False
+            full += 1
+    if full < 5 or len(lines) != sum(bool(s) for row in cells for s in row):
+        return False
+    # Every line must have exactly one destination. Nonempty cells with
+    # multiple fragments (including loose signs) cannot be auto-confirmed.
+    used = set()
+    for row,bounds in zip(cells,boxes):
+        for text,box in zip(row,bounds):
+            if not box:
+                return False
+            x,a,r,b = box
+            matches = [i for i,(_,u,v) in enumerate(lines) if x <= u < r and a <= v < b]
+            if len(matches) != int(bool(text)):
+                return False
+            if text:
+                i = matches[0]
+                if i in used or text != lines[i][0]:
+                    return False
+                used.add(i)
+    return len(used) == len(lines)

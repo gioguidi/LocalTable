@@ -13,3 +13,9 @@ import TableCore
 @Test func plainTextCopy() {
     #expect(Transfer.clipboard([[" +2+1","=20","-3.12","\t@X","a\nb"],["","70%"]]) == "' +2+1\t'=20\t-3.12\t' @X\ta b\n\t70%")
 }
+
+@Test func localizedNumbersInTypedAndPlainTransfers() throws {
+    let cells = [["-CHF 1’200.20", "+1'000", "(4,50) %", "EUR012"]]
+    #expect(try Transfer.excel(cells, numbers: .automatic) == "LT1\nN-1200.2\tN1000.0\tP-0.045\tTEUR012\nEND")
+    #expect(Transfer.clipboard(cells) == "'-CHF 1’200.20\t'+1'000\t(4,50) %\tEUR012")
+}

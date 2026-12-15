@@ -73,7 +73,12 @@ async function pane(convertBody) {
     calls.push({route,body});
     state.signals.push(args.signal);
     let result;
-    if (route==="/api/convert") {
+    if (route==="/api/pdf") result={pageCount:state.pageCount || 1,maxPages:20};
+    else if (route==="/api/page") {
+      const page=Number(args.headers["X-LocalTable-Page"]);
+      result=structuredClone(state.pages?.[page] || {page,pageCount:state.pageCount || 1,tables:[{...grid(),page,source:"pdf"}]});
+      if (state.holdPage===page) await state.pageWait;
+    } else if (route==="/api/convert") {
       const request=JSON.parse(body);
       state.request=request;
       if (convertBody) {
@@ -93,7 +98,7 @@ async function pane(convertBody) {
     return {ok:true,status:200,json:async()=>result};
   }
   const {assessment:scanAssessment,...decisions} = await policy;
-  const context = {scanAssessment,...decisions,...await validation,
+  const context = {...await moduleFor("document.js"),scanAssessment,...decisions,...await validation,
     location:{pathname:"/test/taskpane.html",search:"?source=clipboard"},fetch,document,
     window:{LTExcel:excel},innerHeight:760,AbortController,TextEncoder,btoa,
     Option:function(textContent,value){this.textContent=textContent;this.value=value;},
@@ -170,19 +175,19 @@ test("a failed scan clears the elapsed timer without showing stale progress",asy
   assert.match($("notice").textContent,/Missing image/);
 });
 
-test("recognition times out at five seconds and a late reply cannot replace a newer import",async()=>{
+test("recognition times out at eight seconds and a late reply cannot replace a newer import",async()=>{
   const {$,state,writes,calls,toggle,flush}=await pane();
   const hold=deferred();
   state.holdScan=hold.promise;
   toggle("autoInsert");
   $("paste").onclick();
   assert.deepEqual(calls.map(c=>c.route),["/api/clipboard"]);
-  assert.deepEqual([...state.timers.values()],[5000]);
+  assert.deepEqual([...state.timers.values()],[8000]);
   await flush();
   assert.ok(state.signals[0].aborted);
   assert.equal(state.intervals.size,0);
   assert.equal($("loading").hidden,true);
-  assert.match($("notice").textContent,/5-second limit/);
+  assert.match($("notice").textContent,/8-second limit/);
   assert.equal($("paste").disabled,false);
   assert.equal(writes.length,0);
   state.holdScan=null;
@@ -654,7 +659,7 @@ test("changing Numbers rechecks the stack without silently inserting it",async()
   $("paste").onclick();
   await flush();
   assert.equal($("format").value,"automatic");
-  assert.match($("stackWarnings").children[0].textContent,/US or Italian/);
+  assert.match($("stackWarnings").children[0].textContent,/US or European/);
   state.reports=[clean,clean];
   $("format").value="us";
   $("format").onchange();
@@ -788,3 +793,113 @@ test("a split sign in a second table blocks stacking while year-column placehold
 });
 
 module.exports={pane};
+
+test("page ranges are bounded, de-duplicated and always processed in document order",async()=>{
+  const {selectedPages}=await moduleFor("document.js");
+  assert.deepEqual(selectedPages("42, 3-4, 4–6",120),[3,4,5,6,42]);
+  assert.deepEqual(selectedPages("1,1000000",1000000),[1,1000000]);
+  for (const bad of ["0","21-23","3-1","3,","1 2","", "1-999999999"]) assert.throws(()=>selectedPages(bad,20));
+  assert.throws(()=>selectedPages("1-1000000",1000000),/20 pages/);
+});
+
+test("PDF joins preserve the second page's flags, masked cells, source, styles and cautions",async()=>{
+  const {collectPages}=await moduleFor("document.js");
+  const make=(page,label)=>({page,tables:[{source:"pdf-ocr",
+    cells:[["Item","Year"],[label,"10"],["Adjustment",""]],
+    checks:[["Item","Year"],[label,"1"],["Adjustment",""]],
+    snippets:{"1:1":"image"},decisions:{"1:1":{uncertain:true}},
+    styles:[{r:1,c:1,bold:true}],redacted:["2:1"],arithmetic:{caution:[[1,1]]}
+  }]});
+  const {tables}=collectPages([make(2,"Income"),make(3,"Expenses")],true);
+  assert.equal(tables.length,1);
+  const [combined]=tables;
+  assert.deepEqual(combined.cells.map(r=>r[0]),["Item","Income","Adjustment","Expenses","Adjustment"]);
+  assert.equal(combined.checks[3][1],"1");
+  assert.deepEqual(combined.rowsByPage,[{page:2,start:0},{page:3,start:3}]);
+  assert.equal(combined.snippets["3:1"],"image");
+  assert.deepEqual(combined.redacted,["2:1","4:1"]);
+  assert.equal(combined.decisions["3:1"].uncertain,true);
+  assert.deepEqual(combined.arithmetic.caution,[[1,1],[3,1]]);
+  assert.equal(combined.styles[1].r,3);
+  for (const alter of [r=>r.page++,r=>r.tables[0].cells[0][0]="Price",
+    r=>r.tables[0].redacted=["0:0"],r=>r.tables[0].checks[0][1]="Yes",
+    r=>r.tables[0].layoutWarning=true,r=>r.tables[0].source="pdf"]) {
+    const b=make(3,"Expenses");alter(b);
+    assert.equal(collectPages([make(2,"Income"),b],true).tables.length,2);
+  }
+  for (const head of [["Income","500"],["Item",""],["Price","$10"],["Sales","2023"],["Opening balance","2024","2023"],["Sales","USD 200"],["Total","CHF 21.50"]]) {
+    for (const source of ["pdf","pdf-ocr"]) {
+      const cells=[head,["Profit",...head.slice(1).map(()=>"100")]];
+      const docs=[1,2].map(page=>({page,tables:[{source,cells,checks:cells}]}));
+      assert.equal(collectPages(docs,true).tables.length,2);
+    }
+  }
+});
+
+test("opening a long PDF waits for page selection, previews joined sources and warns on skipped pages",async()=>{
+  const {$,toggle,state,paste,calls,writes,flush}=await pane();
+  toggle("autoInsert");
+  const preview="data:image/png;base64,";
+  state.pageCount=130;
+  state.pages={};
+  for (const page of [50,51,52])
+    state.pages[page]={page,pageCount:130,preview:preview+page,
+      tables:page===52 ? [] : [{...grid(String(page)),page,source:"pdf"}],
+      skippedPages:page===52 ? [52] : []};
+  paste([{type:"application/pdf"}]);await flush();
+  assert.equal($("pages").hidden,false);
+  assert.equal($("insert").disabled,true);
+  assert.equal($("pageRange").value,"1-20");
+  $("pageRange").value="50-80";
+  $("readPages").onclick();
+  assert.match($("notice").textContent,/20 pages/);
+  assert.equal(calls.length,1);
+  $("pageRange").value="50-52";
+  $("joinPages").checked=true;
+  $("readPages").onclick();await flush();await flush();
+  assert.deepEqual(calls.map(c=>c.route),["/api/pdf","/api/page","/api/page","/api/page","/api/convert"]);
+  assert.deepEqual(state.request.cells,[["Item","Amount"],["Sales","50"],["Sales","51"]]);
+  assert.match($("confidence").textContent,/Skipped PDF pages 52/);
+  assert.equal($("picture").src,preview+"50");
+  $("pagePicker").value="51";$("pagePicker").onchange();
+  assert.equal($("picture").src,preview+"51");
+  assert.equal(writes.length,0);
+  $("insert").onclick();await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("insert").textContent,"Insert anyway");
+});
+
+test("cancel stops page requests and a late PDF page cannot replace another import",async()=>{
+  const {$,state,paste,writes,flush,calls}=await pane();
+  const delay=deferred();
+  state.pageCount=3;state.holdPage=1;state.pageWait=delay.promise;
+  paste([{type:"application/pdf"}]);await flush();
+  $("readPages").onclick();await settle();
+  assert.match($("loadingText").textContent,/Page 1/);
+  $("cancel").onclick();
+  $("cancelPages").onclick();$("paste").onclick();
+  delay.resolve();await flush();await flush();
+  assert.equal(calls.filter(c=>c.route==="/api/page").length,1);
+  assert.equal(state.request.cells[1][1],"100");
+  assert.equal(writes.length,0);
+});
+
+test("review separates figures from labels without clearing unreviewed number conflicts",async()=>{
+  const {$,state,flush}=await pane();
+  state.scan={tables:[{cells:[["Fund","Balance"],["Alpha","150"],["Beta","234"]],
+    checks:[["Fund","Balance"],["Alpine","15"],["Beta","(234)"]],
+    decisions:{"1:0":{value:"Alpha",uncertain:true,reason:"Label.",passes:2}}}]};
+  $("paste").onclick();await flush();
+  $("reviewChoices").onclick();
+  assert.equal($("reviewFilters").hidden,false);
+  $("filterFigures").onclick();
+  assert.match($("difference").textContent,/B2 .*1 of 2/);
+  assert.match($("cellContext").textContent,/Alpha .*Balance/);
+  assert.equal($("keepRemaining").hidden,true);
+  $("filterLabels").onclick();
+  assert.match($("difference").textContent,/A2 .*1 of 1/);
+  $("acceptChoice").onclick();
+  assert.match($("summary").textContent,/2 uncertain/);
+  assert.equal($("reviewFilters").hidden,true);
+  assert.match($("difference").textContent,/B2 .*1 of 2/);
+});

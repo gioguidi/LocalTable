@@ -128,6 +128,12 @@ public enum Workbook {
             .replacingOccurrences(of: "\r", with: "&#13;")
     }
 
+    // Match finance.py and the pane's fixed set of Excel number formats.
+    private static let currencyCodes: Set<String> = [
+        "USD", "EUR", "GBP", "JPY", "CNY", "CAD", "AUD", "CHF", "INR", "HKD", "NZD", "SGD",
+        "SEK", "NOK", "DKK", "MXN", "BRL", "ZAR", "PLN", "CZK", "HUF", "RON", "KRW", "RUB"
+    ]
+
     /// Hints only disambiguate separators in Automatic mode. User overrides stay strict.
     private static func numeric(_ raw: String, mode: Numbers, columnHint: Numbers = .automatic)
         -> (value: String, format: String, percentDigits: Int)? {
@@ -143,22 +149,46 @@ public enum Workbook {
         // final digit (12,32€). A column hint cannot resolve that. Accept
         // an explicit locale or a separated suffix such as 12,32 €.
         if mode == .automatic,
-           s.wholeMatch(of: /[()+\-−‒–]?[1-9][0-9]{0,2}[.,][0-9]{1,2}[$€£¥]\)?/) != nil {
+           s.wholeMatch(of: /[()+\-−‒–]?[1-9][0-9]{0,2}[.,][0-9]{1,2}[$€£¥₹₩₽]\)?/) != nil {
             return nil
         }
-        // Currency can sit inside or outside the sign, e.g. $ (126) or ($126).
+        // Currency can sit inside or outside the sign, e.g. $ (126) or
+        // (CHF 126). A code must be a separate token. Keep USD123 as text.
+        let spaces = " \u{00a0}\u{2009}\u{202f}"
+        let symbols = "$€£¥₹₩₽"
         func takeCurrency() -> String {
-            if let symbol = s.first, "$€£¥".contains(symbol) {
+            if s.hasPrefix("R$") {
+                s = s.dropFirst(2).trimmingCharacters(in: .whitespaces)
+                return "R$ "
+            }
+            if let symbol = s.first, symbols.contains(symbol) {
                 s = s.dropFirst().trimmingCharacters(in: .whitespaces)
                 return String(symbol)
             }
-            if let symbol = s.last, "$€£¥".contains(symbol) {
+            if let symbol = s.last, symbols.contains(symbol) {
                 s = s.dropLast().trimmingCharacters(in: .whitespaces)
                 return String(symbol)
             }
+            if let first = s.first, first.isUppercase,
+               let separator = s.dropFirst(3).first, spaces.contains(separator),
+               currencyCodes.contains(String(s.prefix(3))) {
+                let code = String(s.prefix(3))
+                s = s.dropFirst(3).trimmingCharacters(in: .whitespaces)
+                return code + " "
+            }
+            if let last = s.last, last.isUppercase,
+               let separator = s.dropLast(3).last, spaces.contains(separator),
+               currencyCodes.contains(String(s.suffix(3))) {
+                let code = String(s.suffix(3))
+                s = s.dropLast(3).trimmingCharacters(in: .whitespaces)
+                return code + " "
+            }
             return ""
         }
-        var currency = takeCurrency()
+        // Allow both (1.2%) and (1.2) %, never two units or two signs.
+        var percent = s.hasSuffix("%")
+        if percent { s = s.dropLast().trimmingCharacters(in: .whitespaces) }
+        var currency = percent ? "" : takeCurrency()
         let parens = s.hasPrefix("(") && s.hasSuffix(")")
         if parens { s = String(s.dropFirst().dropLast()).trimmingCharacters(in: .whitespaces) }
 
@@ -167,14 +197,14 @@ public enum Workbook {
             minus = sign != "+"
             s = s.dropFirst().trimmingCharacters(in: .whitespaces)
         }
-        let percent = s.hasSuffix("%")
-        if percent {
-            guard currency.isEmpty else { return nil }
-            s.removeLast()
-        } else if currency.isEmpty {
-            currency = takeCurrency()
+        if !percent && currency.isEmpty {
+            if s.hasSuffix("%") {
+                percent = true
+                s = s.dropLast().trimmingCharacters(in: .whitespaces)
+            } else {
+                currency = takeCurrency()
+            }
         }
-        s = s.trimmingCharacters(in: .whitespaces)
         // Count the implicit zero too, so .25 and 0.25 have identical
         // precision limits and never ask Excel for 15 decimal places.
         let leadingDecimal = s.hasPrefix(".") || s.hasPrefix(",")
@@ -182,13 +212,17 @@ public enum Workbook {
 
         // A space is a thousands separator only between complete groups.
         // Do not concatenate split cells or strip a misplaced space.
-        let spaces = " \u{00a0}\u{2009}\u{202f}"
         let spaced = s.contains(where: spaces.contains)
+        let apostrophe = s.contains("'") || s.contains("’")
         if spaced {
             let grouped = String(s.map { spaces.contains($0) ? Character(" ") : $0 })
             guard grouped.wholeMatch(of: /[1-9][0-9]{0,2}(?: [0-9]{3})+(?:[.,][0-9]+)?/) != nil
             else { return nil }
             s = grouped.filter { $0 != " " }
+        } else if apostrophe {
+            guard s.wholeMatch(of: /[1-9][0-9]{0,2}(?:(?:'[0-9]{3})+|(?:’[0-9]{3})+)(?:[.,][0-9]+)?/) != nil
+            else { return nil }
+            s = s.filter { $0 != "'" && $0 != "’" }
         }
         if leadingDecimal { s = "0" + s }
         let us = mode != .italian && s.wholeMatch(of: /(?:0|[1-9][0-9]*|[1-9][0-9]{0,2}(?:,[0-9]{3})+)(?:\.[0-9]+)?/) != nil
@@ -202,7 +236,7 @@ public enum Workbook {
         let decimal: Character = useUS ? "." : ","
         let parts = s.filter { $0 != group }.split(separator: decimal)
         let fraction = parts.count == 2 ? String(parts[1]) : ""
-        let mask = (currency.isEmpty ? "" : "&quot;\(currency)&quot;") + (spaced || s.contains(group) ? "#,##0" : "0")
+        let mask = (currency.isEmpty ? "" : "&quot;\(currency)&quot;") + (spaced || apostrophe || s.contains(group) ? "#,##0" : "0")
             + (fraction.isEmpty ? "" : "." + String(repeating: "0", count: fraction.count)) + (percent ? "%" : "")
         var value = String(parts[0])
         if percent {
