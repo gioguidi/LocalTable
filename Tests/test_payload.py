@@ -59,8 +59,14 @@ class PayloadTests(unittest.TestCase):
                 ["East","3,400"],["West","1,110,000"],["Center","$3,400"],
                 ["Other","-3,400"],["Code","3,100"],["Employees","3,050"]]
         data = payload(rows)
-        self.assertEqual(data["reports"][0]["groupedUS"], [[2,1],[3,1],[4,1]])
-        self.assertEqual([r[1] for r in data["values"][2:5]], [-2400,3400,1110000])
+        # An explicit dollar prefix can supply evidence for a matching
+        # converted amount. Signed text, identifiers and counts stay out.
+        self.assertEqual(data["reports"][0]["groupedUS"], [[2,1],[3,1],[4,1],[5,1]])
+        self.assertEqual([r[1] for r in data["values"][2:6]], [-2400,3400,1110000,3400])
+        for token in ("$3,40", "$3.400", "$3,400%", "($3,400", "$3,400*"):
+            altered = [row[:] for row in rows]
+            altered[5][1] = token
+            self.assertNotIn([5,1],payload(altered)["reports"][0].get("groupedUS",[]))
         for mode in ("text","italian","us"):
             self.assertNotIn("groupedUS",payload(rows,mode)["reports"][0])
         # A caller-supplied mode must not qualify an ambiguous table.

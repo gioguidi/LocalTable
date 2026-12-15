@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import secrets
 import shutil
@@ -28,6 +29,26 @@ RENEW_BEFORE = 30 * 24 * 60 * 60
 
 class Problem(Exception):
     pass
+
+
+def check_mac(home):
+    """Check local prerequisites before opening a transaction or creating files."""
+    if os.geteuid() == 0:
+        raise Problem("Run setup in your own Mac account without sudo.")
+    if sys.platform != "darwin" or platform.machine() != "arm64":
+        raise Problem("Use an Apple silicon Mac and open Terminal without Rosetta.")
+    major = platform.mac_ver()[0].split(".")[0]
+    if not major.isdigit() or int(major) < 26:
+        raise Problem("LocalTable requires macOS 26 or later. Check Apple menu → About This Mac.")
+    if (sys.implementation.cache_tag != "cpython-313" or
+            sys.version_info[:2] != (3, 13)):
+        raise Problem("Install the standard arm64 Python 3.13 with brew install python@3.13.")
+    # Excel can live outside these folders. Never launch it or block setup
+    # based on an application path.
+    if not any((folder / "Microsoft Excel.app").is_dir()
+               for folder in (Path("/Applications"), home / "Applications")):
+        print("Excel was not found in Applications. Check that desktop Excel for Mac is installed.",
+              flush=True)
 
 
 def reject_link(path):
@@ -121,7 +142,12 @@ class Mac:
 
     def validate_stage(self, stage):
         from integrity import verify_runtime
-        verify_runtime(stage)
+        try:
+            receipt = verify_runtime(stage)
+        except (OSError, ValueError) as error:
+            raise Problem("Runtime differs from the packaged build or could not be verified. "
+                          "Run brew reinstall gioguidi/tap/localtable or rebuild from verified source.") from error
+        print(f"Verified LocalTable {receipt['version'].removesuffix('.0')} package.", flush=True)
 
     def validate(self, root):
         from integrity import verify_installed
@@ -168,8 +194,12 @@ class Mac:
         if not subprocess.run(check, capture_output=True).returncode:
             return
         print("Approve LocalTable on localhost in your login keychain if prompted.", flush=True)
-        subprocess.run(["/usr/bin/security", "add-trusted-cert", "-r", "trustRoot", "-p",
-                        "ssl", "-s", "localhost", "-k", self.keychain, cert], check=True)
+        try:
+            subprocess.run(["/usr/bin/security", "add-trusted-cert", "-r", "trustRoot", "-p",
+                            "ssl", "-s", "localhost", "-k", self.keychain, cert], check=True)
+        except subprocess.CalledProcessError as error:
+            raise Problem("macOS did not approve the local certificate. Unlock your login keychain, "
+                          "rerun setup, and approve only LocalTable on localhost.") from error
         for _ in range(20):
             if not subprocess.run(check, capture_output=True).returncode:
                 return
@@ -310,9 +340,14 @@ class Registration:
                 raise Problem(f"Unrecognized registration at {dest}. No files were replaced.")
         return exists
 
-    def prepare(self, exists):
+    def preflight(self):
+        """Also usable without a setup lock. No writes, service changes or recovery."""
+        self.check_paths()
+        if regular(self.journal):
+            raise Problem("A LocalTable setup is pending. Let it finish or rerun the installer to recover.")
         if not self.stage.is_dir():
-            raise Problem("Missing staged runtime. Run ./Pane/stage.sh before installing.")
+            raise Problem("Missing staged runtime. Run ./Pane/stage.sh from verified source "
+                          "or brew reinstall gioguidi/tap/localtable.")
         check_tree(self.stage)
         if (not (self.stage / "bin/LocalTableOCR").is_file()
                 or not os.access(self.stage / "bin/LocalTableOCR", os.X_OK)
@@ -323,6 +358,30 @@ class Registration:
         if any((self.stage / name).exists() for name in private):
             raise Problem("The build contains a private identity or an unexpected optional reader.")
         self.mac.validate_stage(self.stage)
+        exists = self.previous()
+        loaded = self.mac.loaded()
+        if loaded and not (exists and regular(self.agent)):
+            raise Problem("An unrecognized LocalTable login helper is already loaded.")
+        if not loaded and self.mac.busy():
+            raise Problem("Another process is using port 43827. Close the conflicting app and rerun setup.")
+        vendor = self.root / "third-vendor"
+        if exists and vendor.exists():
+            from third_integrity import LEGACY_VERSION, state, verify_payload
+            try:
+                version, enabled = state(vendor)
+                if version == LEGACY_VERSION:
+                    print("The optional reader needs an upgrade. Setup will use downloads or --offline DIR.",
+                          flush=True)
+                else:
+                    verify_payload(vendor)
+                    status = "enabled" if enabled else "disabled"
+                    print(f"Verified the optional reader ({status}). No reader download needed.", flush=True)
+            except (OSError, ValueError) as error:
+                raise Problem("Could not verify the optional reader. Restore the verified third-vendor "
+                              "folder before installing.") from error
+        return exists, loaded
+
+    def prepare(self, exists):
         # Start from a clean release. Overlaying a new distribution on an old
         # one can retain obsolete scripts, native libraries, or Python modules.
         self.new.mkdir(mode=0o700)
@@ -415,12 +474,8 @@ class Registration:
         self.journal.unlink()
 
     def register(self):
-        exists = self.previous()
-        loaded = self.mac.loaded()
-        if loaded and not (exists and regular(self.agent)):
-            raise Problem("An unrecognized LocalTable login helper is already loaded.")
-        if not loaded and self.mac.busy():
-            raise Problem("Another process is using the LocalTable port (43827).")
+        exists, loaded = self.preflight()
+        print("[2/4] Preparing the local readers and localhost certificate…", flush=True)
         for dest in self.descriptors:
             dest.parent.mkdir(parents=True, exist_ok=True)
         fresh = self.prepare(exists)
@@ -429,6 +484,7 @@ class Registration:
             raise Problem("The registration changed during preparation. Rerun installation.")
         files = {d.name: [digest(d), digest(self.new / d.name)] for d in self.descriptors}
         write_atomic(self.journal, json.dumps(dict(files=files, loaded=loaded, fresh=fresh)).encode())
+        print("[3/4] Registering the sidebar and testing the login helper…", flush=True)
         self.mac.trust(self.new / "localhost.pem")
         if loaded:
             self.mac.stop()
@@ -467,12 +523,14 @@ class Registration:
             fallback = self.root / FALLBACK
             if not fallback.exists():
                 vba.rename(fallback)
-        print("Sidebar registered. Checking the helper with a sample…", flush=True)
+        print("[4/4] Sidebar registered. Testing a sample picture. This can take longer the first time…",
+              flush=True)
         try:
             self.mac.verify(self.root)
         except (KeyboardInterrupt, OSError, subprocess.SubprocessError):
             raise Problem("Registration completed. Run localtable check or rerun the installer to finish verification.")
         print("LocalTable is ready. Reopen Excel and choose Home → LocalTable.")
+        print("If the button is missing, select Home → Add-ins → LocalTable once.")
 
     def remove(self):
         if not self.previous():
@@ -526,13 +584,23 @@ def setup_lock(home):
 def main():
     os.umask(0o077)
     offline = None
-    if sys.argv[1:3] == ["install", "--offline"] and len(sys.argv) == 4:
+    check_only = sys.argv[1:] == ["install", "--check"]
+    if (sys.argv[1:3] == ["install", "--offline"] and len(sys.argv) == 4
+            and sys.argv[3] and sys.argv[3] != "--check"):
         offline = Path(sys.argv[3])
         if not offline.is_dir():
             raise Problem("Expected an offline reader assets directory.")
-    elif sys.argv[1:] not in (["install"], ["remove"]):
-        raise Problem("Expected install [--offline DIR] or remove.")
+    elif not check_only and sys.argv[1:] not in (["install"], ["remove"]):
+        raise Problem("Expected install [--offline DIR], install --check, or remove.")
     registration = Registration(Path.home(), HERE.parent, Mac(Path.home()), offline=offline)
+    if sys.argv[1] == "install":
+        print(("Preflight • " if check_only else "[1/4] ") + "Checking this Mac, package, and registration…",
+              flush=True)
+        check_mac(registration.home)
+        if check_only:
+            registration.preflight()
+            print("Preflight passed. No changes made. Quit Excel and rerun this command without --check.")
+            return
     with registration.locked():
         if sys.argv[1] == "install":
             registration.install()
@@ -547,5 +615,8 @@ if __name__ == "__main__":
         sys.exit("LocalTable setup was interrupted. Rerun the same command to resume.")
     except Problem as error:
         sys.exit(str(error))
+    except PermissionError:
+        sys.exit("macOS denied file access. Run setup from your own account, allow access to Excel’s "
+                 "folder if prompted, and rerun setup. On a managed Mac, ask your administrator.")
     except (ValueError, KeyError, OSError, subprocess.SubprocessError) as error:
         sys.exit(f"LocalTable setup failed ({type(error).__name__}). Check file access and rerun the same command.")

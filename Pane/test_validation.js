@@ -28,11 +28,12 @@ test("saved spelling cannot hide failed totals or independent crop warnings",asy
   assert.deepEqual(draft.arithmetic.caution,[[1,1]]);
 });
 
-test("grouping evidence must point inside its own table",async()=>{
+test("grouping and balance evidence must point inside their own table",async()=>{
   const {applyReports}=await validation;
   const draft={cells:[["Item","Amount"]],edited:new Set()};
-  for (const groupedUS of [true,[[1,0]],[[0,2]],[[0,-1]],[[0,1,2]],[[0,"1"]]])
-    assert.throws(()=>applyReports([draft],{reports:[{...exact,groupedUS}]}));
+  for (const field of ["groupedUS","balanced"])
+    for (const bad of [true,[[1,0]],[[0,2]],[[0,-1]],[[0,1,2]],[[0,"1"]]])
+      assert.throws(()=>applyReports([draft],{reports:[{...exact,[field]:bad}]}));
 });
 
 test("each block needs its own result before Auto-insert",async()=>{

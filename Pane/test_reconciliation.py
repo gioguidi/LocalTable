@@ -20,6 +20,37 @@ def process(first, alternatives, readings=None, redacted=()):
 
 
 class ReconciliationTests(unittest.TestCase):
+    def test_a_damaged_dollar_sign_requires_exact_cents_and_a_statement_context(self):
+        neighbors = ["Opening balance","($564.90)"]
+        peers = ["2024","$600.01","($145.78)"]
+        result = choose("S314.67","$314.67",91,local="S314.67",peers=peers,neighbors=neighbors)
+        self.assertEqual(result["value"],"$314.67")
+        self.assertTrue(result["uncertain"])
+        for second,row,column in [
+            ("$314.68",neighbors,peers), ("$314.67",neighbors,["$321.00"]),
+            ("$314.67",["Serial","$129.00"],peers), ("$314.67",["Opening balance","800"],peers),
+            ("€314.67",neighbors,peers), ("($314.67)",neighbors,peers),
+        ]:
+            result = choose("S314.67",second,91,local="S314.67",peers=column,neighbors=row)
+            self.assertEqual(result["value"],"S314.67")
+
+    def test_a_shared_crop_can_miss_the_crossbar_in_a_statement_label(self):
+        for text in ("Revenue", "Total liabilities", "Totale", "Opening balance"):
+            cropped = text.replace("e","c",1)
+            decision = choose(text,cropped,94,cropped,91,cropped,neighbors=["4,200"])
+            self.assertEqual(decision["value"],text)
+            self.assertFalse(decision["uncertain"])
+        for text,cropped,neighbors,fallback in [
+            ("Reference","Refcrence",["300"],False),
+            ("Revenue","Rcvenuc",["300"],False),
+            ("Revenue","Rcvenue",["Notes"],False),
+            ("Revenue","Rcvenue",["300"],True),
+            ("Revenue 2","Revenuc 2",["300"],False),
+        ]:
+            with self.subTest(text=text,cropped=cropped):
+                decision = choose(text,cropped,94,cropped,91,cropped,neighbors=neighbors,fallback=fallback)
+                self.assertEqual(decision["value"],cropped)
+
     def test_fallback_cannot_count_the_first_crop_as_its_own_confirmation(self):
         decision = choose("48,000", "45,000", 92, "48,000", 89, fallback=True)
         self.assertEqual(decision["passes"], 0)

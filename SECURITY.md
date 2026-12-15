@@ -23,3 +23,10 @@ Build downloads have pinned digests. The installer checks the staged runtime fil
 The optional reader has a separate pinned file inventory. Setup, helper startup with the reader enabled, and `localtable check` verify the installed libraries and model locally. The helper keeps a fingerprint of verified file metadata in memory and repeats the full check on changes. The worker checks the fingerprint before importing native libraries and hashes the model itself. A failed helper check disables the optional reader for affected scans and pauses automatic image insertion. These checks help detect drift. They cannot protect a compromised user account or changes to the verifier itself.
 
 The sidebar does not make periodic update requests. Reinstall after upgrading the package. Run `localtable check` to verify the registered helper, serving files, and a sample import. Review [dependency notices](THIRD_PARTY_NOTICES.md) and [installation details](docs/INSTALL.md) before distributing any derived build.
+
+
+## Maintainer checks before signing
+
+The [release check](script/security_check.py) uses authenticated, read-only GitHub requests. It lists open code and secret scanning alerts, checks code quality findings where available, verifies the pinned Actions revision, and queries GitHub's reviewed advisories for nine dependency pins. It reports unavailable Code Quality separately. It never prints secret values or sends workbook contents, images, or local OCR results.
+
+The check runs on the publishing Mac before signing. It has no scheduler, mailing list, issue creation, or AI Scan trigger. Users of the installed sidebar do not need GitHub credentials. Existing GitHub account and repository notification settings are independent. The advisory search covers the explicit Python, Office.js, and GitHub Actions pins. It does not establish the safety of bundled native libraries, model weights, or the host system. See the [release checklist](docs/DEVELOPMENT.md#release-checklist).

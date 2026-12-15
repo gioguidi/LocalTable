@@ -1,4 +1,4 @@
-# Install LocalTable 1.8.1 on Mac
+# Install LocalTable 1.9.0 on Mac
 
 [Walkthrough](../README.md) · [Homebrew](#homebrew) · [Dependencies](#dependencies) · [Manual install](#build-and-install) · [Optional reader](#optional-third-reader) · [Update](#update) · [Remove](#remove) · [Troubleshooting](#troubleshooting)
 
@@ -13,16 +13,19 @@ brew install gioguidi/tap/localtable && localtable install
 ```
 
 1. **Homebrew builds LocalTable.** The full name selects the project’s [formula](https://github.com/gioguidi/homebrew-tap/blob/main/Formula/localtable.rb) in the [public tap](https://github.com/gioguidi/homebrew-tap). Homebrew installs **CPython 3.13** automatically, checks the source and dependencies, compiles the Swift worker, and installs the `localtable` command. See [Homebrew’s formula trust guide](https://docs.brew.sh/Tap-Trust)
-2. **LocalTable registers the sidebar.** The second command runs after the build succeeds. If prompted, approve **LocalTable on localhost** in your login keychain. First-time setup can take longer while macOS prepares Apple Vision with a sample picture
+2. **Follow the four setup steps in Terminal.** The installer checks your Mac and package, prepares the readers and certificate, registers the sidebar, and tests a sample picture. If prompted, approve **LocalTable on localhost** in your login keychain. The first picture can take longer while macOS prepares Apple Vision
 3. **Open Excel.** Wait for **LocalTable is ready**. Choose **Home → LocalTable**. If the button is missing, load it once from **Home → Add-ins**. Follow the [sample walkthrough](../README.md#your-first-import)
 
 If you ran only `brew install`, quit Excel and run `localtable install` to finish. A previous manual installation uses the same sidebar and identity. If you have an older optional third reader, see [offline migration](#migrate-an-existing-third-reader) before running the second command.
+
+**Want to check first?** After Homebrew builds the package, run `localtable install --check`. You can leave Excel open. A successful check ends with **Preflight passed**. Save your work, quit Excel, and run `localtable install` when ready. The normal installer repeats the checks automatically.
 
 **Sharing with someone else?** Send them the full command above or [this guide](https://github.com/gioguidi/LocalTable/blob/main/docs/INSTALL.md#homebrew). Each account creates its own local identity. Keep your installed folder, certificate, and generated Excel manifest private.
 
 | Command | What it does |
 | --- | --- |
 | `localtable --version` | Prints the version installed by Homebrew |
+| `localtable install --check` | Checks prerequisites, package files, and registration conflicts before installing or updating |
 | `localtable check` | Checks the installed files, Excel registration, login helper, and certificate, then tests OCR and number conversion with the sample |
 | `brew test gioguidi/tap/localtable` | Tests the packaged command and readers without registering the add-in |
 | `localtable --help` | Lists available commands |
@@ -66,10 +69,10 @@ This release depends on Mac frameworks, Apple silicon OCR libraries, Keychain, a
 
 ### 1. Get and verify the source
 
-Download **Source code (tar.gz)** from the [1.8.1 release](https://github.com/gioguidi/LocalTable/releases/tag/v1.8.1) and expand it. In Terminal, type `cd` followed by a space, drag the expanded folder into Terminal, and press Return. Alternatively, clone the tag.
+Download **Source code (tar.gz)** from the [1.9.0 release](https://github.com/gioguidi/LocalTable/releases/tag/v1.9.0) and expand it. In Terminal, type `cd` followed by a space, drag the expanded folder into Terminal, and press Return. Alternatively, clone the tag.
 
 ```sh
-git clone --branch v1.8.1 https://github.com/gioguidi/LocalTable.git
+git clone --branch v1.9.0 https://github.com/gioguidi/LocalTable.git
 cd LocalTable
 ```
 
@@ -79,7 +82,7 @@ Before building, check the release signing key against the fingerprint below. Us
 shasum -a 256 release/signing.pub
 ```
 
-The SHA-256 fingerprint for the 1.8.1 release key is `1be714bda045f5d827ea4079fba4ceb968f7a16668d479a246eddf4afa09e2da`. If it matches, verify the signed source files from the project root.
+The SHA-256 fingerprint for the 1.9.0 release key is `1be714bda045f5d827ea4079fba4ceb968f7a16668d479a246eddf4afa09e2da`. If it matches, verify the signed source files from the project root.
 
 ```sh
 ./script/verify_source.sh
@@ -103,6 +106,8 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./Pane/stage.sh
 
 ### 3. Register the sidebar
 
+Optionally run `./Install\ Sidebar.command --check` from the staged source folder or expanded personal ZIP. This is the same preflight as `localtable install --check` for Homebrew. It reads local files and helper status without installing, downloading anything, or changing trust. It can warn about a missing Excel app in the usual folders. It cannot confirm your Excel license, add-in permissions, or worksheet access. Use the [workbook check](#4-load-it-and-check-the-result) after setup.
+
 Save your work, quit Excel completely with **⌘Q**, and run the installer from the same directory. You can review the [installer](../Pane/installer.py) and [certificate script](../Pane/new_certificate.sh) before proceeding.
 
 ```sh
@@ -119,7 +124,7 @@ Open a blank workbook. Look for **LocalTable** on the **Home** ribbon. If it is 
 
 Select **C3** and click **Try a sample table → Insert table**. Confirm **D4** contains `1250` and **F4** displays `40%`. Click **Undo** before editing. Follow the [screenshot walkthrough](../README.md#your-first-import) for a clipboard import.
 
-Check the version under **Insert table** at the bottom of the Excel sidebar. After an upgrade, it should read **LocalTable v1.8.1**. If the previous version is still visible, save your work, quit Excel, rerun the registration step, and reopen Excel. The sidebar reads its version locally. The command `localtable --version` shows the Homebrew package version, which can differ until registration is complete.
+Check the version under **Insert table** at the bottom of the Excel sidebar. After an upgrade, it should read **LocalTable v1.9.0**. If the previous version is still visible, save your work, quit Excel, rerun the registration step, and reopen Excel. The sidebar reads its version locally. The command `localtable --version` shows the Homebrew package version, which can differ until registration is complete.
 
 ## Optional third reader
 
@@ -185,7 +190,7 @@ If the formula is already current, run `localtable install` directly. For a **ma
 
 Upgrading from 1.4.x moves the optional reader to CPython 3.13 and keeps its enabled or disabled state. Setup reuses the previous model and license when their hashes match and fetches the required Python 3.13 wheels. A two-reader installation skips this step.
 
-For an **offline migration**, use the 1.8.1 `--sources` command under [Optional third reader](#optional-third-reader) to prepare the files in advance. After upgrading the Homebrew formula or staging the manual build, replace the usual registration command with the matching command below. The `--offline DIR` flag covers optional reader migration during registration. Homebrew and a first source build still need their dependencies.
+For an **offline migration**, use the 1.9.0 `--sources` command under [Optional third reader](#optional-third-reader) to prepare the files in advance. After upgrading the Homebrew formula or staging the manual build, replace the usual registration command with the matching command below. The `--offline DIR` flag covers optional reader migration during registration. Homebrew and a first source build still need their dependencies.
 
 ```sh
 # Homebrew
@@ -227,6 +232,9 @@ Removal stops the helper, removes the matching certificate and trust, and moves 
 | --- | --- |
 | `brew` is missing | See [Homebrew installation](https://brew.sh) or use the [manual source build](#build-and-install) with your own arm64 CPython 3.13 |
 | `localtable` is missing after a build | Check `brew list --versions gioguidi/tap/localtable`. If installed, run `"$(brew --prefix gioguidi/tap/localtable)/bin/localtable" install` |
+| Preflight passed but LocalTable is missing | Run `localtable install` without `--check` to register it. Use `localtable check` afterward to repeat the sample test |
+| Port 43827 is in use | Close the conflicting application if you recognize it. Ask your administrator if you are unsure. Retry with `localtable install --check` |
+| Setup stops during certificate approval | Unlock the login keychain and run the installer again. Only approve **LocalTable on localhost** |
 | Setup pauses while preparing recognition | Let the first sample finish. If the sample times out, wait for Vision to finish preparing and run `localtable check` once |
 | Another LocalTable setup is running | Let the installation, removal, or reader setup finish before retrying. After a forced interruption, rerun the installer first |
 | Missing runtime files | From the source directory, run `./Pane/stage.sh` successfully before the installer. For Homebrew, reinstall the formula |

@@ -9,6 +9,8 @@ This optional benchmark measures how many printed amounts become usable Excel nu
 
 The default set has **16 distinct excerpts, 401 amounts, and 26 images**. The two resolutions of each modern table overlap. Only the historical annual reports are paper scans.
 
+Across all three public sets, there are **41 images of 25 excerpts**, with **1,074 scored positions**. The [synthetic financial suite](#synthetic-financial-suite) adds 120 images with 1,861 positions, bringing coverage to **161 images and 2,935 positions**. Keep the results separate. Generated data can expose rounding, layout, and conversion errors, but it cannot predict accuracy on another issuer's report.
+
 ## Prepare the images
 
 From the project root, use a separate environment to render the PDFs. This step needs PyMuPDF and Poppler’s `pdftoppm`. The reference images used PyMuPDF 1.26.5 and Poppler 26.12.0. Rendering may vary with library versions. Skip dependency installation if those tools are already available.
@@ -81,6 +83,31 @@ dist/filing-tools/bin/python Tests/PublicFilings/prepare.py --issuers --work dis
 
 Check the year headers separately. In the initial 150 dpi Amazon assets run, the 2024 header landed above the currency symbol, one column left of the amounts. The [map](issuers/layout.json) scores the two columns of amounts.
 
+## Synthetic financial suite
+
+Run this suite independently of PDF preparation. It uses the same staged reader, Node.js host, and timing boundary as the public sets. The [generator](../benchmark_financial.py) creates 12 types of financial tables with 10 renderings each. Each image uses different figures, with two to four years in ascending or descending order. The [Swift renderer](../render_financial.swift) uses standard Mac fonts, grids, horizontal rules, plain and banded rows, JPEG compression, and slight rotation. These are synthetic images, including those with simulated scan artifacts.
+
+Use the [normal Mac build tools](../../docs/INSTALL.md#dependencies), Node.js 20 or later, and a fresh work directory. Skip staging if you have already built this checkout.
+
+```sh
+set -e
+source Pane/python.sh
+./Pane/stage.sh
+"$PYTHON" -I -B -S Tests/benchmark_financial.py --root dist/pane/stage --work dist/financial
+```
+
+Use `--limit 2` for a smoke test or `--render-only` to inspect the images without recognition. Rendering does not access the network, Excel, or the clipboard. The optional reader configuration depends on the chosen `--root`. To test just the references and scorer, run `python3.13 -I -B -S Tests/test_benchmark_financial.py`.
+
+The inputs cover income, balance sheets, cash flow, allowances, expenses, euro amounts with decimal commas, yields, production costs, per-share figures, rounded revenue, returns, and leases. Cash and allowance balances carry forward across years. The rounded revenue tables show independent rounding, so each printed total differs by one from the sum of its printed components. Only the **printed** amount receives credit.
+
+Compare `images/`, `references.json`, `images.json` (SHA-256 digests), and `outputs/` under the work directory. Figures are reproducible from the named seeds. Rendering can vary by macOS or font version. The runner passes only pixels to the reader. It writes the aggregate and per-image results for Automatic mode to `scores.json`.
+
+- `typed` requires an exact signed Excel number at the original row and column and a matching percentage flag. For example, 4.105% must produce 0.04105 with that flag. Currency formatting is outside this score
+- `wrongNumber`, `text`, and `missing` count all other outcomes. A failed read leaves every amount in the denominator. A shifted figure is scored at its actual output position, without realignment
+- `layoutErrors` counts images with a changed grid size, a split, or no table. `complete` requires the correct dimensions and every amount correct. `attemptsWithMisses` counts simulated insertions that failed this test
+- `labelErrors` counts exact text mismatches in headings and row labels, including case changes. `attemptsWithLabelErrors` records simulated insertions with any such mismatch. Both are separate from numeric accuracy
+- `typedOrange`, `otherOrange`, and `orange` measure preview warnings as in the public sets. Median and maximum seconds cover recognition only
+
 ## Review queue comparison
 
 **Release 1.8.0** produced 406 orange flags across 41 images, compared with 694 in 1.7.1. Correct numbers flagged for review fell from 456 to 224. Of 1,074 labeled positions, 1,043 received the correct Excel number (97.1%), 10 held matching text, 20 held other text, and one was missing. No labeled position received an incorrect number. Seven more values became numbers in the 85 dpi Walmart comprehensive income excerpt after the signed attribution check. Five of the seven retained an OCR warning.
@@ -144,7 +171,7 @@ Timing starts after model preparation and excludes Excel writes. A separate cold
 
 ## Check alignment before interpreting results
 
-Compare `images/NAME.png` with `outputs/NAME.json` under the work directory, especially `automatic.request.cells`. The [default map](layout.json) was audited against a 1.6.0 run. For the older baseline, use `--layout Tests/PublicFilings/layout-1.5.0.json`. The scorer rejects changed dimensions, changed table splits, repeated coordinates, and mixed runs. It cannot detect semantic row shifts that preserve the same dimensions.
+Compare `images/NAME.png` with `outputs/NAME.json` under the work directory, especially `automatic.request.cells`. The [default map](layout.json) tracks the reviewed positions. In 1.9.0 the lower-resolution cash flow statement from Meta preserves the date heading and the first line of the wrapped adjustment label. It uses the same 20-row layout as the full-size image. Earlier versions used 18 rows for this excerpt. Its reference figures and year columns are unchanged. For the older baseline, use `--layout Tests/PublicFilings/layout-1.5.0.json`. The scorer rejects changed dimensions, changed table splits, repeated coordinates, and mixed runs. It cannot detect semantic row shifts that preserve the same dimensions.
 
 If a layout differs, copy `layout.json` into the work directory and update the affected entries after inspecting the image and proposed grid. Keep the reference amounts unchanged. `shape` gives the full grid height and width, and `blocks` lists those dimensions for each detected table before stacking. `rows` and `columns` map source amount rows and year columns to one-based grid positions, including any separator rows. Use `null` for a lost or merged position. Never join fragments or move an amount to improve a score. Rerun `score.py` with `--layout dist/filings/layout.json`.
 

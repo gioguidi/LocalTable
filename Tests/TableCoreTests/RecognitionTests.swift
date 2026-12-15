@@ -7,6 +7,38 @@ struct RecognitionTests {
         TextPiece(text: text, box: CGRect(x: x, y: y, width: width, height: 14))
     }
 
+    @Test func onlyRemoveAnEmptyRowWhenEveryLineMatchesRegularSpacing() {
+        let cells = [["Category", "Value"], ["A", "100"], ["B", "80"], ["", ""], ["C", "70"], ["D", "30"]]
+        var table = ReadTable(cells: cells, estimated: false)
+        table.boxes = cells.indices.map { r in
+            [0, 1].map { c in CGRect(x: 80 * c, y: 18 * r, width: 80, height: 18) }
+        }
+        func lines(_ space: Int) -> [TableReader.Line] {
+            var result: [TableReader.Line] = []
+            for (i, row) in cells.filter({ !$0[0].isEmpty }).enumerated() {
+                for (c, text) in row.enumerated() {
+                    let y = i * 20 + 4 + (i >= 3 ? space : 0)
+                    result.append(.init(text: text, box: CGRect(x: 80 * c + 5, y: y, width: 50, height: 12)))
+                }
+            }
+            return result
+        }
+        let corrected = TableReader.alignRows(table, lines: lines(0).reversed())
+        #expect(corrected.cells == cells.filter { !$0[0].isEmpty })
+        #expect(corrected.boxes?[3][1]?.minY == 60)
+        #expect(TableReader.alignRows(table, lines: lines(20)).cells == cells)
+        #expect(TableReader.alignRows(table, lines: Array(lines(0).dropLast())).cells == cells)
+        var split = table
+        split.cells[2][1] = ""
+        split.cells[3][1] = "80"
+        #expect(TableReader.alignRows(split, lines: lines(0)).cells == corrected.cells)
+        #expect(TableReader.alignRows(split, lines: lines(20)).cells == split.cells)
+        split.cells[3][0] = "Another label"
+        #expect(TableReader.alignRows(split, lines: lines(0)).cells == split.cells)
+        table.cells[1][1] = "101"
+        #expect(TableReader.alignRows(table, lines: lines(0)).cells == table.cells)
+    }
+
     @Test func sparseRowsPreservePositions() {
         let observed = [
             piece("99", 270, 61), piece("Fees", 10, 30), piece("$20,400", 115, 30, 65),

@@ -27,6 +27,8 @@ Homebrew builds the [published formula](https://github.com/gioguidi/homebrew-tap
 
 When Terminal says **LocalTable is ready**, reopen Excel and click **Home → LocalTable**. If necessary, load it once from **Home → Add-ins**. Try the [sample](#your-first-import) or run `localtable check` to test the helper. See [Homebrew setup](docs/INSTALL.md#homebrew), [updates](docs/INSTALL.md#update), and [removal](docs/INSTALL.md#remove).
 
+To check the package and your Mac before registering the sidebar, run `localtable install --check` after Homebrew finishes. This leaves Excel, your Keychain, and the installed helper unchanged.
+
 **Already installed?** Save your work and quit Excel. Update both Homebrew and the sidebar with the following command, then reopen Excel.
 
 ```sh
@@ -40,7 +42,7 @@ brew upgrade gioguidi/tap/localtable && localtable install
 2. **Build your copy.** Run the following in Terminal. The first build downloads and verifies Office.js, the image libraries, and English OCR data. Normal scans work offline
 
 ```sh
-git clone --branch v1.8.1 --depth 1 https://github.com/gioguidi/LocalTable.git
+git clone --branch v1.9.0 --depth 1 https://github.com/gioguidi/LocalTable.git
 cd LocalTable
 ./script/verify_source.sh
 ./Pane/stage.sh
@@ -148,6 +150,8 @@ Apple Vision locates rows and columns. Tesseract reads the cells independently. 
 **A separator can change the amount by 1,000×.** If a column mixes `12,345` and `12.345`, compare the flagged cells with the image before selecting a convention. An explicit number setting can change the scale of every table in the import. If you see **Image fallback**, Tesseract supplied the initial table without Apple Vision. Check the draft carefully or retry when Vision is ready. Auto-insert waits on fallback scans and on tables with potentially missing or shifted columns.
 
 The [public financial statement benchmark](Tests/PublicFilings/README.md) tests 10 Form 10-K excerpts at two resolutions and six scans of printed annual reports. Two additional sets include five excerpts from those reports and four from [Amazon and Microsoft](Tests/PublicFilings/README.md#optional-check-on-two-additional-issuers). The benchmark measures amounts in the correct row and year, counts wrong numbers separately from text and blanks, and simulates Auto-insert without opening Excel. The [review queue comparison](Tests/PublicFilings/README.md#review-queue-comparison) tracks how often correct numbers still need a second look.
+
+The [live Excel smoke test](Tests/ExcelSmoke/README.md) checks storage, number formats, and Undo in a disposable workbook using Apple Events. The full ribbon and Office.js connection have a [separate walkthrough](docs/DEVELOPMENT.md#test-in-excel).
 
 In a [1.5.0 baseline](docs/DEVELOPMENT.md#benchmark) on an M1 Pro, the median time through number conversion was **2.03 seconds** for 15 synthetic tables and **2.33 seconds** for eight smaller versions. The small images included a missed dash and a misread label. Hardware, image quality, and first-time model preparation affect results. These timings exclude writing to Excel.
 

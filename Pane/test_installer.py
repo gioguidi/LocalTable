@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import installer as app
+import third_integrity
 
 
 class MockMac:
@@ -121,6 +122,7 @@ class InstallerTests(unittest.TestCase):
         (r.root / app.MARKER).touch()
         (r.root / "server.py").write_text("old")
         (r.root / "third-vendor").mkdir()
+        (r.root / "third-vendor/.version").write_text(third_integrity.LEGACY_VERSION)
         (r.root / "third-vendor/.ready").touch()
         (r.root / "token").write_text("b" * 64)
         app.configure.configure(r.root)
@@ -143,6 +145,108 @@ class InstallerTests(unittest.TestCase):
         self.assertFalse(any(p.exists() for p in (r.agent,r.wef,r.root)))
         self.assertEqual(len(list((r.home/".Trash").glob("*/support/token"))),1)
         self.remove()
+
+    def run_cli(self, *args):
+        with (patch.object(app.os, "umask"), patch.object(app.sys, "argv", ["installer.py", *args]),
+              patch.object(app, "HERE", self.reg.source / "Pane"),
+              patch.object(Path, "home", return_value=self.reg.home),
+              patch.object(app, "Mac", return_value=self.mac),
+              patch.object(app, "check_mac") as check,
+              redirect_stdout(io.StringIO()) as output):
+            app.main()
+            check.assert_called_once_with(self.reg.home)
+            return output.getvalue()
+
+    def test_read_only_preflight_and_phased_setup_use_the_same_checks(self):
+        r = self.reg
+        with patch.object(self.mac, "validate_stage", wraps=self.mac.validate_stage) as validation:
+            message = self.run_cli("install", "--check")
+            self.assertIn("Preflight passed", message)
+            self.assertNotIn("LocalTable is ready", message)
+            self.assertFalse(r.home.exists())
+            self.assertEqual(self.mac.events, [])
+            validation.assert_called_once_with(r.stage)
+            message = self.run_cli("install")
+            self.assertEqual(validation.call_count, 2)
+        phases = [message.index(f"[{n}/4]") for n in range(1, 5)]
+        self.assertEqual(phases, sorted(phases))
+        self.assertIn("Home → Add-ins", message)
+        self.assertTrue(self.mac.running)
+
+    def test_preflight_never_recovers_or_migrates_an_existing_setup(self):
+        self.legacy()
+        r = self.reg
+        identity = {name: app.digest(r.root / name) for name in app.IDENTITY}
+        message = self.run_cli("install", "--check")
+        self.assertIn("optional reader", message)
+        self.assertNotIn((r.root / "token").read_text(), message)
+        self.assertFalse(r.work.exists())
+        r.work.mkdir(mode=0o700)
+        r.journal.write_text("must stay untouched")
+        with self.assertRaisesRegex(app.Problem, "pending"):
+            self.run_cli("install", "--check")
+        self.assertEqual(r.journal.read_text(), "must stay untouched")
+        self.assertEqual(self.mac.events, [])
+        self.assertTrue(self.mac.running)
+        self.assertEqual(identity, {name: app.digest(r.root / name) for name in app.IDENTITY})
+
+    def test_preflight_rejects_conflicts_and_missing_package_without_installing(self):
+        for arguments in [("install", "--check"), ("install",)]:
+            with (patch.object(self.mac, "busy", return_value=True),
+                  self.assertRaisesRegex(app.Problem, "43827")):
+                self.run_cli(*arguments)
+        (self.reg.stage / "server.py").unlink()
+        for arguments in [("install", "--check"), ("install",)]:
+            with self.assertRaisesRegex(app.Problem, "Missing runtime"):
+                self.run_cli(*arguments)
+        self.assertEqual(self.mac.events, [])
+        self.assertFalse(any(p.parent.exists() for p in self.reg.descriptors))
+
+    def test_preflight_checks_the_existing_reader_even_when_disabled(self):
+        self.legacy()
+        vendor = self.reg.root / "third-vendor"
+        (vendor / ".version").write_text(third_integrity.VERSION)
+        (vendor / ".ready").unlink()
+        with self.assertRaisesRegex(app.Problem, "verify the optional reader"):
+            self.run_cli("install", "--check")
+        with patch.object(third_integrity, "verify_payload") as verify:
+            self.assertIn("disabled", self.run_cli("install", "--check"))
+            verify.assert_called_once_with(vendor)
+        self.assertEqual(self.mac.events, [])
+
+    def test_check_option_cannot_be_combined_with_a_change(self):
+        for arguments in [("remove", "--check"), ("install", "--offline", "--check"),
+                          ("install", "--check", "--offline", ".")]:
+            with self.assertRaisesRegex(app.Problem, "Expected install"):
+                self.run_cli(*arguments)
+        self.assertFalse(self.reg.home.exists())
+        self.assertEqual(self.mac.events, [])
+
+    def test_platform_check_explains_unsupported_systems_without_opening_excel(self):
+        with (patch.object(app.os, "geteuid", return_value=501),
+              patch.object(app.sys, "platform", "darwin"),
+              patch.object(app.platform, "machine", return_value="arm64"),
+              patch.object(app.platform, "mac_ver", return_value=("26.0", (), "")),
+              patch.object(Path, "is_dir", return_value=False),
+              redirect_stdout(io.StringIO()) as message):
+            app.check_mac(self.reg.home)
+            self.assertIn("desktop Excel", message.getvalue())
+            with patch.object(app.os, "geteuid", return_value=0), self.assertRaisesRegex(app.Problem, "sudo"):
+                app.check_mac(self.reg.home)
+            with (patch.object(app.platform, "machine", return_value="x86_64"),
+                  self.assertRaisesRegex(app.Problem, "Apple silicon")):
+                app.check_mac(self.reg.home)
+            with (patch.object(app.platform, "mac_ver", return_value=("15.7", (), "")),
+                  self.assertRaisesRegex(app.Problem, "macOS 26")):
+                app.check_mac(self.reg.home)
+            with (patch.object(app.sys, "version_info", (3, 14)), self.assertRaisesRegex(app.Problem, "3.13")):
+                app.check_mac(self.reg.home)
+
+    def test_keychain_denial_explains_how_to_retry(self):
+        with (patch.object(app.subprocess, "run", side_effect=[
+                subprocess.CompletedProcess([], 1), subprocess.CalledProcessError(1, [])]),
+              self.assertRaisesRegex(app.Problem, "approve only LocalTable on localhost")):
+            app.Mac(self.reg.home).trust(self.reg.root / "localhost.pem")
 
     def test_upgrade_preserves_private_identity_optional_reader_and_other_addins(self):
         self.legacy()

@@ -10,7 +10,7 @@ export function warningKey(report) {
 function validReport(report, table) {
   if (!report || !["exact","rounded","different"].every(k=>Number.isInteger(report[k]) && report[k]>=0) ||
       !Array.isArray(report.issues)) return false;
-  return [...numericWarnings,"groupedUS"].every(key => report[key] === undefined || (Array.isArray(report[key]) &&
+  return [...numericWarnings,"groupedUS","balanced"].every(key => report[key] === undefined || (Array.isArray(report[key]) &&
     report[key].every(pair => Array.isArray(pair) && pair.length===2 &&
       pair.every(n=>Number.isInteger(n) && n>=0) && (!table.cells || pair[1]<table.cells[pair[0]]?.length))));
 }

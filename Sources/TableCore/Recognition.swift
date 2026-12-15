@@ -59,10 +59,11 @@ public enum TableReader {
         let documents = try await request.perform(on: image)
         try Task.checkCancellation()
         let size = CGSize(width: image.width, height: image.height)
-        let tables = documents.flatMap { $0.document.tables }.compactMap { grid($0, size: size) }
+        var tables = documents.flatMap { $0.document.tables }.compactMap { grid($0, size: size) }
         var lines = documents.flatMap { $0.document.text.lines }
         let located = lines.map { Line(text: clean($0.transcript),
             box: $0.boundingBox.toImageCoordinates(size, origin: .upperLeft)) }
+        if tables.count == 1 { tables[0] = alignRows(tables[0], lines: located) }
         // A tight crop of a single row can make Vision invent a second row.
         // Recheck only if there is exactly one text region per expected column.
         if let detected = tables.first {
@@ -88,6 +89,67 @@ public enum TableReader {
             guard cells.count == 1, cells[0].sorted() == values.sorted() else { return (tables, located) }
         }
         return (cells.isEmpty ? [] : [ReadTable(cells: cells, estimated: true)], located)
+    }
+
+    /// Sometimes Vision splits one physical row, assigning some or all cells to a new row.
+    /// Require the full transcript in a regular grid before moving any boundary.
+    static func alignRows(_ table: ReadTable, lines: [Line]) -> ReadTable {
+        var cells = table.cells
+        guard !table.estimated, var boxes = table.boxes, boxes.count == cells.count,
+              (6...300).contains(cells.count), let width = cells.first?.count, width > 1,
+              lines.count == (cells.count - 1) * width,
+              cells.allSatisfy({ $0.count == width }), boxes.allSatisfy({ $0.count == width })
+        else { return table }
+        let extra: Int
+        if let blank = cells.firstIndex(where: { $0.allSatisfy(\.isEmpty) }) {
+            extra = blank
+        } else {
+            // Two partial rows must cover exactly one cell per column. The
+            // independent line positions below must show a single baseline.
+            guard let first = cells.firstIndex(where: { $0.contains("") }),
+                  first > 0, first + 1 < cells.count else { return table }
+            extra = first + 1
+            for col in 0..<width {
+                guard cells[first][col].isEmpty != cells[extra][col].isEmpty else { return table }
+                if cells[first][col].isEmpty {
+                    cells[first][col] = cells[extra][col]
+                    boxes[first][col] = boxes[extra][col]
+                }
+            }
+        }
+        guard extra > 1, extra < cells.count - 2 else { return table }
+        let keep = cells.indices.filter { $0 != extra }
+        let ordered = lines.sorted { $0.box.midY < $1.box.midY }
+        var centers: [CGFloat] = []
+        for (index, row) in keep.enumerated() {
+            let start = index * width
+            let band = ordered[start..<(start + width)].sorted { $0.box.midX < $1.box.midX }
+            guard boxes[row].count == width, cells[row].count == width else { return table }
+            let center = band.map(\.box.midY).reduce(0, +) / CGFloat(width)
+            for (column, line) in band.enumerated() {
+                guard !line.text.isEmpty, line.text == cells[row][column],
+                      let box = boxes[row][column], box.minX < line.box.midX, line.box.midX < box.maxX,
+                      abs(center - line.box.midY) <= line.box.height * 0.45 else { return table }
+            }
+            centers.append(center)
+        }
+        let pitch = (centers[centers.count - 1] - centers[0]) / CGFloat(centers.count - 1)
+        guard pitch > 8, zip(centers, centers.dropFirst()).allSatisfy({
+            abs(($1 - $0) - pitch) < 0.20 * pitch
+        }) else { return table } // A real spacer leaves a larger vertical gap.
+        var result = ReadTable(cells: keep.map { cells[$0] }, estimated: false)
+        var aligned = keep.map { boxes[$0] }
+        for row in aligned.indices {
+            for column in 0..<width {
+                guard let box = aligned[row][column] else { return table }
+                let top = row == 0 ? box.minY : ((centers[row - 1] + centers[row]) / 2).rounded()
+                let bottom = row == aligned.count - 1 ? box.maxY : ((centers[row] + centers[row + 1]) / 2).rounded()
+                guard bottom - top > 4 else { return table }
+                aligned[row][column] = CGRect(x: box.minX, y: top, width: box.width, height: bottom - top)
+            }
+        }
+        result.boxes = aligned
+        return result
     }
 
     private static func grid(_ table: DocumentObservation.Container.Table, size: CGSize) -> ReadTable? {

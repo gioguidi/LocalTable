@@ -1,6 +1,7 @@
 """Local checks on printed financial values. Never calculate a replacement cell."""
 from collections import Counter
 from decimal import Decimal, localcontext
+from itertools import combinations
 import re
 
 US, IT, AUTO = "us", "italian", "automatic"
@@ -62,7 +63,7 @@ def label(s):
 # as "cost of sales as a percentage of revenue" or "adjusted operating income".
 _LABELS = {
     "sales": ("revenue", "revenues", "total revenue", "total revenues", "net revenue",
-              "net revenues", "sales", "total sales", "net sales", "ricavi", "ricavi netti"),
+              "net revenues", "sales", "total sales", "total net sales", "net sales", "ricavi", "ricavi netti"),
     "cost": ("cogs", "cost of goods sold", "cost of goods sold (cogs)", "cost of sales", "cost of revenue",
              "total cost of sales", "total cost of revenue", "total cost of revenues",
              "cost of revenues", "cost of products sold", "costo del venduto"),
@@ -87,10 +88,12 @@ _LABELS = {
     "open": ("opening balance", "beginning balance", "opening cash balance",
              "beginning cash balance", "balance at beginning of year",
              "balance at beginning of period", "balance at the beginning of the year",
+             "balance, beginning of year", "balance, beginning of period",
              "balance at start of year", "saldo iniziale"),
     "close": ("closing balance", "ending balance", "closing cash balance",
               "ending cash balance", "balance at end of year",
-              "balance at end of period", "balance at the end of the year", "saldo finale"),
+              "balance at end of period", "balance at the end of the year",
+              "balance, end of year", "balance, end of period", "saldo finale"),
     "change": ("net movement", "net change", "net cash flow", "net change in cash",
                "net increase (decrease) in cash", "net increase in cash",
                "net increase (decrease) in cash and cash equivalents",
@@ -271,6 +274,13 @@ def _relations(rows, masked_rows):
     columns = [c for c in range(1,width) if not _NON_AMOUNT.fullmatch(heads[c])
                and not IDS.fullmatch(heads[c])]
     yield from _statement(names, roles, years, columns)
+    yield from _income_checks(labels, columns)
+    # A lease schedule deducts the interest portion from future payments.
+    if (re.search(r"\bleases?\b",heads[0]) and len(names)>=4 and names[-3] in ("total payments","total lease payments")
+            and names[-2] in ("interest","imputed interest","less interest") and names[-1] == "present value"):
+        z = len(names)-1
+        for c in columns:
+            yield ((z-2,c,1),(z-1,c,"deduct"),(z,c,-1))
     for a, b, dest, sign in (("in","out","net",1), ("actual","budget","variance",-1),
                              ("debit","credit","net",-1), ("inflow","outflow","net",1)):
         if all(heads.count(name) == 1 for name in (a,b,dest)):
@@ -311,7 +321,11 @@ def _relations(rows, masked_rows):
             title = rows[r][0].strip().endswith(":") or (topic and any(
                 s.startswith(("total "+topic, "subtotal "+topic, "totale "+topic))
                 for s in labels[r+1:r+32]))
-            incomplete |= r in masked_rows or r > start or (r>0 and not title)
+            # A named expense breakdown can follow the revenue line.
+            # Its matching printed subtotal starts a new, independent check.
+            section = (text in ("costs and expenses","operating expenses")
+                       and any(s == "total "+text for s in labels[r+1:r+32]))
+            incomplete |= r in masked_rows or (r > start and not section) or (r>0 and not title)
             start = r+1
             continue
         if re.match(r"^(?:total|subtotal|grand total|totale|subtotale)(?:\s|$)",text):
@@ -660,8 +674,63 @@ def _context(rows):
                     risky.add((r,c))
                     if _SPLIT.fullmatch(row[c].strip().translate(SIGNS)):
                         risky.add((r,c+1))
-    hints = {p:m for p,m in grouped.items() if shared_currency and m == mode and p not in mixed}
+    hints = {p:m for p,m in grouped.items() if shared_currency and m == mode and p not in mixed and p not in risky}
+    if years and not (hints or risky or mixed or unit_columns or ids) and shared_currency:
+        hints, review = _annual_formats(rows,header)
+        if review:
+            risky.update(hints)
     return hints, risky, mixed
+
+
+def _annual_formats(rows, header):
+    """Suggest a scale for a complete, explicitly labelled annual schedule.
+
+    A uniform change of scale can preserve every sum. Keep those suggestions
+    in review unless the figures also supply independent decimal evidence.
+    """
+    heads = rows[header]
+    years = [c for c,s in enumerate(heads) if c and _YEAR.fullmatch(label(s))]
+    if len({_YEAR.fullmatch(label(heads[c]))[1] for c in years}) != len(years) or len(years)<2:
+        return {}, False
+    lines = range(header+1,len(rows))
+    if len(lines)<3 or any(not rows[r][0].strip() or IDS.fullmatch(label(rows[r][0])) for r in lines):
+        return {}, False
+    points = [(r,c) for r in lines for c in years]
+    title = label(heads[0])
+    if re.fullmatch(r"(?:(?:annual|bond|market) )?(?:yields?|interest rates?)",title):
+        # A yield is different from a growth rate, where 1,250% may be
+        # entirely plausible. Require the same three-place style throughout.
+        for mode,mark in ((US,"."),(IT,",")):
+            anchor = False
+            for r,c in points:
+                s = rows[r][c].strip().translate(SIGNS)
+                p = parse(s,mode)
+                if not p or p[2] != "%" or p[1] != Decimal(".0005") or abs(p[0]) >= 100 or s.count(mark)!=1:
+                    break
+                anchor |= 0 < abs(p[0]) < 1
+            else:
+                return dict.fromkeys(points,mode), not anchor
+        return {}, False
+
+    if not _us_context(rows) or _annual_amounts(rows):
+        return {}, False
+    if (not (_STATEMENT.search(title) or _SCALE.search(title) or re.search(r"\bleases?\b",title))
+            or any(_NOT_AMOUNT.search(rows[r][0]) or _FX.search(rows[r][0]) for r in lines)
+            or not any(_STATEMENT.search(rows[r][0]) or _VALUE_LABEL.search(rows[r][0]) for r in lines)):
+        return {}, False
+    if not all(_US_GROUPED.fullmatch(rows[r][c].strip()) and parse(rows[r][c],US) for r,c in points):
+        return {}, False
+    covered = set()
+    modes = [US]*len(heads)
+    for eq in relations(rows):
+        if len(eq)<3 or eq[-1][2] != -1 or any(c not in years for _,c,_ in eq):
+            continue
+        if balance(rows,eq,modes) not in ("exact","rounded"):
+            return {}, False
+        covered.update((r,c) for r,c,_ in eq)
+    if covered.issuperset(points):
+        return dict.fromkeys(points,US), True
+    return {}, False
 
 
 def _annual_amounts(rows):
@@ -768,8 +837,13 @@ def infer(rows, equations=None):
     common = strong(votes)
     if not common and not votes:
         checks = equations if equations is not None else relations(rows)
-        common = convention(rows, (eq for eq in checks if not any(
-            r in measure_rows or c in measures or c in unrelated for r,c,_ in eq)))
+        # An attribution can establish the scale of its own signed amounts
+        # without proving a missing component or an unrelated line nearby.
+        # Keep these checks out of blanket locale inference. The stricter
+        # _attribution_groups validates distinct, exact period comparisons.
+        common = convention(rows, (eq for eq in checks
+            if not (len(eq) == 3 and _same_attribution(*(label(rows[r][0]) for r,c,_ in eq)))
+            and not any(r in measure_rows or c in measures or c in unrelated for r,c,_ in eq)))
         us_context = not foreign and _us_context(rows)
         if not common and dollars and groups >= 2 and us_context and not any(v[IT] for v in rate_votes):
             common = US
@@ -918,10 +992,36 @@ def _product_groups(rows, header, modes, excluded):
     return {(r,c) for r,cols in groups.items() if len(cols & supported) >= 2 for c in cols & supported}
 
 
-_INCOME_KIND = r"((?:other )?comprehensive)"
-_INCOME = re.compile(_INCOME_KIND + r" income \(loss\)(?:,? net of (?:income )?tax(?:es)?)?")
+_INCOME_KIND = r"((?:consolidated )?(?:net|(?:other )?comprehensive))"
+_INCOME = re.compile(_INCOME_KIND + r" income(?: \(loss\))?(?:,? net of (?:income )?tax(?:es)?)?")
 _INCOME_MINORITY = re.compile(_INCOME_KIND + r" \(income\) loss attributable to non[- ]?controlling interests?")
-_INCOME_PARENT = re.compile(_INCOME_KIND + r" income \(loss\) attributable to \w.+")
+_INCOME_PARENT = re.compile(_INCOME_KIND + r" income(?: \(loss\))? attributable to \w.+")
+
+
+def _same_attribution(title, adjustment, owner):
+    # Match fixed grammars and compare literal kinds. An adjustment to net
+    # income never explains a difference in *other* comprehensive income.
+    kind = _INCOME.fullmatch(title)
+    minority = _INCOME_MINORITY.fullmatch(adjustment)
+    parent = _INCOME_PARENT.fullmatch(owner)
+    return (kind and minority and parent and "controlling interest" not in owner
+            and kind[1] == minority[1] == parent[1])
+
+
+def _income_checks(names, columns):
+    for r in range(2,len(names)):
+        if _same_attribution(names[r-2],names[r-1],names[r]):
+            for c in columns:
+                yield ((r-2,c,1),(r-1,c,1),(r,c,-1))
+    # Net income plus the printed total for other comprehensive income.
+    # Its components may be incomplete. Never count a blank or dash as zero.
+    if names.count("net income") == 1 and names.count("comprehensive income") == 1:
+        a,z = names.index("net income"), names.index("comprehensive income")
+        if a < z-1 and names[z-1] in ("total other comprehensive income",
+                                     "total other comprehensive income (loss)",
+                                     "total other comprehensive income/(loss)"):
+            for c in columns:
+                yield ((a,c,1),(z-1,c,1),(z,c,-1))
 
 
 def _attribution_groups(rows, modes):
@@ -934,15 +1034,8 @@ def _attribution_groups(rows, modes):
     if len(rows)<4 or len(rows[0])<3 or any(rows[0][1:]):
         return set()
     title = label(rows[0][0])
-    kind = _INCOME.fullmatch(title)
-    if not kind or label(rows[-3][0]) != title:
-        return set()
-    # Match fixed grammars, then compare the statement kinds as literal text.
-    minority = _INCOME_MINORITY.fullmatch(label(rows[-2][0]))
-    owner = label(rows[-1][0])
-    parent = _INCOME_PARENT.fullmatch(owner)
-    if (not minority or minority[1] != kind[1] or not parent or parent[1] != kind[1]
-            or "controlling interest" in owner or not _us_context(rows)):
+    if (label(rows[-3][0]) != title or not _us_context(rows)
+            or not _same_attribution(title,label(rows[-2][0]),label(rows[-1][0]))):
         return set()
     if any(not row[0].strip() or IDS.fullmatch(label(row[0])) or _NOT_AMOUNT.search(row[0])
            or _FX.search(row[0]) or _RATE_LABEL.search(row[0]) for row in rows):
@@ -985,18 +1078,136 @@ def _attribution_groups(rows, modes):
     return points if len(wins)>=2 else set()
 
 
+def _checked_groups(rows, equations, modes, risky, measures):
+    """Interpret a suspect mark only when one scale fits every complete check.
+
+    Limit the search to three suspect tokens per equation. A second plausible
+    scale within the printed rounding intervals vetoes a change, even if the
+    integer reading balances exactly. Retain scaleRisk in the final report.
+    """
+    if (not risky or not _us_context(rows) or
+            not any("$" in s and parse(s,US) for row in rows for s in row[1:])):
+        return {}
+    accepted, veto = {}, set()
+    signed, pending = {}, []
+    for eq in equations:
+        points = {(r,c) for r,c,_ in eq}
+        targets = points & risky
+        if (not 1 <= len(targets) <= 3 or eq[-1][2] != -1 or
+                any(r in measures or modes[c] != US or IDS.fullmatch(label(rows[r][0]))
+                    or _FX.search(rows[r][0]) for r,c in points)):
+            continue
+        if not any(_STATEMENT.search(rows[r][0]) or _VALUE_LABEL.search(rows[r][0]) for r,c in points):
+            continue
+        whole, decimal, hints = {}, {}, {}
+        for r,c in points:
+            raw = rows[r][c].strip().translate(SIGNS)
+            if (r,c) in targets:
+                bare = raw.strip(" $()+-")
+                if not re.fullmatch(r"[1-9][0-9]{0,2}[.,][0-9]{3}",bare):
+                    break
+                mode = US if "," in bare else IT
+                hints[r,c] = mode
+                decimal[r,c] = parse(raw,IT if mode == US else US)
+                if not decimal[r,c]:
+                    break
+            reading = parse(raw,hints.get((r,c),US))
+            if not reading or reading[1] != UNIT or reading[2] not in ("","$"):
+                break
+            whole[r,c] = reading
+        else:
+            state = _evaluate(eq,lambda r,c: whole[r,c])
+            ambiguous = any(_evaluate(eq,lambda r,c: decimal[r,c] if (r,c) in subset else whole[r,c])
+                            != "different" for n in range(1,len(targets)+1)
+                            for subset in combinations(targets,n))
+            # A signed attribution may have one uniformly grouped period.
+            # Require two other distinct periods on these exact same lines
+            # whose ungrouped adjustments independently rule out decimals.
+            section = tuple(r for r,c,_ in eq)
+            if (state == "exact" and len(eq) == 3 and
+                    _same_attribution(*(label(rows[r][0]) for r in section))):
+                if not ambiguous:
+                    signed.setdefault(section,set()).add(tuple(whole[r,c][0] for r,c,_ in eq))
+                elif (len(targets) == 3 and set(hints.values()) == {US}
+                      and any(p[2] == "$" for p in whole.values())):
+                    pending.append((section,hints))
+                    continue
+            if state == "different" or ambiguous:
+                veto.update(targets)
+            else:
+                accepted.update(hints)
+    for section,hints in pending:
+        if len(signed.get(section,())) >= 2:
+            accepted.update(hints)
+    return {p:m for p,m in accepted.items() if p not in veto}
+
+
+def _gross_amounts(rows, styles, start, previous):
+    """Distinguish a monetary gross margin from a rate without a printed %.
+
+    Some statements split sales and cost of sales into adjacent tables.
+    Require the same component labels in each split section. Both subtotals
+    must already have independent grouping evidence. Never borrow a locale.
+    """
+    gross = len(styles)-1
+    cost = gross-1
+    if (cost < start or label(rows[gross][0]) != "gross margin" or
+            _ROLE.get(label(rows[cost][0])) != "cost"):
+        return
+    sales = cost-1
+    if sales < start or _ROLE.get(label(rows[sales][0])) != "sales":
+        sales = start-2
+        count = cost-start-1
+        if (previous is None or count < 2 or sales-count-1 < previous or
+                _ROLE.get(label(rows[start][0])) != "cost" or any(rows[start][1:]) or
+                _ROLE.get(label(rows[sales-count-1][0])) != "sales" or any(rows[sales-count-1][1:]) or
+                _ROLE.get(label(rows[sales][0])) != "sales"):
+            return
+        for i in range(1,count+1):
+            name = label(rows[cost-i][0])
+            if not name or name != label(rows[sales-i][0]):
+                return
+    wins = set()
+    columns = []
+    for c in range(1,len(rows[gross])):
+        raw = [rows[r][c].strip() for r in (sales,cost,gross)]
+        if not any(raw):
+            continue
+        if (styles[sales][c] != US or styles[cost][c] != US or
+                not all(_US_GROUPED.fullmatch(s) for s in raw)):
+            return
+        parts = [parse(s,US) for s in raw]
+        rate = parse(raw[-1],IT)
+        if not rate or not all(parts) or any(p[0] <= 0 for p in parts):
+            return
+        amounts = [p[0] for p in parts]
+        if (abs(amounts[0]-amounts[1]-amounts[2]) > sum(p[1] for p in parts) or
+                _rate_balance((parts[2],parts[0],(rate[0],rate[1],"%")),False) != "different"):
+            return
+        wins.add(tuple(amounts))
+        columns.append(c)
+    if len(wins) >= 2:
+        styles[gross] = styles[gross][:]
+        for c in columns:
+            styles[gross][c] = US
+
+
 def hints(cells, sizes, redacted=None):
     """Keep separate grids independent when a single Excel range stacks several."""
     width = len(cells[0])
     row_modes = []
-    for _,block,masked in _masked_blocks(cells,sizes,redacted):
-        modes = infer(block,relations(block,{r for r,c in masked}))
+    previous = None
+    for offset,block,masked in _masked_blocks(cells,sizes,redacted):
+        equations = list(relations(block,{r for r,c in masked}))
+        modes = infer(block,equations)
         evidence,risky,mixed = _context(block)
         header = _header_index(block)
         unit_columns,measure_rows,_ = _unit_layout(block,header)
         quotes = {c for c,h in enumerate(block[header]) if _NOT_AMOUNT.search(h)}
         product_groups = set() if unit_columns else _product_groups(block,header,modes,risky | mixed | masked)
         attribution = set() if (unit_columns or measure_rows or risky or mixed or masked) else _attribution_groups(block,modes)
+        checked = {} if unit_columns or mixed or masked else _checked_groups(
+            block,equations,modes,risky,measure_rows)
         if row_modes:
             row_modes.append([AUTO]*width)
         for r,row in enumerate(block):
@@ -1008,7 +1219,7 @@ def hints(cells, sizes, redacted=None):
             for c,raw in enumerate(row):
                 point = r,c
                 if point in risky:
-                    hint = "text"
+                    hint = checked.get(point,evidence.get(point,"text"))
                 elif point in product_groups or point in attribution:
                     hint = US
                 elif ((quote or c in quotes) and modes[c] != "text" and len(raw) <= 64
@@ -1026,6 +1237,11 @@ def hints(cells, sizes, redacted=None):
                     line = modes[:]
                 line[c] = hint
             row_modes.append(line)
+        if masked or risky or mixed or unit_columns or not _us_context(block):
+            previous = None
+        else:
+            _gross_amounts(cells,row_modes,offset,previous)
+            previous = offset
     if sizes is None and all(m is row_modes[0] for m in row_modes):
         return {"columnModes":row_modes[0]}
     return {"rowModes":row_modes}
@@ -1142,7 +1358,7 @@ def _conversion_warnings(rows, values, percent, numbers, ids, header):
     return warnings
 
 
-_US_GROUPED = re.compile(r"\(?[1-9][0-9]{0,2}(?:,[0-9]{3}){1,4}\)?")
+_US_GROUPED = re.compile(r"(?:\$ ?)?\(?[1-9][0-9]{0,2}(?:,[0-9]{3}){1,4}\)?")
 _OTHER_METRIC = re.compile(
     r"\b(?:id|codes?|identifiers?|sku|per|bps?|pct|employees?|headcount|shares outstanding|"
     r"counts?|number of|production|orders?|customers?|basis points?)\b", re.I)
@@ -1226,13 +1442,32 @@ def validate_converted(cells, values, percent, numbers, block_heights=None, reda
                                                percent[offset+r][c], numbers)
             return cache[r,c]
 
+        # Evidence for the pane is stricter than a validation check. It
+        # requires exact *printed* amounts, not two rounded, edited values
+        # that happen to cancel or a percentage derived from other fields.
+        balanced = set()
+        verify = numbers == AUTO and inferred and not masked and not any(warnings.values())
+
+        def evaluate(eq):
+            state = _evaluate(eq,reading)
+            if verify and state == "exact" and len(eq) >= 3 and eq[-1][2] == -1:
+                for r,c,_ in eq:
+                    line = inferred.get("columnModes") or inferred["rowModes"][offset+r]
+                    if parse(rows[r][c],line[c]) != reading(r,c) or not reading(r,c)[0]:
+                        break
+                else:
+                    balanced.update((r,c) for r,c,_ in eq)
+            return state
+
         equations = () if numbers == "text" else relations(rows,{r for r,c in masked})
-        report = _report(equations, lambda eq: _evaluate(eq, reading))
+        report = _report(equations,evaluate)
         report.update(warnings)
         if numbers == AUTO and inferred and not report["different"] and not mixed and not warnings["mixedPercent"]:
             grouped = _grouped_amounts(rows,header,offset,inferred,values,percent,warnings)
             if grouped:
                 report["groupedUS"] = grouped
+            if balanced:
+                report["balanced"] = [list(p) for p in sorted(balanced)]
         reports.append(report)
     return reports
 

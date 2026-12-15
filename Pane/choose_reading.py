@@ -4,6 +4,8 @@ import calendar
 import unicodedata
 from collections import Counter
 
+import finance
+
 MONTHS = frozenset(calendar.month_name[1:])
 
 
@@ -111,6 +113,15 @@ def choose(vision, second, confidence, retry=None, retry_conf=0, local=None,
         if numeric_conflict(vision, second):
             return pick(vision, "A raised or lowered digit may be a note.", True)
         return pick(second if a == second else vision, "The readings use equivalent characters.")
+    # A tiny comma can be read as an ideographic comma. Use only the
+    # complete observed alternative, never normalize a lone reading.
+    if "、" in vision and re.fullmatch(r"[$ 0-9()、.,+-]{1,32}",vision):
+        grouped = re.fullmatch(r"(?:\$ *)?([1-9][0-9]{0,2}(?:,[0-9]{3}){1,4})",second)
+        if (not fallback and confidence >= 75 and grouped and vision.replace("、",",") == grouped[1]
+                and sum(bool(re.fullmatch(r"(\()?[1-9][0-9]{0,2},[0-9]{3}(?(1)\))",p))
+                        for p in peers) >= 2):
+            return pick(second, "The crop confirms the digits. Verify the printed commas.", True)
+        return pick(vision, "Check whether the separator divides two figures.", True)
     # A crop cut off at its right edge may lose the closing parenthesis
     # or leave only the left side of a digit. Keep the complete observed
     # number for review. Never append punctuation or infer a digit.
@@ -167,6 +178,27 @@ def choose(vision, second, confidence, retry=None, retry_conf=0, local=None,
         if rates >= 3 and rates >= .8*len(peers):
             return pick(vision if "%" in a else second,
                         "This printed percentage matches the other rates in the column.", True)
+    # Two passes on the same tiny crop can both lose the crossbar of an
+    # 'e'. Preserve the original recognized statement label in that narrow
+    # case. Never spell-correct an arbitrary name, identifier or amount.
+    if (not fallback and other == b and 5 <= len(a) == len(b) <= 80
+            and re.fullmatch(r"[A-Za-z ]+", a)
+            and [(x,y) for x,y in zip(a,b) if x != y] == [("e","c")]
+            and any(n and is_number(n) for n in neighbors)
+            and (finance.label(a) in finance._ROLE
+                 or finance.label(a) in ("total", "subtotal", "totale", "subtotale"))):
+        return pick(vision, "Kept the statement label from the full image.")
+    # In a dollar column, a narrow '$' can lose its vertical stroke.
+    # Keep the observed dollar reading only when *every* digit and the
+    # cents already match. The currency conflict still needs review.
+    if (not fallback and re.fullmatch(r"S(?:0|[1-9]\d{0,8})\.\d{2}", a)
+            and b == "$" + a[1:] and any(n and finance.label(n) in finance._ROLE for n in neighbors)):
+        def dollars(text):
+            value = finance.parse(text, finance.US) if text and "$" in text else None
+            return value and value[2] == "$"
+
+        if any(dollars(n) for n in neighbors) and sum(bool(dollars(p)) for p in peers) >= 2:
+            return pick(second, "The printed dollar amount matches this row and column. Check the unit.", True)
     # Punctuation is especially fragile at small font sizes. Prefer the
     # document reading if only the thousands/decimal separator differs.
     if (is_number(a) and is_number(b)

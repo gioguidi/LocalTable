@@ -3,13 +3,15 @@ import json
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path[:0] = [str(HERE), str(ROOT / "dist/pane/stage/ocr-vendor")]
 from PIL import Image
 
-from recover_layout import _restore_left_edge, printed_crop, recover
+from recover_layout import _restore_left_edge, printed_crop, recover, separate_periods
+from second_reader import redundant_column
 
 
 def schedule(textured=False, caption=False):
@@ -41,6 +43,34 @@ def schedule(textured=False, caption=False):
 
 
 class RecoverLayoutTests(unittest.TestCase):
+    def test_two_amounts_under_merged_years_need_matching_row_positions(self):
+        cells = [["Item","2025 2024"],["A","500 300"],["B","12.5 40.1"],
+                 ["C","99"],["D","150 20"]]
+        boxes = [[[0,20*i,130,20*i+20],[130,20*i,270,20*i+20]] for i in range(len(cells))]
+        lines = [(t,x,r*20+10) for r,(_,v) in enumerate(cells)
+                 for x,t in zip(([245] if r == 3 else [155,245]),v.split())]
+        table = {"cells":cells,"boxes":boxes}
+        result, = separate_periods(table,lines)
+        self.assertEqual(result["cells"][0], ["Item","2025","2024"])
+        self.assertEqual(result["cells"][3], ["C","","99"])
+        self.assertTrue(result["layoutWarning"])
+        self.assertEqual(result["boxes"][3][1:], [[130,60,200,80],[200,60,270,80]])
+        self.assertIsNone(separate_periods(table, lines[:-1]))
+        self.assertIsNone(separate_periods(table, lines[:-1]+[("20",155,90)]))
+        cells[0][1]="2025 2023"
+        self.assertIsNone(separate_periods(table, lines))
+
+    def test_only_empty_internal_gutters_between_consecutive_years(self):
+        cells = [["", "2024", "", "2023", "2022"]] + [["A","2","","3","4"] for _ in range(3)]
+        grids = [[[None]*4 for _ in range(4)]]
+        self.assertTrue(redundant_column([{"cells":cells}], grids))
+        cells[-1][2] = "0"
+        self.assertFalse(redundant_column([{"cells":cells}], grids))
+        cells[-1][2] = ""
+        cells[0][3] = "Other"
+        self.assertFalse(redundant_column([{"cells":cells}], grids))
+
+
     def test_narrow_leading_digit_recovers_only_discarded_space(self):
         image = Image.new("L", (100, 40), 255)
         image.paste(24, (47, 13, 49, 26))
@@ -108,6 +138,21 @@ class RecoverLayoutTests(unittest.TestCase):
         for row in over:
             row[1] = "West"
         self.assertIsNone(recover(image,request))
+
+    def test_line_estimate_and_measured_anchors_outweigh_a_narrower_split(self):
+        image,cells,lines = schedule()
+        request = {"tables":[{"cells":cells,"estimated":True}],"lines":lines}
+        for ordinary in ([[None,None]]*7, [[None]*3]*5):
+            with patch("fast_layout.detect", return_value=[ordinary]):
+                result, = recover(image,request)
+                self.assertEqual(result["cells"],cells)
+                self.assertTrue(result["layoutWarning"])
+        # Never replace a complete native table or collapse multiple grids.
+        with patch("fast_layout.detect", return_value=[cells,cells]):
+            self.assertIsNone(recover(image,request))
+        request["tables"][0]["estimated"] = False
+        with patch("fast_layout.detect", return_value=[[[None]*2]*7]):
+            self.assertIsNone(recover(image,request))
 
     def test_defer_to_an_ordinary_layout_with_full_width_or_multiple_blocks(self):
         image,cells,lines = schedule()

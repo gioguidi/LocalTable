@@ -22,6 +22,113 @@ def sample(a="18,562,012",b="19,562,012",rows=None):
         "snippets":{"1:1":text},"redacted":[]}]
 
 class DigitRetryTests(unittest.TestCase):
+    def test_damaged_repeated_heading_requires_an_observed_exact_retry(self):
+        body = Image.new("L",(320,20),255)
+        heading = "Revenue from continuing operations"
+        first = heading.replace("continuing","continulng")
+        second = heading.replace("Revenue","Revenuc")
+        def probe(a,b):
+            return reader.repeated_heading(None,body,[0,0,*body.size],heading,a,b)
+        with patch.object(reader,"recognize",return_value=(heading,82)) as ocr:
+            self.assertEqual(probe(first,second),heading)
+            for changed in ("", first.replace("i","1"), first.replace(" ","-"), "Interest on deposits"):
+                self.assertIsNone(probe(changed,second))
+            ocr.return_value = (first,91)
+            self.assertIsNone(probe(first,second))
+            ocr.return_value = (heading,78)
+            self.assertIsNone(probe(first,second))
+
+    def test_grouping_retry_uses_only_the_original_complete_amount(self):
+        peers = ("4,100", "(2,050)")
+        item = reader.choose("8、246","$ 8,246",79,peers=peers)
+        self.assertTrue(item["uncertain"])
+        self.assertEqual(item["value"],"$ 8,246")
+        for original,other in [("8、246","$ 8,247"),("8、246","$ 8.246"),
+                               ("8、246","(8,246)"),("(8、246)","8,246"),
+                               ("8、246","8,246%"),("8、246",""),("08、246","8,246")]:
+            result = reader.choose(original,other,96,peers=peers)
+            self.assertTrue(result["uncertain"])
+            self.assertEqual(result["value"],original)
+        for others,confidence,fallback in [(peers,74,False),(peers,95,True),
+                                            (peers[:1],95,False),(("4,100","2,050)"),95,False)]:
+            result = reader.choose("8、246","$ 8,246",confidence,peers=others,fallback=fallback)
+            self.assertEqual(result["value"],"8、246")
+            self.assertTrue(result["uncertain"])
+
+    def test_small_print_retains_pale_tail_without_using_grayscale_as_a_value(self):
+        paper = Image.new("L",(100,16),255)
+        for x in (30,40,55,65):
+            paper.paste(0,(x,3,x+3,11))
+        # The same high contrast digits, one with a faint descending stroke.
+        paper.paste(190,(48,9,50,11))
+        faint = paper.copy()
+        faint.paste(190,(48,11,50,13))
+        box = [0,0,100,16]
+        crop = reader.small_print(faint,box)
+        plain = reader.small_print(paper,box)
+        self.assertEqual(crop.size,plain.size)
+        self.assertNotEqual(crop.tobytes(),plain.tobytes())
+        self.assertLess(crop.width,250)
+        self.assertNotEqual(crop.size,reader.small_print(faint,box,fallback_view=True).size)
+
+    def test_small_print_declines_blank_clipped_or_oversized_crops(self):
+        box = [0,0,101,18]
+        paper = Image.new("L",(101,18),255)
+        self.assertIsNone(reader.small_print(paper,box))
+        paper.paste(0,(30,4,35,13))
+        self.assertIsNone(reader.small_print(paper,box))  # use ordinary high contrast path
+        paper.paste(185,(31,13,34,14))
+        self.assertIsNotNone(reader.small_print(paper,box))
+        for region in [(1,6,4,9),(98,6,101,9),(24,1,31,8),(25,10,32,18)]:
+            clipped = paper.copy()
+            clipped.paste(20,region)
+            self.assertIsNone(reader.small_print(clipped,box))
+        for box in ([0,0,101,34],[0,0,650,18],[0,0,101,9]):
+            self.assertIsNone(reader.small_print(paper,box))
+
+    def test_short_retry_requires_numeric_peers_and_no_conflicting_digit_or_unit(self):
+        rows = [["Service","Prior","Current"],["A","35","9"],["B","51","4"],
+                ["C","48","10"],["D","","13"]]
+        def retry(a,b,tight,conf=19,score=94):
+            rows[4][1]=a
+            return reader.short_retry(rows,4,1,b,conf,tight,score)
+        self.assertTrue(retry("","us","7"))
+        self.assertTrue(retry("（Il）","(1!)","(11)"))
+        for a,b,tight in [("","USD","7"),("","-","7"),("","s","0"),
+                          ("","", "1"),("","5","7"),("","us","(7)"),
+                          ("(D)","(l)","(1)"),("(ll)","(l!)","(10)"),
+                          ("(ll)","(2!)","(11)"),("(ll)","(I)","(11)"),
+                          ("(ll)","(l!)","11"),("ll","(I!)","(11)")]:
+            self.assertFalse(retry(a,b,tight))
+        self.assertFalse(retry("","foo","7",60))
+        self.assertFalse(retry("","foo","7",score=89))
+        rows[4][2] = ""
+        self.assertFalse(retry("","us","7"))
+        rows[4][2], rows[1][1] = "13",""
+        self.assertFalse(retry("","us","7"))
+
+    def test_blank_retry_needs_independent_crop_confirmation_and_keeps_evidence(self):
+        image = Image.new("L",(80,24),255)
+        image.paste(30,(40,6,44,18))
+        for evidence,accepted in [({},False),({"4:1":"8"},False),({"4:1":"7"},True)]:
+            rows = [["Service","Prior","Current"],["A","35","9"],["B","51","4"],
+                    ["C","48","10"],["D","","13"]]
+            table = {"cells":rows,"boxes":[[None]*3 for _ in rows]}
+            table["boxes"][4][1] = [0,0,80,24]
+            with (patch.object(reader.tesserocr,"PyTessBaseAPI"),
+                  patch.object(reader,"recognize",side_effect=[("us",16),("7",95)]),
+                  patch.object(reader,"check_crops",return_value=evidence)):
+                result = reader.scan_one(image,table,time.monotonic()+5,[20000,20000,0,0])
+            self.assertEqual(rows[4][1],"")
+            item=result["decisions"]["4:1"]
+            self.assertTrue(item["uncertain"])
+            self.assertEqual(result["checks"][4][1],"7" if accepted else "us")
+            if accepted:
+                self.assertEqual(item["previousCheck"],"us")
+                self.assertEqual(item["value"],"7")
+            else:
+                self.assertNotEqual(item["value"],"7")
+
     def test_outer_margin_cannot_lose_or_overlook_a_redaction(self):
         for left,right,original in [(76,96,True),(88,102,False)]:
             image = Image.new("L",(120,30),255)

@@ -102,6 +102,74 @@ def native_digits(cell):
     return ImageOps.expand(cell, border=6, fill=255)
 
 
+_INK = [255] * 158 + [0] * 98
+
+
+def small_print(image, box, *, fallback_view=False):
+    """Keep faint comma tails and parentheses in small, upright recovered cells."""
+    x,y,right,bottom = box
+    if not (12 <= right-x <= 600 and 12 <= bottom-y <= 30):
+        return None
+    cell = image.crop(tuple(box))
+    # Estimate the ink height without counting horizontal rules. Use the
+    # mask only for geometry. OCR gets the original antialiased pixels.
+    mask = cell.point(_INK)
+    pixels = mask.tobytes()
+    # Two fallback views share one engine. In the less processed view,
+    # estimate scale without discounting strokes inside the two-pixel trim.
+    edge = 2 if fallback_view else 4
+    for j in (*range(edge), *range(cell.height-edge,cell.height)):
+        if pixels.count(255,j*cell.width,(j+1)*cell.width) >= cell.width*.23:
+            mask.paste(0,(0,j,cell.width,j+1))
+    ink = mask.getbbox()
+    if ink is None:
+        return None
+    left, top, end, foot = ink
+    height = foot-top
+    if min(left, top, cell.width-end, cell.height-foot) < 2 or not 6 <= height <= 20:
+        return None
+    cell = cell.crop((2,2,cell.width-2,cell.height-2))
+    if not sum(cell.histogram()[160:225]):
+        return None
+    if not fallback_view:
+        cell = ImageOps.autocontrast(cell)
+    # Only trim excess blank width. Above and below the dark strokes, a
+    # single extra row of light pixels can distinguish a comma from a dot.
+    sides = cell.point(_INK).getbbox()
+    if sides is None:
+        return None
+    cell = cell.crop((max(0,sides[0]-2),0,min(cell.width,sides[2]+2),cell.height))
+    target = 36
+    if fallback_view:
+        # Keep short counts closer to native size, enlarge longer groups.
+        target = 24 if end-left < 4*height else 42
+    scale = min(6, target/height, 1800/cell.width)
+    size = tuple(round(side*scale) for side in cell.size)
+    return ImageOps.expand(cell.resize(size, Image.Resampling.LANCZOS),8,255)
+
+
+def short_retry(first, r, c, second, confidence, retry, retry_confidence):
+    """Identify a strong tight crop after an unreadable full-width crop."""
+    if (not r or not c or not retry or len(first) < 5
+            or confidence >= 60 or retry_confidence < 90):
+        return False
+    text = first[r][c].translate(finance.SIGNS)
+    if text:
+        # The same number of vertical strokes in both bracketed readings.
+        # Never change an observed digit, currency, sign, or annotation.
+        if not (re.fullmatch(r"\([IlL]{1,3}\)", text)
+                and re.fullmatch(r"\([1lI!]{1,3}\)", second)
+                and re.fullmatch(r"\(1{1,3}\)", retry)
+                and len(text) == len(second) == len(retry)):
+            return False
+    elif not (re.fullmatch(r"[A-Za-z]{1,3}", second) and not finance._units(second)
+              and re.fullmatch(r"[1-9]", retry)):
+        return False
+    neighbors = first[max(1,r-4):r+5]
+    return (sum(bool(finance.parse(row[c], finance.US)) for row in neighbors) >= 3
+            and any(finance.parse(s,finance.US) for s in first[r][1:10]))
+
+
 def digit_crop(image, box, text, grouped, recovered):
     """Choose a print scale from the ink, independent of the expected digits."""
     height = box[3] - box[1]
@@ -142,6 +210,48 @@ def right_margin(image, box):
     return box
 
 
+def check_fused_minus(api, image, box, printed):
+    """Look for a thin horizontal prefix touching the first digit in small print."""
+    if (box[2] - box[0] > 512 or box[3] - box[1] > 96
+            or not re.fullmatch(r"[0-9]{1,6}[.,][0-9]{1,4}%?", printed)):
+        return
+    cell = image.crop(tuple(box))
+    ink = cell.point(lambda p: 255 if p < 165 else 0)
+    bounds = ink.getbbox()
+    if not bounds:
+        return
+    x, top, end, bottom = bounds
+    height = bottom - top
+    if (not 9 <= height <= 24 or end - x < height * 2
+            or min(x, top, cell.width - end, cell.height - bottom) < 2):
+        return
+    # A digit's own crossbar is too short. Look for a continuous stroke
+    # spanning nearly a full character height, with a thin left shoulder.
+    width = round(height * .34)
+    prefix = ink.crop((x, top, x + width, bottom)).getbbox()
+    if (not prefix or prefix[3] - prefix[1] > max(2, height // 5)
+            or not .35 * height <= prefix[1] <= .72 * height):
+        return
+    rows = range(top + prefix[1], top + prefix[3])
+    if not any(all(ink.getpixel((j, y)) for j in range(x, x + round(.88 * height))) for y in rows):
+        return
+    # A weak join bounded by darker pixels permits one pixel of extra
+    # whitespace. Keep all source ink. Never synthesize a sign in the text.
+    def shade(j):
+        return min(cell.getpixel((j, y)) for y in rows)
+
+    join = max(range(x + width, x + round(.53 * height)), key=shade)
+    if shade(join) < max(shade(join - 1), shade(join + 1)) + 18:
+        return
+    split = join + 1
+    spaced = Image.new("L", (cell.width + 1, cell.height), 255)
+    spaced.paste(cell.crop((0, 0, split, cell.height)))
+    spaced.paste(cell.crop((split, 0, cell.width, cell.height)), (split + 1, 0))
+    probe, score = recognize(api, spaced.resize((spaced.width * 2, spaced.height * 2), Image.Resampling.LANCZOS))
+    if score >= 85 and probe == "-" + printed:
+        return probe, score
+
+
 def alternate(image, box, *, grouped=False):
     cell = fast_layout.clean_crop(image, box)
     if cell is None:
@@ -180,6 +290,24 @@ def check_crops(crops, deadline):
     return {}
 
 
+def redundant_column(existing, grids):
+    """Allow an independent split to remove an empty gutter between years."""
+    if len(existing) != 1 or len(grids) != 1:
+        return False
+    cells, grid = existing[0]["cells"], grids[0]
+    if len(cells) != len(grid) or len(cells) < 4 or len(cells[0]) != len(grid[0])+1:
+        return False
+    empty = [i for i in range(1,len(cells[0])) if all(not row[i] for row in cells)]
+    if len(empty) != 1 or not 1 < empty[0] < len(cells[0])-1:
+        return False
+    headings = [h for h in cells[0][1:] if h]
+    return (len(headings) == len(grid[0])-1 and len(headings) >= 3
+            and all(re.fullmatch(r"(?:19|20)[0-9]{2}",h) for h in headings)
+            and all(int(y)-int(x) == int(headings[1])-int(headings[0])
+                    for x,y in zip(headings,headings[1:]))
+            and abs(int(headings[1])-int(headings[0])) == 1)
+
+
 def recover_layout(image, request):
     """Rescue vertically stacked or missed tables, using positions from the original scan."""
     existing = request["tables"]
@@ -190,7 +318,8 @@ def recover_layout(image, request):
     grids = fast_layout.detect(image)
     if not grids or sum(len(t)*len(t[0]) for t in grids) > 30000:
         return None
-    if existing and all(not t.get("estimated") for t in existing):
+    gutter = bool(lines) and redundant_column(existing, grids)
+    if existing and not gutter and all(not t.get("estimated") for t in existing):
         if len(grids) <= len(existing):
             return None
         # Don't split a good table solely because it contains a subtotal gap.
@@ -213,7 +342,9 @@ def recover_layout(image, request):
                     text = text[:-2]
                 values.append(text)
             cells.append(values)
-        reconstructed.append({"boxes":bounds, "cells":cells, "fallback":not lines,
+        if gutter and cells[0][1:] != [s for s in existing[0]["cells"][0][1:] if s]:
+            return None
+        reconstructed.append({"boxes":bounds, "cells":cells, "fallback":not lines, "layoutWarning":gutter,
                               "estimated":True, "recovered":True})
     return reconstructed
 
@@ -358,6 +489,22 @@ def retry_separators(first, checks, decisions, snippets, fallback, deadline, all
         allowance[1] -= time.monotonic()-start
 
 
+def repeated_heading(api, image, box, heading, first, second):
+    """Retry a near-duplicate heading using the full crop, including thin strokes."""
+    if (not 24 <= len(heading) <= 100 or first == heading or second == heading or
+            not re.fullmatch(r"[A-Za-z (),.-]+", heading) or box[2]-box[0] > 600
+            or box[3]-box[1] > 28):
+        return
+    for text in (first, second):
+        if (len(text) != len(heading) or sum(x != y for x,y in zip(heading, text)) > 3
+                or any(x != y and not (x.isalpha() and y.isalpha()) for x,y in zip(heading,text))):
+            return
+    crop = image.crop(tuple(box))
+    probe, score = recognize(api, crop.resize((crop.width*2, crop.height*2), Image.Resampling.LANCZOS))
+    if probe == heading and score >= 80:
+        return probe
+
+
 def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None):
     bounds = table.get("boxes")
     if not bounds:
@@ -368,6 +515,7 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None)
     checks = [[None for _ in row] for row in first]
     positions = [(r,c,box) for r,row in enumerate(bounds)
                  for c,box in enumerate(row) if box]
+    sign_retries, heading_retries = {}, {}
     # Tesseract releases the GIL. Each thread owns its own OCR instance.
     def batch(items):
         details = []
@@ -395,7 +543,16 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None)
                 # On a plain fallback table, read the enlarged crop first
                 # so its punctuation can guide the scale of the tight crop.
                 probe_grouping = fallback and recovered and c > 0 and not table.get("_textured")
-                digits = digit_crop(image, box, first[r][c], grouped, recovered) if body else None
+                digits = None
+                amount = first[r][c]
+                small = (recovered and c and not fallback and not table.get("_textured")
+                         and re.fullmatch(r"[$S() 0-9.,、]{1,32}", amount)
+                         and any(ch.isdigit() for ch in amount))
+                currency = body and amount.startswith("S ") and _GROUPED.fullmatch(amount[2:])
+                if (probe_grouping and r) or small or currency:
+                    digits = small_print(image, box)
+                if digits is None and body:
+                    digits = digit_crop(image, box, first[r][c], grouped, recovered)
                 if digits is not None:
                     crop = digits
                 elif c and table.get("_textured"):
@@ -414,7 +571,9 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None)
                 rerun, retry_conf = None, 0
                 if (first[r][c] != second or fallback) and time.monotonic() < deadline:
                     if probe_grouping:
-                        other = alternate(image, box, grouped=bool(_GROUPED.fullmatch(second or "")))
+                        other = small_print(image, box, fallback_view=True) if digits is not None else None
+                        if other is None:
+                            other = alternate(image, box, grouped=bool(_GROUPED.fullmatch(second or "")))
                     else:
                         other = prepare(image, box) if recovered else alternate(image, box)
                     rerun, retry_conf = recognize(api, other)
@@ -455,6 +614,18 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None)
                     if not probe_grouping or rerun is None:
                         second, rerun, conf, retry_conf = rerun, second, retry_conf, conf
                     first[r][c] = rerun or ""
+                if (body and second and second == first[r][c] and conf < 86
+                        and len(sign_retries) < 4 and time.monotonic() < deadline):
+                    signed = check_fused_minus(api, image, box, second)
+                    if signed:
+                        sign_retries[f"{r}:{c}"] = second
+                        rerun, retry_conf = second, conf
+                        second, conf = signed
+                if (not fallback and not c and r > 1 and second and second != first[r][c]
+                        and not any(first[0][1:]) and any(first[r][1:]) and time.monotonic() < deadline):
+                    probe = repeated_heading(api, image, box, first[0][0], first[r][c], second)
+                    if probe:
+                        heading_retries[f"{r}:{c}"] = probe
                 checks[r][c] = second
                 if second is not None and second != first[r][c]:
                     details.append((r, c, (conf,rerun,retry_conf)))
@@ -466,7 +637,7 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None)
     else:
         with ThreadPoolExecutor(max_workers=count) as pool:
             details = [item for items in pool.map(batch, [positions[i::count] for i in range(count)]) for item in items]
-    redacted, snippets, queries = [], {}, {}
+    redacted, snippets, queries, short = [], {}, {}, set()
     for r,c,meta in details:
         key = f"{r}:{c}"
         if meta is None:
@@ -480,7 +651,12 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None)
             budget[0] -= len(snippets[key])
         if (len(queries)<60 and budget[1]>0 and time.monotonic()<deadline
                 and (first[r][c] and checks[r][c] or meta[1] != checks[r][c])):
-            cell = prepare(image, box)
+            if (not fallback and not recovered and
+                    short_retry(first,r,c,checks[r][c],*meta)):
+                short.add(key)
+                cell = alternate(image, box)
+            else:
+                cell = prepare(image, box)
             if cell is not None:
                 cell.thumbnail((720,180), Image.Resampling.LANCZOS)
                 queries[key] = encode(cell)
@@ -492,10 +668,26 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None)
             continue
         key = f"{r}:{c}"
         conf, rerun, retry_conf = meta
+        # A blank requires independent confirmation. For bracketed strokes,
+        # keep the original image reading and require explicit review.
+        if key in short and (first[r][c] or extra.get(key) == rerun):
+            checks[r][c], rerun, conf, retry_conf = rerun, checks[r][c], retry_conf, conf
         peers = [row[c] for idx,row in enumerate(first[:300]) if idx != r and row[c]]
         neighbors = [checks[r][i] for i in (c-1,c+1) if 0 <= i < len(checks[r])]
         decisions[key] = choose(first[r][c],checks[r][c],conf,rerun,retry_conf,extra.get(key),
                                 peers,neighbors,fallback)
+        if key in heading_retries and checks[0][0] == first[0][0] == heading_retries[key]:
+            previous = checks[r][c]
+            checks[r][c] = heading_retries[key]
+            decisions[key].update(value=checks[r][c], uncertain=True, previousCheck=previous,
+                                  passes=decisions[key]["passes"]+1,
+                                  reason="A wider crop matches the printed section heading. Check this label.")
+        if key in sign_retries:
+            decisions[key].update(value=first[r][c], uncertain=True, signRetry=True,
+                                  previousCheck=sign_retries[key],
+                                  reason="A spaced crop shows a possible minus sign. Check the original.")
+        if key in short and checks[r][c] == meta[1]:
+            decisions[key].update(previousCheck=rerun, uncertain=True)
 
     retry_separators(first, checks, decisions, snippets, fallback, deadline,
                      retry_budget if retry_budget is not None else [SEPARATOR_LIMIT, SEPARATOR_SECONDS])
@@ -634,6 +826,10 @@ def corroborate(tables, results, deadline):
             if reading in (first,second) and reading != item["value"]:
                 pending[i,key] = reading
         else:
+            if item.get("signRetry") and reading == second:
+                # The unmodified crop must independently confirm every digit and sign.
+                item.update(value=second, uncertain=True,
+                            reason="An enlarged crop shows a minus sign. Verify the sign before inserting.")
             record_confirmation(item, first, second, reading)
     retry_fallback(results,pending,deadline)
 
@@ -683,16 +879,7 @@ def check(request):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--enlarge"]:
-        # A tiny single grid benefits from larger text in both readers.
-        # Multi-table recovery maps the enlarged lines to the original crops.
-        with Image.open(BytesIO(sys.stdin.buffer.read()),formats=["PNG"]) as img:
-            if max(img.size) <= 800 and img.getexif().get(274,1) == 1:
-                factor = fast_layout.enlargement(img.convert("L"))
-                if factor > 1:
-                    img.convert("RGBA").resize((factor*img.width,factor*img.height),
-                        Image.Resampling.LANCZOS).save(sys.stdout.buffer,format="PNG",compress_level=1)
-    elif sys.argv[1:] == ["--self-test"]:
+    if sys.argv[1:] == ["--self-test"]:
         for module in (Image, tesserocr):
             if not Path(module.__file__).resolve().is_relative_to(VENDOR):
                 raise SystemExit("Local OCR requires its staged Python dependencies.")

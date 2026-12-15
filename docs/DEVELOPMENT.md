@@ -36,6 +36,14 @@ The allowance follows each printed precision. Rate checks use intervals for the 
 
 The [preview checks](../Pane/public/validation.js) use the same local conversion route as insertion. Each block receives a fresh arithmetic report based on the typed values and percentage flags. A format change or edit cancels the previous preview request. Auto-insert checks again before handing values to Excel. An unresolved separator, material disagreement between numeric readings, or failed total stops the write.
 
+### Financial evidence and small print
+
+A sum that balances can still be off by a factor of 1,000 if every amount uses the same ambiguous separator. The reader checks other periods, statement labels, explicit currency, and possible alternative scales within rounding tolerances. A complete annual schedule can receive a proposed numeric interpretation while a scale warning blocks Auto-insert. A row labeled gross margin needs evidence of a monetary subtotal before it can borrow the grouping of sales and cost amounts. Rate columns keep their own precision.
+
+The image reader preserves gray edges around tiny characters. For a possible minus joined to a digit, it can space the original pixels apart and read them again. With two readers, the original stays selected for review. If the optional third reader confirms the entire signed number in the unmodified crop, the signed choice can be preselected. Either outcome still requires review.
+
+A blank or split interior row is repaired only when every cell matches a separate text line in a regularly spaced grid. Two adjacent years sharing a column must have distinct text positions, at least three matching pairs of amounts, and a matching transcript across all rows before separation. A genuine gap, incomplete line coverage, or a conflicting label preserves the original grid. The column repair pass compares measured amount edges with the line layout before accepting a narrower split. Reconstructed grids require review.
+
 ### Practical limits
 
 - The sidebar allows five seconds for recognition, including an image retry after a rejected paste. The helper shares its budget across the snapshot, Vision, fallback, and local rechecks. With the fallback installed, Vision gets up to 2.1 seconds. A background warm-up uses the bundled example when necessary. Excel selection, conversion, and writes can take additional time
@@ -57,7 +65,7 @@ xcrun swift test
 for test_file in Pane/test_*.py Tests/test_*.py Tests/PublicFilings/test_*.py; do
   "$PYTHON" -I -B -S "$test_file"
 done
-node --test Pane/test_*.js
+node --test Pane/test_*.js Tests/ExcelSmoke/guards.test.cjs
 ```
 
 The tests exercise Swift recognition and conversion, synthetic PDF generation, clipboard parsing, financial checks, reader policy, local HTTPS behavior, and Excel insertion against a simulated workbook. Build the ZIP before running the Python tests. The packaged installer test uses a temporary profile and simulated macOS registration to check installation, rejection of modified files, upgrade, rollback, and removal. The [macOS workflow](../.github/workflows/ci.yml) runs these checks on pushes and pull requests and verifies signatures on release tags.
@@ -67,6 +75,8 @@ The tests exercise Swift recognition and conversion, synthetic PDF generation, c
 For real financial statements, follow the [public filing benchmark](../Tests/PublicFilings/README.md). Its optional preparation step verifies the original report hashes. Keep downloaded material and results in `dist/`. The reader gets PNG pixels alone. The independent scoring step uses reference amounts and reviewed coordinates.
 
 ### Synthetic tables
+
+The [120-image financial suite](../Tests/PublicFilings/README.md#synthetic-financial-suite) includes annual schedules, yield percentages, accounting signs, and rounded totals. Run it in addition to the public reports. Report the two groups separately. The smaller baseline below remains available for compatibility.
 
 Run against the default two-reader staged build, or omit the path to test your installed configuration.
 
@@ -102,9 +112,15 @@ python3.13 -I -B -S Pane/verify_readers.py "$HOME/Library/Application Support/Lo
 
 ### Test in Excel
 
-Use a disposable local workbook. Open the pane, verify it stays idle, and follow the [sample walkthrough](../README.md#your-first-import). Try inserting into the same cells again and confirm that the occupied range is protected. On an empty second sheet, enable Auto-insert and use a copied table. Check that changing the selection during recognition blocks the automatic write. Verify that editing a result prevents a destructive Undo.
+The opt-in [real Excel smoke test](../Tests/ExcelSmoke/README.md) creates a disposable workbook, exercises the production insertion and Undo code with an Apple Events adapter, and reads back actual stored values and formats. Run `node Tests/ExcelSmoke/run.cjs --live` on an idle Mac after saving and closing your work. The live command stays out of CI.
+
+To check the actual Office.js connection and ribbon, use a disposable local workbook. Open the pane, verify it stays idle, and follow the [sample walkthrough](../README.md#your-first-import). Try inserting into the same cells again and confirm that the occupied range is protected. On an empty second sheet, enable Auto-insert and use a copied table. Check that changing the selection during recognition blocks the automatic write. Verify that editing a result prevents a destructive Undo.
 
 ## Release checklist
+
+Use a signed-in GitHub CLI on the publishing Mac. Run `python3.13 -I -B -S script/security_check.py` before final review. The signing script repeats this read-only check and stops on new findings, known advisories, or incomplete queries. If GitHub has no Code Quality service for this repository, the report says so. No subscription or paid scan is started.
+
+For an open code alert that already has a verified fix, review the underlying change, exercise its regression tests, and confirm the last scanned commit on GitHub. Pass `--reviewed-code NUMBER@COMMIT` to the signing script for that individual alert using its full scanned SHA. This applies only to that invocation. It cannot dismiss the alert on GitHub or waive a secret finding or a package advisory.
 
 1. Update the manifest, installation instructions, and changelog. Staging generates the sidebar footer from the manifest version. Check it against the Excel registration with `localtable check`. Run the development checks from a clean copy and review the files being published. Exclude local identities, private installers, and personal samples
 2. Stage the reviewed files. On the signing Mac run `./script/sign_source.sh`, review both staged checksum files, commit, and run `./script/verify_source.sh` in a clean checkout. Signing uses the existing Keychain identity and the private installation of [ReleaseSigner](../script/ReleaseSigner.swift). If either is unavailable, stop and arrange a documented key rotation. Never silently replace a key or edit a published version tag

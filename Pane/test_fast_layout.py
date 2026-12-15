@@ -1,5 +1,7 @@
 """Run with python3.13 -I -B -S Pane/test_fast_layout.py after staging."""
+from io import BytesIO
 import json
+import subprocess
 from pathlib import Path
 import sys
 import unittest
@@ -77,6 +79,22 @@ class LayoutTests(unittest.TestCase):
                 self.assertEqual(enlargement(image), expected)
                 self.assertEqual(enlargement(ImageOps.invert(image)), expected)
                 self.assertEqual(enlargement(ImageOps.expand(image, 300, fill=255)), 1)
+
+    def test_staged_enlarger_handles_small_png_and_skips_plain_images(self):
+        helper = ROOT / "dist/pane/stage/fast_layout.py"
+        def process(image):
+            data = BytesIO()
+            image.save(data, format="PNG")
+            return subprocess.run([sys.executable, "-I", "-B", "-S", helper, "--enlarge"],
+                                  input=data.getvalue(), capture_output=True, check=True, timeout=5).stdout
+        image = Image.new("L", (250, 130), 255)
+        self.assertEqual(process(image), b"")
+        for top in (20, 60, 100):
+            for left in (40, 160):
+                for x in range(left, left + 40, 8):
+                    image.paste(20, (x, top, x + 4, top + 8))
+        with Image.open(BytesIO(process(image))) as enlarged:
+            self.assertEqual(enlarged.size, (500, 260))
 
     def test_fixture_scales(self):
         for path in (ROOT / "Tests").glob("*Fixtures/*.png"):

@@ -1,5 +1,17 @@
 # Release history
 
+## 1.9.0
+
+- Improve recognition of small printed amounts, joined minus signs, and accidental blank rows. Keep disputed signs in review, including when the optional third reader confirms a negative amount
+- Check financial statement subtotals across years and allow for rounding. Handle consistent three-place yield percentages, leases, and gross margin figures. Keep scale warnings where the numbers can balance under more than one interpretation
+- Reduce unnecessary review prompts when independent readings, the Excel value, and financial context agree. Preserve warnings for mixed decimal conventions
+- Speed up preparation of small images by loading just the image tools needed for enlargement
+- Check the Mac, package, and existing registration before making changes. Run `localtable install --check` for a read-only preview
+- Add a live Excel insert and Undo smoke test and 120 generated financial examples alongside 41 public report images
+- Check GitHub alerts and pinned dependency advisories before signing a release. The installed sidebar remains offline
+
+To update, save your work, quit Excel, and run `brew update` followed by `brew upgrade gioguidi/tap/localtable && localtable install`. Reopen Excel and look for **LocalTable v1.9.0** below **Insert table**.
+
 ## 1.8.1
 
 - Prevent hidden values from entering Excel through a copied HTML table or its plain-text copy. When LocalTable cannot verify visibility, it uses the available image or asks for a screenshot

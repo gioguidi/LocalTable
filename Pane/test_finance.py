@@ -422,6 +422,96 @@ class FormatTests(unittest.TestCase):
                 hints([["A"], ["not blank"], ["B"]], sizes)
 
 
+class StatementFormatTests(unittest.TestCase):
+    @staticmethod
+    def report(rows,values):
+        return validate_converted(rows,values,[[False]*len(row) for row in rows],AUTO,
+                                  inferred=hints(rows,None))[0]
+
+    def test_supported_negative_group_keeps_rounding_and_scale_warning(self):
+        for printed,mode in [("19,500",IT),("19,501",IT),("19,502","text"),("21,498","text")]:
+            rows = [["Item","2022","2023"],["Cash","$ 21,400","$ 21,500"],
+                    ["Receivables","3,800","(2.000)"],["Total assets","25,200",printed]]
+            self.assertEqual(hints(rows,None)["rowModes"][2][2],mode)
+        rows[-1][-1] = "19,501"
+        report = self.report(rows,[rows[0],["Cash",21400,21500],["Receivables",3800,-2000],
+                                   ["Total assets",25200,19501]])
+        self.assertEqual(report["scaleRisk"],[[2,2]])
+        self.assertEqual(report["rounded"],1)
+        self.assertNotIn("balanced",report)
+
+    def test_cancelling_marks_are_not_independent_evidence(self):
+        rows = [["Item","2022","2023"],["Cash","$ 21,400","$ 21,500"],["Receivables","3,800","(2.000)"],
+                ["Inventories","8,000","2.000"],["Total assets","33,200","21,500"]]
+        modes = hints(rows,None)["rowModes"]
+        self.assertEqual((modes[2][2],modes[3][2]),("text","text"))
+        rows[3][2] = "4.000"
+        rows[-1][-1] = "23,500"
+        modes = hints(rows,None)["rowModes"]
+        self.assertEqual((modes[2][2],modes[3][2]),(IT,IT))
+        rows[1][1] = ""
+        self.assertEqual(hints(rows,[5],[["1:1"]])["rowModes"][2][2],"text")
+
+    def test_attribution_needs_two_distinct_independent_periods_and_currency(self):
+        rows = [["Comprehensive income","20,000","14.000","15,700"],
+                ["Comprehensive (income) loss attributable to noncontrolling interests","(1,500)","(130)","(300)"],
+                ["Comprehensive income attributable to Parent","$ 18,500","13.870","15.400"]]
+        self.assertEqual([line[1] for line in hints(rows,None)["rowModes"]],[US]*3)
+        for row in rows:
+            row[3] = row[2]
+        self.assertEqual([line[1] for line in hints(rows,None)["rowModes"]],["text"]*3)
+        rows[2][1] = "18,500"
+        self.assertNotEqual(hints(rows,[3])["rowModes"][2][1],US)
+
+    def test_gross_amount_requires_independent_periods_and_cannot_be_a_rate(self):
+        rows = [["Item","2022","2023"],["Revenue","$ 21,400","$ 21,500"],
+                ["Cost of sales","3,800","2,000"],["Gross margin","17,600","19,501"]]
+        self.assertEqual(hints(rows,None)["rowModes"][-1][1:],[US,US])
+        # The same raw text could mean 20.000% of 100,000.
+        rows[1][1],rows[2][1],rows[3][1] = "$ 100,000","80,000","20,000"
+        self.assertEqual(hints(rows,None)["rowModes"][-1][1:],[AUTO,AUTO])
+
+    def test_matching_component_labels_across_adjacent_breakdowns(self):
+        rows = [["Item","2022","2023"],["Sales:","",""],["A","$ 21,400","$ 21,500"],
+                ["B","10,600","14,500"],["Total sales","32,000","36,000"],["","",""],
+                ["Cost of sales:","",""],["A","10,000","11,000"],["B","8,000","10,000"],
+                ["Total cost of sales","18,000","21,000"],["Gross margin","14,000","15,000"]]
+        self.assertEqual(hints(rows,[5,5])["rowModes"][-1][1:],[US,US])
+        rows[7][0] = "Unrelated"
+        self.assertEqual(hints(rows,[5,5])["rowModes"][-1][1:],[AUTO,AUTO])
+
+    def test_three_place_yields_do_not_override_mixed_percentages(self):
+        rows = [["Bond yields","2024","2023"],["A","3.890%","0.500%"],
+                ["B","5.100%","2.420%"],["C","7.120%","3.842%"]]
+        self.assertEqual(hints(rows,None)["rowModes"][1][1:],[US,US])
+        italian = [[s.replace(".",",") for s in row] for row in rows]
+        self.assertEqual(hints(italian,None)["rowModes"][1][1:],[IT,IT])
+        for name,value in (("Bond yields","2,034%"),("Growth","1.500%"),("Bond yields","")):
+            rows[0][0],rows[3][2] = name,value
+            self.assertEqual(hints(rows,[4])["rowModes"][1][1:], [AUTO,AUTO])
+
+    def test_uniformly_scaled_sums_keep_review_even_when_exact(self):
+        rows = [["In millions","2025","2024"],["A","15,000","11,000"],
+                ["B","9,000","11,000"],["Total sales","24,001","22,000"]]
+        self.assertEqual(hints(rows,None)["rowModes"][-1][1:],[US,US])
+        report = self.report(rows,[rows[0],["A",15000,11000],["B",9000,11000],
+                                   ["Total sales",24001,22000]])
+        self.assertEqual((report["exact"],report["rounded"]),(1,1))
+        self.assertTrue(report["scaleRisk"])
+        self.assertNotIn("balanced",report)
+        rows[-1][1] = "24,200"
+        self.assertEqual(hints(rows,[4])["rowModes"][-1][1:],[AUTO,AUTO])
+
+    def test_only_exact_signed_nonzero_printed_values_provide_evidence(self):
+        rows = [["Item","Amount"],["A","$1,200"],["B","$ (1,000)"],["Total","200"]]
+        report = self.report(rows,[rows[0],["A",1200],["B",-1000],["Total",200]])
+        self.assertEqual(report["balanced"],[[1,1],[2,1],[3,1]])
+        self.assertEqual(report["groupedUS"],[[1,1],[2,1]])
+        for a,b,total in ((1200,-1000,201),(1200,1000,2200),(1000,-800,200),(1200,0,1200)):
+            report = self.report(rows,[rows[0],["A",a],["B",b],["Total",total]])
+            self.assertNotIn("balanced",report)
+
+
 class ConvertedTests(unittest.TestCase):
     def test_grouping_evidence_requires_the_exact_signed_number_and_inference(self):
         rows = [["Item","Amount"],["A","$1,250.00"],["B","(3,200)"]]

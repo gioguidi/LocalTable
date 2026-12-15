@@ -44,7 +44,7 @@ jobs:
         run: xcrun swift test
 
       - name: Run JavaScript tests
-        run: node --test Pane/test_*.js
+        run: node --test Pane/test_*.js Tests/ExcelSmoke/guards.test.cjs
 
       - name: Build the offline installer
         run: |

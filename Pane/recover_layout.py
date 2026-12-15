@@ -3,6 +3,7 @@
 This module supplies geometry for the existing readers. It does not recognize
 characters or infer any value. Every repaired table requires review.
 """
+import re
 from statistics import median
 import time
 
@@ -164,6 +165,47 @@ def printed_crop(image, box):
                        Image.Resampling.LANCZOS)
 
 
+def separate_periods(table, lines):
+    """Repair a native column containing two years and their merged amounts."""
+    cells, boxes = table["cells"], table.get("boxes")
+    if (not boxes or len(cells) != len(boxes) or not 4 <= len(cells) <= 150
+            or len(cells[0]) < 2 or len(cells) * len(cells[0]) > 500):
+        return
+    years = cells[0][-1].split()
+    if (len(years) != 2 or not all(re.fullmatch(r"(?:19|20)[0-9]{2}", y) for y in years)
+            or abs(int(years[0]) - int(years[1])) != 1):
+        return
+    paired, grid, bounds = 0, [], []
+    for index, (row, crops) in enumerate(zip(cells, boxes)):
+        if not crops or len(crops) != len(row) or not crops[-1]:
+            return
+        left, top, right, bottom = crops[-1]
+        parts = sorted((x, text) for text, x, y in lines if left <= x < right and top <= y < bottom)
+        if index == 0:
+            if [text for _, text in parts] != years:
+                return
+            a,b = [x for x,_ in parts]
+            if b - a < .4 * (right - left):
+                return
+            split = (a + b) // 2
+        if (min(split-left, right-split) < 15 or len(parts) > 2
+                or " ".join(text for _,text in parts) != row[-1]):
+            return
+        amounts = ["", ""]
+        for center,text in parts:
+            side = int(center >= split)
+            if (amounts[side] or abs(center - (a,b)[side]) > .32 * (b-a)
+                    or not re.fullmatch(r"[$€£(+-]*[ ]*[0-9][0-9.,]*[)]?",text)):
+                return
+            amounts[side] = text
+        paired += int(index > 0 and len(parts) == 2)
+        grid.append(row[:-1] + amounts)
+        bounds.append(crops[:-1] + [[left,top,split,bottom], [split,top,right,bottom]])
+    if paired >= 3:
+        return [{"cells":grid, "boxes":bounds, "recovered":True, "layoutWarning":True,
+                 "estimated":True, "fallback":False}]
+
+
 def recover(image, request):
     """Return replacement grids only for a single demonstrably damaged layout."""
     existing = request.get("tables",[])
@@ -172,6 +214,10 @@ def recover(image, request):
             or image.width*image.height > 4_000_000 or len(existing)>1 or len(lines)>2000
             or request.get("factor",1) != 1):
         return None
+    if existing and not existing[0].get("estimated") and lines:
+        periods = separate_periods(existing[0], lines)
+        if periods:
+            return periods
     # Limit CPU spent probing geometry. The reader separately enforces a
     # wall-clock deadline, including any delays from simultaneous scans.
     start = time.process_time()
@@ -183,7 +229,15 @@ def recover(image, request):
     if not layout or time.process_time()-start > .25:
         return None
     bounds = _boxes(image,bands,height,*layout)
-    if not bounds or len(bounds)*len(bounds[0]) > 500 or not _damaged(existing,bounds,bands):
+    if not bounds or len(bounds)*len(bounds[0]) > 500:
+        return None
+    # A line-only estimate has no crop boxes. If the measured amount edges
+    # independently agree with its row count and width, keep that geometry
+    # when the ordinary splitter would merge a column or drop lines.
+    estimate = existing[0]["cells"] if existing and existing[0].get("estimated") else []
+    matches = (len(estimate) == len(bounds) and len(estimate[0]) >= len(bounds[0]))
+    damaged = _damaged(existing, bounds, bands)
+    if not damaged and not (matches and len(estimate[0]) == len(bounds[0])):
         return None
     # The ordinary splitter may already have separated two stacked tables
     # or located every amount under a spanning caption. Never sacrifice that
@@ -192,7 +246,10 @@ def recover(image, request):
     if len(prior)>1:
         return None
     if prior and len(prior[0][0]) >= len(bounds[0]):
-        if not existing or existing[0].get("estimated"):
+        # The ordinary splitter can omit a single spanning title.
+        missing_rows = (matches and len(prior[0][0]) == len(bounds[0])
+                        and len(prior[0]) + 1 < len(bounds))
+        if not existing or (estimate and not missing_rows):
             return None
         if len(prior[0][0]) > len(bounds[0]) and len(prior[0][0]) == len(existing[0]["cells"][0]):
             return None

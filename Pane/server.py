@@ -373,7 +373,7 @@ def execute(root, command, body, timeout):
     if (len(body)>24 and body.startswith(b"\x89PNG\r\n\x1a\n")
             and max(struct.unpack(">II",body[16:24]))<=800):
         try:
-            enlarged = subprocess.run([sys.executable,"-I","-B","-S",str(root/"second_reader.py"),"--enlarge"],
+            enlarged = subprocess.run([sys.executable,"-I","-B","-S",str(root/"fast_layout.py"),"--enlarge"],
                 input=body, capture_output=True, check=True, timeout=min(.40, remaining())).stdout
         except (OSError,subprocess.SubprocessError):
             pass

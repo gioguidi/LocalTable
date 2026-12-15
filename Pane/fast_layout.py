@@ -2,6 +2,14 @@
 import re
 from statistics import median
 
+if __name__ == "__main__":
+    # Tiny PNGs only need Pillow and geometry for the initial pass. Avoid
+    # launching the OCR libraries twice or loading them into the service.
+    from io import BytesIO
+    from pathlib import Path
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "ocr-vendor"))
+
 from PIL import Image, ImageOps
 
 
@@ -215,3 +223,14 @@ def clean_crop(image, box):
     light = min(228, high)
     crop = crop.point(lambda v: (v - low) * 255 / max(1, light - low))
     return ImageOps.expand(crop, border=4, fill=255)
+
+
+if __name__ == "__main__" and sys.argv[1:] == ["--enlarge"]:
+    # A tiny single grid benefits from larger text in both readers.
+    # Multi-table recovery maps the enlarged lines to the original crops.
+    with Image.open(BytesIO(sys.stdin.buffer.read()),formats=["PNG"]) as img:
+        if max(img.size) <= 800 and img.getexif().get(274,1) == 1:
+            factor = enlargement(img.convert("L"))
+            if factor > 1:
+                img.convert("RGBA").resize((factor*img.width,factor*img.height),
+                    Image.Resampling.LANCZOS).save(sys.stdout.buffer,format="PNG",compress_level=1)
