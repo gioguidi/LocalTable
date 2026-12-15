@@ -1,5 +1,13 @@
 # Release history
 
+## 1.8.1
+
+- Prevent hidden values from entering Excel through a copied HTML table or its plain-text copy. When LocalTable cannot verify visibility, it uses the available image or asks for a screenshot
+- Serve only the sidebar resources included in the installation
+- Use fixed matching rules for comprehensive income labels while preserving number conversion
+
+To update, save your work, quit Excel, and run `brew update` followed by `brew upgrade gioguidi/tap/localtable && localtable install`. Reopen Excel and look for **LocalTable v1.8.1** below **Insert table**.
+
 ## 1.8.0
 
 - Show unresolved readings in **Review choices** and keep settled alternatives under **View resolved**
