@@ -1,0 +1,78 @@
+"""Rebuild the archived scans from local reports. OCR requires explicit --run."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "independent"))
+try:
+    from prepare import crop, digest, run
+finally:
+    sys.path.pop(0)
+
+
+def references(data):
+    cases = {}
+    for name, spec in data["tables"].items():
+        report = data["reports"][name.split("-")[0]]
+        cases[name] = dict(source=report["url"], page=spec["page"], headerRows=spec["headerRows"],
+                           labelColumns=spec.get("labelColumns", 1), cells=spec["cells"])
+    canonical = json.dumps(cases, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
+    if hashlib.sha256(canonical).hexdigest() != data["referenceSha256"]:
+        raise ValueError("Reference grid differs from the locked transcription.")
+    return cases
+
+
+def prepare(sources, work, *, field=False):
+    if work.exists():
+        raise ValueError("Use a new --work directory.")
+    data = json.loads((HERE / ("field.json" if field else "scans.json")).read_text())
+    refs = references(data)
+    for key, report in data["reports"].items():
+        path = sources / (key + ".pdf")
+        if not path.is_file() or digest(path) != report["sha256"]:
+            raise ValueError(f"Missing or changed {path.name}. Check {report['url']}")
+    hashes = {}
+    work.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=work.parent) as tmp:
+        staged = Path(tmp) / "prepared"
+        (staged / "images").mkdir(parents=True)
+        for name, spec in data["tables"].items():
+            source = sources / (name.split("-")[0] + ".pdf")
+            target = staged / "images" / (name + ".png")
+            crop(source, spec, target)
+            hashes[target.name] = digest(target)
+            if hashes[target.name] != spec["pngSha256"]:
+                raise ValueError(f"Image mismatch for {name}. Check the Poppler and sips versions.")
+        for filename, obj in [("images.json", hashes), ("references.json", refs)]:
+            (staged / filename).write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n")
+        staged.rename(work)
+    return hashes
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sources", type=Path, required=True, help="Directory containing the pinned PDFs")
+    parser.add_argument("--work", type=Path, required=True, help="New directory for the images and references")
+    parser.add_argument("--field", action="store_true", help="Use the later income and cash flow scans")
+    parser.add_argument("--run", action="store_true", help="Run the local reader and fixed-grid scorer")
+    parser.add_argument("--root", type=Path, default=HERE.parents[2] / "dist/pane/stage")
+    args = parser.parse_args()
+    work, root = args.work.resolve(), args.root.resolve()
+    if args.run and not all((root / path).is_file() for path in ("bin/LocalTableOCR", "server.py")):
+        parser.error("Choose a staged or installed runtime with --root.")
+    try:
+        hashes = prepare(args.sources.resolve(), work, field=args.field)
+        print(f"Verified {len(hashes)} archival images and their references.")
+        if args.run:
+            run(root, work, hashes)
+    except (ValueError, OSError, subprocess.SubprocessError) as error:
+        sys.exit(str(error))
+
+
+if __name__ == "__main__":
+    main()

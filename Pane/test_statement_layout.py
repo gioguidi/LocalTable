@@ -9,6 +9,7 @@ PANE = Path(__file__).resolve().parent
 STAGE = PANE.parent / "dist/pane/stage"
 sys.path[:0] = [str(PANE), str(STAGE / "ocr-vendor")]
 import finance
+import ocr_crops as crops
 import second_reader as reader
 from choose_reading import choose
 from PIL import Image
@@ -82,20 +83,44 @@ class ReadingTests(unittest.TestCase):
         box = [0,0,60,36]
         for a,b,retry,extra,confirmed in [("12","","12",{},True),("12","","",{"0:0":"12"},False),
                                            ("","12","12",{},False),("","12","12",{"0:0":"12"},True)]:
-            with patch.object(reader,"recognize",side_effect=[(b,90),(retry,90)]), \
+            with patch.object(crops,"recognize",side_effect=[(b,90),(retry,90)]), \
                  patch.object(reader,"check_crops",return_value=extra), \
-                 patch.object(reader,"alternate",return_value=base), \
-                 patch.object(reader.tesserocr,"PyTessBaseAPI"):
+                 patch.object(crops,"alternate",return_value=base), \
+                 patch.object(crops.tesserocr,"PyTessBaseAPI"):
                 results = reader.scan_one(base,{"cells":[[a]],"boxes":[[box]]},time.monotonic()+10,[90000,90000,0,0])
                 self.assertEqual(bool(results["decisions"]["0:0"].get("cropConfirmed")),confirmed)
         original = base.copy()
         original.paste(0, (8,6,48,30))
-        with patch.object(reader.tesserocr,"PyTessBaseAPI"),patch.object(reader,"recognize") as recognize:
+        with patch.object(crops.tesserocr,"PyTessBaseAPI"),patch.object(crops,"recognize") as recognize:
             results = reader.scan_one(base,{"cells":[[""]],"boxes":[[box]]},time.monotonic()+10,
                                       [90000,90000,0,0],mask_image=original)
             recognize.assert_not_called()
             self.assertEqual(results["redacted"],["0:0"])
             self.assertFalse(results["snippets"])
+
+    def test_masked_line_protects_the_combined_header_on_original_pixels(self):
+        parts = [[0,0,80,20],[0,20,80,40]]
+        box = [0,0,80,40]
+        processed = Image.new("L",(80,40),255)
+        for line in (0,1):
+            original = processed.copy()
+            y = line*20+4
+            original.paste(0,(24,y,48,y+12))
+            y = (1-line)*20+8
+            original.paste(0,(8,y,68,y+1))
+            self.assertFalse(reader.fast_layout.redacted(original,box))
+            self.assertTrue(reader.fast_layout.redacted(original,parts[line]))
+            table = {"cells":[["Period","Confidential"]],"boxes":[[None,box]],"_headerParts":[parts]}
+            with (patch.object(crops.tesserocr,"PyTessBaseAPI"),
+                  patch.object(reader.geometry,"read_header") as header,
+                  patch.object(crops,"recognize") as other):
+                result = reader.scan_one(processed,table,time.monotonic()+2,[90000,90000,0,0],
+                                         mask_image=original)
+            header.assert_not_called()
+            other.assert_not_called()
+            self.assertEqual(result["redacted"],["0:1"])
+            self.assertEqual((table["cells"][0][1],result["checks"][0][1]),("",""))
+            self.assertFalse(result["snippets"])
 
 
 if __name__ == "__main__":

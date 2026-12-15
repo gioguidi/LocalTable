@@ -1,0 +1,763 @@
+"""Infer numeric formats from independent evidence within each table block."""
+from collections import Counter
+from decimal import Decimal
+from itertools import combinations
+import re
+
+from finance_amounts import (
+    AUTO, IDS, IT, MONEY, SIGNS, UNIT, US, label, parse, _ATTACHED_SUFFIX, _CURRENCY, _FX, _MONTH,
+    _NOT_AMOUNT, _RATE_LABEL, _STATEMENT, _SYMBOLS, _US_GROUPED, _VALUE_LABEL, _bare_group,
+    _numeric_text, _units,
+)
+from finance_relations import (
+    balance, convention, relations, _ROLE, _YEAR, _evaluate, _header_index, _product_metric,
+    _rate_balance, _same_attribution, _year_heading,
+)
+
+
+_ITALIAN = re.compile(r"\b(?:euro|valori|milioni|migliaia|ricavi|utile|spese|attivo|passivo|debiti|crediti)\b",re.I)
+_GROUP = re.compile(r"[1-9]\d{0,2}(?:[.,]\d{3})+")
+_SPLIT = re.compile(r"\(?[-+]?\d{1,3}[.,]")
+_UNIT_HEADER = re.compile(r"\b(?:currency|ccy|valuta|units?|uom|unità|währung|devise|moneda|divisa|moeda|unité|einheit|unidad|unidade)\b", re.I)
+
+
+_SCALE = re.compile(r"\b(?:thousands?|millions?|billions?|(?<![.,])000s?|[km] units|"
+                    r"(?:in\s+|units?\s*\()(?:k|m|mn|mm|bn))\b", re.I)
+_COUNT_GROUP = re.compile(r"[1-9][0-9]{0,2},[0-9]{3}")
+
+
+def _unit_layout(rows, header):
+    """Read unit metadata separately from the values governed by it.
+
+    A column called 'Local currency' may itself contain amounts. Require
+    textual metadata, or repeated standalone currency codes in an otherwise
+    unnamed column. Physical units must not vote on a monetary convention.
+    """
+    columns = set()
+    for c,h in enumerate(rows[header]):
+        if IDS.fullmatch(label(h)):
+            continue
+        entries = [s[c].strip() for s in rows[header+1:] if s[c].strip()]
+        if not entries or any(_numeric_text(s) or s.isdigit() for s in entries):
+            continue
+        if _UNIT_HEADER.search(h) or (len(entries) >= 2 and all(_CURRENCY.fullmatch(s) for s in entries)):
+            columns.add(c)
+    measures = {r for r,row in enumerate(rows) if _NOT_AMOUNT.search(row[0])}
+    metadata = {}
+    for r,row in enumerate(rows):
+        if r <= header:
+            continue
+        units = set()
+        for c in columns:
+            token = row[c].strip()
+            if not token:
+                continue
+            marks = _units(token)
+            units.update(marks)
+            if not marks or _NOT_AMOUNT.search(token):
+                measures.add(r)
+        if units:
+            metadata[r] = units
+    return columns, measures, metadata
+
+
+def _row_units(row, columns):
+    return set() if 0 in columns or _numeric_text(row[0]) else _units(row[0])
+
+
+def _unrelated_columns(rows, header):
+    """An unlabelled measure next to dollars might be a price or a quantity.
+
+    In a table with identifiable payments, let other columns establish their
+    own convention. Periods of a statement can still corroborate one another.
+    """
+    heads = rows[header]
+    money = {c for c,h in enumerate(heads) if _CURRENCY.search(h)
+             or (c and (_VALUE_LABEL.search(h) or _STATEMENT.search(h)))}
+    for row in rows:
+        for c,text in enumerate(row):
+            if c not in money and _CURRENCY.search(text.translate(SIGNS)) and _numeric_text(text):
+                money.add(c)
+    if not money:
+        return set()
+    return {c for c,h in enumerate(heads) if c not in money and not _YEAR.fullmatch(label(h))
+            and not _numeric_text(h) and not (_MONTH.search(h) and re.search(r"\d",h))
+            and (c or any(_numeric_text(row[0]) for row in rows))}
+
+
+def _us_context(rows):
+    # A dollar sign cannot override an international heading, and a lone
+    # damaged suffix must not determine the scale of the rest of a report.
+    for r,row in enumerate(rows):
+        for s in row if r < 4 else row[:1]:
+            if _ITALIAN.search(s) or (_units(s) - {"USD","fx"} and
+                                      not _ATTACHED_SUFFIX.fullmatch(s.strip().translate(SIGNS))):
+                return False
+    return True
+
+
+def _context(rows):
+    """Collect independent, block-local evidence. Never synthesize a missing digit."""
+    header = _header_index(rows)
+    headers = rows[header]
+    ids = {i for i,h in enumerate(headers) if IDS.fullmatch(label(h))}
+    unit_columns, measure_rows, metadata = _unit_layout(rows,header)
+    currencies = [_units(h) for h in headers]
+    money = {}
+    risky, grouped, fragments = set(), {}, Counter()
+    labels, repeats = set(), Counter()
+    summary = False
+    dollar = False
+    year_heading = _year_heading(headers)
+    years = year_heading and sum(bool(_YEAR.fullmatch(label(s))) for s in headers[1:]) >= 2
+    excluded = {c for c,h in enumerate(headers) if _NOT_AMOUNT.search(h) or _FX.search(h)}
+    excluded.update(_unrelated_columns(rows,header))
+    for r,row in enumerate(rows):
+        name = label(row[0])
+        if r > header and IDS.fullmatch(name):
+            continue
+        # A numeric first column may itself carry currencies. Never let
+        # those markers leak into the payment in the adjoining column.
+        units = _row_units(row,unit_columns)
+        metadata_units = metadata.get(r,set())
+        ordinary = r not in measure_rows and "fx" not in units and "fx" not in metadata_units
+        if ordinary and _STATEMENT.search(name):
+            labels.add(name)
+        summary |= name.startswith(("total ", "net cash ", "cash generated "))
+        dollar |= "USD" in units
+        for c,raw in enumerate(row):
+            if not raw or c in ids or len(raw)>64:
+                continue
+            text = raw.strip().translate(SIGNS)
+            if "%" in text or not any(ch.isdigit() for ch in text):
+                continue
+            if _ATTACHED_SUFFIX.fullmatch(text):
+                risky.add((r,c))
+            if c in unit_columns:
+                continue
+            if _SPLIT.fullmatch(text) and c+1<len(row) and re.search(r"\d",row[c+1]):
+                fragments[c] += 1
+            if r == header and year_heading and c and _YEAR.fullmatch(label(text)):
+                continue
+            if not _numeric_text(text):
+                continue
+            # A reporting column explicitly labelled 'Net assets (USD)'
+            # supersedes the fund's local currency, never an inline €.
+            marks = ((currencies[c] or metadata_units) | units | _units(text)) - {"fx"}
+            if marks:
+                money[r,c] = marks
+                dollar |= "USD" in marks
+            if not c or not ordinary or c in excluded:
+                continue
+            bare = _bare_group(text)
+            if not _GROUP.fullmatch(bare):
+                continue
+            sep = "," if "," in bare else "."
+            mode = US if sep == "," else IT
+            # Mixed punctuation in a single amount is never a vote for
+            # grouping, even when the final component has three digits.
+            if parse(text,mode):
+                grouped[r,c] = mode
+                if bare.count(sep) > 1:
+                    repeats[mode] += 1
+
+    distinct = {}
+    for (_,c),units in money.items():
+        distinct.setdefault(c,set()).update(units)
+    mixed = {(r,c) for r,c in money if len(distinct[c]) > 1}
+    # A mixed KPI list can be legitimate. A single printed total across
+    # dollars and kilograms cannot be verified, even if the digits add up.
+    if money and unit_columns and measure_rows:
+        for equation in relations(rows):
+            if equation[-1][2] in ("margin","growth"):
+                continue
+            points = {(r,c) for r,c,_ in equation}
+            if (points & money.keys() and any(
+                    r in measure_rows and (r,c) not in money and _numeric_text(rows[r][c])
+                    and any(rows[r][i].strip() for i in unit_columns) for r,c in points)):
+                mixed.update(points)
+    shared_currency = len(set().union(*distinct.values())) <= 1
+    votes = Counter(m for p,m in grouped.items() if p not in mixed)
+    # Repeated groups in several monetary rows corroborate each other.
+    # A list of three-place quotes, a year heading, or a single total
+    # alone cannot establish a scale.
+    statement = len(labels) >= 2
+    mode = None
+    for candidate,other in ((US,IT),(IT,US)):
+        points = [p for p,m in grouped.items() if m == candidate and p not in mixed]
+        wide = sum(bool(re.search(r"\d{2,3}[,.]",rows[r][c])) for r,c in points)
+        if (len(points) >= 6 and statement and (years and dollar or summary)
+                and len({r for r,c in points}) >= 3
+                and len({c for r,c in points}) >= 2 and wide >= 2
+                and len(points) >= 3*votes[other] and not repeats[other]
+                and candidate == US and _us_context(rows)):
+            mode = candidate
+        if repeats[candidate] >= 2 and not repeats[other]:
+            mode = candidate
+    # A small annual statement can still show conflicting punctuation.
+    # Flag the outliers, but never use this weaker signal to convert values.
+    pattern = mode
+    if not pattern and statement and years and votes[US] >= 3 and votes[US] >= 2*votes[IT]:
+        pattern = US
+    if (not pattern and shared_currency and (statement or years or dollar or money)
+            and votes[US] and votes[IT] and sum(votes.values()) >= 4):
+        # A single damaged multi-group amount can flip an entire currency
+        # table to the wrong scale. This risk applies to every currency.
+        risky.update(grouped)
+    if pattern:
+        for point,m in grouped.items():
+            if m != pattern and point not in mixed:
+                risky.add(point)
+        # A value like 60,034.216 amidst 3,500,000 and 15,100,000
+        # could be a damaged thousands group. Leave the original visible.
+        for r,row in enumerate(rows):
+            if IDS.fullmatch(label(row[0])) or r in measure_rows or _FX.search(row[0]):
+                continue
+            for c,raw in enumerate(row):
+                if not c or c in ids or c in excluded or len(raw)>64:
+                    continue
+                text = raw.strip().translate(SIGNS)
+                if _GROUP.fullmatch(_bare_group(text)) and "." in text and "," in text:
+                    risky.add((r,c))
+    for c,count in fragments.items():
+        if count >= 2 and statement:
+            for r,row in enumerate(rows):
+                if row[c] and row[c+1] and not (r == header and year_heading and _YEAR.fullmatch(label(row[c]))):
+                    risky.add((r,c))
+                    if _SPLIT.fullmatch(row[c].strip().translate(SIGNS)):
+                        risky.add((r,c+1))
+    hints = {p:m for p,m in grouped.items() if shared_currency and m == mode and p not in mixed and p not in risky}
+    if years and not (hints or risky or mixed or unit_columns or ids) and shared_currency:
+        hints, review = _annual_formats(rows,header)
+        if review:
+            risky.update(hints)
+    return hints, risky, mixed
+
+
+def _annual_formats(rows, header):
+    """Suggest a scale for a complete, explicitly labelled annual schedule.
+
+    A uniform change of scale can preserve every sum. Keep those suggestions
+    in review unless the figures also supply independent decimal evidence.
+    """
+    heads = rows[header]
+    years = [c for c,s in enumerate(heads) if c and _YEAR.fullmatch(label(s))]
+    if len({_YEAR.fullmatch(label(heads[c]))[1] for c in years}) != len(years) or len(years)<2:
+        return {}, False
+    lines = range(header+1,len(rows))
+    if len(lines)<3 or any(not rows[r][0].strip() or IDS.fullmatch(label(rows[r][0])) for r in lines):
+        return {}, False
+    points = [(r,c) for r in lines for c in years]
+    title = label(heads[0])
+    if re.fullmatch(r"(?:(?:annual|bond|market) )?(?:yields?|interest rates?)",title):
+        # A yield is different from a growth rate, where 1,250% may be
+        # entirely plausible. Require the same three-place style throughout.
+        for mode,mark in ((US,"."),(IT,",")):
+            anchor = False
+            for r,c in points:
+                s = rows[r][c].strip().translate(SIGNS)
+                p = parse(s,mode)
+                if not p or p[2] != "%" or p[1] != Decimal(".0005") or abs(p[0]) >= 100 or s.count(mark)!=1:
+                    break
+                anchor |= 0 < abs(p[0]) < 1
+            else:
+                return dict.fromkeys(points,mode), not anchor
+        return {}, False
+
+    if not _us_context(rows) or _annual_amounts(rows):
+        return {}, False
+    if (not (_STATEMENT.search(title) or _SCALE.search(title) or re.search(r"\bleases?\b",title))
+            or any(_NOT_AMOUNT.search(rows[r][0]) or _FX.search(rows[r][0]) for r in lines)
+            or not any(_STATEMENT.search(rows[r][0]) or _VALUE_LABEL.search(rows[r][0]) for r in lines)):
+        return {}, False
+    if not all(_US_GROUPED.fullmatch(rows[r][c].strip()) and parse(rows[r][c],US) for r,c in points):
+        return {}, False
+    covered = set()
+    modes = [US]*len(heads)
+    for eq in relations(rows):
+        if len(eq)<3 or eq[-1][2] != -1 or any(c not in years for _,c,_ in eq):
+            continue
+        if balance(rows,eq,modes) not in ("exact","rounded"):
+            return {}, False
+        covered.update((r,c) for r,c,_ in eq)
+    if covered.issuperset(points):
+        return dict.fromkeys(points,US), True
+    return {}, False
+
+
+def _annual_amounts(rows):
+    """A standalone statement line needs its own evidence for grouping.
+
+    Require at least three year columns and repeated large figures on an
+    explicitly monetary line, never a ratio or a generic list of numbers.
+    """
+    for r,row in enumerate(rows[:4]):
+        if not _year_heading(row):
+            continue
+        years = [i for i,v in enumerate(row) if i and _YEAR.fullmatch(label(v))]
+        if len(years) < 3:
+            continue
+        for line in rows[r+1:]:
+            name = label(line[0])
+            if (not re.search(r"\b(?:income|expenses?|profits?|taxes|revenue|sales|assets|liabilities|cash)\b",name)
+                    or _NOT_AMOUNT.search(name) or re.search(r"\b(?:per|change)\b",name)
+                    or _FX.search(name)):
+                continue
+            figures = [line[c].strip().translate(SIGNS) for c in years]
+            if all(re.fullmatch(r"\(?[1-9]\d{0,2},\d{3}\)?",s) and parse(s,US) for s in figures) and sum(
+                    bool(re.match(r"\(?\d{2,},",s)) for s in figures) >= 2:
+                return US
+    return None
+
+
+def infer(rows, equations=None):
+    """Infer conventions from independent numeric evidence. A lone 1,234 is ambiguous."""
+    width = len(rows[0])
+    per_column = [Counter() for _ in range(width)]
+    header = _header_index(rows)
+    heads = rows[header]
+    ids = {c for c,s in enumerate(heads) if IDS.fullmatch(label(s))}
+    # Measurements, prices and ratios may use a different precision and
+    # convention from payments, even in a single fiscal-year column.
+    measures = {c for c,s in enumerate(heads) if _NOT_AMOUNT.search(s)}
+    unit_columns, measure_rows, metadata = _unit_layout(rows,header)
+    unrelated = _unrelated_columns(rows,header)
+    votes = Counter()
+    # A decimal rate and a grouped amount can share a row. A monetary column
+    # formatted as 1.234,00 does not establish that 4.105% means 4105%.
+    unsafe_rate = set()
+    currencies = [_units(s) for s in heads]
+    fx_columns = {c for c,units in enumerate(currencies) if "fx" in units}
+    fx_votes = [Counter() for _ in range(width)]
+    reporting = {c for c,units in enumerate(currencies) if units}
+    rates, amounts = set(), set()
+    rate_votes = [Counter() for _ in range(width)]
+    dollars = groups = 0
+    foreign = False
+    for r,row in enumerate(rows):
+        if r > header and IDS.fullmatch(label(row[0])):
+            continue
+        units = _row_units(row,unit_columns) if r > header else set()
+        for c,raw in enumerate(row):
+            if c in ids or len(raw)>64:
+                continue
+            raw = raw.translate(SIGNS)
+            if not any(mark in raw for mark in ".,%"+MONEY) and not _CURRENCY.search(raw):
+                continue
+            if _ATTACHED_SUFFIX.fullmatch(raw.strip()):
+                continue
+            us, it = parse(raw,US), parse(raw,IT)
+            if not us and not it:
+                continue
+            row_units = units if c in reporting else units | metadata.get(r,set())
+            value,_,unit = us or it
+            if unit != "%" and not (c in fx_columns or "fx" in row_units) and (
+                    r in measure_rows or c in measures):
+                continue
+            if unit == "%":
+                rates.add(c)
+                if us and it and us != it:
+                    unsafe_rate.add((c, US if "," in raw else IT))
+            else:
+                amounts.add(c)
+                currencies[c].update(row_units)
+                if unit:
+                    currencies[c].add(_SYMBOLS.get(unit,unit))
+                if (c in fx_columns or "fx" in row_units) and us and it and us != it:
+                    unsafe_rate.add((c, US if "," in raw else IT))
+            # A printed zero is still a value, but cannot settle the scale
+            # of a different cell. It may just be a formatting placeholder.
+            if not value:
+                continue
+            if c not in unrelated:
+                dollars += int(unit in ("$","USD"))
+                foreign |= unit not in ("","%","$","USD")
+                groups += int(unit != "%" and bool(us) and "," in raw)
+            if bool(us) != bool(it):
+                mode = US if us else IT
+                weight = 2 if raw.count(",")+raw.count(".") >= 2 else 1
+                if unit == "%":
+                    rate_votes[c][mode] += weight
+                elif c in fx_columns or "fx" in row_units:
+                    fx_votes[c][mode] += weight
+                else:
+                    if c not in unrelated:
+                        votes[mode] += weight
+                    per_column[c][mode] += weight
+
+    def strong(counts):
+        if len(counts) == 1 and max(counts.values()) >= 2:
+            return next(iter(counts))
+    common = strong(votes)
+    if not common and not votes:
+        checks = equations if equations is not None else relations(rows)
+        # An attribution can establish the scale of its own signed amounts
+        # without proving a missing component or an unrelated line nearby.
+        # Keep these checks out of blanket locale inference. The stricter
+        # _attribution_groups validates distinct, exact period comparisons.
+        common = convention(rows, (eq for eq in checks
+            if not (len(eq) == 3 and _same_attribution(*(label(rows[r][0]) for r,c,_ in eq)))
+            and not any(r in measure_rows or c in measures or c in unrelated for r,c,_ in eq)))
+        us_context = not foreign and _us_context(rows)
+        if not common and dollars and groups >= 2 and us_context and not any(v[IT] for v in rate_votes):
+            common = US
+        if not common and us_context:
+            common = _annual_amounts(rows)
+        # A cash roll-forward with ordinary whole payments mixed with
+        # grouped payments can corroborate a thousands separator. Never
+        # assume a blank operating line was a zero in order to get a tie.
+        headings = {label(row[0]) for row in rows}
+        if not common and {"opening balance","closing balance","net movement"} <= headings:
+            payments = [s for r,row in enumerate(rows) if r > header and r not in measure_rows
+                        for c,s in enumerate(row) if c and c not in ids and c not in measures and c not in unrelated]
+            grouped = [s for s in payments if "%" not in s.translate(SIGNS) and parse(s,US) and parse(s,IT)
+                       and ("." in s or "," in s)]
+            units = [s for s in payments if re.fullmatch(r"(?:[1-9]\d{1,2}|\([1-9]\d{1,2}\))",s)]
+            if len(grouped) >= 4 and len(units) >= 2:
+                if all("," in s for s in grouped):
+                    common = US
+                elif all("." in s for s in grouped):
+                    common = IT
+    modes = []
+    mixed_currency = len(set().union(*currencies)) > 1
+    for c, column in enumerate(per_column):
+        # A column mixing units cannot safely use one blanket convention.
+        # Unambiguous amounts still parse normally with an automatic hint.
+        isolated = mixed_currency or "fx" in currencies[c] or c in unrelated or (c in measures and c not in rates)
+        borrowed = None if isolated else common
+        mode = strong(column) or borrowed or AUTO
+        if "fx" in currencies[c]:
+            # A year column can contain both Net income and EUR/USD.
+            # The amount's punctuation says nothing about the quote.
+            mode = (strong(fx_votes[c]) or AUTO) if not column else AUTO
+        if c in rates and c not in amounts:
+            mode = strong(rate_votes[c]) or mode
+        if len(currencies[c]) > 1:
+            mode = AUTO
+        if (c,mode) in unsafe_rate:
+            mode = AUTO
+        modes.append("text" if c in ids else mode)
+    return modes
+
+
+def _blocks(cells, sizes):
+    if sizes is None:
+        yield 0, cells
+        return
+    if (not isinstance(sizes,list) or not sizes or any(type(n) is not int or n < 1 for n in sizes)
+            or sum(sizes)+len(sizes)-1 != len(cells)):
+        raise ValueError("Invalid table boundaries")
+    offset = 0
+    for n in sizes:
+        if offset and any(cells[offset-1]):
+            raise ValueError("Missing separator")
+        yield offset, cells[offset:offset+n]
+        offset += n+1
+
+
+def _masked_blocks(cells, sizes, redacted):
+    blocks = list(_blocks(cells,sizes))
+    if redacted is None:
+        redacted = [[] for _ in blocks]
+    if not isinstance(redacted,list) or len(redacted) != len(blocks):
+        raise ValueError("Invalid table masks")
+    for (offset,block), keys in zip(blocks, redacted):
+        if not isinstance(keys,list) or len(keys) > len(block)*len(block[0]):
+            raise ValueError("Invalid table mask")
+        masked = set()
+        for key in keys:
+            if not isinstance(key,str) or not re.fullmatch(r"[0-9]{1,5}:[0-9]{1,5}",key):
+                raise ValueError("Invalid masked cell")
+            r,c = map(int,key.split(":"))
+            if r >= len(block) or c >= len(block[r]) or block[r][c] != "":
+                raise ValueError("Masked cells must remain blank")
+            masked.add((r,c))
+        yield offset, block, masked
+
+
+def _product_groups(rows, header, modes, excluded):
+    """Resolve grouped counts only within a corroborated product comparison.
+
+    A dollar sign alone cannot distinguish 5,500 from 5.500. Require the
+    same grouping on multiple products and independent dollar prices for
+    each. Only explicit *total* hours can follow those counts, never rates.
+    """
+    metrics = [_product_metric(label(row[0])) for row in rows]
+    if "count" not in metrics[header+1:] or not _us_context(rows):
+        return set()
+    columns = [c for c,h in enumerate(rows[header]) if c and modes[c] in (AUTO,US)
+               and h.strip() and not (_NOT_AMOUNT.search(h) or _units(h))]
+    if len(columns) < 2:
+        return set()
+    groups = {}
+    prices = Counter()
+    for r,row in enumerate(rows):
+        if any(_SCALE.search(s) or _units(s) - {"USD"} for s in row):
+            return set()
+        if r <= header or IDS.fullmatch(label(row[0])):
+            continue
+        grouped = set()
+        for c in columns:
+            s = row[c].strip().translate(SIGNS)
+            if metrics[r] in ("count","hours"):
+                if (r,c) in excluded:
+                    return set()
+                if _COUNT_GROUP.fullmatch(s):
+                    grouped.add(c)
+                elif not re.fullmatch(r"0|[1-9][0-9]*",s):
+                    return set()
+            elif s.startswith("$") or "," in s:
+                us = parse(s,US)
+                if not us and parse(s,IT):
+                    return set()
+                # One unambiguous dollar decimal or two whole-dollar rows.
+                if metrics[r] == "price" and s.startswith("$") and us and us[0] > 0 and (r,c) not in excluded:
+                    if "." in s and not parse(s,IT):
+                        prices[c] += 2
+                    elif "," not in s and "." not in s:
+                        prices[c] += 1
+        if len(grouped) >= 2:
+            groups[r] = grouped
+    priced = {c for c in columns if prices[c] >= 2}
+    supported = set()
+    for r,cols in groups.items():
+        if metrics[r] == "count" and len(cols & priced) >= 2:
+            supported.update(cols & priced)
+    return {(r,c) for r,cols in groups.items() if len(cols & supported) >= 2 for c in cols & supported}
+
+
+def _attribution_groups(rows, modes):
+    """Disambiguate only printed amounts supported by a signed attribution.
+
+    Require a self-contained statement section: a title repeated as a
+    subtotal, the signed minority adjustment, and the parent's share.
+    Two distinct columns must balance exactly and reject decimal commas.
+    """
+    if len(rows)<4 or len(rows[0])<3 or any(rows[0][1:]):
+        return set()
+    title = label(rows[0][0])
+    if (label(rows[-3][0]) != title or not _us_context(rows)
+            or not _same_attribution(title,label(rows[-2][0]),label(rows[-1][0]))):
+        return set()
+    if any(not row[0].strip() or IDS.fullmatch(label(row[0])) or _NOT_AMOUNT.search(row[0])
+           or _FX.search(row[0]) or _RATE_LABEL.search(row[0]) for row in rows):
+        return set()
+    # A decimal point, explicit currency, or percentage needs its own
+    # convention. Don't spread this evidence to a different block.
+    if any(re.search(r"[.％%]",s) or _CURRENCY.search(s) for row in rows for s in row[1:]):
+        return set()
+    end = len(rows)-3
+    wins, points = set(), set()
+    verified, partial = set(), set()
+    for c in range(1,len(modes)):
+        column = [line[c].strip() for line in rows[1:]]
+        if not any(column):
+            continue  # Empty padding of a stacked range.
+        if modes[c] != AUTO:
+            return set()
+        terms = column[-3:]
+        us = [parse(s,US) for s in terms]
+        it = [parse(s,IT) for s in terms]
+        if not all(us+it) or any(p[2] for p in us+it):
+            return set()
+        a,b,total = (p[0] for p in us)
+        if a+b != total:
+            return set()
+        if abs(it[0][0]+it[1][0]-it[2][0]) <= sum(p[1] for p in it):
+            continue
+        wins.add((a,b,total))
+        start = end
+        # Only include preceding components when they independently tie.
+        # Never count a dash, an OCR fragment or a blank as zero.
+        parts = [parse(s,US) for s in column[:-3]]
+        if len(parts)>=2 and all(parts) and sum(p[0] for p in parts)==a:
+            alternate = [parse(s,IT) for s in column[:-3]]
+            if all(alternate) and (abs(sum(p[0] for p in alternate)-it[0][0]) >
+                                   sum(p[1] for p in alternate)+it[0][1]):
+                start = 1
+                verified.add(c)
+        elif (len(parts) >= 4 and parts.count(None) == 1 and
+              all(p or s in ("–","—") for p,s in zip(parts,column))):
+            partial.add(c)
+        for r in range(start,len(rows)):
+            if _US_GROUPED.fullmatch(rows[r][c].strip()):
+                points.add((r,c))
+    # A dash is never a zero. A partial schedule may inherit the scale
+    # of that same line if another period fully reconciles it, a third
+    # period prints a smaller whole amount, and the signed totals agree.
+    if verified and partial and len(wins)>=2:
+        for r,row in enumerate(rows[1:end],1):
+            if (any((r,c) in points for c in verified) and
+                    any(re.fullmatch(r"\(?[1-9][0-9]{0,2}\)?",s.strip()) and parse(s,US)
+                        for s in row[1:])):
+                points.update((r,c) for c in partial if _US_GROUPED.fullmatch(row[c].strip()))
+    return points if len(wins)>=2 else set()
+
+
+def _checked_groups(rows, equations, modes, risky, measures):
+    """Interpret a suspect mark only when one scale fits every complete check.
+
+    Limit the search to three suspect tokens per equation. A second plausible
+    scale within the printed rounding intervals vetoes a change, even if the
+    integer reading balances exactly. Retain scaleRisk in the final report.
+    """
+    if (not risky or not _us_context(rows) or
+            not any("$" in s and parse(s,US) for row in rows for s in row[1:])):
+        return {}
+    accepted, veto = {}, set()
+    signed, pending = {}, []
+    for eq in equations:
+        points = {(r,c) for r,c,_ in eq}
+        targets = points & risky
+        if (not 1 <= len(targets) <= 3 or eq[-1][2] != -1 or
+                any(r in measures or modes[c] != US or IDS.fullmatch(label(rows[r][0]))
+                    or _FX.search(rows[r][0]) for r,c in points)):
+            continue
+        if not any(_STATEMENT.search(rows[r][0]) or _VALUE_LABEL.search(rows[r][0]) for r,c in points):
+            continue
+        whole, decimal, hints = {}, {}, {}
+        for r,c in points:
+            raw = rows[r][c].strip().translate(SIGNS)
+            if (r,c) in targets:
+                bare = raw.strip(" $()+-")
+                if not re.fullmatch(r"[1-9][0-9]{0,2}[.,][0-9]{3}",bare):
+                    break
+                mode = US if "," in bare else IT
+                hints[r,c] = mode
+                decimal[r,c] = parse(raw,IT if mode == US else US)
+                if not decimal[r,c]:
+                    break
+            reading = parse(raw,hints.get((r,c),US))
+            if not reading or reading[1] != UNIT or reading[2] not in ("","$"):
+                break
+            whole[r,c] = reading
+        else:
+            state = _evaluate(eq,lambda r,c: whole[r,c])
+            ambiguous = any(_evaluate(eq,lambda r,c: decimal[r,c] if (r,c) in subset else whole[r,c])
+                            != "different" for n in range(1,len(targets)+1)
+                            for subset in combinations(targets,n))
+            # A signed attribution may have one uniformly grouped period.
+            # Require two other distinct periods on these exact same lines
+            # whose ungrouped adjustments independently rule out decimals.
+            section = tuple(r for r,c,_ in eq)
+            if (state == "exact" and len(eq) == 3 and
+                    _same_attribution(*(label(rows[r][0]) for r in section))):
+                if not ambiguous:
+                    signed.setdefault(section,set()).add(tuple(whole[r,c][0] for r,c,_ in eq))
+                elif (len(targets) == 3 and set(hints.values()) == {US}
+                      and any(p[2] == "$" for p in whole.values())):
+                    pending.append((section,hints))
+                    continue
+            if state == "different" or ambiguous:
+                veto.update(targets)
+            else:
+                accepted.update(hints)
+    for section,hints in pending:
+        if len(signed.get(section,())) >= 2:
+            accepted.update(hints)
+    return {p:m for p,m in accepted.items() if p not in veto}
+
+
+def _gross_amounts(rows, styles, start, previous):
+    """Distinguish a monetary gross margin from a rate without a printed %.
+
+    Some statements split sales and cost of sales into adjacent tables.
+    Require the same component labels in each split section. Both subtotals
+    must already have independent grouping evidence. Never borrow a locale.
+    """
+    gross = len(styles)-1
+    cost = gross-1
+    if (cost < start or label(rows[gross][0]) != "gross margin" or
+            _ROLE.get(label(rows[cost][0])) != "cost"):
+        return
+    sales = cost-1
+    if sales < start or _ROLE.get(label(rows[sales][0])) != "sales":
+        sales = start-2
+        count = cost-start-1
+        if (previous is None or count < 2 or sales-count-1 < previous or
+                _ROLE.get(label(rows[start][0])) != "cost" or any(rows[start][1:]) or
+                _ROLE.get(label(rows[sales-count-1][0])) != "sales" or any(rows[sales-count-1][1:]) or
+                _ROLE.get(label(rows[sales][0])) != "sales"):
+            return
+        for i in range(1,count+1):
+            name = label(rows[cost-i][0])
+            if not name or name != label(rows[sales-i][0]):
+                return
+    wins = set()
+    columns = []
+    for c in range(1,len(rows[gross])):
+        raw = [rows[r][c].strip() for r in (sales,cost,gross)]
+        if not any(raw):
+            continue
+        if (styles[sales][c] != US or styles[cost][c] != US or
+                not all(_US_GROUPED.fullmatch(s) for s in raw)):
+            return
+        parts = [parse(s,US) for s in raw]
+        rate = parse(raw[-1],IT)
+        if not rate or not all(parts) or any(p[0] <= 0 for p in parts):
+            return
+        amounts = [p[0] for p in parts]
+        if (abs(amounts[0]-amounts[1]-amounts[2]) > sum(p[1] for p in parts) or
+                _rate_balance((parts[2],parts[0],(rate[0],rate[1],"%")),False) != "different"):
+            return
+        wins.add(tuple(amounts))
+        columns.append(c)
+    if len(wins) >= 2:
+        styles[gross] = styles[gross][:]
+        for c in columns:
+            styles[gross][c] = US
+
+
+def hints(cells, sizes, redacted=None):
+    """Keep separate grids independent when a single Excel range stacks several."""
+    width = len(cells[0])
+    row_modes = []
+    previous = None
+    for offset,block,masked in _masked_blocks(cells,sizes,redacted):
+        equations = list(relations(block,{r for r,c in masked}))
+        modes = infer(block,equations)
+        evidence,risky,mixed = _context(block)
+        header = _header_index(block)
+        unit_columns,measure_rows,_ = _unit_layout(block,header)
+        quotes = {c for c,h in enumerate(block[header]) if _NOT_AMOUNT.search(h)}
+        product_groups = set() if unit_columns else _product_groups(block,header,modes,risky | mixed | masked)
+        attribution = set() if (unit_columns or measure_rows or risky or mixed or masked) else _attribution_groups(block,modes)
+        checked = {} if unit_columns or mixed or masked else _checked_groups(
+            block,equations,modes,risky,measure_rows)
+        if row_modes:
+            row_modes.append([AUTO]*width)
+        for r,row in enumerate(block):
+            if r > header and IDS.fullmatch(label(row[0])):
+                row_modes.append(["text"]*width)
+                continue
+            line = modes
+            quote = r in measure_rows
+            for c,raw in enumerate(row):
+                point = r,c
+                if point in risky:
+                    hint = checked.get(point,evidence.get(point,"text"))
+                elif point in product_groups or point in attribution:
+                    hint = US
+                elif ((quote or c in quotes) and modes[c] != "text" and len(raw) <= 64
+                      and _GROUP.fullmatch(_bare_group(raw.strip().translate(SIGNS)))):
+                    # A price or a margin may legitimately have three
+                    # decimal places. Neighbouring payments cannot decide.
+                    hint = AUTO
+                elif point in mixed:
+                    hint = AUTO
+                elif point in evidence and modes[c] == AUTO:
+                    hint = evidence[point]
+                else:
+                    continue
+                if line is modes:
+                    line = modes[:]
+                line[c] = hint
+            row_modes.append(line)
+        if masked or risky or mixed or unit_columns or not _us_context(block):
+            previous = None
+        else:
+            _gross_amounts(cells,row_modes,offset,previous)
+            previous = offset
+    if sizes is None and all(m is row_modes[0] for m in row_modes):
+        return {"columnModes":row_modes[0]}
+    return {"rowModes":row_modes}

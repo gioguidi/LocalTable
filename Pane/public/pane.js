@@ -1,6 +1,6 @@
-import {selectedPages, collectPages} from "/document.js";
-import {assessment as scanAssessment, sourceName, Corrections, decorate, material, needsReview, resolveReadings} from "/policy.js";
-import {applyReports, validationWarning, numericWarnings, warningKey} from "/validation.js";
+import {selectedPages, readPages} from "/document.js";
+import {assessment as scanAssessment, sourceName, Corrections, decorate, material, needsReview, resolveReadings, warningCells} from "/policy.js";
+import {applyReports, validationWarning, warningKey} from "/validation.js";
 
 function assessment(t,beforeConversion=false) {
   const [level,message] = scanAssessment(t,beforeConversion);
@@ -16,7 +16,7 @@ const displayedInputs = new Map();
 const $ = id => document.getElementById(id);
 const token = location.pathname.split("/")[1];
 let excel, address = "", pending = null, tables = [], selected = 0, writing = false;
-let isExcel = false, selectionRevision = 0;
+let isExcel = null, selectionRevision = 0;
 let confirmation = null, pdf = null;
 // Auto-insert is opt-in for this open pane. No restored state can trigger a write.
 $("autoInsert").checked = false;
@@ -83,7 +83,9 @@ function refresh() {
   $("review").hidden = active || !!pdf || !tables.length;
   $("loading").hidden = !active;
   $("cancel").hidden = !pending;
-  $("paste").disabled = $("choose").disabled = writing || !!pending;
+  // An early click while Office is connecting must never queue a later read.
+  $("choose").disabled = writing || !!pending;
+  $("paste").disabled = $("choose").disabled || isExcel === null;
   $("destination").textContent = address || "Select a cell";
   $("destination").title = address;
   $("autoInsert").disabled = !isExcel || !!pending || writing;
@@ -196,6 +198,7 @@ function visibleContext(table,item) {
 }
 function explanation(f) {
   if (f.numberWarning) return "Check the number warning for this cell. " + f.reason;
+  if (f.labelWarning) return "Check the spelling against the picture. " + f.reason;
   return f.resolution || (material(f) ? "Conflicting figures. " :
     f.uncertain ? "Uncertain. " : "") + f.reason;
 }
@@ -206,18 +209,19 @@ function updateChoice(table,item,input) {
     "\n" + table.labels[1] + " · " + (item.second || "Blank") + "\n" + explanation(item);
   input.setAttribute("aria-description", input.title);
 }
+function selectChoice(table,item) {
+  table.reviewing=needsReview(item) ? "uncertain" : "resolved";
+  if (!choices(table).includes(item)) table.filter="All";
+  table.cursor=choices(table).indexOf(item);
+}
 function updateReadings(sources,data,numbers) {
   let offset=0;
   for (const table of sources) {
     const current = table.reviewing && choices(table)[table.cursor];
     resolveReadings(table,numbers==="automatic" ? data : null,offset);
     offset+=table.cells.length+1;
-    if (current) {
-      // Keep the same cell selected if validation finishes during review.
-      table.reviewing=needsReview(current) ? "uncertain" : "resolved";
-      if (!choices(table).includes(current)) table.filter="All";
-      table.cursor=choices(table).indexOf(current);
-    }
+    // Keep the same cell selected if validation finishes during review.
+    if (current) selectChoice(table,current);
     if (table===tables[selected]) {
       for (const item of table.flags) updateChoice(table,item,displayedInputs.get(item.key));
     }
@@ -226,10 +230,7 @@ function updateReadings(sources,data,numbers) {
 function showTotals(table) {
   const report = table.arithmetic;
   const summary = $("totals");
-  const marked = new Set();
-  for (const key of numericWarnings) {
-    for (const [r,c] of report?.[key] || []) marked.add(r+":"+c);
-  }
+  const marked = warningCells(report);
   for (const key of table.marked || []) {
     if (!marked.has(key)) displayedInputs.get(key)?.parentElement.classList.remove("numericWarning");
   }
@@ -313,15 +314,13 @@ function showSummary(table) {
   $("checked").textContent = warnings.length ? warnings.join(" ") :
     table.readings.size ? "All choices reviewed." : "Both readers agreed on all " + total + " cells.";
   $("choicesBar").hidden = !count;
+  const weak = uncertainCount(table);
+  $("hint").textContent = weak ? "Orange marks readings to check." : "Click to edit. Press Esc to leave the grid.";
+  $("summary").textContent = weak ? weak + " uncertain" : "";
   if (!count) {
     table.reviewing = false;
-    $("summary").textContent = "";
-    $("hint").textContent = "Click a cell to edit it.";
     return;
   }
-  const weak = uncertainCount(table);
-  $("hint").textContent = weak ? "Orange marks readings to check." : "Click a cell to edit it.";
-  $("summary").textContent = weak ? weak + " uncertain" : "";
   $("reviewChoices").hidden = !weak;
   $("reviewChoices").textContent = table.reviewing==="uncertain" ? "Hide choices" : "Review choices";
   $("reviewChoices").setAttribute("aria-expanded", table.reviewing==="uncertain");
@@ -502,18 +501,19 @@ function renderTable() {
     addHeading(tr, r + 1);
     row.forEach((raw, c) => {
       const input = tr.insertCell().appendChild(document.createElement("input"));
-      displayedInputs.set(r+":"+c,input);
+      const key=r+":"+c;
+      displayedInputs.set(key,input);
       input.value = input.title = raw;
       input.setAttribute("aria-label", columnName(c) + (r + 1));
       input.autocomplete = "off";
       input.spellcheck = false;
       input.classList.toggle("num", /[0-9%)]$/.test(raw));
-      const item = issues.get(r + ":" + c);
-      if (table.reused?.has(r+":"+c)) {
+      const item = issues.get(key);
+      if (table.reused?.has(key)) {
         input.parentElement.classList.add("remembered");
         input.title = "Applied a label you corrected earlier in this pane.";
       }
-      if (table.masks.has(r + ":" + c)) {
+      if (table.masks.has(key)) {
         input.parentElement.classList.add("redacted");
         input.readOnly = true;
         input.title = "Redacted in the source. Left blank.";
@@ -526,8 +526,8 @@ function renderTable() {
         input.title = "Only one reading available.";
       }
       input.addEventListener("input", () => {
-        table.edited.add(r+":"+c);
-        table.reused?.delete(r+":"+c);
+        table.edited.add(key);
+        table.reused?.delete(key);
         input.parentElement.classList.remove("remembered");
         input.title = row[c] = input.value;
         if (item && table.flags.includes(item))
@@ -538,14 +538,23 @@ function renderTable() {
       input.addEventListener("focus", () => {
         input.select();
         if (item && table.reviewing && table.flags.includes(item)) {
-          table.reviewing=needsReview(item) ? "uncertain" : "resolved";
-          if (!choices(table).includes(item)) table.filter="All";
-          table.cursor = choices(table).indexOf(item);
+          selectChoice(table,item);
           showDifference(false);
         }
       });
       input.addEventListener("keydown", event => {
-        if (event.key === "Enter") tbody.rows[r+(event.shiftKey ? -1 : 1)]?.cells[c+1]?.firstChild.focus();
+        if (event.isComposing || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          $("paste").focus();
+        } else if (event.key === "Enter") {
+          event.preventDefault();
+          const step = event.shiftKey ? -1 : 1;
+          for (let i=r+step; tbody.rows[i]; i+=step) {
+            const next=tbody.rows[i].cells[c+1].firstChild;
+            if (!next.readOnly) return next.focus();
+          }
+        }
       });
     });
   });
@@ -709,27 +718,6 @@ async function captureAnchor() {
   try { return {anchor:await excel.capture()}; }
   catch (error) { return {captureError:error.message || "Choose one blank starting cell."}; }
 }
-async function readPages(plan,signal) {
-  const results=[];
-  let cells=0, imageBytes=0;
-  for (const [i,page] of plan.numbers.entries()) {
-    if (signal.aborted) throw new Error("Recognition canceled.");
-    $("loadingText").textContent="Page "+page+" · "+(i+1)+" of "+plan.numbers.length;
-    const result=await readSource({kind:"pdfPage",file:plan.file,page},signal)
-      .catch(error=>{ throw new Error("Page "+page+". "+error.message); });
-    if (result.page!==page || result.pageCount!==plan.count || !Array.isArray(result.tables))
-      throw new Error("Couldn’t verify this PDF page. Reopen the file.");
-    imageBytes+=(result.preview?.length || 0);
-    for (const t of result.tables) {
-      cells+=t.cells.reduce((sum,row)=>sum+row.length,0);
-      imageBytes+=Object.values(t.snippets || {}).reduce((sum,s)=>sum+s.length,0);
-    }
-    if (cells>30000 || imageBytes>48_000_000)
-      throw new Error("Select fewer pages to stay within the table and preview limits.");
-    results.push(result);
-  }
-  return collectPages(results,plan.join);
-}
 $("cancelPages").onclick=()=>{
   pdf=null;
   notice();
@@ -744,6 +732,12 @@ $("readPages").onclick=()=>{
   } catch (error) { notice(error.message,true); }
 };
 $("pageRange").onkeydown=event=>{ if (event.key==="Enter") $("readPages").click(); };
+function recognize(source, signal) {
+  if (source.kind!=="pdfPlan") return readSource(source,signal);
+  return readPages(source,signal,readSource,(page,n,count)=>{
+    $("loadingText").textContent="Page "+page+" · "+n+" of "+count;
+  });
+}
 async function read(source) {
   if (writing || pending) return;
   confirmation = null;
@@ -777,7 +771,7 @@ async function read(source) {
     // Dispatch the snapshot in the click handler, before any asynchronous
     // selection lookup. Never re-read the system clipboard after a delay.
     const [result, {anchor,captureError}] = await Promise.all([
-      (source.kind==="pdfPlan" ? readPages(source,work.signal) : readSource(source,work.signal)).then(result => {
+      recognize(source,work.signal).then(result => {
         if (auto && pending === work) $("loadingText").textContent = "Checking destination…";
         return result;
       }), auto ? captureAnchor() : {}
@@ -893,6 +887,23 @@ $("format").onchange = () => {
   scheduleChecks(0);
 };
 $("clear").onclick = clear;
+function showInserted(range,sources,ambiguous) {
+  const notes = [];
+  const has = key => sources.some(t=>t.arithmetic?.[key]?.length);
+  const weak = sources.reduce((sum,t)=>sum+uncertainCount(t),0);
+  if (sources.some(t=>t.layoutWarning)) notes.push("Verify row and column alignment.");
+  if (has("scaleRisk")) notes.push("Check for a 1,000× error.");
+  if (has("mixedCurrency")) notes.push("Check currency units.");
+  if (sources.some(t=>t.arithmetic?.different)) notes.push("Check differences outside rounding tolerance.");
+  if (has("caution")) notes.push("A close-up disagreed. Check the preview.");
+  if (ambiguous) notes.push(ambiguous+" ambiguous "+(ambiguous===1 ? "number kept" : "numbers kept")+" as text.");
+  if (has("unconverted")) notes.push("Some figures remain text.");
+  if (has("mixedPercent")) notes.push("Check mixed percentage units.");
+  if (weak) notes.push(weak+" uncertain "+(weak===1 ? "choice." : "choices."));
+  const warn = notes.length > 0;
+  if (sources.some(t=>t.masks.size)) notes.push("Redacted cells left blank.");
+  notice(["Inserted in "+range+".",...notes].join(" "),warn);
+}
 async function insertTable(expected, numbers, auto) {
   cancelPreview();
   const table = tables[selected];
@@ -946,28 +957,7 @@ async function insertTable(expected, numbers, auto) {
     }
     const range = auto ? await excel.insert(data, expected, auto.anchor) : await excel.insert(data, expected);
     if ($("learn").checked && !auto) corrections.learn(sources);
-    const weak = sources.reduce((sum,t) => sum + uncertainCount(t),0);
-    const masked = sources.reduce((sum,t) => sum + t.masks.size,0);
-    const differences = sources.reduce((sum,t) => sum + (t.arithmetic?.different || 0),0);
-    const flags = sources.some(t => t.arithmetic?.caution?.length);
-    const ambiguous = data.ambiguous || 0;
-    const unconverted = sources.some(t=>t.arithmetic?.unconverted?.length);
-    const mixed = sources.some(t=>t.arithmetic?.mixedPercent?.length);
-    const currency = sources.some(t=>t.arithmetic?.mixedCurrency?.length);
-    const scale = sources.some(t=>t.arithmetic?.scaleRisk?.length);
-    const layout = sources.some(t=>t.layoutWarning);
-    notice("Inserted in " + range + "." +
-      (layout ? " Verify row and column alignment." : "") +
-      (scale ? " Check for a 1,000× error." : "") +
-      (currency ? " Check currency units." : "") +
-      (differences ? " Check differences outside rounding tolerance." : "") +
-      (flags ? " A close-up disagreed. Check the preview." : "") +
-      (ambiguous ? " " + ambiguous + " ambiguous " + (ambiguous===1 ? "number kept" : "numbers kept") + " as text." : "") +
-      (unconverted ? " Some figures remain text." : "") +
-      (mixed ? " Check mixed percentage units." : "") +
-      (weak ? " " + weak + " uncertain " + (weak === 1 ? "choice." : "choices.") : "") +
-      (masked ? " Redacted cells left blank." : ""),
-      !!weak || !!differences || flags || !!ambiguous || unconverted || mixed || currency || scale || layout);
+    showInserted(range,sources,data.ambiguous);
   } catch (error) {
     if (auto?.work.signal.aborted) return;
     for (const t of importingAll() ? tables : [table]) {
@@ -988,12 +978,19 @@ $("insert").onclick = () => {
 // The paste event exposes a snapshot only during this handler. Never fall
 // through to the later contents of the Mac clipboard, even on a retry.
 function pasteSource(clipboard) {
-  const files = [...(clipboard?.files || [])];
-  if (files.length>1) throw new Error("Paste one table, image or PDF at a time.");
-  const file = files[0];
+  // Some paste events expose a file only through DataTransfer.items. Both
+  // lists describe the same paste. Do not count the same image twice.
+  const items = Array.from(clipboard?.items || []);
+  const files = clipboard?.files || [];
+  const attachments = items.filter(item=>item.kind==="file");
+  if (files.length>1 || attachments.length>1) throw new Error("Paste one table, image or PDF at a time.");
+  const file = files[0] || attachments[0]?.getAsFile?.();
+  // An accompanying text representation must never bypass PDF page review.
+  if (file?.type==="application/pdf") return file;
   const html = clipboard?.getData?.("text/html") || "";
   const text = clipboard?.getData?.("text/plain") || "";
-  if (!html && [...(clipboard?.types || [])].includes("text/html")) {
+  if (!html && (Array.from(clipboard?.types || []).includes("text/html") ||
+      items.some(item=>item.type==="text/html"))) {
     if (file?.type.startsWith("image/")) return file;
     throw new Error("The visible clipboard selection is unavailable. Try From Clipboard.");
   }
@@ -1019,7 +1016,8 @@ function pasteSource(clipboard) {
   throw new Error("No table or image in this paste. Try From Clipboard.");
 }
 document.addEventListener("paste", event => {
-  if (event.target.closest?.("input[type=text], #grid input, textarea, [contenteditable=true]")) return;
+  if (event.defaultPrevented || event.target.isContentEditable ||
+      event.target.closest?.("input[type=text], #grid input, textarea, [contenteditable=true]")) return;
   event.preventDefault();
   if (writing || pending) return;
   try { read(pasteSource(event.clipboardData)); }

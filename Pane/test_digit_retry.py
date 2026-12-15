@@ -9,6 +9,8 @@ from unittest.mock import patch
 PANE = Path(__file__).resolve().parent
 STAGE = PANE.parent / "dist/pane/stage"
 sys.path[:0] = [str(PANE), str(STAGE / "ocr-vendor")]
+import ocr_crops as crops
+import ocr_verification as verify
 import second_reader as reader
 from PIL import Image
 
@@ -17,7 +19,7 @@ def sample(a="18,562,012",b="19,562,012",rows=None):
     grid=rows or [["Year","2024"],["Net profit",a]]
     checks=copy.deepcopy(grid)
     checks[1][1]=b
-    text="data:image/png;base64,"+reader.encode(Image.new("L",(122,17),225))
+    text="data:image/png;base64,"+crops.encode(Image.new("L",(122,17),225))
     return [{"cells":grid,"fallback":True}],[{"checks":checks,"decisions":{"1:1":{"uncertain":True,"reason":"Original","value":a,"passes":2}},
         "snippets":{"1:1":text},"redacted":[]}]
 
@@ -28,8 +30,8 @@ class DigitRetryTests(unittest.TestCase):
         first = heading.replace("continuing","continulng")
         second = heading.replace("Revenue","Revenuc")
         def probe(a,b):
-            return reader.repeated_heading(None,body,[0,0,*body.size],heading,a,b)
-        with patch.object(reader,"recognize",return_value=(heading,82)) as ocr:
+            return verify.repeated_heading(None,body,[0,0,*body.size],heading,a,b)
+        with patch.object(crops,"recognize",return_value=(heading,82)) as ocr:
             self.assertEqual(probe(first,second),heading)
             for changed in ("", first.replace("i","1"), first.replace(" ","-"), "Interest on deposits"):
                 self.assertIsNone(probe(changed,second))
@@ -64,34 +66,34 @@ class DigitRetryTests(unittest.TestCase):
         faint = paper.copy()
         faint.paste(190,(48,11,50,13))
         box = [0,0,100,16]
-        crop = reader.small_print(faint,box)
-        plain = reader.small_print(paper,box)
+        crop = crops.small_print(faint,box)
+        plain = crops.small_print(paper,box)
         self.assertEqual(crop.size,plain.size)
         self.assertNotEqual(crop.tobytes(),plain.tobytes())
         self.assertLess(crop.width,250)
-        self.assertNotEqual(crop.size,reader.small_print(faint,box,fallback_view=True).size)
+        self.assertNotEqual(crop.size,crops.small_print(faint,box,fallback_view=True).size)
 
     def test_small_print_declines_blank_clipped_or_oversized_crops(self):
         box = [0,0,101,18]
         paper = Image.new("L",(101,18),255)
-        self.assertIsNone(reader.small_print(paper,box))
+        self.assertIsNone(crops.small_print(paper,box))
         paper.paste(0,(30,4,35,13))
-        self.assertIsNone(reader.small_print(paper,box))  # use ordinary high contrast path
+        self.assertIsNone(crops.small_print(paper,box))  # use ordinary high contrast path
         paper.paste(185,(31,13,34,14))
-        self.assertIsNotNone(reader.small_print(paper,box))
+        self.assertIsNotNone(crops.small_print(paper,box))
         for region in [(1,6,4,9),(98,6,101,9),(24,1,31,8),(25,10,32,18)]:
             clipped = paper.copy()
             clipped.paste(20,region)
-            self.assertIsNone(reader.small_print(clipped,box))
+            self.assertIsNone(crops.small_print(clipped,box))
         for box in ([0,0,101,34],[0,0,650,18],[0,0,101,9]):
-            self.assertIsNone(reader.small_print(paper,box))
+            self.assertIsNone(crops.small_print(paper,box))
 
     def test_short_retry_requires_numeric_peers_and_no_conflicting_digit_or_unit(self):
         rows = [["Service","Prior","Current"],["A","35","9"],["B","51","4"],
                 ["C","48","10"],["D","","13"]]
         def retry(a,b,tight,conf=19,score=94):
             rows[4][1]=a
-            return reader.short_retry(rows,4,1,b,conf,tight,score)
+            return verify.short_retry(rows,4,1,b,conf,tight,score)
         self.assertTrue(retry("","us","7"))
         self.assertTrue(retry("（Il）","(1!)","(11)"))
         for a,b,tight in [("","USD","7"),("","-","7"),("","s","0"),
@@ -115,8 +117,8 @@ class DigitRetryTests(unittest.TestCase):
                     ["C","48","10"],["D","","13"]]
             table = {"cells":rows,"boxes":[[None]*3 for _ in rows]}
             table["boxes"][4][1] = [0,0,80,24]
-            with (patch.object(reader.tesserocr,"PyTessBaseAPI"),
-                  patch.object(reader,"recognize",side_effect=[("us",16),("7",95)]),
+            with (patch.object(crops.tesserocr,"PyTessBaseAPI"),
+                  patch.object(crops,"recognize",side_effect=[("us",16),("7",95)]),
                   patch.object(reader,"check_crops",return_value=evidence)):
                 result = reader.scan_one(image,table,time.monotonic()+5,[20000,20000,0,0])
             self.assertEqual(rows[4][1],"")
@@ -136,13 +138,13 @@ class DigitRetryTests(unittest.TestCase):
             if original:
                 image.paste(0,(96,13,102,15))  # thin mark touches the bar
             box = [0,0,96,30]
-            wide = reader.right_margin(image,box)
+            wide = crops.right_margin(image,box)
             self.assertEqual(reader.fast_layout.redacted(image,box),original)
             self.assertEqual(reader.fast_layout.redacted(image,wide),not original)
             table = {"cells":[["Name","Total"],["East","1,234"]],
                      "boxes":[[None,None],[None,box]]}
-            with (patch.object(reader.tesserocr,"PyTessBaseAPI"),
-                  patch.object(reader,"recognize") as read):
+            with (patch.object(crops.tesserocr,"PyTessBaseAPI"),
+                  patch.object(crops,"recognize") as read):
                 result = reader.scan_one(image,table,time.monotonic()+5,[0,0,0,0])
             read.assert_not_called()
             self.assertEqual(result["redacted"],["1:1"])
@@ -150,16 +152,65 @@ class DigitRetryTests(unittest.TestCase):
             self.assertEqual(result["checks"][1][1],"")
             self.assertEqual(result["snippets"],{})
 
+    def test_accounting_realignment_cannot_hide_a_mask_at_either_width(self):
+        aligned = [[0,0,72,26],[72,0,180,26]]
+        for left,masked in [(69,1),(84,2)]:
+            image = Image.new("L",(180,26),255)
+            image.paste(0,(left,7,left+14,17))
+            table = {"cells":[["Item","2024","2023"],["A","$ 8,825 $","5,670"]],
+                     "boxes":[[None,None,None],[None,[0,0,90,26],[90,0,180,26]]]}
+            with (patch.object(crops.tesserocr,"PyTessBaseAPI"),
+                  patch.object(crops,"accounting_edges",return_value=aligned) as adjust,
+                  patch.object(crops,"recognize",return_value=(table["cells"][1][3-masked],95)) as read):
+                result = reader.scan_one(image,table,time.monotonic()+2,[90000,90000,0,0])
+            self.assertEqual(adjust.called,masked == 2)
+            self.assertEqual(read.call_count,1)
+            self.assertEqual(result["redacted"],[f"1:{masked}"])
+            self.assertEqual((table["cells"][1][masked],result["checks"][1][masked]),("",""))
+            self.assertFalse(result["snippets"])
+
     def test_outer_margin_requires_clipped_ink_and_a_clear_gap(self):
         box = [0,0,96,30]
         image = Image.new("L",(120,30),255)
         image.paste(0,(100,8,103,24))  # detached mark
-        self.assertEqual(reader.right_margin(image,box),box)
+        self.assertEqual(crops.right_margin(image,box),box)
         image.paste(0,(92,8,98,24))  # last digit crosses the boundary
-        self.assertEqual(reader.right_margin(image,box),[0,0,106,30])
+        self.assertEqual(crops.right_margin(image,box),[0,0,106,30])
         image.paste(0,(94,8,116,24))
-        self.assertEqual(reader.right_margin(image,box),box)
-        self.assertEqual(reader.right_margin(image,[0,0,120,30]),[0,0,120,30])
+        self.assertEqual(crops.right_margin(image,box),box)
+        self.assertEqual(crops.right_margin(image,[0,0,120,30]),[0,0,120,30])
+
+    def test_last_currency_digit_gets_room_before_the_standard_trim(self):
+        image = Image.new("L",(120,30),255)
+        image.paste(35,(90,7,96,22))
+        box = [0,0,96,30]
+        self.assertEqual(crops.right_margin(image,box),[0,0,99,30])
+        for value,edge in [("€163,10",99),("Item 23",96),("£23.40",99),("3,120",99)]:
+            table={"cells":[["Name","Price"],["A",value]],"boxes":[[None,None],[None,box]]}
+            with (patch.object(crops.tesserocr,"PyTessBaseAPI"),
+                  patch.object(crops,"recognize",return_value=(value,95))):
+                reader.scan_one(image,table,time.monotonic()+2,[0,0,0,0])
+            self.assertEqual(table["boxes"][1][1][2],edge)
+
+    def test_currency_minus_needs_a_stroke_and_two_matching_reads(self):
+        for stroke,second,retry,score,accept in [
+                (True,"-€74,91","-€74,91",93,True),(False,"-€74,91","-€74,91",93,False),
+                (True,"-€74,91","-€74,91",75,False),(True,"-€74,91","€74,91",93,False),
+                (True,"-€74,92","-€74,92",93,False)]:
+            image = Image.new("L",(120,30),255)
+            for x in range(20,85,10):
+                image.paste(35,(x,7,x+4,23))
+            if stroke:
+                image.paste(35,(12,15,19,17))
+            table={"cells":[["Name","Price"],["A","€74,91"]],
+                   "boxes":[[None,None],[None,[0,0,120,30]]]}
+            with (patch.object(crops.tesserocr,"PyTessBaseAPI"),
+                  patch.object(crops,"recognize",side_effect=[(second,72),(retry,score)])):
+                result=reader.scan_one(image,table,time.monotonic()+2,[0,0,0,0])
+            item=result["decisions"]["1:1"]
+            self.assertEqual(item.get("signRetry",False),accept)
+            self.assertEqual(item["value"],second if accept else "€74,91")
+            self.assertTrue(item["uncertain"])
 
     def test_medium_grouped_amounts_size_by_ink_without_muting_conflicts(self):
         image = Image.new("L",(160,32),255)
@@ -168,8 +219,8 @@ class DigitRetryTests(unittest.TestCase):
         for recovered in (False,True):
             table = {"cells":[["Name","Revenue"],["East","(1,234)"]],"recovered":recovered,
                      "boxes":[[None,None],[None,[0,0,160,32]]]}
-            with (patch.object(reader.tesserocr,"PyTessBaseAPI"),
-                  patch.object(reader,"recognize",side_effect=[("1,234",95),("(1,234)",96)]) as read):
+            with (patch.object(crops.tesserocr,"PyTessBaseAPI"),
+                  patch.object(crops,"recognize",side_effect=[("1,234",95),("(1,234)",96)]) as read):
                 result = reader.scan_one(image,table,time.monotonic()+5,[0,0,0,0])
             self.assertEqual(read.call_args_list[0].args[1].height,61)
             self.assertEqual(result["checks"][1][1],"1,234")
@@ -191,8 +242,8 @@ class DigitRetryTests(unittest.TestCase):
                     image.paste(0,(x,7,x+3,24))
                 table = {"cells":[["Name","Loss"],["East","(41.6)"]],
                          "boxes":[[None,None],[None,[0,0,160,32]]]}
-                with (patch.object(reader.tesserocr,"PyTessBaseAPI"),
-                      patch.object(reader,"recognize",side_effect=[(second,90),(retry,85),
+                with (patch.object(crops.tesserocr,"PyTessBaseAPI"),
+                      patch.object(crops,"recognize",side_effect=[(second,90),(retry,85),
                                    (probe,confidence),(probe,confidence)]) as read):
                     result = reader.scan_one(image,table,time.monotonic()+5,[0,0,0,0])
                 self.assertEqual(result["checks"][1][1],probe if accepted else second)
@@ -201,17 +252,17 @@ class DigitRetryTests(unittest.TestCase):
                     self.assertEqual(read.call_count,2)
 
     def test_paper_noise_cannot_be_a_unit_or_a_conflicting_figure(self):
-        self.assertTrue(reader.paper_noise("rH oo Te",18))
+        self.assertTrue(verify.paper_noise("rH oo Te",18))
         for text in ["10.2","HND 2","HND -","USD eee","A €","VAT 4%","S",""]:
-            self.assertFalse(reader.paper_noise(text,10))
-        self.assertFalse(reader.paper_noise("rH oo Te",65))
+            self.assertFalse(verify.paper_noise(text,10))
+        self.assertFalse(verify.paper_noise("rH oo Te",65))
 
     def test_gray_paper_borderline_retry_cannot_switch_digits_or_sign(self):
         for final,accepted in [("(24.2)",True),("24.2",False),("(24.3)",False)]:
             image=Image.new("L",(160,32),172)
             table={"cells":[["Name","Loss"],["East","(24.2)"]],"boxes":[[None,None],[None,[0,0,160,32]]]}
-            with (patch.object(reader.tesserocr,"PyTessBaseAPI"),
-                  patch.object(reader,"recognize",side_effect=[("rH oo Te",18),("",0),
+            with (patch.object(crops.tesserocr,"PyTessBaseAPI"),
+                  patch.object(crops,"recognize",side_effect=[("rH oo Te",18),("",0),
                                ("(24.2)",73),(final,92)]) as read):
                 result=reader.scan_one(image,table,time.monotonic()+5,[0,0,0,0])
             self.assertEqual(read.call_count,4)
@@ -228,8 +279,8 @@ class DigitRetryTests(unittest.TestCase):
                     image.paste(0,(x,12,x+4,12+height))
                 table = {"cells":[["Item","2024"],["Metric",token]],
                          "boxes":[[None,None],[None,[0,0,160,64]]]}
-                with (patch.object(reader.tesserocr,"PyTessBaseAPI"),
-                      patch.object(reader,"recognize",return_value=(token,94)) as read):
+                with (patch.object(crops.tesserocr,"PyTessBaseAPI"),
+                      patch.object(crops,"recognize",return_value=(token,94)) as read):
                     result = reader.scan_one(image,table,time.monotonic()+5,[0,0,0,0])
                 self.assertEqual(read.call_count,1)
                 self.assertEqual(read.call_args.args[1].height <= 48,native)
@@ -244,8 +295,8 @@ class DigitRetryTests(unittest.TestCase):
             table = {"cells":[["Period","2024"],["Units","237"]],"recovered":recovered,
                      "boxes":[[None,None],[None,None]]}
             table["boxes"][row][1]=[0,0,160,height]
-            with (patch.object(reader.tesserocr,"PyTessBaseAPI"),
-                  patch.object(reader,"recognize",return_value=(table["cells"][row][1],90)) as read):
+            with (patch.object(crops.tesserocr,"PyTessBaseAPI"),
+                  patch.object(crops,"recognize",return_value=(table["cells"][row][1],90)) as read):
                 reader.scan_one(image,table,time.monotonic()+5,[0,0,0,0])
             self.assertGreater(read.call_args.args[1].height,48)
 
@@ -255,8 +306,8 @@ class DigitRetryTests(unittest.TestCase):
             image.paste(0,(x,12,x+4,42))
         table = {"cells":[["Item","Units"],["Metric","56"]],
                  "boxes":[[None,None],[None,[0,0,160,64]]]}
-        with (patch.object(reader.tesserocr,"PyTessBaseAPI"),
-              patch.object(reader,"recognize",side_effect=[("96",92),("56",94)]) as read):
+        with (patch.object(crops.tesserocr,"PyTessBaseAPI"),
+              patch.object(crops,"recognize",side_effect=[("96",92),("56",94)]) as read):
             result = reader.scan_one(image,table,time.monotonic()+5,[0,0,0,0])
         self.assertEqual(read.call_count,2)
         self.assertLessEqual(read.call_args_list[0].args[1].height,48)
@@ -269,8 +320,8 @@ class DigitRetryTests(unittest.TestCase):
         for pair in [("4,570",None),(None,"4,570")]:
             table = {"cells":[["Metric",""]],"boxes":[[None,[0,0,160,64]]],
                      "fallback":True,"recovered":True}
-            with (patch.object(reader.tesserocr,"PyTessBaseAPI"),
-                  patch.object(reader,"recognize",side_effect=[(text,80) for text in pair])):
+            with (patch.object(crops.tesserocr,"PyTessBaseAPI"),
+                  patch.object(crops,"recognize",side_effect=[(text,80) for text in pair])):
                 result = reader.scan_one(image,table,time.monotonic()+5,[0,0,0,0])
             self.assertEqual(table["cells"][0][1],"4,570")
             self.assertIsNone(result["checks"][0][1])
@@ -288,8 +339,8 @@ class DigitRetryTests(unittest.TestCase):
                 table = {"cells":[["Metric",""]],"boxes":[[None,[0,0,160,64]]],
                          "fallback":True,"recovered":True}
                 primary = "8,210" if native else token
-                with (patch.object(reader.tesserocr,"PyTessBaseAPI"),
-                      patch.object(reader,"recognize",side_effect=[(token,80),(primary,96)]) as read):
+                with (patch.object(crops.tesserocr,"PyTessBaseAPI"),
+                      patch.object(crops,"recognize",side_effect=[(token,80),(primary,96)]) as read):
                     result = reader.scan_one(image,table,time.monotonic()+5,[0,0,0,0])
                 self.assertEqual(read.call_count,2)
                 self.assertEqual(read.call_args_list[1].args[1].height <= 48,native)
@@ -301,11 +352,11 @@ class DigitRetryTests(unittest.TestCase):
     def run_case(self,tables,results,pp="19,562,012",tess="19,562,012",conf=90,seconds=8,available=True):
         def fake_confirm(jobs,deadline):
             return {key:pp for key in jobs} if pp else {}
-        with patch.object(reader.third_reader,"available",return_value=available),\
-             patch.object(reader.third_reader,"confirm",side_effect=fake_confirm) as model,\
-             patch.object(reader.tesserocr,"PyTessBaseAPI") as api,\
-             patch.object(reader,"recognize",return_value=(tess,conf)) as read:
-            reader.corroborate(tables,results,time.monotonic()+seconds)
+        with patch.object(verify.third_reader,"available",return_value=available),\
+             patch.object(verify.third_reader,"confirm",side_effect=fake_confirm) as model,\
+             patch.object(crops.tesserocr,"PyTessBaseAPI") as api,\
+             patch.object(crops,"recognize",return_value=(tess,conf)) as read:
+            verify.corroborate(tables,results,time.monotonic()+seconds)
             return model,api,read
     def test_both_confirm_only_existing_alternative_keep_review(self):
         for reverse in (True,False):
@@ -358,8 +409,8 @@ class DigitRetryTests(unittest.TestCase):
         self.assertTrue(r[-1]["decisions"]["1:1"]["contested"])
     def test_exhausted_deadline_skips_retry(self):
         t,r=sample()
-        with patch.object(reader.tesserocr,"PyTessBaseAPI") as api:
-            reader.retry_fallback(r,{(0,"1:1"):"19,562,012"},time.monotonic()+.01)
+        with patch.object(crops.tesserocr,"PyTessBaseAPI") as api:
+            verify.retry_fallback(r,{(0,"1:1"):"19,562,012"},time.monotonic()+.01)
             api.assert_not_called()
 
 if __name__=="__main__":unittest.main()

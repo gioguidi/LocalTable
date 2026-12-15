@@ -1,5 +1,17 @@
 # Release history
 
+## 2.1.0
+
+- Reconstruct damaged annual headings and wrapped rows from the original image. Keep rebuilt grids in review
+- Recheck clipped digits, currency marks, and printed dashes. Distinguish supported grouping differences from conflicting amounts, scales, and signs
+- Stop unconfirmed spelling changes and disputed peer values from clearing automatic review
+- Handle image attachments exposed only through paste items. Prefer the PDF when a paste also contains text. Use Enter or Shift+Enter in the grid to skip redacted cells
+- Verify local identity permissions and reject private files and unexpected assets while packaging
+- Separate parsing, format inference, arithmetic, crop preparation, and verification. Share warning categories, installer inventory, and currency tests
+- Add 188 public financial tables, including 38 paper scans, and a saved-output regression check. See [the measured results and limits](docs/VALIDATION.md)
+
+[Update the package and the Excel sidebar](docs/INSTALL.md#update). Reopen Excel and check for **LocalTable v2.1.0**.
+
 ## 2.0.2
 
 - Check copied HTML before parsing the accompanying tab-separated text. If the visible table cannot be verified, skip that text entirely and use an available image or request a screenshot

@@ -9,7 +9,9 @@ This optional benchmark measures how many printed amounts become usable Excel nu
 
 The default set has **16 distinct excerpts, 401 amounts, and 26 images**. The two resolutions of each modern table overlap. Only the historical annual reports are paper scans.
 
-Across the three development sets, there are **41 images of 25 excerpts**, with **1,074 scored positions**. Keep these results separate from the [18 new issuer images](independent/README.md) and the [two generated suites](../FINANCIAL_BENCHMARK.md). See [2.0 validation](../../docs/VALIDATION.md) for scores and limitations.
+The three development sets below contain **41 images of 25 excerpts** and **1,074 scored amount positions**. They use reviewed layout maps. The [18 previous independent images](independent/README.md) now serve as development cases with fixed positions.
+
+For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [validation](../../docs/VALIDATION.md) for results and limitations.
 
 ## Prepare the images
 

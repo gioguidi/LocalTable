@@ -54,7 +54,7 @@ jobs:
       - name: Run Python tests including the isolated installer lifecycle
         run: |
           source Pane/python.sh
-          for test_file in Pane/test_*.py Tests/test_*.py Tests/PublicFilings/test_*.py Tests/PublicFilings/independent/test_*.py; do
+          for test_file in Pane/test_*.py Tests/test_*.py Tests/PublicFilings/test_*.py Tests/PublicFilings/*/test_*.py; do
             echo "Running $test_file"
             "$PYTHON" -I -B -S "$test_file"
           done

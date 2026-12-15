@@ -1,0 +1,17 @@
+{
+  "issuerCount": 8,
+  "order": [
+    ["borden", "bordencompanyannualreports", 1988],
+    ["drpepper", "drpeppercompanyannualreports", 1982],
+    ["walgreens", "walgreensWBAannualreports", 1992],
+    ["woolworth", "woolworthvenatorfootlockerannualreports", 1994],
+    ["gap", "gaptqannualreports", 1989],
+    ["dollar", "dollargeneralannualreports", 1996],
+    ["limited", "thelimitedincannualreports", 1991],
+    ["berkshire", "berkshirehathawayannualreports", 1990],
+    ["tandy", "tandyradioshackannualreports", 1993],
+    ["zales", "zalesjewelersannualreports", 1987],
+    ["manpower", "manpowerincannualreports", 1995]
+  ],
+  "rule": "In order, take each issuer's closest available original scanned report to the indicated archive year, earlier first for ties. Search 1975–2000. Require both primary statements as legible paper scans, with consolidated results preferred. Include all comparative columns, dates, units, and intervening labels. For income take the first six rows with numbers. For cash flows take the first eight rows with numbers, including any printed negatives. Use the equivalent funds statement where cash flows are absent. Stop earlier only at the end of a statement. Leave surrounding white space when available and avoid cutting through adjacent rows. Use one native resolution crop per statement with no restoration, no simulated damage, and no OCR in preparation. Stop at eight eligible issuers."
+}

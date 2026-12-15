@@ -2,9 +2,15 @@
 import json
 from pathlib import Path
 import subprocess
+import sys
+from decimal import Decimal
 import unittest
 
 WORKER = Path(__file__).resolve().parents[1] / ".build/debug/LocalTableOCR"
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Pane"))
+import finance_amounts
 
 
 def convert(cells, numbers="automatic", **hints):
@@ -40,8 +46,25 @@ class ConversionTests(unittest.TestCase):
         self.assertTrue(result["percent"][1][4])
         self.assertEqual(result["percentDigits"][1][4],2)
         self.assertEqual(convert(cells,"text")["values"],cells)
-        codes = "USD EUR GBP JPY CNY CAD AUD CHF INR HKD NZD SGD SEK NOK DKK MXN BRL ZAR PLN CZK HUF RON KRW RUB".split()
-        self.assertEqual(convert([[code + " 15.55" for code in codes]])["values"],[[15.55]*len(codes)])
+
+    def test_currency_contract(self):
+        cases = json.loads(Path(__file__).with_name("currencies.json").read_text())
+        self.assertCountEqual(cases["codes"], finance_amounts._CODES)
+        for template, expected, _ in cases["examples"]:
+            row = [template.replace("CODE", code) for code in cases["codes"]]
+            converted = convert([row])["values"][0]
+            for code, raw, actual in zip(cases["codes"], row, converted, strict=True):
+                with self.subTest(raw=raw):
+                    self.assertEqual(actual, raw if expected is None else expected)
+                    amount = finance_amounts.parse(raw, "automatic")
+                    if expected is None:
+                        self.assertIsNone(amount)
+                    else:
+                        self.assertEqual((amount[0], amount[2]), (Decimal(str(expected)), code))
+        unknown = [code + " 15.55" for code in cases["unsupported"]]
+        self.assertEqual(convert([unknown])["values"], [unknown])
+        for raw in unknown:
+            self.assertIsNone(finance_amounts.parse(raw, "automatic"))
 
     def test_unrecognized_currency_and_ambiguous_scale_stay_text(self):
         cells = [["CHF 1,250", "NZD123", "usd 5.00", "R$1,20 EUR", "CHF 3.050", "CHF 12 USD",

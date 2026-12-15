@@ -1,0 +1,15 @@
+{
+  "codes": [
+    "USD", "EUR", "GBP", "JPY", "CNY", "CAD", "AUD", "CHF", "INR", "HKD", "NZD", "SGD",
+    "SEK", "NOK", "DKK", "MXN", "BRL", "ZAR", "PLN", "CZK", "HUF", "RON", "KRW", "RUB"
+  ],
+  "examples": [
+    ["CODE 15.55", 15.55, "\"CODE \"0.00"],
+    ["1’200,50 CODE", 1200.5, "\"CODE \"#,##0.00"],
+    ["(CODE 1,200.50)", -1200.5, "\"CODE \"#,##0.00;(\"CODE \"#,##0.00)"],
+    ["CODE123", null, null],
+    ["CODE 1,000", null, null],
+    ["CODE 15.55%", null, null]
+  ],
+  "unsupported": ["XYZ", "ABC", "usd", "EURO"]
+}

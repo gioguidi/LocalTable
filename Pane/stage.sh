@@ -15,11 +15,19 @@ if [[ -L "$destination" || -e "$destination/.localtable-install" ]] ||
 fi
 scratch="$(mktemp -d "$parent/.localtable-stage.XXXXXXXX")"
 out="$scratch/runtime"
-trap 'rm -rf "$scratch"' EXIT
+cleanup() {
+    if [[ -d "$scratch/previous" && ! -e "$destination" ]]; then
+        mv "$scratch/previous" "$destination" || {
+            echo "Previous build preserved in $scratch/previous" >&2
+            return 1
+        }
+    fi
+    rm -rf "$scratch"
+}
+trap cleanup EXIT
 mkdir -p "$out/public" "$out/bin"
 install -m 755 "$(xcrun swift build --show-bin-path)/LocalTableOCR" "$out/bin/LocalTableOCR"
-install -m 600 Pane/server.py "$out/server.py"
-install -m 600 Pane/second_reader.py Pane/choose_reading.py Pane/fast_layout.py Pane/recover_layout.py Pane/finance.py Pane/visual_style.py Pane/structured.py Pane/third_reader.py Pane/third_integrity.py "$out/"
+"$PYTHON" -I -B -S Pane/integrity.py modules "$out"
 ditto dist/pane/ocr-vendor "$out/ocr-vendor"
 "$PYTHON" -I -B -S "$out/second_reader.py" --self-test
 ditto Pane/public "$out/public"
@@ -28,7 +36,4 @@ ditto dist/pane/office "$out/public/office"
 cp Resources/Example.png "$out/public/example.png"
 "$PYTHON" -I -B -S Pane/integrity.py create "$out"
 if [[ -e "$destination" ]]; then mv "$destination" "$scratch/previous"; fi
-if ! mv "$out" "$destination"; then
-    if [[ -d "$scratch/previous" ]]; then mv "$scratch/previous" "$destination"; fi
-    exit 1
-fi
+mv "$out" "$destination"

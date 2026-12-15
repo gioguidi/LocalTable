@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import plistlib
 import re
+import stat
 import subprocess
 import time
 import xml.etree.ElementTree as ET
@@ -10,10 +11,37 @@ from xml.parsers.expat import ExpatError
 
 import configure
 
-IDENTIFIER = configure.IDENTIFIER
-
-
 REINSTALL = "Quit Excel and run localtable install or Install Sidebar.command."
+
+
+def private_to_user(info):
+    return info.st_uid == os.getuid() and not (info.st_mode & 0o077)
+
+
+def check_identity_permissions(root, published=None):
+    """Inspect metadata only. Repair can supply a missing published manifest later."""
+    paths = [(root, "LocalTable folder"), (root / "token", "LocalTable token"),
+             (root / "localhost.key", "localhost key"),
+             (root / configure.EXCEL_MANIFEST.name, "saved Excel registration")]
+    if published is not None:
+        paths.append((published, "Excel registration"))
+    for path, label in paths:
+        try:
+            info = path.lstat()
+        except OSError:
+            raise ValueError(f"Missing or unreadable {label}. " + REINSTALL) from None
+        expected = stat.S_ISDIR if path == root else stat.S_ISREG
+        if not expected(info.st_mode):
+            raise ValueError(f"Missing or unreadable {label}. " + REINSTALL)
+        if not private_to_user(info):
+            raise ValueError(f"The {label} must be private to your account. "
+                             "Check its permissions before using the sidebar.")
+
+
+def certificate_trusted(cert):
+    """Verify local SSL trust without contacting a certificate authority."""
+    command = ["/usr/bin/security", "verify-cert", "-L", "-p", "ssl", "-n", "localhost", "-c", str(cert)]
+    return subprocess.run(command, capture_output=True, timeout=10).returncode == 0
 
 
 def _read(path, name):
@@ -53,7 +81,7 @@ def _manifest_version(root, template, manifest):
 def _running(agent, arguments, directory):
     # launchctl includes inherited environment variables. Capture them privately
     # and inspect only the service fields, never its nested coalition states.
-    service = f"gui/{os.getuid()}/{IDENTIFIER}"
+    service = f"gui/{os.getuid()}/{configure.IDENTIFIER}"
     deadline = time.monotonic() + 5
     for attempt in range(20):
         if attempt:
@@ -90,13 +118,14 @@ def _running(agent, arguments, directory):
 
 def verify(root: Path, template: Path) -> str:
     """Check both installed copies against the real registration and return x.y.z."""
-    library = Path.home() / "Library"
-    support = library / "Application Support/LocalTable"
-    wef = library / "Containers/com.microsoft.Excel/Data/Documents/wef/LocalTable.xml"
-    agent = library / "LaunchAgents" / (IDENTIFIER + ".plist")
+    home = Path.home()
+    support = home / configure.SUPPORT_DIR
+    agent = home / configure.LOGIN_AGENT
     if root.is_symlink() or support.is_symlink() or root.resolve() != support.resolve():
         raise ValueError("Unexpected LocalTable installation location. " + REINSTALL)
-    manifest = _registered(root, wef, "Excel manifest")
+    published = home / configure.EXCEL_MANIFEST
+    check_identity_permissions(root, published)
+    manifest = _registered(root, published, "Excel manifest")
     version = _manifest_version(root, template, manifest)
     raw = _registered(root, agent, "login agent")
     try:
@@ -105,8 +134,8 @@ def verify(root: Path, template: Path) -> str:
             plistlib.InvalidFileException, ExpatError, RecursionError):
         info = None
     directory = str(root.resolve())
-    arguments = configure.python_command(root) + [str(root.resolve() / "server.py")]
-    if (not isinstance(info, dict) or info.get("Label") != IDENTIFIER
+    arguments = configure.server_command(root)
+    if (not isinstance(info, dict) or info.get("Label") != configure.IDENTIFIER
             or info.get("ProgramArguments") != arguments or info.get("WorkingDirectory") != directory
             or info.get("Program", arguments[0]) != arguments[0]
             or info.get("KeepAlive") is not True or info.get("RunAtLoad") is not True):
@@ -114,9 +143,7 @@ def verify(root: Path, template: Path) -> str:
     cert = root / "localhost.pem"
     _read(cert, "localhost certificate")
     try:
-        check = subprocess.run(["/usr/bin/security", "verify-cert", "-L", "-p", "ssl", "-n",
-                                "localhost", "-c", str(cert)], capture_output=True, timeout=10)
-        if check.returncode:
+        if not certificate_trusted(cert):
             raise ValueError("Localhost certificate trust failed. Unlock your login keychain. " + REINSTALL)
         if not _running(agent, arguments, directory):
             raise ValueError("The installed LocalTable login helper is not running as registered. " + REINSTALL)

@@ -8,8 +8,11 @@ const {join} = require("node:path");
 const vm = require("node:vm");
 
 const load = file => readFileSync(join(__dirname, "public", file),"utf8");
-const moduleFor = file => import("data:text/javascript;base64,"+Buffer.from(load(file)).toString("base64"));
-const policy = moduleFor("policy.js"), validation = moduleFor("validation.js");
+const dataURL = text => "data:text/javascript;base64,"+Buffer.from(text).toString("base64");
+const moduleFor = file => import(dataURL(load(file)));
+const policy = moduleFor("policy.js");
+const validationSource = load("validation.js").replace('"/policy.js"',JSON.stringify(dataURL(load("policy.js"))));
+const validation = import(dataURL(validationSource));
 const code = load("pane.js").replace(/^import .*$/gm,"").replace('await import("/excel.js");',"");
 const settle = () => new Promise(resolve=>setImmediate(resolve));
 function deferred() {
@@ -51,19 +54,20 @@ function element() {
 
 const grid = (value="100") => ({source:"tsv",cells:[["Item","Amount"],["Sales",value]]});
 const clean = {exact:0,rounded:0,different:0,issues:[]};
-async function pane(convertBody) {
+async function pane(convertBody, host) {
   const nodes = new Map([...load("taskpane.html").matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],element()]));
   const $ = id=>nodes.get(id);
   $("format").value="automatic";
   $("highlight").checked=true;
   const document = Object.assign(element(),{
     getElementById:$, createElement:element, createTextNode:textContent=>({textContent}),
+    body:element(),
     querySelector:()=>element()
   });
   const calls=[], writes=[], timers=new Map();
   const state = {scan:{tables:[grid()]}, reports:[clean], signals:[], timers, intervals:new Set(), now:0};
   const anchor = {address:"Demo!D4",sheetId:"sheet-id"};
-  const excel = {
+  const excel = host || {
     ready:async()=>true, canUndo:()=>false, capture:async()=>anchor, destination:async()=>anchor.address,
     watch:async(update,changed)=>{ state.update=update; state.changed=changed; update(anchor.address); },
     insert:async(data,address)=>{ writes.push(data); return address; }
@@ -122,7 +126,7 @@ async function pane(convertBody) {
       clipboardData:{files,getData:key=>key==="text/html" ? html : text}});
   }
   function toggle(id,checked=true) { $(id).checked=checked; $(id).onchange(); }
-  return {$,state,excel,writes,calls,flush,paste,toggle,anchor};
+  return {$,state,excel,writes,calls,flush,paste,toggle,anchor,document};
 }
 
 test("legacy ribbon opens idle and a delayed anchor cannot replace the clicked clipboard",async()=>{
@@ -310,6 +314,19 @@ test("paste captures HTML and TSV now and only uses an explicitly permitted imag
   assert.ok(!calls.some(c=>c.route==="/api/clipboard"));
 });
 
+test("a mixed PDF and text paste still requires PDF page selection",async()=>{
+  const {$,toggle,state,paste,calls,writes,flush}=await pane();
+  toggle("autoInsert");
+  state.pageCount=23;
+  const file={type:"application/pdf"};
+  paste([file],"<table><tr><td>23</td></tr></table>","Item\t23");
+  await flush();
+  assert.deepEqual(calls.map(c=>c.route),["/api/pdf"]);
+  assert.equal(calls[0].body,file);
+  assert.equal($("pages").hidden,false);
+  assert.equal(writes.length,0);
+});
+
 test("a hidden stacked warning stays visible and needs a confirmation for the same selection",async()=>{
   const {$,state,writes,calls,toggle,flush}=await pane();
   state.scan={tables:[{...grid(),redacted:["1:1"]},grid("1,200")]};
@@ -435,6 +452,11 @@ test("accepting a confirmed amount preserves the evidence for other rows, but ed
   const t=groupingScan();
   t.checks[2][1]="8104";
   t.decisions["2:1"]={...t.decisions["1:1"],value:"8,104"};
+  // The first amount, sign, and separators already agree. Keeping the
+  // dollar glyph is safe, so this row can support the one disputed row.
+  t.cells[1][1]="$ 6,341";
+  t.checks[1][1]="6,341";
+  t.decisions["1:1"]={value:"$ 6,341",uncertain:false,passes:1,reason:"Printed currency."};
   const {$,state,flush,writes}=await pane(groupedPayload);
   state.scan={tables:[t]};
   $("paste").onclick();
@@ -902,4 +924,88 @@ test("review separates figures from labels without clearing unreviewed number co
   assert.match($("summary").textContent,/2 uncertain/);
   assert.equal($("reviewFilters").hidden,true);
   assert.match($("difference").textContent,/B2 .*1 of 2/);
+});
+
+test("items-only image paste uses the event snapshot and rejects unavailable HTML text",async()=>{
+  const {$,document,calls,flush}=await pane();
+  const image={type:"image/png"};
+  let reads=0;
+  const file={kind:"file",type:image.type,getAsFile(){reads++;return image;}};
+  const html={kind:"string",type:"text/html"};
+  // If a table selection was unavailable, only the image may be used.
+  const unavailable = {items:[html,file],getData:type=>type==="text/plain" ? "East\t25" : ""};
+  document.onpaste({target:{},preventDefault(){},clipboardData:unavailable});
+  assert.equal(reads,1);
+  assert.deepEqual(calls[0],{route:"/api/read",body:image});
+  await flush();
+  const count=calls.length;
+  document.onpaste({target:{},preventDefault(){},clipboardData:{...unavailable,items:[html]}});
+  assert.match($("notice").textContent,/selection is unavailable/);
+  document.onpaste({target:{},preventDefault(){},clipboardData:{items:[file,file]}});
+  assert.match($("notice").textContent,/one table/);
+  assert.equal(calls.length,count);
+  assert.equal(reads,1);
+  document.onpaste({target:{},preventDefault(){},clipboardData:{items:[file],files:[image]}});
+  assert.equal(reads,1);
+  assert.deepEqual(calls.at(-1),{route:"/api/read",body:image});
+  await flush();
+  assert.equal(calls.some(c=>c.route==="/api/clipboard"),false);
+});
+
+test("opening, editing and clearing never request a new clipboard snapshot",async()=>{
+  const {document,calls,flush,$}=await pane();
+  for (const target of [{isContentEditable:true},{closest:()=>true}])
+    document.onpaste({target,preventDefault(){assert.fail("An editor must keep the paste event");}});
+  const busy=deferred();
+  const waiting=await pane(null,{ready:()=>busy.promise,watch:async()=>{}});
+  assert.equal(waiting.$("paste").disabled,true);
+  busy.resolve(true);
+  await waiting.flush();
+  assert.equal(waiting.$("paste").disabled,false);
+  assert.equal(waiting.calls.length,0);
+  assert.equal(calls.length,0);
+  $("paste").onclick();await flush();
+  $("clear").onclick();
+  assert.deepEqual(calls.map(c=>c.route),["/api/clipboard","/api/convert"]);
+});
+
+test("Enter and Shift-Enter skip masked cells, Escape returns to From Clipboard without reading",async()=>{
+  const {$,state,calls,flush}=await pane();
+  state.scan={tables:[{...grid(),cells:[["Value"],[""],["25"]],redacted:["1:0"]}]};
+  $("paste").onclick();await flush();
+  const inputs=Array.from($("grid").tBodies[0].rows,r=>r.cells[1].firstChild);
+  const moves=[];
+  inputs.forEach((node,i)=>node.focus=()=>moves.push(i));
+  $("paste").focus=()=>moves.push("paste");
+  const enter={key:"Enter",preventDefault(){}};
+  inputs[0].onkeydown({...enter,isComposing:true});
+  inputs[0].onkeydown(enter);
+  inputs[2].onkeydown({...enter,shiftKey:true});
+  inputs[0].onkeydown({...enter,key:"Escape"});
+  assert.deepEqual(moves,[2,0,"paste"]);
+  assert.equal(inputs[1].readOnly,true);
+  assert.equal(calls.length,2);
+});
+
+test("dropping multiple tables lets you revisit the same disputed cell without writing",async()=>{
+  const {$,state,document,writes,calls,flush}=await pane();
+  const cells=[["Month","Revenue"],["April","101"],["May","202"]];
+  state.scan={tables:[grid(),{cells,checks:[cells[0],["April","109"],["May","203"]]}]};
+  const image={type:"image/png"};
+  document.ondrop({dataTransfer:{files:[image]},preventDefault(){}});
+  await flush();
+  const pick=i=>$("tablePicker").onchange({target:{value:String(i)}});
+  pick(1);await flush();
+  $("reviewChoices").onclick();
+  assert.match($("difference").textContent,/B2 .*1 of 2/);
+  $("next").onclick();
+  assert.match($("cellContext").textContent,/May .*Revenue/);
+  pick(0);await flush();
+  assert.equal($("compare").hidden,true);
+  pick(1);await flush();
+  assert.match($("difference").textContent,/B3 .*2 of 2/);
+  $("previous").onclick();
+  assert.match($("difference").textContent,/B2 .*1 of 2/);
+  assert.equal(writes.length,0);
+  assert.deepEqual(calls.filter(c=>c.route!=="/api/convert"),[{route:"/api/read",body:image}]);
 });

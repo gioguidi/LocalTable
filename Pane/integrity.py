@@ -17,9 +17,28 @@ MANIFEST = "release-manifest.json"
 VERSION = ET.parse(Path(__file__).with_name("manifest.xml.in")).findtext("{*}Version")
 STATE = {"localhost.pem", "localhost.key", "token", "LocalTable.xml", "local.gguidi.LocalTable.plist",
          ".localtable-install", ".localhost.sha256", "LocalTable.fallback.xlam"}
-ESSENTIAL = {"bin/LocalTableOCR", "server.py", "second_reader.py", "third_reader.py", "third_integrity.py",
-             "public/excel.js", "public/pane.js", "public/document.js", "public/validation.js", "public/policy.js",
-             "public/taskpane.html", "public/office/index.js", "ocr-vendor/eng.traineddata"}
+# The installer and the offline ZIP must ship the same set of files.
+# The helper maintains a separate, narrower allowlist of HTTP resources.
+MODULES = (
+    "server.py", "structured.py", "second_reader.py", "third_reader.py", "third_integrity.py",
+    "ocr_crops.py", "ocr_verification.py", "choose_reading.py", "visual_style.py",
+    "fast_layout.py", "recover_layout.py", "statement_grid.py",
+    "finance.py", "finance_amounts.py", "finance_formats.py", "finance_relations.py",
+)
+SCRIPTS = ("pane.js", "excel.js", "document.js", "policy.js", "validation.js")
+OFFICE = ("office/index.js", "office/excel/index.js", "office/excel/lib/excelapis.js",
+          "office/excel/lib/officebase.js")
+PUBLIC = (*SCRIPTS, *OFFICE, "pane.css", "example.png", *(f"icons/{size}.png" for size in (16, 32, 64, 80)))
+ESSENTIAL = {*MODULES, "bin/LocalTableOCR", "public/taskpane.html", "public/office/LICENSE.md",
+             "ocr-vendor/eng.traineddata", *("public/" + name for name in PUBLIC)}
+
+
+def stage_modules(destination):
+    for name in MODULES:
+        target = destination / name
+        with target.open("xb") as output:
+            output.write(Path(__file__).with_name(name).read_bytes())
+        target.chmod(0o600)
 
 
 def pane_html():
@@ -47,14 +66,18 @@ def _inventory(root, installed=False):
             if item.is_dir():
                 if installed and name == "third-vendor":
                     continue  # Optional, separately provisioned and verified.
+                if item.name in STATE or item.name in ("__pycache__", "third-vendor"):
+                    raise ValueError("Private directories must stay outside the runtime package.")
                 collect(item)
                 continue
             _regular(item)
             if name == MANIFEST or installed and name in STATE:
                 continue
-            if (name.split("/")[0] in STATE | {"third-vendor"} or item.suffix in (".key",".pem",".pyc")
-                    or item.name in ("token", ".DS_Store")):
+            if item.name in STATE or item.suffix in (".key", ".pem", ".pyc") or item.name == ".DS_Store":
                 raise ValueError("Private files must stay outside the runtime package.")
+            # Only the pinned OCR bundle has platform-specific contents.
+            if name not in ESSENTIAL and not name.startswith("ocr-vendor/"):
+                raise ValueError("Unexpected file outside the runtime allowlist.")
             with item.open("rb") as stream:
                 hashes[name] = hashlib.file_digest(stream, "sha256").hexdigest()
     collect(root)
@@ -93,8 +116,11 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["pane"]:
         sys.stdout.buffer.write(pane_html())
         sys.exit(0)
+    if len(sys.argv) == 3 and sys.argv[1] == "modules":
+        stage_modules(Path(sys.argv[2]))
+        sys.exit(0)
     if len(sys.argv) != 3 or sys.argv[1] not in ("create","verify"):
-        sys.exit("Usage: integrity.py pane | create|verify STAGE")
+        sys.exit("Usage: integrity.py pane | modules|create|verify STAGE")
     stage = Path(sys.argv[2])
     if sys.argv[1] == "create":
         create_manifest(stage)

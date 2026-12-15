@@ -8,6 +8,8 @@ from unittest.mock import patch
 PANE = Path(__file__).resolve().parent
 STAGE = PANE.parent / "dist/pane/stage"
 sys.path[:0] = [str(PANE), str(STAGE / "ocr-vendor")]
+import ocr_crops as crops
+import ocr_verification as verify
 import second_reader as reader
 from PIL import Image
 
@@ -18,7 +20,7 @@ def disputed(value):
 
 class SeparatorTests(unittest.TestCase):
     def test_keep_only_observed_amounts(self):
-        choose = reader.separator_choice
+        choose = verify.separator_choice
         self.assertEqual(choose("7,810","7.810","7.810","7,810",False), "7,810")
         self.assertEqual(choose("","$ 7.810","$ 7.810","$7,810",False), "$7,810")
         self.assertEqual(choose("7.810","7810","7.810","7,810",True), "7,810")
@@ -37,7 +39,7 @@ class SeparatorTests(unittest.TestCase):
                 self.assertIsNone(choose(a,b,a,crop,False))
 
     def test_clipped_parenthesis_requires_complete_independent_reading(self):
-        choose = reader.separator_choice
+        choose = verify.separator_choice
         for crop in ("(7,810", "(7,810)"):
             self.assertEqual(choose("(7,810)","(7.810","(7.810",crop,False), "(7,810)")
             self.assertIsNone(choose("(7,810)","(7.810","(7.810",crop,True))
@@ -46,7 +48,7 @@ class SeparatorTests(unittest.TestCase):
             self.assertIsNone(choose(a,b,b,crop,False))
 
     def test_detached_s_needs_dollar_evidence(self):
-        choose = reader.separator_choice
+        choose = verify.separator_choice
         a,b = "S 7,810", "S$ 7.810"
         self.assertEqual(choose(a,b,a,"$ 7,810",False), "$ 7,810")
         self.assertIsNone(choose(a,b,a,"$ 7,810",True))
@@ -58,7 +60,7 @@ class SeparatorTests(unittest.TestCase):
         def eligible(head="Amount", peers=("4,321,900","7,510"), label="Sales", currency="USD"):
             rows = [["Title","",""],["Area",head,"Currency"],["North",peers[0],"USD"],
                     ["South",peers[1],"USD"],["West","80",currency],[label,"7.810","USD"]]
-            return list(reader.separator_targets(rows, {"5:1":disputed("7.810")}, {"5:1":""},
+            return list(verify.separator_targets(rows, {"5:1":disputed("7.810")}, {"5:1":""},
                                                  time.monotonic()+2))
         self.assertEqual(eligible(), [("5:1",5,1)])
         for title in ("Rate", "USD/EUR", "Price per share", "Quantity", "ID", "Margin"):
@@ -76,18 +78,18 @@ class SeparatorTests(unittest.TestCase):
         checks = [row[:] for row in rows]
         checks[3][1], checks[4][1] = "7810", "6880"
         choices = {"3:1":disputed("7.810"),"4:1":disputed("6.880")}
-        png = "data:image/png;base64," + reader.encode(Image.new("L",(65,20),225))
+        png = "data:image/png;base64," + crops.encode(Image.new("L",(65,20),225))
         snippets = dict.fromkeys(choices,png)
         deadline = time.monotonic()+10
-        with patch.object(reader.tesserocr,"PyTessBaseAPI") as api, \
-             patch.object(reader,"recognize",return_value=("7,810",69)) as recognize:
+        with patch.object(crops.tesserocr,"PyTessBaseAPI") as api, \
+             patch.object(crops,"recognize",return_value=("7,810",69)) as recognize:
             for previews,until,budget in [({},deadline,[5,1]), (snippets,0,[5,1]),
                                           (snippets,deadline,[5,.01]),(snippets,deadline,[0,1])]:
-                reader.retry_separators(rows,checks,choices,previews,False,until,budget)
+                verify.retry_separators(rows,checks,choices,previews,False,until,budget)
             api.assert_not_called()
             budget = [1,1]
             for _ in range(2):
-                reader.retry_separators(rows,checks,choices,snippets,False,deadline,budget)
+                verify.retry_separators(rows,checks,choices,snippets,False,deadline,budget)
             recognize.assert_called_once()
             self.assertEqual(recognize.call_args.args[1].size,(300,120))
             self.assertEqual(budget[0],0)
@@ -105,10 +107,10 @@ class SeparatorTests(unittest.TestCase):
                      "fallback":fallback}
             readings = (["4,321,900"]*2 + ["7,510"]*2 + ["7.810","7810"] if fallback
                         else ["4,321,900","7,510","7810","7.810"])
-            with patch.object(reader.tesserocr,"PyTessBaseAPI"), \
-                 patch.object(reader,"alternate",return_value=image), \
+            with patch.object(crops.tesserocr,"PyTessBaseAPI"), \
+                 patch.object(crops,"alternate",return_value=image), \
                  patch.object(reader,"check_crops",return_value={"3:1":"7,810"}), \
-                 patch.object(reader,"recognize",side_effect=[(v,92) for v in readings+["7,810"]]):
+                 patch.object(crops,"recognize",side_effect=[(v,92) for v in readings+["7,810"]]):
                 result = reader.scan_one(image,table,time.monotonic()+10,[90000,90000,0,0])
             decision = result["decisions"]["3:1"]
             self.assertEqual(table["cells"][3][1],"7.810")
@@ -117,9 +119,9 @@ class SeparatorTests(unittest.TestCase):
             self.assertEqual(decision["previousCheck"],"7810")
             self.assertTrue(decision["separatorRetry"] and decision["uncertain"])
             self.assertNotIn("cropConfirmed",decision)
-            with patch.object(reader.third_reader,"available",return_value=True), \
-                 patch.object(reader.third_reader,"confirm",return_value={}) as confirm:
-                reader.corroborate([table],[result],time.monotonic()+10)
+            with patch.object(verify.third_reader,"available",return_value=True), \
+                 patch.object(verify.third_reader,"confirm",return_value={}) as confirm:
+                verify.corroborate([table],[result],time.monotonic()+10)
             self.assertFalse(confirm.call_args.args[0])
 
 

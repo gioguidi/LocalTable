@@ -104,3 +104,26 @@ export function collectPages(results, join) {
   for (const t of tables) t.skippedPages=skippedPages;
   return {tables,skippedPages,pagePreviews};
 }
+
+// Keep each page within its own recognition deadline and cap the combined preview.
+export async function readPages(plan,signal,readSource,onPage) {
+  const results=[];
+  let cells=0, imageBytes=0;
+  for (const [i,page] of plan.numbers.entries()) {
+    if (signal.aborted) throw new Error("Recognition canceled.");
+    onPage(page,i+1,plan.numbers.length);
+    const result=await readSource({kind:"pdfPage",file:plan.file,page},signal)
+      .catch(error=>{ throw new Error("Page "+page+". "+error.message); });
+    if (result.page!==page || result.pageCount!==plan.count || !Array.isArray(result.tables))
+      throw new Error("Couldn’t verify this PDF page. Reopen the file.");
+    imageBytes+=(result.preview?.length || 0);
+    for (const t of result.tables) {
+      cells+=t.cells.reduce((sum,row)=>sum+row.length,0);
+      imageBytes+=Object.values(t.snippets || {}).reduce((sum,s)=>sum+s.length,0);
+    }
+    if (cells>30000 || imageBytes>48_000_000)
+      throw new Error("Select fewer pages to stay within the table and preview limits.");
+    results.push(result);
+  }
+  return collectPages(results,plan.join);
+}

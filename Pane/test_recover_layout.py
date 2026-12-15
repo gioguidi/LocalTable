@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -11,7 +11,9 @@ sys.path[:0] = [str(HERE), str(ROOT / "dist/pane/stage/ocr-vendor")]
 from PIL import Image
 
 from recover_layout import _restore_left_edge, _split_dates, printed_crop, recover, restore_headings, separate_periods
-from second_reader import redundant_column
+from recover_layout import read_header, prefer_header
+from second_reader import recover_layout, redundant_column
+import statement_grid
 
 
 def schedule(textured=False, caption=False):
@@ -40,6 +42,127 @@ def schedule(textured=False, caption=False):
         cells.append(row)
         lines.extend((text,x,y+7) for text,x in zip(row,(70,482,673)))
     return image,cells,lines
+
+
+class StatementGridTests(unittest.TestCase):
+    @staticmethod
+    def annual():
+        image,rows,lines = schedule()
+        rows[0] = ["Period ended","2025","2024"]
+        lines[:3] = [(text,x,41) for text,x in zip(rows[0], (70,482,673))]
+        merged = [[label,a+" "+b] for label,a,b in rows]
+        return image,rows,{"tables":[{"cells":merged}], "lines":lines}
+
+    def test_annual_positions_need_confirmed_years_and_review(self):
+        image,rows,request = self.annual()
+        result, = recover(image,request)
+        self.assertEqual(result["cells"],rows)
+        self.assertTrue(result["layoutWarning"] and result["_statement"])
+        restore_headings(image,request,[result])
+        self.assertTrue(result["layoutWarning"])
+        # A complete native table takes priority.
+        request["tables"][0]["cells"] = rows
+        self.assertIsNone(recover(image,request))
+
+    def test_reject_unplaced_print_two_statements_or_inconsistent_headings(self):
+        for change in ("gap","second","extra","duplicate"):
+            image,_,request = self.annual()
+            lines = request["lines"]
+            if change == "gap":
+                lines[2] = ("2023",673,41)
+            elif change == "second":
+                lines[-2:] = [("2025",482,249),("2024",673,249)]
+            elif change == "extra":
+                lines.append(("200",212,270))
+            else:
+                lines.append(("2024",673,41))
+            result = recover(image,request)
+            self.assertFalse(result and result[0].get("_statement"),change)
+
+    def test_rebuild_cannot_drop_native_digits_or_top_edge_amounts(self):
+        image,rows,request = self.annual()
+        request["tables"][0]["cells"][2][1] += " 49"
+        result = recover(image,request)
+        self.assertFalse(result and result[0].get("_statement"))
+        image,rows,request = self.annual()
+        line = request["lines"][4]
+        request["lines"][4] = (line[0],line[1],60)
+        result, = recover(image,request)
+        self.assertEqual(result["cells"],rows)
+
+    def test_full_printed_currency_row_only(self):
+        bounds = [[[0,0,100,30],[100,0,200,30],[200,0,300,30]]]
+        for text,expected in (("$ 14 $ 26",["$ 14","$ 26"]),
+                              ("$ 14 $ 26*",["$ 14 $ 26*",""]),
+                              ("$ 14 26",["$ 14 26",""])):
+            bands = [(5,25,[(5,80),(140,185),(240,285)])]
+            result, = statement_grid._project(bounds,[("Receipts",20,15),(text,185,15)],bands)
+            self.assertEqual(result,["Receipts"]+expected)
+        # The last column has no ink. A merged reading alone cannot fill it.
+        bands = [(5,25,[(5,80),(130,185)])]
+        result, = statement_grid._project(bounds,[("$ 14 $ 26",155,15)],bands)
+        self.assertEqual(result,["","$ 14 $ 26",""])
+
+    def test_unit_caption_and_footnotes_keep_their_own_row(self):
+        image,_,request = self.annual()
+        image.paste(255,(0,60,750,81))
+        for x in range(475,690,7):
+            image.paste(20,(x,63,x+3,77))
+        request["lines"][2] = ("2024*",673,41)
+        request["lines"][3:6] = [("(in thousands)",585,70)]
+        # The caption replaced an amount row in both observations.
+        request["tables"][0]["cells"][1] = ["(in thousands)", ""]
+        result, = recover(image,request)
+        self.assertEqual(result["cells"][:2],[["Period ended","2025","2024*"],["","(in thousands)",""]])
+        self.assertEqual(result["cells"][2],["Item","3","13"])
+        self.assertTrue(result["layoutWarning"])
+
+    def test_repeated_dots_require_matching_ink_not_just_ocr(self):
+        image = Image.new("L",(550,120),255)
+        boxes = []
+        cells = [["Customer . .","215"], ["Inventory .","320"], ["Partner Inc.","42"]]
+        for y in (0,40,80):
+            boxes.append([[0,y,430,y+30],[430,y,550,y+30]])
+            for x in range(20,66,6):
+                image.paste(20,(x,y+5,x+3,y+23))
+            for x in range(94,405,25):
+                image.paste(20,(x,y+19,x+3,y+22))
+        statement_grid._trim_leaders(image,cells,boxes)
+        self.assertEqual([r[0] for r in cells],["Customer","Inventory","Partner Inc."])
+        cells[0][0] = "Customer . ."
+        statement_grid._trim_leaders(image,cells[:1],boxes[:1])
+        self.assertEqual(cells[0][0],"Customer . .")
+
+    def test_continuation_cannot_hide_an_unrecognized_figure(self):
+        image = Image.new("L",(400,70),255)
+        def join():
+            cells = [["Investments (fair","",""],["value)","270","380"]]
+            bounds = [[[0,y,200,y+26],[200,y,300,y+26],[300,y,400,y+26]] for y in (0,30)]
+            return statement_grid._join_wrapped(image,cells,bounds,[],16)[0]
+        self.assertEqual(join(),[["Investments (fair value)","270","380"]])
+        image.paste(0,(256,8,260,19))
+        self.assertEqual(len(join()),2)
+
+    def test_header_pass_is_bounded_and_never_reads_masked_parts(self):
+        image = Image.new("L",(200,55),255)
+        parts = [[0,0,120,22],[0,23,120,44]]
+        read = Mock(side_effect=[("March 25,",94),("2023",91)])
+        self.assertEqual(read_header(None,image,parts,read,lambda *args:image),("March 25, 2023",91))
+        image.paste(0,(30,29,104,39))
+        for invalid in (parts, [parts[0],[-1,0,100,100]],[],[[0,0,4]],None):
+            self.assertEqual(read_header(None,image,invalid,read,lambda *args:image),(None,0))
+        self.assertEqual(read.call_count,2)
+
+    def test_date_repair_needs_matching_day_and_no_conflicting_year(self):
+        second = "February 12, 2025"
+        decision = {"value":"Februarv 12.","uncertain":False}
+        prefer_header(decision,decision["value"],second)
+        self.assertEqual(decision["value"],second)
+        self.assertTrue(decision["uncertain"])
+        for other in ("February 12, 2024","February 21.","March 12.","Counter 12.","February 12*"):
+            decision = {"value":other}
+            prefer_header(decision,other,second)
+            self.assertEqual(decision,{"value":other})
 
 
 class RecoverLayoutTests(unittest.TestCase):
@@ -103,6 +226,23 @@ class RecoverLayoutTests(unittest.TestCase):
         self.assertIsNone(_split_dates(["","101",row[2]],bounds,lines))
         self.assertIsNone(_split_dates(["",row[1],"Item 4 2022"],bounds,
                                        lines[:-1]+[("Item 4",247,9)]))
+
+    def test_splitter_requires_confirmation_even_when_all_crops_are_legible(self):
+        cells = [["Item","2023","2022"],["A","1","2"],["B","3","4"],["C","5","6"],["D","7","8"]]
+        lines = [(s,50+c*100,10+r*20) for r,row in enumerate(cells) for c,s in enumerate(row)]
+        boxes = [[[x,y,x+100,y+20] for x in (0,100,200)] for y in range(0,100,20)]
+        image = Image.new("L",(300,100),255)
+        for native, warning in (([],True), ([{"cells":cells,"estimated":True}],False)):
+            request = {"tables":native,"lines":lines}
+            with patch("fast_layout.detect", return_value=[boxes]):
+                result = recover_layout(image,request)
+            self.assertTrue(result[0]["layoutWarning"])
+            restore_headings(image,request,result)
+            self.assertEqual(result[0]["layoutWarning"],warning)
+        with patch("fast_layout.detect", return_value=[boxes,boxes]):
+            blocks = recover_layout(image,request)
+        restore_headings(image,request,blocks)
+        self.assertTrue(all(block["layoutWarning"] for block in blocks))
 
     def test_layout_requires_original_grid_and_every_transcript_line(self):
         cells = [["","2023","2022"],["A","1","2"],["B","3","4"],["C","5","6"],["D","7","8"]]

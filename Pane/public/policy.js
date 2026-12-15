@@ -120,13 +120,20 @@ function confirmed(t,r,c) {
 // Keep the original disagreement available. A separate resolution belongs
 // to this draft and conversion only, never to a saved OCR decision.
 export function needsReview(f) {
-  return f.numberWarning===true || (!f.resolution &&
+  return f.numberWarning===true || f.labelWarning===true || (!f.resolution &&
     Boolean(f.decided===false || f.uncertain || f.contested || material(f)));
 }
 
-function warningCells(report) {
-  const keys = ["issues","caution","ambiguous","unconverted","mixedPercent","mixedCurrency","scaleRisk"];
-  return new Set(keys.flatMap(k=>(report?.[k]||[]).map(([r,c])=>coordinate(r,c))));
+// Stable order for worksheet highlights and for the key that binds a
+// manual confirmation to the same warning categories and coordinates.
+export const numericWarnings = Object.freeze([
+  "issues","caution","ambiguous","unconverted","mixedPercent","mixedCurrency","scaleRisk"
+]);
+export function warningCells(report) {
+  const cells=new Set();
+  for (const key of numericWarnings)
+    for (const [r,c] of report?.[key] || []) cells.add(coordinate(r,c));
+  return cells;
 }
 
 const groupedInteger = /^(?:\$ ?)?(?:[1-9]\d{0,2}(?:,\d{3}){1,4}|\([1-9]\d{0,2}(?:,\d{3}){1,4}\))$/;
@@ -230,6 +237,21 @@ function sameLabel(t,f) {
   return text(f.vision).length>=3 && text(f.vision)===text(f.second);
 }
 
+// A second crop can repeat a spelling mistake or drop a diacritic.
+// Keep changed words visible unless a third reader agrees, or the
+// original spelling is stable on both the page and the isolated crop.
+function unsupportedLabel(t,f) {
+  // Any cell may contain a label, including abbreviations too short to
+  // learn as corrections. Keep figures and unit conflicts on their own path.
+  if (!f.vision || !f.second || digits(f.vision) || digits(f.second) || material(f)) return false;
+  const letters=s=>s.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}]/gu,"");
+  const first=letters(f.vision), second=letters(f.second);
+  if (!first || !second || first===second) return false;
+  const d=t.decisions?.[f.key];
+  return !d || !f.decided || f.contested || d.value!==f.chosen || t.cells[f.r]?.[f.c]!==f.chosen ||
+    !(d.corroborated===true || (f.chosen===f.vision && d.cropConfirmed===true));
+}
+
 // A trailing comma or period on a month and day is cosmetic. Only
 // authorize identical dates in a header, never a missing year or a
 // different day, even if another reader prefers the selected label.
@@ -271,6 +293,62 @@ function typedFigure(raw,value,grouped) {
   if (amount.includes(",") && !amount.includes(".") && !grouped) return false;
   if (!/^(?:0|[1-9]\d{0,11}|[1-9]\d{0,2}(?:,\d{3}){1,3})(?:\.\d{1,2})?$/.test(amount)) return false;
   return (negative ? -1 : 1)*Number(amount.replaceAll(",",""))===value;
+}
+
+// Compare printed fixed-point amounts without guessing the locale. The
+// rightmost mark must have one or two fractional digits. The integer
+// part must be ungrouped or use one different mark in groups of three.
+// Keep every sign, currency, trailing zero, and percent mark in the key.
+const prefixUnit=new RegExp("^(?:R\\$ ?|[$€£¥₹₩₽] ?|"+iso+" )");
+const suffixUnit=new RegExp("(?: ?[$€£¥₹₩₽]| "+iso+")$");
+const fixedPoint=/^(0|[1-9]\d{0,11}|[1-9]\d{0,2}([.,' ])\d{3}(?:\2\d{3}){0,2})([.,])(\d{1,2})$/;
+function decimalReading(raw,percent) {
+  if (!raw || raw.length>32) return;
+  let s=raw.replace(/[\u00a0\u2009\u202f]/g," ").replace(/’/g,"'").replace(/−/g,"-");
+  const parens=s.startsWith("(") && s.endsWith(")");
+  const sign=parens ? "()" : s.startsWith("-") ? "-" : "";
+  if (parens) s=s.slice(1,-1);
+  else if (sign) s=s.slice(1);
+  if (percent!==s.endsWith("%")) return;
+  if (percent) s=s.slice(0,-1);
+  const prefix=percent ? "" : s.match(prefixUnit)?.[0] || "";
+  const suffix=percent || prefix ? "" : s.match(suffixUnit)?.[0] || "";
+  const parts=fixedPoint.exec(s.slice(prefix.length,s.length-suffix.length));
+  if (!parts || parts[2]===parts[3]) return;
+  const [,integer,group,point,decimal]=parts;
+  const number=integer.replace(/\D/g,"")+"."+decimal;
+  const value=Number((sign ? "-" : "")+number+(percent ? "e-2" : ""));
+  return {value,point,group,key:sign+prefix.trim()+number+suffix.trim()+(percent ? "%" : "")};
+}
+
+function equivalentAmount(t,f,value,percent) {
+  if (!unchangedReading(t,f) || !f.r || t.checkStatus!=="complete" || t.masks.size ||
+      t.layoutWarning || t.edited?.size || !Number.isFinite(value)) return "";
+  const d=t.decisions[f.key], chosen=f.chosen;
+  if (d.previousCheck!==undefined || d.corroborated!==true) return "";
+  const other=chosen===f.vision ? f.second : f.vision;
+  // Two or more identical thousands marks make *both* readings
+  // unambiguous. A lone separator or a mix of dots and commas never
+  // qualifies. Keep the single-group rules and their peer checks below.
+  if (percent===false && chosen===f.vision && chosen.length<=24 && chosen.length===other.length) {
+    const commas=chosen.includes(",") ? chosen : other;
+    const dots=commas===chosen ? other : chosen;
+    if (groupedInteger.test(commas) && commas.indexOf(",")!==commas.lastIndexOf(",") &&
+        dots===commas.replaceAll(",",".") && value===signedAmount(commas))
+      return "Both readers show the same groups of three digits and the converted amount matches.";
+  }
+  const a=decimalReading(chosen,percent);
+  if (!a || a.value!==value) return "";
+  const b=decimalReading(other,percent);
+  const repeated=d.cropConfirmed===true || d.crossCheck===chosen;
+  if (a.key===b?.key && (a.point===b.point || repeated))
+    return "The printed digits, units, and decimal places agree with the converted value.";
+  // An enlarged reading and the third reader can confirm a damaged
+  // grouping mark. Do not reinterpret a valid alternative decimal.
+  if (!b && repeated && [",","."].includes(a.group) &&
+      (chosen.replaceAll(a.group,a.point)===other || chosen.replace(a.point,a.group)===other))
+    return "The close-up and third reader confirm the printed thousands mark and decimal places.";
+  return "";
 }
 
 // Keep a clipped digit, unit, or sign in review. Only compare damaged
@@ -390,6 +468,7 @@ export function resolveReadings(t,data,offset=0) {
     // Even a harmless OCR difference can accompany a separate conversion
     // warning. Keep that cell in the queue until the value checks out.
     f.numberWarning=excluded.has(f.key);
+    f.labelWarning=unsupportedLabel(t,f);
     f.labelCheck=false;
     if (t.decisions?.[f.key]?.targetedRetry) {
       f.resolution="";
@@ -436,20 +515,29 @@ export function resolveReadings(t,data,offset=0) {
       else if (!dollarPeer(t,f)) continue;
     } else if (t.checks?.[r]?.[c]!==raw || t.decisions?.[key]) continue;
     if (grouped.has(key)) verified.add(key);
+    // A disputed grouping may qualify for an annual comparison but
+    // cannot cast a vote for another disputed cell in this column.
+    if (candidates.has(f)) continue;
     if (!peers.has(c)) peers.set(c,new Set());
     peers.get(c).add(Math.abs(value));
   }
+  function peerCount(f,value) {
+    const amounts=peers.get(f.c);
+    return amounts ? amounts.size-Number(amounts.has(Math.abs(value))) : 0;
+  }
   for (const f of candidates) {
-    if (peers.get(f.c).size>=3)
+    if (peerCount(f,signedAmount(f.chosen))>=2)
       f.resolution="The local third reader and other amounts in this column confirm the thousands separator.";
     else if (annualPeers(t,f,verified))
       f.resolution="The local third reader, a separate crop and neighboring years confirm the thousands separator.";
   }
   const exact=new Set(balanced.map(([r,c])=>coordinate(r,c)));
   for (const f of t.flags) {
-    if (f.resolution || f.numberWarning || t.decisions?.[f.key]?.targetedRetry ||
-        data.percent?.[f.r+offset]?.[f.c]!==false) continue;
+    if (f.resolution || f.numberWarning || t.decisions?.[f.key]?.targetedRetry) continue;
     const value=data.values?.[f.r+offset]?.[f.c];
+    const percent=data.percent?.[f.r+offset]?.[f.c];
+    f.resolution=equivalentAmount(t,f,value,percent);
+    if (f.resolution || percent!==false) continue;
     if (!f.c) {
       f.labelCheck=value===f.chosen && footnoteLabel(t,f,exact);
       continue;
@@ -457,12 +545,12 @@ export function resolveReadings(t,data,offset=0) {
     if (value===Number(f.chosen) && year.test(f.chosen) && headingMark.test(f.second) &&
         unchangedReading(t,f) && corroboratedMark(t,f))
       f.resolution="A separate reading and neighboring years confirm this year.";
-    const args=[t,f,value,grouped.has(f.key),exact.has(f.key),peers.get(f.c)?.size || 0];
+    const args=[t,f,value,grouped.has(f.key),exact.has(f.key),peerCount(f,value)];
     if (!f.resolution) f.resolution=confirmedAmount(...args) || repeatedResolution(...args);
   }
   // A damaged crop must never supply evidence for a second disputed cell.
   for (const f of t.flags) {
-    if (f.numberWarning || f.resolution || !(peers.get(f.c)?.size>=2) || !clippedOne(t,f)) continue;
+    if (f.numberWarning || f.resolution || !clippedOne(t,f) || peerCount(f,signedAmount(f.chosen))<2) continue;
     const {r,c,key,chosen}=f;
     if ((chosen.includes(",") && !grouped.has(key)) || data.percent?.[r+offset]?.[c]!==false ||
         data.values?.[r+offset]?.[c]!==signedAmount(chosen)) continue;
@@ -600,6 +688,8 @@ export function assessment(t,beforeConversion=false) {
       t.flags.some(f=>!f.decided)) return ["review","Some cells could not be checked."];
   if (Object.values(t.decisions || {}).some(d=>d?.targetedRetry))
     return ["review","Compare the recovered amount with the picture before inserting."];
+  if (t.flags.some(f=>f.labelWarning))
+    return ["review","Check the highlighted spelling against the picture before inserting."];
   // A crop at another magnification is still the same reader. The two
   // displayed choices may now look equivalent despite the earlier conflict.
   if (t.flags.some(f=>t.decisions?.[f.key]?.separatorRetry && !f.resolution &&

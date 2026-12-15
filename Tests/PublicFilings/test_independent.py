@@ -17,10 +17,14 @@ class TableChecks(unittest.TestCase):
     def test_coordinates_and_warnings(self):
         report = evaluate(self.case, self.record)
         self.assertEqual((report["typed"], report["typedOrange"], report["fullTables"]),(2,1,1))
+        self.assertEqual((report["negatives"], report["typedNegatives"]), (1, 1))
         self.payload["values"][1][1]=1200
         self.payload["percent"][2][1]=False
         bad = evaluate(self.case,self.record)
         self.assertEqual((bad["wrongAtPosition"],bad["attemptsWithMisses"]),(2,1))
+        self.assertEqual((bad["writtenAmounts"], bad["wrongWrittenAmounts"]), (2, 2))
+        self.assertEqual(bad["wrongAtPositionOrange"],1)
+        self.assertEqual((bad["negatives"], bad["typedNegatives"]), (1, 0))
         self.assertIsNone(amount("—"))
         self.assertIsNone(amount("1,3"))
 
@@ -31,6 +35,14 @@ class TableChecks(unittest.TestCase):
         stats=evaluate(self.case,self.record)
         self.assertEqual((stats["typed"],stats["attemptsWithMisses"],stats["attemptsWithTableErrors"]),(2,0,1))
         self.assertEqual(stats["otherErrors"],1)
+
+    def test_extra_numbers_and_dashes_matter_only_if_inserted(self):
+        self.payload["values"][1][2] = 0
+        self.payload["values"].append(["Extra", 1500, 3])
+        stats = evaluate(self.case, self.record)
+        self.assertEqual((stats["writtenAmounts"], stats["wrongWrittenAmounts"]), (5, 3))
+        self.record["automatic"]["writes"] = 0
+        self.assertEqual(evaluate(self.case, self.record)["wrongWrittenAmounts"], 0)
 
     def test_all_failures_stay_in_denominator(self):
         stats=evaluate(self.case,{})

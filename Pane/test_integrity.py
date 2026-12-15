@@ -55,6 +55,32 @@ class IntegrityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             integrity.verify_runtime(self.stage)
 
+    def test_only_static_assets_are_served(self):
+        import server
+        self.assertEqual(set(server.PUBLIC_ASSETS), {"/" + name for name in integrity.PUBLIC})
+        for path, parts in server.PUBLIC_ASSETS.items():
+            self.assertEqual(path, "/" + "/".join(parts))
+            self.assertIn("public" + path, integrity.ESSENTIAL)
+
+    def test_private_registration_and_caches_never_enter_the_package(self):
+        for name in ("ocr-vendor/lib/LocalTable.xml", "ocr-vendor/lib/token",
+                     "ocr-vendor/__pycache__/scratch", "public/unlisted.js"):
+            with self.subTest(path=name):
+                file = self.stage / name
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text("private")
+                with self.assertRaises(ValueError):
+                    integrity._inventory(self.stage)
+                file.unlink()
+                if file.parent.name == "__pycache__":
+                    file.parent.rmdir()
+
+    def test_missing_import_cannot_be_packaged(self):
+        (self.stage / "finance_amounts.py").unlink()
+        (self.stage / integrity.MANIFEST).unlink()
+        with self.assertRaisesRegex(ValueError, "Incomplete"):
+            integrity.create_manifest(self.stage)
+
     def test_receipt_and_binary_required(self):
         (self.installed/integrity.MANIFEST).write_text("{}")
         with self.assertRaises(ValueError):

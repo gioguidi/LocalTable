@@ -279,7 +279,7 @@ test("keeping a currency mark is safe, losing the only printed unit is not",asyn
 
 test("correction memory excludes old and new currency, scale, and unit headings",async()=>{
   const {Corrections,assessment}=await policy;
-  const codes="USD EUR GBP JPY CNY CAD AUD CHF INR HKD NZD SGD SEK NOK DKK MXN BRL ZAR".split(" ");
+  const {codes}=require("../Tests/currencies.json");
   const make=(h,s)=>({...sample(),cells:[[h,"Amount"],[s,"20"],[s,"30"]]});
   const attempt=(oldHeading,oldLabel,newHeading,newLabel)=>{
     const memory=new Corrections(), original=make(oldHeading,oldLabel);
@@ -426,5 +426,17 @@ test("conversion warnings highlight only unmasked cells at stacked worksheet pos
     const payload={values,percent:values.map(()=>[false,false])};
     decorate(payload,[a,b],formatting,false);
     assert.deepEqual(payload.highlights,[{r:1,c:1},{r:4,c:0},{r:4,c:1}]);
+  }
+});
+
+test("every warning category highlights the same worksheet coordinate, even on an accepted cell",async()=>{
+  const {decorate,numericWarnings}=await policy;
+  const a=sample(),b=sample();
+  const values=[...a.cells,["",""],...b.cells];
+  for (const key of numericWarnings) {
+    b.arithmetic={[key]:[[1,1]]};
+    const payload={values,percent:values.map(()=>[false,false])};
+    decorate(payload,[a,b],false,false);
+    assert.deepEqual(payload.highlights,[{r:4,c:1}],key);
   }
 });

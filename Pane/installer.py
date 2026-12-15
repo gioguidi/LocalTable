@@ -18,14 +18,13 @@ import time
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import configure
+from registration import REINSTALL, certificate_trusted, check_identity_permissions, private_to_user
 
-LABEL = configure.IDENTIFIER
 MARKER = ".localtable-install"
 FINGERPRINT = ".localhost.sha256"
 IDENTITY = {"localhost.pem", "localhost.key", "token", FINGERPRINT}
 FALLBACK = "LocalTable.fallback.xlam"
 RENEW_BEFORE = 30 * 24 * 60 * 60
-INSTALL = "Quit Excel and run localtable install or Install Sidebar.command."
 REPAIR = "Quit Excel and run localtable repair or Install Sidebar.command --repair."
 
 
@@ -81,35 +80,31 @@ def check_tree(root):
             raise Problem(f"Unexpected file type at {entry}.")
 
 
-def write_atomic(path, data):
-    reject_link(path)
+def write_atomic(path, data, *, replace=True):
+    """Flush a private copy before publishing it. Repair must never replace a file."""
+    if replace:
+        reject_link(path)
     with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".localtable-", delete=False) as f:
         tmp = Path(f.name)
         try:
             f.write(data)
             f.flush()
             os.fsync(f.fileno())
-            os.replace(tmp, path)
+            if replace:
+                os.replace(tmp, path)
+            else:
+                try:
+                    os.link(tmp, path, follow_symlinks=False)
+                except FileExistsError:
+                    raise Problem("Registration changed during repair. Nothing was overwritten. "
+                                  "Run localtable doctor again.") from None
         finally:
             tmp.unlink(missing_ok=True)
 
 
-def publish_missing(path, data):
-    """Publish a complete file only if no entry appeared since inspection."""
-    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".localtable-") as stream:
-        stream.write(data)
-        stream.flush()
-        os.fsync(stream.fileno())
-        try:
-            os.link(stream.name, path, follow_symlinks=False)
-        except FileExistsError:
-            raise Problem("Registration changed during repair. Nothing was overwritten. "
-                          "Run localtable doctor again.") from None
-
-
 def installed_version(root):
     # A display hint only. Never print arbitrary text from the private manifest.
-    manifest = root / "LocalTable.xml"
+    manifest = root / configure.EXCEL_MANIFEST.name
     if regular(manifest) and manifest.stat().st_size <= 1_000_000:
         match = re.search(rb"<Version>([0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6})\.0</Version>",
                           manifest.read_bytes())
@@ -142,8 +137,8 @@ class Mac:
     """System operations are isolated so tests never launch or trust anything."""
     def __init__(self, home):
         self.domain = f"gui/{os.getuid()}"
-        self.service = self.domain + "/" + LABEL
-        self.agent = home / "Library/LaunchAgents" / (LABEL + ".plist")
+        self.service = self.domain + "/" + configure.IDENTIFIER
+        self.agent = home / configure.LOGIN_AGENT
         self.keychain = home / "Library/Keychains/login.keychain-db"
 
     def loaded(self):
@@ -178,7 +173,7 @@ class Mac:
     def validate(self, root):
         from integrity import verify_installed
         verify_installed(root, HERE.parent / "dist/pane/stage")
-        subprocess.run(configure.python_command(root) + [root / "second_reader.py", "--self-test"],
+        subprocess.run(configure.python_command() + [root / "second_reader.py", "--self-test"],
                        check=True, timeout=30)
 
     def inspect(self, root, stage):
@@ -187,18 +182,15 @@ class Mac:
             verify_installed(root, stage)
         except (ValueError, OSError) as error:
             raise Problem("The installed files differ from this package. Check any local changes "
-                          "and back them up before updating. " + INSTALL) from error
-        for path in (root, root / "token", root / "localhost.key"):
-            if path != root and not regular(path):
-                raise Problem("The private LocalTable identity is incomplete. " + INSTALL)
-            info = path.stat()
-            if info.st_uid != os.getuid() or info.st_mode & 0o077:
-                raise Problem("The LocalTable folder, token, and key must be private to your account. "
-                              "Check access permissions before continuing.")
+                          "and back them up before updating. " + REINSTALL) from error
+        try:
+            check_identity_permissions(root)
+        except ValueError as error:
+            raise Problem(str(error)) from error
         if self.needs_certificate(root) or saved_hash(root) != certificate_hash(root / "localhost.pem"):
-            raise Problem("The localhost certificate needs renewal or has a damaged key. " + INSTALL)
-        if not self.certificate_trusted(root / "localhost.pem"):
-            raise Problem("Localhost trust needs attention. Unlock your login keychain. " + INSTALL)
+            raise Problem("The localhost certificate needs renewal or has a damaged key. " + REINSTALL)
+        if not certificate_trusted(root / "localhost.pem"):
+            raise Problem("Localhost trust needs attention. Unlock your login keychain. " + REINSTALL)
 
     def migrate_reader(self, previous, root, offline):
         from setup_third_reader import asset_folder, prepare_upgrade
@@ -241,12 +233,8 @@ class Mac:
             raise Problem("The new LocalTable certificate or key is invalid. Rerun installation.")
         return certificate_hash(root / "localhost.pem")
 
-    def certificate_trusted(self, cert):
-        check = ["/usr/bin/security", "verify-cert", "-L", "-p", "ssl", "-n", "localhost", "-c", cert]
-        return subprocess.run(check, capture_output=True, timeout=10).returncode == 0
-
     def trust(self, cert):
-        if self.certificate_trusted(cert):
+        if certificate_trusted(cert):
             return
         print("Approve LocalTable on localhost in your login keychain if prompted.", flush=True)
         try:
@@ -256,7 +244,7 @@ class Mac:
             raise Problem("macOS did not approve the local certificate. Unlock your login keychain, "
                           "rerun setup, and approve only LocalTable on localhost.") from error
         for _ in range(20):
-            if self.certificate_trusted(cert):
+            if certificate_trusted(cert):
                 return
             time.sleep(.5)
         raise Problem("LocalTable could not verify localhost trust in the login keychain.")
@@ -283,41 +271,41 @@ class Mac:
     def ready(self, root):
         # Keep the rollback copy until the new login helper actually answers.
         try:
-            subprocess.run(configure.python_command(root) + [HERE / "check_install.py", root, "--ready"],
+            subprocess.run(configure.python_command() + [HERE / "check_install.py", root, "--ready"],
                            check=True, timeout=20)
         except (subprocess.TimeoutExpired, subprocess.CalledProcessError):
             raise Problem("The new LocalTable helper did not pass its startup check. Rerun installation.") from None
 
     def verify(self, root):
-        subprocess.run(configure.python_command(root) + [HERE / "check_install.py", root, "--sample"],
+        subprocess.run(configure.python_command() + [HERE / "check_install.py", root, "--sample"],
                        check=True, timeout=230)
 
 
 class Registration:
-    def __init__(self, home, source, mac, *, offline=None):
+    def __init__(self, home, source=None, mac=None, *, offline=None):
         self.home = home
-        self.source = source
-        self.mac = mac
+        self.source = source or HERE.parent
+        self.mac = mac if mac is not None else Mac(home)
         self.offline = offline
-        self.stage = source / "dist/pane/stage"
-        support = home / "Library/Application Support"
-        self.root = support / "LocalTable"
-        self.agent = home / "Library/LaunchAgents" / (LABEL + ".plist")
-        self.wef = home / "Library/Containers/com.microsoft.Excel/Data/Documents/wef/LocalTable.xml"
+        self.stage = self.source / "dist/pane/stage"
+        self.root = home / configure.SUPPORT_DIR
+        self.agent = home / configure.LOGIN_AGENT
+        self.wef = home / configure.EXCEL_MANIFEST
         self.descriptors = (self.agent, self.wef)
         # The same filesystem enables atomic directory renames. The lock follows
         # the directory inode and is released by macOS even after a hard stop.
-        self.work = support / ".LocalTable-setup"
+        self.work = self.root.parent / ".LocalTable-setup"
         self.new = self.work / "next"
         self.old = self.work / "previous"
         self.journal = self.work / "pending.json"
         self.recycle = self.work / "discard"
 
     def check_paths(self):
-        for path in (self.root, self.work, *self.descriptors):
-            for part in reversed((path, *path.parents)):
-                if part != self.home and self.home in part.parents:
-                    reject_link(part)
+        for destination in (self.root, self.work, *self.descriptors):
+            path = self.home
+            for part in destination.relative_to(self.home).parts:
+                path = path / part
+                reject_link(path)
 
     @contextmanager
     def locked(self, *, recover=True):
@@ -330,10 +318,10 @@ class Registration:
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 raise Problem("Another LocalTable setup is running. Wait for it to finish.")
-            if not os.path.samestat(os.fstat(fd), self.work.stat()):
-                raise Problem("LocalTable setup just finished in another process. Try again.")
             info = os.fstat(fd)
-            if info.st_uid != os.getuid() or info.st_mode & 0o077:
+            if not os.path.samestat(info, self.work.stat()):
+                raise Problem("LocalTable setup just finished in another process. Try again.")
+            if not private_to_user(info):
                 raise Problem("The LocalTable setup directory is not private.")
             owner = True
             if regular(self.journal):
@@ -359,7 +347,8 @@ class Registration:
         # Move committed debris aside first. A hard stop during recursive
         # deletion must not leave an unmarked "previous" directory.
         reject_link(self.recycle)
-        reject_link(self.work / ".deleting")
+        deleting = self.work / ".deleting"
+        reject_link(deleting)
 
         def discard():
             # Homebrew and old staged runtimes can contain read-only folders.
@@ -368,7 +357,7 @@ class Registration:
             shutil.rmtree(self.recycle)
 
         if self.recycle.exists():
-            if not regular(self.work / ".deleting"):
+            if not regular(deleting):
                 raise Problem("Unrecognized files in the setup directory.")
             discard()
         for folder in (self.new, self.old):
@@ -379,10 +368,10 @@ class Registration:
                         folder.rmdir()
                         continue
                     raise Problem(f"Unrecognized setup directory at {folder}.")
-                (self.work / ".deleting").touch(mode=0o600)
+                deleting.touch(mode=0o600)
                 folder.rename(self.recycle)
                 discard()
-        (self.work / ".deleting").unlink(missing_ok=True)
+        deleting.unlink(missing_ok=True)
 
     def previous(self):
         exists = self.root.exists()
@@ -395,11 +384,7 @@ class Registration:
                 raise Problem(f"Unrecognized registration at {dest}. No files were replaced.")
         return exists
 
-    def preflight(self, *, diagnostic=False):
-        """Also usable without a setup lock. No writes, service changes or recovery."""
-        self.check_paths()
-        if regular(self.journal):
-            raise Problem("A LocalTable setup is pending. Let it finish or rerun the installer to recover.")
+    def check_package(self):
         if not self.stage.is_dir():
             raise Problem("Missing staged runtime. Run ./Pane/stage.sh from verified source "
                           "or brew reinstall gioguidi/tap/localtable.")
@@ -413,6 +398,33 @@ class Registration:
         if any((self.stage / name).exists() for name in private):
             raise Problem("The build contains a private identity or an unexpected optional reader.")
         self.mac.validate_stage(self.stage)
+
+    def check_reader(self, *, diagnostic):
+        vendor = self.root / "third-vendor"
+        if not vendor.exists():
+            return
+        from third_integrity import LEGACY_VERSION, state, verify_payload
+        try:
+            version, enabled = state(vendor)
+            if version == LEGACY_VERSION:
+                if diagnostic:
+                    raise Problem("The optional reader needs an upgrade. Run localtable third-reader "
+                                  "--sources and follow the offline upgrade instructions.")
+                print("The optional reader needs an upgrade. Supply local files with --offline DIR.", flush=True)
+                return
+            verify_payload(vendor)
+        except (OSError, ValueError) as error:
+            raise Problem("Could not verify the optional reader. Restore the verified third-vendor "
+                          "folder before installing.") from error
+        status = "enabled" if enabled else "disabled"
+        print(f"Verified the optional reader ({status}). No reader download needed.", flush=True)
+
+    def preflight(self, *, diagnostic=False):
+        """Also usable without a setup lock. No writes, service changes or recovery."""
+        self.check_paths()
+        if regular(self.journal):
+            raise Problem("A LocalTable setup is pending. Let it finish or rerun the installer to recover.")
+        self.check_package()
         exists = self.previous()
         if exists:
             version = installed_version(self.root)
@@ -424,38 +436,12 @@ class Registration:
             raise Problem("An unrecognized LocalTable login helper is already loaded.")
         if not loaded and self.mac.busy():
             raise Problem("Another process is using port 43827. Close the conflicting app and rerun setup.")
-        vendor = self.root / "third-vendor"
-        if exists and vendor.exists():
-            from third_integrity import LEGACY_VERSION, state, verify_payload
-            try:
-                version, enabled = state(vendor)
-                if version == LEGACY_VERSION:
-                    if diagnostic:
-                        raise Problem("The optional reader needs an upgrade. Run localtable third-reader "
-                                      "--sources and follow the offline upgrade instructions.")
-                    print("The optional reader needs an upgrade. Supply local files with --offline DIR.",
-                          flush=True)
-                else:
-                    verify_payload(vendor)
-                    status = "enabled" if enabled else "disabled"
-                    print(f"Verified the optional reader ({status}). No reader download needed.", flush=True)
-            except (OSError, ValueError) as error:
-                raise Problem("Could not verify the optional reader. Restore the verified third-vendor "
-                              "folder before installing.") from error
+        if exists:
+            self.check_reader(diagnostic=diagnostic)
         return exists, loaded
 
-    def diagnose(self, *, repair=False, probe=True):
-        """Check the live installation. Repair only missing registrations and a stopped helper."""
-        exists, loaded = self.preflight(diagnostic=True)
-        if not exists:
-            raise Problem("LocalTable is not registered for this account. " + INSTALL)
-        # Validate the full package, key pair and trust before considering a
-        # launch. The two saved descriptors must also match fresh trusted output.
-        self.mac.inspect(self.root, self.stage)
-        try:
-            expected = configure.descriptors(self.root)
-        except (OSError, ValueError) as error:
-            raise Problem("Could not verify the LocalTable identity. " + INSTALL) from error
+    def missing_registrations(self, expected):
+        """Validate both saved descriptors before restoring either published copy."""
         missing = []
         for path, label in ((self.wef, "Excel registration"), (self.agent, "login item")):
             source = self.root / path.name
@@ -464,26 +450,20 @@ class Registration:
                               "Back up and inspect changes before reinstalling.")
             if not regular(path):
                 missing.append((path, label))
-            elif path == self.wef:
-                # The published add-in XML contains the same private URL as the
-                # copy under Application Support. Never chmod an existing file.
-                info = path.stat(follow_symlinks=False)
-                if info.st_uid != os.getuid() or info.st_mode & 0o077:
-                    raise Problem("The Excel registration must be private to your account. "
-                                  "Check its permissions before using the sidebar.")
-        print("Installed files, identity, and certificate verified.", flush=True)
-        issues = [f"Missing {label}." for _, label in missing]
-        if not loaded:
-            issues.append("The login helper is stopped.")
-        if issues and not repair:
-            raise Problem(" ".join(issues) + " " + REPAIR)
+            elif path == self.wef and not private_to_user(path.stat(follow_symlinks=False)):
+                # This XML contains the private URL. Never chmod an existing file.
+                raise Problem("The Excel registration must be private to your account. "
+                              "Check its permissions before using the sidebar.")
+        return missing
+
+    def _repair(self, expected, missing, loaded):
         # Each restoration stands alone. Never undo a concurrent edit or
         # remove a verified restored file if a later step fails.
         for path, label in missing:
             self.check_paths()
             path.parent.mkdir(parents=True, exist_ok=True)
             self.check_paths()
-            publish_missing(path, expected[path.name])
+            write_atomic(path, expected[path.name], replace=False)
             print(f"Restored the missing {label}.", flush=True)
         if not loaded:
             self.check_paths()
@@ -495,6 +475,26 @@ class Registration:
                 self.mac.inspect(self.root, self.stage)
             self.mac.start(self.agent)
             print("Started the LocalTable login helper.", flush=True)
+
+    def diagnose(self, *, repair=False, probe=True):
+        """Check the live installation. Only --repair may restore a file or start the helper."""
+        exists, loaded = self.preflight(diagnostic=True)
+        if not exists:
+            raise Problem("LocalTable is not registered for this account. " + REINSTALL)
+        self.mac.inspect(self.root, self.stage)
+        try:
+            expected = configure.descriptors(self.root)
+        except (OSError, ValueError) as error:
+            raise Problem("Could not verify the LocalTable identity. " + REINSTALL) from error
+        missing = self.missing_registrations(expected)
+        print("Installed files, identity, and certificate verified.", flush=True)
+        issues = [f"Missing {label}." for _, label in missing]
+        if not loaded:
+            issues.append("The login helper is stopped.")
+        if issues:
+            if not repair:
+                raise Problem(" ".join(issues) + " " + REPAIR)
+            self._repair(expected, missing, loaded)
         if probe:
             self.mac.ready(self.root)
             if issues:
@@ -526,8 +526,9 @@ class Registration:
         fingerprint = self.mac.validate_identity(self.new)
         write_atomic(self.new / FINGERPRINT, (fingerprint + "\n").encode("ascii"))
         old_token = self.root / "token"
-        if exists and regular(old_token) and re.fullmatch(rb"[a-f0-9]{64}", old_token.read_bytes().strip()):
-            write_atomic(self.new / "token", old_token.read_bytes())
+        token = old_token.read_bytes() if exists and regular(old_token) else b""
+        if re.fullmatch(rb"[a-f0-9]{64}", token.strip()):
+            write_atomic(self.new / "token", token)
         elif not regular(self.new / "token"):
             write_atomic(self.new / "token", (secrets.token_hex(32) + "\n").encode())
         for name in IDENTITY:
@@ -540,7 +541,7 @@ class Registration:
         if state.get("committed"):
             self.retire_certificate()
         else:
-            self.rollback()
+            self.rollback(state)
 
     def retire_certificate(self):
         # The new login service is already healthy. A failed or interrupted
@@ -555,11 +556,10 @@ class Registration:
                           "to finish removing the prior certificate.") from exc
         self.journal.unlink()
 
-    def rollback(self):
+    def rollback(self, state):
         # This is restartable at every step. The two original descriptors are
         # still in the previous support tree, even if just one copy was published.
         self.check_paths()
-        state = json.loads(self.journal.read_bytes())
         for folder in (self.root, self.new, self.old):
             reject_link(folder)
             if folder.exists():
@@ -631,9 +631,10 @@ class Registration:
         try:
             self.register()
         except BaseException:
-            if regular(self.journal) and not json.loads(self.journal.read_bytes()).get("committed"):
+            state = json.loads(self.journal.read_bytes()) if regular(self.journal) else None
+            if state is not None and not state.get("committed"):
                 print("Registration interrupted. Restoring the prior setup…", flush=True)
-                self.rollback()
+                self.rollback(state)
             raise
         finally:
             self.cleanup()
@@ -696,46 +697,45 @@ class Registration:
         print("Removed LocalTable’s sidebar. Restart Excel to refresh the ribbon.")
 
 
-@contextmanager
 def setup_lock(home):
     """Serialize optional reader changes with registration, without recovering an old install."""
-    with Registration(home, HERE.parent, Mac(home)).locked(recover=False):
-        yield
+    return Registration(home).locked(recover=False)
 
 
 def main():
     os.umask(0o077)
-    offline = None
-    options = {"--check": "Preflight", "--doctor": "Diagnostics", "--repair": "Repair"}
-    option = sys.argv[2] if len(sys.argv) == 3 and sys.argv[1] == "install" else None
-    if (sys.argv[1:3] == ["install", "--offline"] and len(sys.argv) == 4
-            and sys.argv[3] and not sys.argv[3].startswith("--")):
-        offline = Path(sys.argv[3])
-        if not offline.is_dir():
-            raise Problem("Expected an offline reader assets directory.")
-    elif option not in options and sys.argv[1:] not in (["install"], ["remove"]):
-        raise Problem("Expected install [--offline DIR | --check | --doctor | --repair] or remove.")
-    registration = Registration(Path.home(), HERE.parent, Mac(Path.home()), offline=offline)
-    if sys.argv[1] == "install":
-        print((options[option] + " • " if option else "[1/4] ") + "Checking this Mac, package, and registration…",
-              flush=True)
-        check_mac(registration.home)
-        if option == "--doctor":
-            registration.diagnose()
+    setup = Registration(Path.home())
+    options = {"--check": "Preflight •", "--doctor": "Diagnostics •", "--repair": "Repair •"}
+    match sys.argv[1:]:
+        case ["remove"]:
+            with setup.locked():
+                setup.remove()
             return
-        if option == "--repair":
-            with registration.locked(recover=False):
-                registration.diagnose(repair=True)
-            return
-        if option == "--check":
-            registration.preflight()
-            print("Preflight passed. No changes made. Quit Excel and rerun this command without --check.")
-            return
-    with registration.locked():
-        if sys.argv[1] == "install":
-            registration.install()
-        else:
-            registration.remove()
+        case ["install", "--offline", folder] if folder and not folder.startswith("--"):
+            setup.offline = Path(folder)
+            if not setup.offline.is_dir():
+                raise Problem("Expected an offline reader assets directory.")
+            mode = "install"
+        case ["install", option] if option in options:
+            mode = option
+        case ["install"]:
+            mode = "install"
+        case _:
+            raise Problem("Expected install [--offline DIR | --check | --doctor | --repair] or remove.")
+
+    print(options.get(mode, "[1/4]"), "Checking this Mac, package, and registration…", flush=True)
+    check_mac(setup.home)
+    if mode == "--check":
+        setup.preflight()
+        print("Preflight passed. No changes made. Quit Excel and rerun this command without --check.")
+    elif mode == "--doctor":
+        setup.diagnose()
+    elif mode == "--repair":
+        with setup.locked(recover=False):
+            setup.diagnose(repair=True)
+    else:
+        with setup.locked():
+            setup.install()
 
 
 if __name__ == "__main__":

@@ -10,6 +10,7 @@ import time
 from PIL import Image, ImageFilter, ImageOps
 
 import fast_layout
+import statement_grid
 
 
 def _bands(image):
@@ -231,6 +232,14 @@ def recover(image, request):
     bounds = _boxes(image,bands,height,*layout)
     if not bounds or len(bounds)*len(bounds[0]) > 500:
         return None
+    if existing and lines:
+        statement = statement_grid.rebuild(image,existing[0],lines,bands,height,*layout,bounds)
+        if statement:
+            if threshold < 100:
+                statement["_textured"] = True
+                statement["_image"] = image.filter(ImageFilter.GaussianBlur(.5)).point(
+                    lambda p: max(0,min(255,round((p-threshold*.9)*255/(threshold*1.1)))))
+            return [statement]
     # A line-only estimate has no crop boxes. If the measured amount edges
     # independently agree with its row count and width, keep that geometry
     # when the ordinary splitter would merge a column or drop lines.
@@ -346,6 +355,8 @@ def _caption_boxes(image, top, bottom, x, y, columns):
 def restore_headings(image, request, recovered):
     """Restore omitted captions near a year row in the first reconstructed block."""
     table = recovered[0]
+    if table.get("_statement"):
+        return
     cells, boxes = table["cells"],table["boxes"]
     lines = request.get("lines", [])
     if (len(lines)>2000 or not 3 <= len(cells[0]) <= 10
@@ -454,3 +465,44 @@ def _confirmed_grid(request, table, year, lines):
                     return False
                 used.add(i)
     return len(used) == len(lines)
+
+
+def read_header(api, image, parts, recognize, prepare):
+    """Read a stacked heading from bounded, independently checked line crops."""
+    if (not isinstance(parts,list) or len(parts) != 2
+            or any(not isinstance(b,list) or len(b) != 4 or any(type(v) is not int for v in b)
+                   for b in parts)):
+        return None,0
+    if (parts[0][::2] != parts[1][::2] or parts[0][3] > parts[1][1]+2
+            or parts[1][3]-parts[0][1] > 300):
+        return None,0
+    for left,top,right,bottom in parts:
+        if (not 0 <= left < right <= image.width or not 0 <= top < bottom <= image.height
+                or not 5 <= right-left <= 1024 or not 5 <= bottom-top <= 150
+                or fast_layout.redacted(image,[left,top,right,bottom])):
+            return None,0
+    # Vertical clipping can turn the comma after a day into a period.
+    # Use the complete ink mask above and the tighter digit crop below.
+    upper = recognize(api, fast_layout.clean_crop(image,parts[0]))
+    lower = recognize(api, prepare(image,parts[1]))
+    if not upper[0] or not lower[0]:
+        return None,0
+    return upper[0] + " " + lower[0], min(upper[1],lower[1])
+
+
+def prefer_header(decision, first, second):
+    """Use a full observed date only when no earlier day or year contradicts it."""
+    if not first or not second or first == second:
+        return
+    month_day,_,year = second.rpartition(" ")
+    if not _YEAR.fullmatch(year) or not _MONTH_DAY.fullmatch(month_day):
+        return
+    # Permit damage within the month word, not a different date, a note
+    # marker, an account code, or an ambiguous printed numeric value.
+    original = re.fullmatch(r"([A-Za-z]{3}[A-Za-z0-9]*) +([0-9]{1,2})[.,]?(?: +([0-9]{4}))?",first)
+    if not original or original[1][:3].casefold() != month_day[:3].casefold():
+        return
+    if original[2] != month_day.split()[-1].rstrip(".,") or (original[3] and original[3] != year):
+        return
+    decision.update(value=second, uncertain=True,
+                    reason="The two header lines show a complete date. Check the reporting period.")

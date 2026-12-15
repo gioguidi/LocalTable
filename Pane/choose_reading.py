@@ -82,7 +82,7 @@ def record_confirmation(choice, first, second, reading):
 
 
 def choose(vision, second, confidence, retry=None, retry_conf=0, local=None,
-           peers=(), neighbors=(), fallback=False):
+           peers=(), neighbors=(), fallback=False, heading=""):
     """Multiple runs of one engine are correlated, so don't treat them as equal votes."""
     a, b = clean(vision), clean(second)
     # In fallback mode Tesseract supplies both choices. The first crop is
@@ -169,6 +169,13 @@ def choose(vision, second, confidence, retry=None, retry_conf=0, local=None,
         if suffix[b[-1]] > suffix[a[-1]] and suffix[b[-1]] >= 2:
             return pick(second, "Matches the column’s capitalization.")
         return pick(vision, "Kept the original capitalization.")
+    # The bundled English model often loses accents. Preserve the
+    # document's spelling when the only difference is a diacritic.
+    if (not fallback and not a.isascii() and b.isascii() and len(a) <= 100
+            and re.fullmatch(r"[A-Za-z ]+", b)
+            and "".join(ch for ch in unicodedata.normalize("NFD", a)
+                        if not unicodedata.combining(ch)) == b):
+        return pick(vision, "The cropped label lost an accent. Check the spelling.", True)
     # Currency format, decimal placement and leading zeroes must come from OCR.
     if any(n and a in (n + " " + b, b + " " + n) for n in neighbors):
         return pick(second, "Removed text captured from the next cell.")
@@ -191,14 +198,23 @@ def choose(vision, second, confidence, retry=None, retry_conf=0, local=None,
     # In a dollar column, a narrow '$' can lose its vertical stroke.
     # Keep the observed dollar reading only when *every* digit and the
     # cents already match. The currency conflict still needs review.
-    if (not fallback and re.fullmatch(r"S(?:0|[1-9]\d{0,8})\.\d{2}", a)
-            and b == "$" + a[1:] and any(n and finance.label(n) in finance._ROLE for n in neighbors)):
+    if (not fallback and re.fullmatch(r"S(?:0|[1-9]\d{0,8}|[1-9]\d{0,2}(?:,\d{3}){1,3})\.\d{2}", a)
+            and b == "$" + a[1:] and not (finance._units(heading) - {"USD"})
+            and (any(n and finance.label(n) in finance._ROLE for n in neighbors)
+                 or finance._STATEMENT.search(heading))):
         def dollars(text):
             value = finance.parse(text, finance.US) if text and "$" in text else None
             return value and value[2] == "$"
 
         if any(dollars(n) for n in neighbors) and sum(bool(dollars(p)) for p in peers) >= 2:
             return pick(second, "The printed dollar amount matches this row and column. Check the unit.", True)
+    # A currency mark can be reduced to a dot in low-resolution print.
+    # A literal ISO header and a separate crop must support the mark.
+    if (not fallback and a.startswith("·") and b[0] in "$€£¥"
+            and a[1:] == b[1:] and re.fullmatch(r"[1-9]\d{0,2}(?:,\d{3}){1,4}", b[1:])
+            and heading.strip().upper() == finance._SYMBOLS[b[0]]
+            and (confidence >= 75 or rerun == b)):
+        return pick(second, "The crop and currency heading agree. Check the symbol.", True)
     # Punctuation is especially fragile at small font sizes. Prefer the
     # document reading if only the thousands/decimal separator differs.
     if (is_number(a) and is_number(b)

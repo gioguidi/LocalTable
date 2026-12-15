@@ -1,0 +1,133 @@
+"""Parse printed amounts, currency tokens, and locale-independent labels."""
+from decimal import Decimal
+import re
+
+
+US, IT, AUTO = "us", "italian", "automatic"
+AMOUNT = re.compile(r"(?:0|[1-9][0-9]*|[1-9][0-9]{0,2}(?:,[0-9]{3})+)(?:\.[0-9]+)?")
+SWAP = str.maketrans(".,", ",.")
+SIGNS = str.maketrans("（）−－‒–＋％０１２３４５６７８９，．＄￥￡", "()----+%0123456789,.$¥£")
+SIGNS.update({n:n-0xfee0 for n in range(0xff21,0xff3b)})  # Full-width ISO letters.
+SIGNS.update(str.maketrans("＇￦","'₩"))
+MONEY = "$€£¥₹₩₽"
+_CODES = "USD EUR GBP JPY CNY CAD AUD CHF INR HKD NZD SGD SEK NOK DKK MXN BRL ZAR PLN CZK HUF RON KRW RUB".split()
+_ISO = "(?:" + "|".join(_CODES) + ")"
+_SYMBOLS = {"$":"USD", "€":"EUR", "£":"GBP", "¥":"JPY", "₹":"INR", "₩":"KRW", "₽":"RUB", "R$":"BRL"}
+_APOSTROPHE = re.compile(r"[1-9][0-9]{0,2}(?:(?:'[0-9]{3})+|(?:’[0-9]{3})+)(?:[.,][0-9]+)?")
+SPACED = re.compile(r"[1-9][0-9]{0,2}(?:[ \u00a0\u2009\u202f][0-9]{3})+(?:[.,][0-9]+)?")
+IDS = re.compile(r"(?:id|identifier|code|codice|invoice(?: no\.?| number| id| #)?|fattura|sku|lot|account (?:no\.?|number|id)|zip|postal code|cusip|isin|"
+                 r"código|codigo|referencia|référence|número de cuenta|número de conta|nummer|kontonummer|"
+                 r"numéro de compte|numero di conto|postleitzahl|code postal|código postal|"
+                 r"facture|factura|rechnungsnummer|kundennummer|artikelnummer)")
+UNIT = Decimal("0.5")
+_ATTACHED_SUFFIX = re.compile(r"[()+-]?[1-9]\d{0,2}[.,]\d{1,2}[$€£¥₹₩₽]\)?")
+
+
+def _take_currency(s):
+    """A three-letter code is a separate token. Do not turn EUR123 into 123."""
+    if s.startswith("R$"):
+        return "R$", s[2:].strip()
+    if s and s[0] in MONEY:
+        return s[0], s[1:].strip()
+    if s and s[-1] in MONEY:
+        return s[-1], s[:-1].strip()
+    spaces = " \u00a0\u2009\u202f"
+    if len(s) > 3:
+        if s[3] in spaces and s[:3] in _CODES:
+            return s[:3], s[3:].strip()
+        if s[-4] in spaces and s[-3:] in _CODES:
+            return s[-3:], s[:-3].strip()
+    return "", s
+
+
+def _bare_group(text):
+    return _take_currency(text.strip(" ()+-"))[1].strip(" ()+-")
+
+
+def parse(raw, mode):
+    """Return signed value in printed units, half the last place, and unit marker."""
+    if not raw or len(raw) > 64 or len(raw.encode("utf-8")) > 64 or mode == "text":
+        return None
+    s = raw.strip().translate(SIGNS)
+    if mode == AUTO and _ATTACHED_SUFFIX.fullmatch(s):
+        return None
+    currency,s = ("%",s[:-1].strip()) if s.endswith("%") else _take_currency(s)
+    negative = s.startswith("(") and s.endswith(")")
+    if negative:
+        s = s[1:-1].strip()
+    elif s.startswith(("-", "+")):
+        negative, s = s[0] == "-", s[1:].strip()
+    if not currency:
+        currency,s = ("%",s[:-1].strip()) if s.endswith("%") else _take_currency(s)
+    if not s or sum(ch.isdigit() for ch in s) > (14 if s.startswith((".",",")) else 15):
+        return None
+    if mode == AUTO:
+        us, it = parse(raw, US), parse(raw, IT)
+        return None if us and it and us != it else us or it
+    # Keep the grammar in sync with Workbook.numeric. A space between
+    # arbitrary digits is not enough evidence to join them into one amount.
+    if SPACED.fullmatch(s):
+        s = "".join(s.split())
+    elif _APOSTROPHE.fullmatch(s):
+        s = s.replace("'","").replace("’","")
+    if s.startswith((".", ",")):
+        s = "0" + s
+    if mode == IT:
+        s = s.translate(SWAP)
+    if not AMOUNT.fullmatch(s):
+        return None
+    value = Decimal(s.replace(",", ""))
+    return (-value if negative else value, UNIT.scaleb(value.as_tuple().exponent), currency)
+
+
+def label(s):
+    return " ".join(s.casefold().strip(" :").split())
+
+
+_CURRENCY = re.compile(rf"R\$|[$€£¥₹₩₽]|\b{_ISO}\b", re.I)
+_FX = re.compile(rf"\b(?:[A-Z]{{3}}\s*/\s*[A-Z]{{3}}|{_ISO}[- ]?{_ISO}|exchange rates?|"
+                 r"fx(?: rates?)?|tass[oi] di cambio|cambio|taux de change|wechselkurs|tipo de cambio|taxa de câmbio)\b", re.I)
+
+
+def _units(text):
+    if _FX.search(text):
+        return {"fx"}
+    return {_SYMBOLS.get(m.upper(), m.upper()) for m in _CURRENCY.findall(text)}
+
+
+_STATEMENT = re.compile(
+    r"\b(?:assets?|liabilit(?:y|ies)|income|cash|receivables?|payables?|inventories|equity|"
+    r"revenues?|sales|earnings|expenses?|amortization|depreciation|goodwill|securities|"
+    r"attivo|passivo|ricavi|utile|spese|crediti|debiti)\b", re.I)
+_NOT_AMOUNT = re.compile(
+    r"\b(?:per (?:share|unit)|eps|growth|margins?|ratios?|yields?|rates?|prices?|quotes?|"
+    r"beta|dps|mw|mwh|kwh|volumes?|units?|quantit(?:y|ies|à)|qty|weights?|mass|length|distance|area|"
+    r"duration|hours?|minutes?|kg|lbs?|tons?|tonnes?|gallons?|liters?|litres?|meters?|metres?|"
+    r"marges?|margen|margem|bruttomarge|nettomarge|taux|zins|rendite|precio|prix|preis|preço|"
+    r"croissance|wachstum|crecimiento|crescimento|quantité|menge|cantidad|quantidade|poids|gewicht|peso|"
+    r"heures?|stunden|horas?|par action|por acción|por ação|je aktie|per azione|"
+    r"multiples?|tass[oi]|prezz[oi]|margine|crescita|rendimento|pes[oi]|ore|unità)\b|%|\(x\)", re.I)
+_VALUE_LABEL = re.compile(r"\b(?:amounts?|costs?|prices?|values?|payments?|balances?|totals?|"
+                          r"montants?|beträge|betrag|importe|valor|import[oi]|cost[oi]|valor[ei]|sald[oi]|total[ei])\b",re.I)
+_MONTH = re.compile(r"\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|"
+                    r"aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b",re.I)
+
+
+_RATE_LABEL = re.compile(r"%|\b(?:yields?|growth|margin|irr|yoy|rates?|returns?|percentage|percent|rendimento|"
+                         r"margen|margem|margine|marge|rendite|taux|tass[oi]|wachstum|crecimiento|croissance|crescimento)\b",re.I)
+_NUMBER_TEXT = re.compile(r"[\d\s.,'’()+−‐‑‒–—%‰$€£¥₹₩₽¢-]+")
+
+
+def _numeric_text(raw):
+    # Do not warn for intentional codes, ordinary dates, or a dash by itself.
+    if not raw or len(raw)>128:
+        return False
+    s = raw.strip().translate(SIGNS)
+    if not re.search("[0-9]",s) or re.fullmatch(r"0\d+",s):
+        return False
+    if re.fullmatch(r"\d{1,2}\.\d{1,2}\.\d{4}",s):
+        return False
+    return bool(_NUMBER_TEXT.fullmatch(_CURRENCY.sub("",s)))
+
+
+_US_GROUPED = re.compile(r"(?:\$ ?)?\(?[1-9][0-9]{0,2}(?:,[0-9]{3}){1,4}\)?")

@@ -78,3 +78,22 @@ test("ISO currency, apostrophe grouping, and parentheses retain precision", asyn
   assert.equal(numberFormat("ABC 23",23,false),undefined);
   assert.equal(numberFormat("CHF 1.200","CHF 1.200",false),undefined);
 });
+
+test("Swift and Python currency examples produce only Excel-approved formats", async () => {
+  const {numberFormat} = await policy;
+  const {codes,examples,unsupported} = require("../Tests/currencies.json");
+  const source = readFileSync(join(__dirname,"public/excel.js"),"utf8")
+    .replace('import { Office, Excel } from "/office/index.js";', "");
+  const valid = require("node:vm").runInNewContext(source+"\nvalidNumberFormat", {window:{}});
+  for (const code of codes) {
+    for (const [template,value,mask] of examples) {
+      const input = template.replace("CODE",code);
+      const format = numberFormat(input,value ?? input,false);
+      assert.equal(format,mask?.replaceAll("CODE",code),input);
+      if (format) assert.ok(valid(format),format);
+    }
+    assert.ok(!valid('"'+code+' "0.00%'));
+    assert.ok(!valid('"'+code+' "0;[Red]0'));
+  }
+  for (const code of unsupported) assert.ok(!valid('"'+code+' "0.00'));
+});

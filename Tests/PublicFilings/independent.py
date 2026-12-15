@@ -59,20 +59,29 @@ def evaluate(case, record):
             target = amount(expected) if r >= headers and c >= labels else None
             if target is not None:
                 stats["amounts"] += 1
+                stats["negatives"] += int(target[0] < 0)
                 if type(value) not in (int, float):
                     stats["missing" if value in (None, "") else "text"] += 1
                 elif (Decimal(str(value)), at(payload.get("percent", []),r,c)) == target:
                     stats["typed"] += 1
+                    stats["typedNegatives"] += int(target[0] < 0)
                     stats["typedOrange"] += int((r,c) in flags)
                 else:
                     # This also counts a correct amount in the wrong slot.
                     stats["wrongAtPosition"] += 1
+                    stats["wrongAtPositionOrange"] += int((r,c) in flags)
                 if "$" in str(expected) and "$" not in str(at(displayed,r,c)):
                     stats["currencyOmissions"] += 1
             else:
                 bucket = "headers" if r < headers else "labels" if c < labels else "other"
                 stats[bucket] += 1
                 stats[bucket+"Errors"] += int(value is None or norm(expected) != norm(value))
+    # Score every numeric write, including extra grid cells and a digit
+    # replacing a printed dash. Years in the header aren't financial amounts.
+    if stats["attempts"]:
+        written = sum(type(v) in (int, float) for row in values[headers:] for v in row[labels:])
+        stats["writtenAmounts"] = written
+        stats["wrongWrittenAmounts"] = written - stats["typed"]
     stats["complete"] = int(stats["typed"] == stats["amounts"] and not stats["layoutErrors"])
     stats["fullTables"] = int(stats["complete"] and not any(stats[k] for k in
                              ("headersErrors", "labelsErrors", "otherErrors", "currencyOmissions")))

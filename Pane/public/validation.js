@@ -1,7 +1,10 @@
 // Reconcile the exact worksheet payload, keeping pixel evidence independent.
+import {numericWarnings} from "/policy.js";
+export {numericWarnings};
+
 function coordinate([r,c]) { return r+":"+c; }
-export const numericWarnings = ["issues","caution","ambiguous","unconverted","mixedPercent",
-  "mixedCurrency","scaleRisk"];
+const evidenceFields = ["groupedUS","balanced"];
+const reportFields = [...numericWarnings,...evidenceFields];
 
 // Bind any manual confirmation to the exact findings, including their positions.
 export function warningKey(report) {
@@ -10,7 +13,7 @@ export function warningKey(report) {
 function validReport(report, table) {
   if (!report || !["exact","rounded","different"].every(k=>Number.isInteger(report[k]) && report[k]>=0) ||
       !Array.isArray(report.issues)) return false;
-  return [...numericWarnings,"groupedUS","balanced"].every(key => {
+  return reportFields.every(key => {
     const pairs=report[key];
     if (pairs===undefined) return true;
     if (!Array.isArray(pairs) || !pairs.every(pair => Array.isArray(pair) && pair.length===2 &&
@@ -18,7 +21,7 @@ function validReport(report, table) {
       return false;
     // A coordinate repeated three times is not three terms of an
     // equation. Positive evidence must describe distinct, visible cells.
-    if (key!=="groupedUS" && key!=="balanced") return true;
+    if (!evidenceFields.includes(key)) return true;
     const cells=new Set(pairs.map(coordinate));
     return cells.size===pairs.length && pairs.every(p=>!table.masks?.has(coordinate(p))) &&
       (key!=="balanced" || !cells.size || (report.exact>0 && cells.size>=3));

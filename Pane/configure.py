@@ -9,9 +9,13 @@ from urllib.parse import urlsplit
 
 IDENTIFIER = "local.gguidi.LocalTable"
 TEMPLATE = Path(__file__).with_name("manifest.xml.in")
+# Relative to the account being installed or inspected.
+SUPPORT_DIR = Path("Library/Application Support/LocalTable")
+LOGIN_AGENT = Path("Library/LaunchAgents") / (IDENTIFIER + ".plist")
+EXCEL_MANIFEST = Path("Library/Containers/com.microsoft.Excel/Data/Documents/wef/LocalTable.xml")
 
 
-def python_command(root: Path) -> list[str]:
+def python_command() -> list[str]:
     """Preserve the stable interpreter path used to launch setup."""
     binary = Path(sys.executable)
     # The macOS framework launcher sometimes expands opt to a versioned Cellar path.
@@ -22,10 +26,14 @@ def python_command(root: Path) -> list[str]:
     return [str(binary), "-I", "-B", "-S"]
 
 
+def server_command(root: Path) -> list[str]:
+    return python_command() + [str(root.resolve() / "server.py")]
+
+
 def descriptors(root, *, destination=None):
     """Generate the exact registration bytes for setup or a read-only comparison."""
-    if root.is_symlink() or any((root/name).is_symlink() for name in
-                               ("token", "LocalTable.xml", IDENTIFIER + ".plist")):
+    if root.is_symlink() or any((root / name).is_symlink() for name in
+                                ("token", EXCEL_MANIFEST.name, LOGIN_AGENT.name)):
         raise ValueError("Unexpected link in LocalTable configuration")
     target = (destination or root).resolve()
     token = (root / "token").read_text("ascii").strip()
@@ -44,7 +52,7 @@ def descriptors(root, *, destination=None):
         raise ValueError("The add-in contains an unresolved resource.")
     descriptor = {
         "Label": IDENTIFIER,
-        "ProgramArguments": python_command(target) + [str(target / "server.py")],
+        "ProgramArguments": server_command(target),
         "WorkingDirectory": str(target),
         "RunAtLoad": True,
         "KeepAlive": True,
@@ -53,7 +61,7 @@ def descriptors(root, *, destination=None):
         "LimitLoadToSessionType": "Aqua",
         "Umask": 0o077
     }
-    return {"LocalTable.xml": xml.encode(), IDENTIFIER + ".plist": plistlib.dumps(descriptor)}
+    return {EXCEL_MANIFEST.name: xml.encode(), LOGIN_AGENT.name: plistlib.dumps(descriptor)}
 
 
 def configure(root, *, destination=None):

@@ -916,3 +916,67 @@ test("only fixed international currency masks reach Excel and Undo restores the 
     await assert.rejects(f.api.insert({...data,styles:[{r:1,c:1,numFormat}]},"Sheet1!B7"),/Invalid formatting/);
   }
 });
+
+// Drive the real pane and LTExcel together. Only Office's workbook and the
+// local reader/converter are fixtures. Never open an application or clipboard.
+test("paste an image, review a disputed amount, insert, clear the draft and undo in Excel",async()=>{
+  const {pane}=require("./test_pane.js");
+  const {api,target}=fixture();
+  const {$,state,calls,paste,flush}=await pane(body=>{
+    const {cells}=JSON.parse(body);
+    const percent=cells.map((row,r)=>[false,r===2]);
+    cells[1][1]=Number(cells[1][1].replace(",",""));
+    cells[2][1]=Number(cells[2][1].replace("%",""))/100;
+    return {values:cells,percent,percentDigits:percent.map(row=>row.map(Number)),
+      reports:[{exact:0,rounded:0,different:0,issues:[]}]};
+  },api);
+  assert.equal($("destination").textContent,"Sheet1!B7");
+  assert.equal(calls.length,0);
+  const cells=[["Item","Value"],["Output","5,300"],["Margin","12.5%"],["=1+2","00123"]];
+  const checks=structuredClone(cells);
+  checks[1][1]="5,500";
+  state.scan={tables:[{cells,checks,checkStatus:"complete"}]};
+  paste([{type:"image/png"}]);await flush();
+  assert.equal(target.raw,undefined);
+  $("reviewChoices").onclick();
+  assert.match($("difference").textContent,/B2/);
+  $("useTesseract").onclick();await flush();
+  assert.equal(state.request.cells[1][1],"5,500");
+  $("insert").onclick();await flush();
+  assert.match($("notice").textContent,/Inserted in Sheet1!B7:C10/);
+  assert.equal(target.values[1][1],5500);
+  assert.equal(target.numberFormat[1][1],"#,##0");
+  assert.equal(target.values[2][1],0.125);
+  assert.equal(target.numberFormat[2][1],"0.0%");
+  assert.equal(target.valueTypes[3][0],"String");
+  assert.equal(target.values[3][0],"=1+2");
+  assert.equal(target.values[3][1],"00123");
+  $("clear").onclick();
+  assert.equal($("empty").hidden,false);
+  assert.equal($("undo").hidden,false);
+  assert.equal(target.values[1][1],5500);
+  await $("undo").onclick();
+  assert.equal($("undo").hidden,true);
+  assert.ok(target.valueTypes.flat().every(type=>type==="Empty"));
+  assert.ok(target.numbers.flat().every(code=>code==="General"));
+  assert.equal(calls.some(c=>c.route==="/api/clipboard"),false);
+});
+
+test("a workbook selection event during clipboard recognition cancels automatic insertion",async()=>{
+  const {pane}=require("./test_pane.js");
+  const {api,selection,changes,target}=fixture();
+  const {$,state,calls,toggle,flush}=await pane(undefined,api);
+  state.scan={tables:[{source:"tsv",cells:[["Item","Amount"],["East","5"],["West","3"],["Total","8"]]}]};
+  let finish;
+  state.holdScan=new Promise(resolve=>{finish=resolve;});
+  toggle("autoInsert");
+  $("paste").onclick();
+  await new Promise(resolve=>setImmediate(resolve));
+  selection.address="Sheet1!C8";
+  await changes.fire();
+  finish();await flush();
+  assert.equal($("destination").textContent,"Sheet1!C8");
+  assert.match($("notice").textContent,/selection changed/i);
+  assert.equal(target.raw,undefined);
+  assert.equal(calls.filter(c=>c.route==="/api/clipboard").length,1);
+});

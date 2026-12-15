@@ -10,6 +10,14 @@
 4. [Reading selection](../Pane/choose_reading.py) weighs the observed strings, close-ups, and surrounding formats. The optional [third reader](../Pane/third_reader.py) checks up to 24 disputed crops with a 1.4-second timeout within the recognition budget. It can support or contest an existing reading. The pipeline has no generative model
 5. [Financial checks](../Pane/finance.py) recognize common labeled relationships. [Import policy](../Pane/public/policy.js) determines which tables qualify for automatic insertion. The [Excel integration](../Pane/public/excel.js) checks the destination, writes typed cells, and retains a single in-memory undo record for the open pane
 
+### Where to make changes
+
+- [Crop preparation](../Pane/ocr_crops.py) handles pixel operations. [Verification](../Pane/ocr_verification.py) controls bounded retries and which observations can support a reading. [The reader](../Pane/second_reader.py) owns the deadline, masking, and orchestration
+- [Statement reconstruction](../Pane/statement_grid.py) requires positioned text and repeated columns of ink. Reconstructed annual statements always require review. Joined labels, split headings, and trimmed dot leaders never authorize a write
+- [Parsing](../Pane/finance_amounts.py), [format inference](../Pane/finance_formats.py), and [equations](../Pane/finance_relations.py) are separate from [final validation](../Pane/finance.py). The [currency examples](../Tests/currencies.json) exercise the Python parser, Swift converter, JavaScript presentation, and the independent Excel format allowlist
+- [Policy](../Pane/public/policy.js) defines the warning categories used by the preview, validation, and Excel highlights. [The document module](../Pane/public/document.js) owns PDF page selection and joining
+- Add runtime files to [the package inventory](../Pane/integrity.py). Keep setup helpers separate. Only static files explicitly listed in [the server](../Pane/server.py) have public routes. Test both the ZIP and the Homebrew path after setup changes
+
 ### Multiple PDF pages
 
 For an opened PDF, the helper checks file size and copying permissions before reporting the page count. The pane submits up to 20 selected pages sequentially. The Python helper uses fixed worker commands and passes the validated page number on the first line of standard input, followed by the PDF bytes. Each request includes the file and a page number, so the helper can validate access without keeping an open document or a PDF history. A text page uses native extraction where possible. Scanned pages use local image recognition. The same eight-second limit applies separately to each page.
@@ -68,7 +76,7 @@ source Pane/python.sh
 ./Pane/stage.sh
 xcrun swift test
 "$PYTHON" -I -B -S Pane/package.py
-for test_file in Pane/test_*.py Tests/test_*.py Tests/PublicFilings/test_*.py Tests/PublicFilings/independent/test_*.py; do
+for test_file in Pane/test_*.py Tests/test_*.py Tests/PublicFilings/test_*.py Tests/PublicFilings/*/test_*.py; do
   "$PYTHON" -I -B -S "$test_file"
 done
 node --test Pane/test_*.js Tests/ExcelSmoke/guards.test.cjs
@@ -78,7 +86,15 @@ The tests exercise Swift recognition and conversion, synthetic PDF generation, c
 
 ## Benchmark
 
-Read the [2.0 validation results](VALIDATION.md) before comparing runs. The [new issuer benchmark](../Tests/PublicFilings/independent/README.md) uses a fixed printed grid, including positions lost to layout shifts. For the previous financial statements, follow the [public filing benchmark](../Tests/PublicFilings/README.md). Its optional preparation step verifies the original report hashes. Keep downloaded material and results in `dist/`. The reader gets PNG pixels alone. The independent scoring step uses reference amounts and reviewed coordinates.
+Read [validation results and limitations](VALIDATION.md) before comparing versions. The [150 rendered filing excerpts](../Tests/PublicFilings/expansion/README.md) and [two sets of 22 and 16 paper scans](../Tests/PublicFilings/archival/README.md) use fixed grid positions. Preserve the images, references, and scoring code when comparing builds. After examining results, treat inputs as regression cases. Keep new issuers separate for future evaluations.
+
+The [41 familiar images](../Tests/PublicFilings/README.md) use reviewed maps. The [18 earlier independent images](../Tests/PublicFilings/independent/README.md) helped develop layout recovery. Run one benchmark at a time on the same Mac with the same optional reader. Simultaneous runs can delay Vision, trigger fallback, and change both speed and accuracy. A timed-out scan counts. The runner waits for any resulting model warmup before starting the next case.
+
+To isolate a refactor, replay a prior benchmark directory containing the recorded images, input hashes, and OCR outputs. This runs both Automatic and US conversion through the actual pane handlers and a simulated workbook. It exits nonzero for differences in the request, converted payload, orange cells, status, or automatic write decision. Rerun recognition separately to check layout and performance.
+
+```sh
+python3.13 -IBS Tests/PublicFilings/replay_saved.py --root dist/pane/stage dist/filings
+```
 
 ### Synthetic tables
 
@@ -92,21 +108,6 @@ python3.13 -I -B -S Tests/benchmark_accuracy.py --details
 ```
 
 The [benchmark](../Tests/benchmark_accuracy.py) reads the ten [reader examples](../Tests/ReaderFixtures) and five [holdout examples](../Tests/AutomaticFixtures) once each. It also tests eight of those images at 60% width and height. Expected values stay outside the OCR requests. Timing includes local processing and conversion, excludes resizing and any Excel write, and does not measure installation.
-
-One run of the staged 1.5.0 build on an Apple M1 Pro with the optional third reader enabled produced the following results.
-
-| Measure | Original sizes | Reduced sizes |
-| --- | ---: | ---: |
-| Tables with the expected grid | 15 / 15 | 8 / 8 |
-| Exact strings, including headers and blanks | 677 / 677 | 339 / 345 |
-| Exact printed numeric strings | 435 / 435 | 227 / 231 |
-| Numeric strings after normalizing full-width parentheses | 435 / 435 | 231 / 231 |
-| Correctly typed financial values and percent flags | 361 / 382 | 224 / 224 |
-| Financial values retained as text | 21 | 0 |
-| Median recognition time | 2.01 s | 2.31 s |
-| Median including conversion | 2.03 s | 2.33 s |
-
-The conversion score excludes headers, identifiers, multiples, and the timetable. The 21 values left as text include ambiguous three-decimal quotes and currency-prefixed strings. Four reduced-size mismatches involved parentheses, one was a label, and one a missing dash. The small group overlaps with the original group. These synthetic examples cannot establish general accuracy or the incremental effect of the optional reader.
 
 For an installed-service check, run the following from the repository root.
 

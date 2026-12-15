@@ -22,4 +22,12 @@ Before each batch, the automation checks the workbook count, full file path, and
 
 This exercises [LocalTable’s insert and Undo logic](../../Pane/public/excel.js) against real Excel for Mac. A test adapter sends values and formats via Apple Events and reads Excel’s actual cells back. It substitutes a fixed selection, simulated Office.js objects, and explicit quoting for typed strings. It cannot verify the Office.js transport, add-in registration, ribbon, or event delivery. For those checks, follow the [manual walkthrough](../../docs/DEVELOPMENT.md#test-in-excel).
 
-To run just the safety checks on any platform without Excel, use `node --test Tests/ExcelSmoke/guards.test.cjs`.
+## Simulated workflow
+
+On any platform with Node.js 20 or newer, run the safety checks and exercise the pane without launching Excel.
+
+```sh
+node --test Tests/ExcelSmoke/guards.test.cjs Pane/test_pane.js Pane/test_excel.js
+```
+
+The tests drive paste, review, insertion, and Undo through the actual sidebar handlers. They use synthetic clipboard events, simulated recognition and conversion, and an in-memory workbook. They also check that a change of selection during recognition stops Auto-insert.

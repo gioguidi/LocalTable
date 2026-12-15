@@ -1,102 +1,86 @@
-# LocalTable 2.0 validation
+# LocalTable 2.1 validation
 
-**Use the preview for financial statements.** On previously unseen images, 2.0 preserved only one complete reference table out of 18. It did better on familiar tables, especially on headers and small amounts. A correct amount can still appear under the wrong year.
+**Review financial statements before inserting.** Across 188 new public images, 2.1 placed 1,671 of 2,882 amounts correctly (58.0%), up from 1,557 (54.0%) in 2.0.2. Only 32 complete tables matched, up from 29. All 188 needed review. Headings, units, and row placement still matter even when the individual figures look right.
 
-## New documents first
+[How to reproduce](DEVELOPMENT.md#benchmark) · [Filing sources](../Tests/PublicFilings/expansion/README.md) · [Original scans](../Tests/PublicFilings/archival/README.md) · [Earlier results](VALIDATION-2.0.md)
 
-The [source and reproduction guide](../Tests/PublicFilings/independent/README.md) identifies seven issuers absent from the development set. Two separate preparations fixed the selection rules, crops, and reference grids before testing the reader. The same images went through 1.9 and 2.0. Only image pixels went to OCR. No test screenshot came from a user.
+## First comparison on 172 public images
 
-- **12 modern filings** include three different statements per issuer for Home Depot, Verizon, Comcast, and Target. Each crop covers the period headings and ten consecutive body rows, rendered once at 110 dpi. The transcription was checked against native PDF words and their coordinates
-- **Six historical scans** are original-resolution crops from Ford, GE, and PepsiCo annual reports from 1970. The references were transcribed visually and checked against 16 arithmetic relationships. Printed totals were never used to reconstruct a number
-- The reference checks were performed by software and AI assistants without independent human sign-off. These are deliberately small, difficult samples. Rows from a single issuer share layouts and errors. No percentage here predicts success on an arbitrary document
+These results use the same images, fixed coordinates, and Automatic number conversion in both builds. The [scorer](../Tests/PublicFilings/independent.py) requires a numeric Excel value with the right sign, scale, and percentage flag in its printed row and column. A number preserved as text gets no credit. A complete table also needs the right dimensions, headers, labels, blanks, dashes, and required currency marks.
 
-The [primary score](../Tests/PublicFilings/independent.py) requires the right signed numeric value and percentage flag at the **printed row and column**. Extra header rows can shift an entire table. If a number moves to the wrong coordinate, that counts against the score even when its digits are correct. A complete table also requires the right shape, headers, labels, dashes, blanks, and visible currency markers. Font and styling are outside the test.
-
-| Metric | Filings 1.9 | Filings 2.0 | Scans 1.9 | Scans 2.0 |
-| --- | ---: | ---: | ---: | ---: |
-| Correct numbers at the expected position | 117/248 | 117/248 | 25/96 | 25/96 |
-| Wrong number at that position | 68 | 69 | 43 | 43 |
-| Text instead of a number | 18 | 17 | 3 | 3 |
-| Missing | 45 | 45 | 25 | 25 |
-| All amounts and grid dimensions correct | 4/12 | 4/12 | 0/6 | 0/6 |
-| Complete reference tables | 1/12 | 1/12 | 0/6 | 0/6 |
-| Eligible for Auto-insert | 0/12 | 0/12 | 0/6 | 0/6 |
-| Median recognition, seconds | 1.89 | 2.32 | 2.37 | 2.64 |
-| Slowest, seconds | 2.21 | 4.01 | 3.15 | 3.56 |
-
-**Default installation.** A separate 2.0 run without PP-OCRv5 produced 117/248 and 25/96 correct numbers at the expected positions, with 1/18 complete tables and 0/18 simulated automatic writes. Its median recognition times were 1.18 and 1.91 seconds, respectively. Across both sets, the default flagged 39 correct fixed-position numbers, compared with 34 with the third reader. The same cases were reused, so this comparison is exploratory.
-
-<details>
-<summary>See all 18 images by issuer and statement</summary>
-
-The figures below count correct numbers in their reference positions on 2.0. A dash means that statement was outside the sample. The only complete reference table was Comcast’s cash flow excerpt.
-
-| Issuer | Income | Assets | Cash flows |
-| --- | ---: | ---: | ---: |
-| Home Depot | 0/24 | 0/16 | 4/24 |
-| Verizon | 8/22 | 16/16 | 0/19 |
-| Comcast | 25/25 | 16/16 | 19/19 |
-| Target | 29/30 | 0/16 | 0/21 |
-| Ford | 0/16 | 4/16 | – |
-| General Electric | 0/16 | 9/16 | – |
-| PepsiCo | 10/16 | 2/16 | – |
-
-For example, the Home Depot income excerpt put “Fiscal” and the year on separate rows. This moved the numbers down a row and yielded zero fixed-position matches. Orange markers identify disputed readings, so they miss many of these layout errors. Only 14 of 112 wrong numeric positions carried an orange flag on 2.0. Check the whole table when a layout warning appears.
-
-</details>
-
-**Why do the scores look so different from older tests?** The earlier maps allow a reviewed layout for each image. These new references use a single logical row for a wrapped heading before looking at any output. A later diagnostic allowed wrapped lines and required an unambiguous row label and year. Under that looser rule, filings moved from 178 to 179 verified amounts out of 248. Scans stayed at 45 of 96. Eight amounts with no printed row label received no credit. This check cannot establish exact dates or units. It was designed after seeing failures, so the fixed-position results above remain primary.
-
-On 2.0, 57 of 69 wrong filing positions and 22 of 43 wrong scan positions contained a value verified for a different row or column. Some figures really were wrong. Both versions fused digits into three amounts absent from the printed Target cash flow table. The total orange cell count across the 18 images fell from 134 to 131. **Both versions flagged 37 correctly matched figures** in the later row-and-year check. No automatic writes were attempted here, so these tests cannot estimate the error rate of automatic writes.
-
-## Previously used public reports
-
-The [development suite](../Tests/PublicFilings/README.md) has 25 excerpts, including nine paper scans. Rendering 16 digital excerpts twice gives 41 images. The 1,074 positions include repeated observations. Nineteen maps changed to account for restored heading lines. Amounts stayed fixed, and the previous maps remain available. The complete-table scorer was applied retrospectively to archived 1.9 outputs.
-
-| Measure | 1.9 | 2.0 |
+| Measure on 172 images | 2.0.2 | 2.1.0 |
 | --- | ---: | ---: |
-| Correct numbers | 1,066/1,074 | 1,074/1,074 |
-| Correct numbers flagged | 127 | 113 |
-| All mapped amounts correct | 36/41 | 41/41 |
-| Complete reference tables | 7/41 | 19/41 |
-| Simulated automatic writes | 8 | 9 |
-| Automatic writes with amount errors | 0 | 0 |
-| Automatic writes with any table error | 6 | 1 |
-| Median recognition, seconds | 1.84 | 2.03 |
-| Slowest, seconds | 3.28 | 4.12 |
+| Correct amounts at fixed positions | 1,468 / 2,528 | 1,582 / 2,528 |
+| Wrong numbers at those positions | 258 | 243 |
+| Text in place of a number | 410 | 348 |
+| Missing amounts | 392 | 355 |
+| Correct amounts marked orange | 387 | 374 |
+| Wrong grid dimensions | 67 | 64 |
+| All amounts and dimensions correct | 62 | 66 |
+| Complete reference tables | 28 | 31 |
+| Simulated automatic inserts | 14 | 0 |
+| Automatic inserts with wrong amounts or positions | 2 | 0 |
+| Median / slowest recognition, seconds | 1.65 / 3.11 | 1.63 / 3.60 |
 
-The remaining automatic table error was punctuation in a date. Other tables lost dashes, currency marks, or labels. These images informed development. The numeric result should never be presented as general OCR accuracy.
+**Check the whole grid, including cells without orange marks.** A follow-up count found an orange mark on only 67 of 243 wrong numeric positions in 2.1 (12 of 52 on paper). The readers can agree on a digit while placing it under the wrong year. The table-level review still stopped insertion.
+
+On 2.0.2, 14 automatic inserts wrote 201 numeric body cells. Two of those tables accounted for 31 incorrect positions. Four tables had at least one error of any kind. In 2.1 a reconstructed grid must pass the independent alignment check before automatic insertion. **No automatic writes were attempted on these examples in 2.1**, so the error rate for automated financial imports remains unknown. The safer rule also withheld ten previously correct tables.
+
+| Source | Correct amounts in 2.0.2 | Correct amounts in 2.1 | Complete tables in 2.1 |
+| --- | ---: | ---: | ---: |
+| 120 modern filing excerpts | 1,088 / 1,839 | 1,144 / 1,839 | 22 / 120 |
+| 30 excerpts from three separate issuers | 307 / 463 | 355 / 463 | 9 / 30 |
+| 22 historical paper scans | 73 / 226 | 83 / 226 | 0 / 22 |
+
+The modern excerpts come from 15 fiscal 2024 reports. They are rasterized images of digitally typeset tables. Native PDF text was used to build and cross-check references, never to read the images. Their combined 2.1 result was **1,499 / 2,302 (65.1%)**. Tables with clean, recoverable PDF text are easier to select, which limits the comparison.
+
+The paper scans come from 11 other companies. They contain 226 positive figures and five dashes. This subset cannot establish accuracy for losses or other negative amounts. On 16 of the 22 images, the grid dimensions were wrong. The 2.1 result was **83 / 226 (36.7%)**.
+
+The images and references were locked and rebuilt before candidate scoring. An aggregate review of the earlier build's automatic writes informed the stricter layout rule. Treat that safety comparison as a regression check. The references were prepared and checked by software and AI assistants without independent human sign-off. Observations from the same company can share formatting and errors. This is a sample of table crops, not an estimate for all documents.
+
+## Additional scanned annual reports
+
+After freezing the reader, we added [16 income and cash flow excerpts from eight more companies](../Tests/PublicFilings/archival/README.md#income-and-cash-flows). We locked the crops, references, and checksums before reading them. These scans include irregular columns and negative amounts. The scorer counts two printed `(.6)` entries as text under the original scoring convention.
+
+| Measure on 16 scans | 2.0.2 with third reader | 2.1 default | 2.1 with third reader |
+| --- | ---: | ---: | ---: |
+| Correct amounts in place | 89 / 354 | 89 / 354 | 89 / 354 |
+| Of which correct negatives | 16 / 91 | 16 / 91 | 16 / 91 |
+| Wrong numbers in place | 103 | 103 | 103 |
+| Correct amounts marked orange | 22 | 19 | 19 |
+| Wrong dimensions | 13 | 13 | 13 |
+| Complete tables | 1 | 1 | 1 |
+| Simulated automatic inserts | 0 | 0 | 0 |
+| Median / slowest recognition, seconds | 1.94 / 3.36 | 1.44 / 3.34 | 1.89 / 3.36 |
+
+The third reader took longer here and did not improve placement. In each run, only 27 of 103 incorrect numeric positions were marked orange. Another 36 amounts came back as text and 126 were missing. Across both paper sets, 2.1 with the third reader placed **172 of 580 amounts (29.7%)** correctly, up from 162 (27.9%). Only one of the 38 paper tables matched completely. Neither set represents camera photos or arbitrary scans.
+
+## Previously seen public examples
+
+The [18 formerly independent examples](../Tests/PublicFilings/independent/README.md) helped develop annual statement reconstruction. They now test regressions. The modern images went from 117 to 248 correct amounts out of 248, and the scans from 25 to 96 out of 96. Complete tables rose from 1 to 12 out of 18. Remaining discrepancies include dates, labels, and currency marks. The difference between these and the new documents shows why these results cannot be generalized.
+
+The [41 familiar images](../Tests/PublicFilings/README.md) use pre-existing, reviewed layout maps for 25 excerpts. They include two resolutions of some inputs. Both versions scored all 1,074 mapped amounts correctly. Complete tables rose from 19 to 22. Correct figures marked orange **increased from 113 to 120**. Disputed amounts cannot confirm one another. The number of simulated automatic inserts fell from nine to zero. One of the prior nine had an incorrect date.
 
 ## Generated stress tests
 
-See the [generator, scoring definitions, and commands](../Tests/FINANCIAL_BENCHMARK.md). The baseline repeats known scenarios. The new international suite varies the figures, fonts, tilt, and compression for 25 scenarios with 14 renderings each. It covers different decimal conventions, accounting signs, independent rounding, percentages, and deliberate blanks. Simulated scan effects miss many defects in paper documents.
+The [two generated suites](../Tests/FINANCIAL_BENCHMARK.md) repeat layouts with different figures, fonts, rounding, compression, and tilt. These numbers compare the [published 2.0 baseline](VALIDATION-2.0.md) with a new 2.1 run. Only the 2.1 run used this session’s warm-up and timing conditions.
 
-| Metric | Baseline | International |
+| Measure | 120 baseline images, 2.0 → 2.1 | 350 international images, 2.0 → 2.1 |
 | --- | ---: | ---: |
-| Images | 120 | 350 |
-| Printed amounts | 1,861 | 5,943 |
-| Correct numbers | 1,842 | 5,564 |
-| Correct numbers flagged | 62 | 1,083 |
-| Wrong numbers | 0 | 30 |
-| Text instead of a number | 17 | 339 |
-| Missing | 2 | 10 |
-| All scored cells correct | 111 | 230 |
-| Simulated automatic writes | 70 | 101 |
-| Writes with layout or amount errors | 0 | 0 |
-| Writes with text errors | 0 | 6 |
-| Median recognition, seconds | 0.913 | 1.514 |
-| Slowest, seconds | 3.553 | 4.207 |
+| Correct numbers | 1,842 → 1,847 of 1,861 | 5,564 → 5,638 of 5,943 |
+| Wrong numbers | 0 → 0 | 30 → 9 |
+| Correct numbers marked orange | 62 → 49 | 1,083 → 722 |
+| All scored cells correct | 111 → 113 | 230 → 285 |
+| Simulated automatic inserts | 70 → 72 | 101 → 119 |
+| Inserts with any scored error | 0 → 0 | 6 → 0 |
 
-On the same 120 baseline images, 1.9 also produced 1,842 correct numbers. It flagged 66 of those and attempted 68 automatic writes.
+All 191 simulated automatic inserts in 2.1 matched the generated references. The 470 images represent a limited number of repeated layouts. Using that success rate to predict performance on real scans would be misleading.
 
-In the international set, 14 of the 30 wrong numbers had no orange cell warning. The pane stopped all 30 from being written automatically. The 101 automatic write attempts included 1,491 correct amounts and six tables with incorrect labels. All 70 deliberate blank positions were preserved. Do not treat a lack of cell warnings as proof that the table is right.
+## Test conditions and limitations
 
-## Test conditions and limits
-
-- Apple M1 Pro, Automatic number conversion, Apple Vision and Tesseract with the optional PP-OCRv5 reader enabled for both versions unless stated otherwise. Warm wall times cover local recognition. They exclude installation, conversion, and worksheet writes. The Mac was in use during some tests. An earlier development build had five failed reads under concurrent load. The eight-second cap applies per image or selected PDF page
-- Inputs and runtime files were hashed before running the new cases. After measurement, the wording of a number-format warning changed from “Italian” to “European” to match the picker. Recognition and review rules stayed fixed. Failed reads remain in the denominators. The benchmark [replays](../Tests/PublicFilings/replay.cjs) actual sidebar logic with Auto-insert enabled and a simulated empty destination. It records the proposed typed values and whether insertion was attempted. Auto-insert starts off in the product
-- A separate exploratory Apple Foundation Models test checked 23 previously flagged public crops. It got 20 correct, matching the existing result count. Median time was 2.59 seconds **per cell**, with a 12.52-second first call. One reading changed 500 to 5,000. This small, selected sample did not justify adding the model
-- [Live Excel checks](../Tests/ExcelSmoke/README.md) on Excel 16.118 used disposable workbooks. The Home button opened an idle pane. The sample inserted at C3, a repeat write stopped, and Undo restored the range. A separate Excel adapter check verified numbers, literal text, percentages, formats, and edited-cell protection. The installed clipboard endpoint read a synthetic PNG. Excel did not reliably expose a synthetic table through ⌘V. Use **From Clipboard** instead
-- The PDF tests cover the local service, supported permissions, selected pages, and skipped-page warnings. Browser tests simulated Excel at three pane widths. The image scores above do not establish full-page PDF accuracy or typing fidelity for every Excel locale
-
-Future comparisons should use new issuers, physical scans, and independently checked labels. Freeze rules before running OCR. Preserve misses, report all attempted writes, and compare both correct flags and unflagged mistakes. Once used to change the reader, move a case to development.
+- Apple M1 Pro, macOS 27.3, Apple Vision and Tesseract with the optional PP-OCRv5 reader. A default installation uses two readers. We tested that configuration separately on the 16 additional scans
+- Warm recognition took a median of 1.69 seconds across 247 public images (maximum 3.60) and 1.39 seconds across all 717 public and generated images (maximum 5.16). These times exclude model setup, loading the sidebar, worksheet writes, and conversion. The helper limits recognition to eight seconds per image or PDF page. A limit can yield a partial result
+- Concurrent test runs stalled Vision and triggered fallback on unrelated inputs. The comparisons use sequential runs. A separate cold start missed a heading on the first familiar image. After warming up on the bundled example, we ran every image in sequence. Seventeen of the 247 public images used fallback and remain in the 2.1 results. Among the first 172 images, fallback ran on 12 images in 2.1 and none in 2.0.2. Timing and fallback can affect accuracy
+- The refactor was also tested by replaying 529 saved OCR outputs. The requests, typed payloads, highlights, status, and write decisions matched before the intentional policy changes in both Automatic and US modes. This isolates conversion and the pane from OCR timing
+- The [Excel tests](../Tests/ExcelSmoke/README.md) and pane replay use simulated workbook operations for automated comparisons. They measure write decisions. They cannot prove the behavior of every Excel version, add-in policy, or clipboard format
+- Future experiments must use additional unseen issuers and scans. Keep original positioning errors and declined imports in the totals, with generated data reported separately

@@ -9,11 +9,12 @@ import time
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+from integrity import OFFICE, SCRIPTS
+
 PORT = 43827
-ASSETS = ("pane.css", "pane.js", "excel.js", "document.js", "policy.js", "validation.js", "icons/32.png",
-          "office/index.js", "office/excel/index.js", "office/excel/lib/excelapis.js",
-          "office/excel/lib/officebase.js")
+ASSETS = ("pane.css", *SCRIPTS, "icons/32.png", *OFFICE)
 RETRY = "Wait for preparation to finish, then run localtable check or rerun the installer."
+SAMPLE_ROW = ["Milan", "1250", "750", "40%"]
 
 
 class Busy(Exception):
@@ -110,7 +111,7 @@ def ready(root, helper):
             raise ValueError("Local scripts do not match. Reinstall the sidebar.")
     if not isinstance(json.loads(request("/api/status", b"")).get("preparing"), bool):
         raise ValueError("The LocalTable helper did not return its startup status.")
-    check_conversion(request, [["City", "Sales", "Cost", "Margin"], ["Milan", "1250", "750", "40%"]])
+    check_conversion(request, [["City", "Sales", "Cost", "Margin"], SAMPLE_ROW])
     print("Local scripts, styles, and number conversion verified.", flush=True)
 
 
@@ -123,7 +124,7 @@ def check_sample(helper):
             or len(checks[1]) != 4 or checks[1][1] != "1250" or
             not all(isinstance(v, str) for row in checks for v in row)):
         raise ValueError("The bundled Tesseract reader did not pass its sample. Reinstall LocalTable.")
-    if len(grid) != 5 or grid[1] != ["Milan", "1250", "750", "40%"]:
+    if len(grid) != 5 or grid[1] != SAMPLE_ROW:
         raise ValueError("Apple Vision could not verify the sample table. " + RETRY)
     check_conversion(request, grid)
     print("Local HTTPS, Vision, Tesseract, and cell conversion passed.")
@@ -156,25 +157,31 @@ def run_check(root, mode=None):
     """Offer a specific next step on failure, without running registration or repeating OCR."""
     try:
         check(root, mode)
+        return None
     except Busy:
         return "LocalTable is busy. " + RETRY
-    except (ValueError, OSError, HTTPException, KeyError, IndexError, TypeError, AttributeError) as error:
-        # Never recurse into diagnostics during an installer's own --ready or
-        # --sample probe. Only inspect the current user's standard profile.
-        if mode is None and root == Path.home() / "Library/Application Support/LocalTable":
-            import installer
-            print("Checking the local setup for a cause…", flush=True)
-            home = Path.home()
-            try:
-                installer.check_mac(home)
-                installer.Registration(home, HERE.parent, installer.Mac(home)).diagnose(probe=False)
-            except installer.Problem as reason:
-                return str(reason)
-            except (OSError, ValueError, subprocess.SubprocessError):
-                return "Could not inspect the local setup. Check file access and run localtable doctor."
-        if isinstance(error, ValueError):
-            return str(error)
-        return "Could not verify the local helper. Check the installation and retry."
+    except ValueError as error:
+        message = str(error)
+    except (OSError, HTTPException, KeyError, IndexError, TypeError, AttributeError):
+        message = "Could not verify the local helper. Check the installation and retry."
+
+    # Never recurse during setup's --ready or --sample probes, or diagnose a
+    # different profile from the one we just checked.
+    if mode is not None:
+        return message
+    import installer
+    setup = installer.Registration(Path.home())
+    if root != setup.root:
+        return message
+    print("Checking the local setup for a cause…", flush=True)
+    try:
+        installer.check_mac(setup.home)
+        setup.diagnose(probe=False)
+    except installer.Problem as reason:
+        return str(reason)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return "Could not inspect the local setup. Check file access and run localtable doctor."
+    return message
 
 
 if __name__ == "__main__":

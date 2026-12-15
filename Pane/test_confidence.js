@@ -329,7 +329,7 @@ test("a retained label note stays highlighted and needs exact checks on the enti
 });
 
 test("a detached accounting sign blocks every import path with inline or detached currencies",async()=>{
-  const codes="USD EUR GBP JPY CNY CAD AUD CHF INR HKD NZD SGD SEK NOK DKK MXN BRL ZAR PLN CZK HUF RON KRW RUB".split(" ");
+  const {codes}=require("../Tests/currencies.json");
   const examples=[
     ...codes.map(code=>[["Item","Sign","Amount"],["Cost","−",code+" 21.50"]]),
     [["Item","Sign","Amount"],["Cost","−","R$ 15"]],
@@ -369,5 +369,140 @@ test("a damaged glyph requires all readers, immutable peers and exact conversion
     state.scan={tables:[x.table]};
     $("paste").onclick();await flush();await flush();
     assert.equal($("reviewChoices").hidden,false,alternative);
+  }
+});
+
+test("unambiguous fixed-point amounts keep the printed digits, units, and precision",async()=>{
+  for (const [first,second,value,percent=false] of [
+    ["1 234,56","1234,56",1234.56],
+    ["2 712,60","2712,60",2712.6],
+    ["174,365.8","174365.8",174365.8],
+    ["€1.243,56","€ 1243,56",1243.56],
+    ["(1'452.23 CHF)","(1’452.23 CHF)",-1452.23],
+    ["R$ 1.333,40","R$ 1333,40",1333.4],
+    ["CHF 9'502.31","CHF 9502.31",9502.31],
+    ["₹ 10,000.00","₹ 10000.00",10000],
+    ["4,978.91","4.978,91",4978.91],
+    ["−4,03%","-4.03%",-.0403,true],
+    ["(99,10%)","(99.10%)",-.991,true],
+    ["0.10%","0,10%",.001,true],
+    ["1,277.92","1.277.92",1277.92],
+    ["€3.199,12","€3.199.12",3199.12]
+  ]) {
+    const x=sample(first,second,value);
+    x.decision.cropConfirmed=true;
+    x.payload.percent[1][1]=percent;
+    const {$,writes}=await exercise(x,true,first+" / "+second);
+    assert.equal(writes[0].values[1][1],value);
+    assert.equal(writes[0].percent[1][1],percent);
+    assert.equal(writes[0].highlights,undefined);
+    $("resolvedChoices").onclick();
+    assert.equal($("tessText").textContent,second);
+  }
+});
+
+test("matching digits cannot clear a change of unit, sign, scale, precision, or a stale decision",async()=>{
+  for (const [a,b,n,percent=false] of [
+    ["12.34","12,35",12.34],["2,87%","2.87",.0287,true],["2,87%","2.87%",2.87,true],
+    ["(12.30)","12,30",-12.3],["-12,30","12.30",-12.3],["12.30","12,3",12.3],
+    ["CHF 1'234.50","USD 1'234.50",1234.5],["1 345,55 EUR","1345,55",1345.55],
+    ["R$ 21.40","$ 21,40",21.4],["12.30*","12,30",12.3],["12.30","¹²,30",12.3],
+    ["12.30","12,30%",12.3],["1.234,567","1,234.567",1234.567],
+    ["£ 1,932.56","€ 1932.56",1932.56],["3'479.37","3°479.37",3479.37],
+    ["04,00","4.00",4],["1,021.42","1.021.24",1021.42],["4,100.30","4.100.30",4.1003],
+    ["1,231.45","12,31.45",1231.45],["1,231.45","1.231.45",123145]
+  ]) {
+    const x=sample(a,b,n);
+    x.decision.cropConfirmed=true;
+    x.payload.percent[1][1]=percent;
+    await exercise(x,false,a+" / "+b);
+  }
+  for (const change of [
+    x=>{x.decision.corroborated=false;},x=>{x.decision.contested=true;},
+    x=>{x.decision.signRetry=true;},x=>{x.decision.targetedRetry=true;},
+    x=>{x.decision.previousCheck="12.35";},x=>{x.table.checkStatus="partial";},
+    x=>{x.report.scaleRisk=[[1,1]];},x=>{x.report.mixedPercent=[[1,1]];},
+    x=>{x.report.mixedCurrency=[[1,1]];},x=>{x.report.unconverted=[[1,1]];},
+    x=>{x.payload.values[1][1]="12.34";},x=>{x.payload.percent[1][1]=true;},
+    x=>{x.table.fallback=true;},x=>{x.table.layoutWarning=true;}
+  ]) {
+    const x=sample("12,34","12.34",12.34);
+    x.decision.cropConfirmed=true;
+    change(x);
+    await exercise(x,false,change);
+  }
+});
+
+test("only uniformly repeated thousands marks are unambiguous without column hints",async()=>{
+  for (const [a,b,n,allow] of [
+    ["1,234,567","1.234.567",1234567,true],["1.234.567","1,234,567",1234567,true],
+    ["(1,234,567)","(1.234.567)",-1234567,true],
+    ["1,234,567","1.234,567",1234567,false],["1.234.567","1,234.567",1234567,false],
+    ["1,234,567","1 234.567",1234567,false],["1,234,567","1234567",1234567,false],
+    ["1,234,567","1.234.567",1234.567,false],["1,234","1.234",1234,false],
+    ["1,234,567","1.243.567",1234567,false],["1,234,567","1.234.567%",1234567,false]
+  ]) {
+    const x=sample(a,b,n);
+    x.report.groupedUS=[];
+    await exercise(x,allow,a+" / "+b);
+  }
+});
+
+test("a crop that changes words or diacritics needs an independent spelling check",async()=>{
+  for (const [first,second,chosen,cropConfirmed,corroborated,allow] of [
+    ["Pêche","Peche","Peche",true,false,false],
+    ["Pêche","Peche","Pêche",false,false,false],
+    ["Pêche","Peche","Pêche",true,false,true],
+    ["Working capital","Working capitai","Working capitai",true,false,false],
+    ["Working capitaI","Working capital","Working capital",false,true,true],
+    ["Materials","MATERIALS","Materials",false,false,true]
+  ]) {
+    const x=sample("174","174",174);
+    x.table.cells[1][0]=first;
+    x.table.checks[1][0]=second;
+    x.table.decisions={"1:0":{...x.decision,value:chosen,cropConfirmed,corroborated,uncertain:false}};
+    x.payload.values[1][0]=chosen;
+    const {$}=await exercise(x,allow,first+" / "+second);
+    if (!allow) {
+      assert.match($("notice").textContent,/spelling/);
+      assert.equal($("grid").tBodies[0].rows[1].cells[1].classList.contains("flag"),true);
+    }
+  }
+});
+
+test("short, punctuated, and interior labels need the same spelling evidence",async()=>{
+  for (const [r,c,first,second] of [
+    [1,1,"North","South"],[0,1,"US","UK"],[1,0,"Current:","Deferred:"],
+    [1,2,"À","A"],[1,0,"Long description ".repeat(6)+"East","Long description ".repeat(6)+"West"]
+  ]) {
+    const x=sample("137","137",137);
+    x.table.cells[r][c]=first;
+    x.table.checks[r][c]=second;
+    x.table.decisions={[r+":"+c]:{...x.decision,value:first,uncertain:false,corroborated:false}};
+    x.payload.values[r][c]=first;
+    const {$}=await exercise(x,false,first);
+    assert.match($("notice").textContent,/spelling/);
+    assert.equal($("grid").tBodies[0].rows[r].cells[c+1].classList.contains("flag"),true);
+  }
+  const x=sample("10 CHF","10 CAD",10);
+  x.decision.corroborated=false;
+  const {$}=await exercise(x,false,"currency conflicts use the figure and unit check");
+  assert.match($("notice").textContent,/figure or unit/);
+});
+
+test("disputed separators cannot serve as peer evidence for one another",async()=>{
+  for (const disputed of [1,2,3]) {
+    const x=sample("6,341","6.341",6341);
+    x.report.groupedUS.push([1,1]);
+    for (let r=2;r<=disputed;r++) {
+      const value=x.table.cells[r][1];
+      x.table.checks[r][1]=value.replace(",",".");
+      x.table.decisions[r+":1"]={...x.decision,value};
+    }
+    const {$}=await exercise(x,disputed===1,disputed+" disputed readings");
+    if (disputed>1) {
+      for (let r=1;r<=disputed;r++)
+        assert.equal($("grid").tBodies[0].rows[r].cells[2].classList.contains("flag"),true);
+    }
   }
 });

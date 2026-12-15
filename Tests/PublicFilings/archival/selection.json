@@ -1,0 +1,23 @@
+{
+  "issuerCount": 11,
+  "yearsInOrder": [1960, 1970, 1955],
+  "statements": ["assets", "income"],
+  "amountRows": 6,
+  "order": [
+    ["hershey", "hersheycompanyannualreports"],
+    ["american", "americanairlinesannualreports"],
+    ["sears", "searsannualreports"],
+    ["hormel", "hormelfoodsannualreports"],
+    ["boeing", "boeingairplanecompanyannualreports"],
+    ["mills", "generalmillsincannualreports"],
+    ["kroger", "krogercoannualreports"],
+    ["penney", "jcpenneyannualreports"],
+    ["safeway", "safewaystoresannualreports"],
+    ["heinz", "hjheinzcompanyannualreports"],
+    ["mcdonalds", "mcdonaldscorpannualreports"],
+    ["busch", "anheuserbuschcompanyannualreports"],
+    ["borden", "bordencompanyannualreports"],
+    ["drpepper", "drpeppercompanyannualreports"]
+  ],
+  "rule": "Use the first eligible public Internet Archive scan in year order per issuer. Require both main financial statements with original paper scan pixels, legible full rows, and at least six amount rows. Prefer consolidated figures. Include all comparative columns and the first six amount rows in print order, including unlabeled totals and intervening headings. Keep column headers and scale captions in the table area. Omit standalone document titles, unrelated narrative, and the liabilities side when printed beside assets. Use one native resolution crop per statement. Record skips and stop after eleven issuers."
+}

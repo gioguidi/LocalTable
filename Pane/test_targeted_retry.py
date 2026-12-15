@@ -8,7 +8,8 @@ from unittest.mock import patch
 
 PANE = Path(__file__).resolve().parent
 sys.path[:0] = [str(PANE), str(PANE.parent / "dist/pane/stage/ocr-vendor")]
-import second_reader as reader
+import ocr_crops as crops
+import ocr_verification as verify
 from PIL import Image
 
 
@@ -20,7 +21,7 @@ def preview(size=(85,24)):
     image = Image.new("L",size,224)
     image.paste(42,(22,5,27,18))
     image.paste(66,(32,5,37,18))
-    return "data:image/png;base64," + reader.encode(image)
+    return "data:image/png;base64," + crops.encode(image)
 
 
 def apply(a,b,votes,extra=None,*,chosen=None,confidence=16):
@@ -29,46 +30,81 @@ def apply(a,b,votes,extra=None,*,chosen=None,confidence=16):
     checks = copy.deepcopy(first)
     checks[4][1] = b
     item = decision(a if chosen is None else chosen)
-    reader.verify_disputes(first,checks,{"4:1":item},{"4:1":votes},{"variant/4:1":extra},{"4:1":confidence})
+    verify.verify_disputes(first,checks,{"4:1":item},{"4:1":votes},{"variant/4:1":extra},{"4:1":confidence})
     return item,checks[4][1]
 
 
 class VerificationTests(unittest.TestCase):
+    def test_detached_currency_needs_a_full_match_in_two_crops(self):
+        readings = [("$ 7,950",89),("$ 7,950",85)]
+        for alternate in ["$ 7.950","S 7,950","S$ 7,950"]:
+            item,check = apply("7,950",alternate,readings)
+            self.assertEqual((item["value"],check),("$ 7,950","$ 7,950"))
+            self.assertEqual(item["previousCheck"],alternate)
+            self.assertTrue(item["uncertain"] and item["targetedRetry"])
+        for other,votes in [("€ 7,950",readings),("S 7,951",readings),("-7,950",readings),
+                            ("S 7,950",readings[:1]),("S 7,950",[("$ 7.950",96)]*2),
+                            ("S 7,950",[("$ 7,950",90),("$ 7,950",74)])]:
+            item,check = apply("7,950",other,votes)
+            self.assertEqual((item["value"],check),("7,950",other))
+        views = crops.verification_views(preview(),detached=True)
+        self.assertEqual(len({view.size for view in views}),3)
+
+    def test_accounting_boundaries_must_keep_every_number_and_symbol(self):
+        boxes = [[0,0,90,22],[90,0,180,22]]
+        image = Image.new("L",(180,22),255)
+        for x in [5,31,40,49,58,78,133,142,151,160]:
+            image.paste(25,(x,6,x+5,16))
+        self.assertEqual(crops.accounting_edges(image,boxes), [[0,0,70,22],[70,0,180,22]])
+        image.paste(25,(59,8,78,10))
+        self.assertIsNone(crops.accounting_edges(image,boxes))
+        first = [["Sales","$ 8,825 $","5,670"]]
+        for a,b,score,accepted in [
+                ("$ 8,825","$ 5,670",90,True),("$ 8,825","$ 5,870",90,False),
+                ("$ 8,825","$ 5,670",79,False),("$ 8,825","$ 5.670",90,False),
+                ("($ 8,825)","$ 5,670",90,False),("$ 8,825","£ 5,670",90,False)]:
+            choices = {"0:1":decision(first[0][1]),"0:2":decision(first[0][2])}
+            verify.confirm_accounting(first,[["Sales",a,b]],choices,[(0,1,(score,)),(0,2,(92,))])
+            for col,key in enumerate(("0:1","0:2"),1):
+                self.assertEqual("targetedRetry" in choices[key],accepted)
+                self.assertEqual(choices[key]["value"],(a,b)[col-1] if accepted else first[0][col])
+                self.assertTrue(choices[key]["uncertain"])
+
     def test_faint_rule_cannot_supply_zero_evidence(self):
         image=Image.new("L",(80,20),255)
         for shade in (0,170):
             image.paste(shade,(0,19,80,20))
-            png="data:image/png;base64,"+reader.encode(image)
-            self.assertFalse(reader.verification_views(png,isolated=True,zero=True))
+            png="data:image/png;base64,"+crops.encode(image)
+            self.assertFalse(crops.verification_views(png,isolated=True,zero=True))
         image.paste(25,(35,4,42,16))
-        self.assertFalse(reader.hollow_glyph(image))
+        self.assertFalse(crops.hollow_glyph(image))
         image.paste(255,(37,6,40,14))
-        self.assertTrue(reader.hollow_glyph(image))
+        self.assertTrue(crops.hollow_glyph(image))
         image.paste(0,(34,9,43,11))
-        self.assertFalse(reader.hollow_glyph(image))
+        self.assertFalse(crops.hollow_glyph(image))
 
     def test_views_bounded_and_different(self):
-        variants=reader.verification_views(preview())
+        variants=crops.verification_views(preview())
         self.assertEqual(len(variants),3)
         self.assertEqual(len(set(im.size for im in variants)),3)
         for im in variants:
             self.assertLessEqual(im.width,1400)
         for size in [(385,24),(120,97),(8,12)]:
-            self.assertEqual(reader.verification_views(preview(size)),[])
+            self.assertEqual(crops.verification_views(preview(size)),[])
 
     def test_deadline_cell_count_and_query_budget(self):
         first=[["Item","Amount"],["A","30"],["B","50"]]
         checks=[["Item","Amount"],["A","3O"],["B","5O"]]
         snippets={"1:1":preview(),"2:1":preview()}
         deadline=time.monotonic()+10
-        with patch.object(reader.tesserocr,"PyTessBaseAPI") as api, \
-                patch.object(reader,"recognize",return_value=("30",90)) as ocr:
+        with patch.object(crops.tesserocr,"PyTessBaseAPI") as api, \
+                patch.object(crops,"recognize",return_value=("30",90)) as ocr:
             for until,allowance in [(0,[3,1]),(deadline,[0,1]),(deadline,[3,.01])]:
-                self.assertFalse(reader.read_variants(first,checks,snippets,{},[0,10000],allowance,until))
+                self.assertFalse(verify.read_variants(first,checks,snippets,{},[0,10000],allowance,until))
             api.assert_not_called()
             allowance,queries=[1,1],{}
             for i in range(2):
-                reader.read_variants(first,checks,snippets,queries,[0,0],allowance,deadline)
+                verify.read_variants(first,checks,snippets,queries,[0,0],allowance,deadline)
             self.assertEqual(allowance[0],0)
             self.assertFalse(queries)
             self.assertEqual(ocr.call_count,2)
@@ -123,7 +159,7 @@ class VerificationTests(unittest.TestCase):
             rows=[["Period ended June 30", "", ""],header,["Sales","$ 6,412 $ 9,853",""]]
             checks=rows[:2]+[["Sales","$ 6412","S 9.853"]]
             items={"2:1":decision(rows[-1][1]),"2:2":decision(checks[-1][2])}
-            reader.paired_currency(rows,checks,items,{"2:1":[("$ 6,412",97)],"2:2":[("S 9,853",95)]})
+            verify.paired_currency(rows,checks,items,{"2:1":[("$ 6,412",97)],"2:2":[("S 9,853",95)]})
             self.assertEqual(checks[-1][1:]==["$ 6,412","$ 9,853"],ok)
 
     def test_adjacent_amounts_require_both_observed_crops(self):
@@ -132,7 +168,7 @@ class VerificationTests(unittest.TestCase):
             checks=[first[0],["East","$ 3407",b]]
             items={"1:1":decision(first[1][1]),"1:2":decision(b)}
             votes={"1:1":[("$ 3,407",95)],"1:2":[(crop,88)]}
-            reader.paired_currency(first,checks,items,votes)
+            verify.paired_currency(first,checks,items,votes)
             return checks[1],items
         checks,items=pair()
         self.assertEqual(checks[1:],["$ 3,407","$ 2,851"])
@@ -149,8 +185,8 @@ class VerificationTests(unittest.TestCase):
             checks=copy.deepcopy(first)
             checks[3][1]="(il)"
             item=decision("")
-            with patch.object(reader.third_reader,"confirm",return_value={"3:1":third}):
-                reader.isolated_strokes(first,checks,{"3:1":item},{"3:1":[]},{"variant/3:1":"image"},
+            with patch.object(verify.third_reader,"confirm",return_value={"3:1":third}):
+                verify.isolated_strokes(first,checks,{"3:1":item},{"3:1":[]},{"variant/3:1":"image"},
                                         {"variant/3:1":"(11)"},time.monotonic()+3)
             self.assertEqual(item["value"],"(11)" if third=="(11)" else "")
             self.assertTrue(item["uncertain"])
@@ -160,15 +196,20 @@ class VerificationTests(unittest.TestCase):
         image=Image.new("L",(110,24),255)
         image.paste(35,(65,11,80,13))
         image.paste(0,(0,23,110,24))
-        with patch.object(reader,"recognize",return_value=("—",82)) as ocr:
-            self.assertEqual(reader.confirmed_dash(None,image,box),("—",82))
+        with patch.object(crops,"recognize",return_value=("—",82)) as ocr:
+            self.assertEqual(crops.confirmed_dash(None,image,box),("—",82))
+            ocr.side_effect = [("—",55), ("—",84)]
+            self.assertEqual(crops.confirmed_dash(None,image,box),("—",84))
+            ocr.side_effect = [("—",65), ("0",95)]
+            self.assertIsNone(crops.confirmed_dash(None,image,box))
+            ocr.side_effect = None
             ocr.return_value=("0",93)
-            self.assertIsNone(reader.confirmed_dash(None,image,box))
+            self.assertIsNone(crops.confirmed_dash(None,image,box))
             ocr.reset_mock()
             for region in [(4,11,108,13),(70,4,72,20),(58,10,60,14)]:
                 noise=image.copy()
                 noise.paste(20,region)
-                self.assertIsNone(reader.confirmed_dash(None,noise,box))
+                self.assertIsNone(crops.confirmed_dash(None,noise,box))
             ocr.assert_not_called()
 
 

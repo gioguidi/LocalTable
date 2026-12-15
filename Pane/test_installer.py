@@ -230,6 +230,17 @@ class InstallerTests(unittest.TestCase):
         self.assertFalse(self.reg.home.exists())
         self.assertEqual(self.mac.events, [])
 
+    def test_offline_dispatch_requires_an_existing_folder_and_preserves_spaces(self):
+        folder = self.reg.source / "reader assets"
+        with self.assertRaisesRegex(app.Problem, "offline reader assets"):
+            self.run_cli("install", "--offline", str(folder))
+        self.assertFalse(self.reg.home.exists())
+        self.legacy()
+        folder.mkdir()
+        with patch.object(self.mac, "migrate_reader", wraps=self.mac.migrate_reader) as migrate:
+            self.run_cli("install", "--offline", str(folder))
+        migrate.assert_called_once_with(self.reg.root, self.reg.new, folder)
+
     def test_doctor_reports_nonprivate_excel_registration_without_modifying_it(self):
         self.install()
         self.reg.wef.chmod(0o644)
@@ -309,15 +320,25 @@ class InstallerTests(unittest.TestCase):
         r = self.reg
         r.wef.unlink()
         self.mac.events.clear()
-        publish = app.publish_missing
-        def simultaneous_change(path, data):
+        link = app.os.link
+        def simultaneous_change(source, path, *, follow_symlinks):
+            self.assertFalse(follow_symlinks)
             path.write_bytes(b"a personal change")
-            publish(path, data)
-        with (patch.object(app, "publish_missing", side_effect=simultaneous_change),
+            link(source, path, follow_symlinks=follow_symlinks)
+        with (patch.object(app.os, "link", side_effect=simultaneous_change),
               self.assertRaisesRegex(app.Problem, "Nothing was overwritten")):
             self.run_cli("install", "--repair")
         self.assertEqual(r.wef.read_bytes(), b"a personal change")
+        self.assertFalse(list(r.wef.parent.glob(".localtable-*")))
         self.assertEqual(self.mac.events, [])
+
+    def test_failed_atomic_replacement_preserves_original_and_removes_staging_file(self):
+        path = self.reg.source / "registration"
+        path.write_bytes(b"original")
+        with patch.object(app.os, "replace", side_effect=PermissionError), self.assertRaises(PermissionError):
+            app.write_atomic(path, b"new")
+        self.assertEqual(path.read_bytes(), b"original")
+        self.assertFalse(list(path.parent.glob(".localtable-*")))
 
     def test_repair_does_not_recover_incomplete_transactions(self):
         self.install()
@@ -366,7 +387,7 @@ class InstallerTests(unittest.TestCase):
         with (patch("integrity.verify_installed") as verify,
               patch.object(host, "needs_certificate", return_value=False),
               patch.object(app, "certificate_hash", return_value=app.saved_hash(r.root)),
-              patch.object(host, "certificate_trusted", return_value=False) as trusted):
+              patch.object(app, "certificate_trusted", return_value=False) as trusted):
             with self.assertRaisesRegex(app.Problem, "login keychain"):
                 host.inspect(r.root, r.stage)
             trusted.assert_called_once_with(r.root / "localhost.pem")

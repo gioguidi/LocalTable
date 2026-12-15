@@ -1,0 +1,450 @@
+{
+  "referenceSha256": "ba05547f3dbe9db2427e79f9f81681a114e72e07bf559bd81bdde806c48e1336",
+  "reports": {
+    "hershey1960": {
+      "url": "https://archive.org/download/hersheycompanyannualreports/hershey1960.pdf",
+      "sha256": "eb03f67bdef52fea874323a02e478a4ffc6cb9a262e439ed06a0bb77f5bb3488"
+    },
+    "american1970": {
+      "url": "https://archive.org/download/americanairlinesannualreports/americanairlines1970.pdf",
+      "sha256": "93a03310dbcf74a7f17ed4e511872274b13d99aa690a6daa625c90ffc71966e9"
+    },
+    "sears1960": {
+      "url": "https://archive.org/download/searsannualreports/sears1960.pdf",
+      "sha256": "b12e244ff97276dbc782e0bbd1df1161fbef39cab94c2d4e8f75287367301d1f"
+    },
+    "hormel1960": {
+      "url": "https://archive.org/download/hormelfoodsannualreports/hormel1960.pdf",
+      "sha256": "8fd6fb9c33d4c9da7b50966ab86a4b09f0ab9840108cc31fdf9f49042fcba9b7"
+    },
+    "boeing1960": {
+      "url": "https://archive.org/download/boeingairplanecompanyannualreports/boeing1960.pdf",
+      "sha256": "5fbd9e69088826d2559fc8ac23a8a21cdf90023b848d8dc0cc0813b60e59b924"
+    },
+    "mills1960": {
+      "url": "https://archive.org/download/generalmillsincannualreports/generalmills1960.pdf",
+      "sha256": "3e1faad4893ae93066b04d5d9145fa5aa2a6dca03801d9ed8b7d199c44d4c5c7"
+    },
+    "kroger1960": {
+      "url": "https://archive.org/download/krogercoannualreports/kroger1960.pdf",
+      "sha256": "c8e044d9db544c27df8d062afc1666b8426777bb220afa4b1dabac31a29587ad"
+    },
+    "penney1960": {
+      "url": "https://archive.org/download/jcpenneyannualreports/jcpenney1960.pdf",
+      "sha256": "dc4adfbcb0171d1314541d0c0107544af16924300ac15a1589cf4752d56d35dd"
+    },
+    "safeway1960": {
+      "url": "https://archive.org/download/safewaystoresannualreports/safeway1960.pdf",
+      "sha256": "ea483ed42cb5c9058a40e36e53edbb88670e2858bb1ecc3499c478054cb0c3a7"
+    },
+    "heinz1970": {
+      "url": "https://archive.org/download/hjheinzcompanyannualreports/heinz1970.pdf",
+      "sha256": "a9f01aeb6d97f466c733817232020d81cb029f5e90c7c7da2f7c9438d0aa89a6"
+    },
+    "busch1960": {
+      "url": "https://archive.org/download/anheuserbuschcompanyannualreports/anheuserbusch1960.pdf",
+      "sha256": "c4064e8aa818e6e67adc23799d962cccee639bd65ef35f42ed3b89236a794855"
+    }
+  },
+  "tables": {
+    "hershey1960-assets": {
+      "page": 7,
+      "native": [1144, 1756],
+      "crop": [165, 378, 894, 528],
+      "pngSha256": "7e36ba00cb5a7b59824adea4b332d700b30ad740f7e1cdbaee3f9ea7ad425711",
+      "headerRows": 1,
+      "cells": [
+        ["ASSETS", "", ""],
+        ["CURRENT ASSETS:", "", ""],
+        ["Cash", "", "$ 8,789,195"],
+        ["Short-term securities, at cost", "", "35,337,275"],
+        ["Accounts receivable, less reserves of $500,480", "", "7,839,659"],
+        ["Inventories (Note 1)", "", "29,646,459"],
+        ["Total current assets", "", "$81,612,588"],
+        ["PLANT AND PROPERTY, at cost:", "", ""],
+        ["Land", "$ 159,443", ""]
+      ]
+    },
+    "hershey1960-income": {
+      "page": 9,
+      "native": [1148, 1756],
+      "crop": [137, 321, 889, 590],
+      "pngSha256": "1103c88fe6dafd90892988a2e7ad682783e93dbcfbd4b8545825eb884450797a",
+      "headerRows": 2,
+      "cells": [
+        ["FOR THE YEAR ENDED DECEMBER 31, 1960", "", ""],
+        ["PROFIT AND LOSS", "", ""],
+        ["NET SALES", "", "$170,250,905"],
+        ["COST OF GOODS SOLD, SHIPPING, SELLING, ADMINISTRATIVE AND GENERAL EXPENSES", "", "129,611,113"],
+        ["", "", "$ 40,639,792"],
+        ["PROVISION FOR INCOME TAXES:", "", ""],
+        ["Federal income tax", "$20,650,000", ""],
+        ["Commonwealth of Pennsylvania income tax", "1,480,000", "22,130,000"],
+        ["Net profit for the year", "", "$ 18,509,792"]
+      ]
+    },
+    "american1970-assets": {
+      "page": 12,
+      "native": [1670, 2176],
+      "crop": [50, 77, 1086, 610],
+      "pngSha256": "61afd67528e73ce6b96b934a00ccbfa5d22a444cbcfcbfb1a81079a524d35c7d",
+      "headerRows": 3,
+      "cells": [
+        ["Consolidated Balance Sheet (in Thousands)", "", ""],
+        ["", "Year Ended December 31", ""],
+        ["Assets", "1970", "1969"],
+        ["Current Assets", "", ""],
+        ["Cash", "$ 33,236", "$ 26,005"],
+        ["Marketable securities, at cost", "2,800", "55,285"],
+        ["Receivables", "203,856", "190,371"],
+        ["Spare parts, materials and supplies, at average cost less obsolescence reserve (1970—$7,036; 1969—$9,820)", "40,315", "35,870"],
+        ["Prepaid expenses", "4,231", "3,737"],
+        ["Total Current Assets", "284,438", "311,268"]
+      ]
+    },
+    "american1970-income": {
+      "page": 11,
+      "native": [1674, 2180],
+      "crop": [15, 122, 1098, 487],
+      "pngSha256": "0f2eca422ec23b5ab9f8cd79f5f217c1e29e5c0bea5e57a3f9495ad89dd03867",
+      "headerRows": 3,
+      "cells": [
+        ["(in Thousands)", "", ""],
+        ["", "Year Ended December 31", ""],
+        ["", "1970", "1969"],
+        ["Revenues", "", ""],
+        ["Passenger", "$1,014,668", "$ 902,608"],
+        ["Freight", "86,564", "78,589"],
+        ["Mail", "22,433", "21,288"],
+        ["Express", "6,349", "5,823"],
+        ["Other (Note 10)", "2,765", "24,652"],
+        ["", "1,132,779", "1,032,960"]
+      ]
+    },
+    "sears1960-assets": {
+      "page": 22,
+      "native": [1626, 2218],
+      "crop": [120, 456, 1455, 450],
+      "pngSha256": "4fe0225930205d41cfb811fe2ca7215265e77d306d7deb2e2b4d594419c84b69",
+      "headerRows": 2,
+      "cells": [
+        ["ASSETS", "", ""],
+        ["CURRENT ASSETS", "JANUARY 31, 1961", "JANUARY 31, 1960"],
+        ["Cash and U.S. Treasury bills", "$ 191,663,682", "$ 212,860,535"],
+        ["Certificates of deposit", "724,000,000", "—"],
+        ["Marketable securities—market value $10,969,069", "4,249,869", "2,233,937"],
+        ["Receivables (principally customer installment accounts) less allowance for collection expense and losses", "1,500,885,183", "1,370,804,778"],
+        ["Installment accounts sold (less portion of proceeds withheld pending collection)", "1,412,304,698", "604,348,987"],
+        ["Net receivables", "88,580,485", "766,455,791"]
+      ]
+    },
+    "sears1960-income": {
+      "page": 24,
+      "native": [1628, 2216],
+      "crop": [75, 328, 1484, 580],
+      "pngSha256": "25af1e65704cf306f0538b55c8a7dd9e74a044f223f7344ca51f6f049fa86fc1",
+      "headerRows": 1,
+      "cells": [
+        ["STATEMENT OF INCOME", "YEAR ENDED JANUARY 31, 1961", "YEAR ENDED JANUARY 31, 1960"],
+        ["NET SALES", "$4,134,319,550", "$4,036,153,139"],
+        ["OTHER INCOME", "", ""],
+        ["Dividends", "27,085,006", "22,637,682"],
+        ["Miscellaneous income", "3,683,733", "2,157,686"],
+        ["TOTAL INCOME", "4,165,088,289", "4,060,948,507"],
+        ["COSTS AND EXPENSES", "", ""],
+        ["Cost of sales, advertising, selling, administrative and general expenses", "3,523,994,346", "3,406,533,521"],
+        ["Rents", "45,637,335", "44,145,860"]
+      ]
+    },
+    "hormel1960-assets": {
+      "page": 6,
+      "native": [1198, 1704],
+      "crop": [164, 332, 890, 390],
+      "pngSha256": "1fd553ff32cbd6aa1271d18f3fd1888da7b337cd467bfdf7369704b98b2f4bd7",
+      "headerRows": 1,
+      "cells": [
+        ["October 29, 1960", "", ""],
+        ["CURRENT ASSETS", "", ""],
+        ["Cash", "$ 7,120,371", ""],
+        ["United States Government securities—at cost which approximates market price", "7,122,371", ""],
+        ["Accounts receivable, less allowance of $100,000", "14,378,210", ""],
+        ["Inventories of products, livestock, packages and materials—at lower of cost (principally first-in, first-out) or market", "20,734,513", ""],
+        ["Prepaid insurance and other expenses", "254,658", ""],
+        ["Total Current Assets", "", "$49,610,123"]
+      ]
+    },
+    "hormel1960-income": {
+      "page": 8,
+      "native": [1196, 1704],
+      "crop": [173, 306, 876, 550],
+      "pngSha256": "2b25b841d74ff2f3bfbbac407490a3d2b8ab0872922d642897298521251cb701",
+      "headerRows": 1,
+      "cells": [
+        ["Fiscal Year Ended October 29, 1960", "", "", ""],
+        ["SALES (less returns and allowances)", "", "", "$372,275,827"],
+        ["Other income", "", "", "576,264"],
+        ["", "", "", "$372,852,091"],
+        ["COST, EXPENSES AND TAXES", "", "", ""],
+        ["Cost of products sold, selling, delivery, administrative and general expenses, exclusive of items shown separately", "", "$288,109,033", ""],
+        ["Wage costs:", "", "", ""],
+        ["Wages and salaries, including joint earnings", "$65,892,694", "", ""],
+        ["Pension trust contributions", "1,500,000", "", ""]
+      ]
+    },
+    "boeing1960-assets": {
+      "page": 28,
+      "native": [1690, 2208],
+      "crop": [230, 348, 1322, 824],
+      "pngSha256": "75b9828dc1fc3ae35dd3dbb40bce823724c8d6334dce7d07bfcc17f91033eb5c",
+      "headerRows": 2,
+      "cells": [
+        ["BOEING AIRPLANE COMPANY", "December 31, 1960"],
+        ["Assets", ""],
+        ["CURRENT ASSETS:", ""],
+        ["Cash", "$ 28,829,553"],
+        ["Accounts receivable—United States Government contracts (including unreimbursed costs and fees under cost reimbursement type contracts of $96,111,151)", "145,381,200"],
+        ["Other accounts and notes receivable", "18,711,342"],
+        ["Inventories, less advances and progress payments of $356,355,796", "233,768,798"],
+        ["Prepaid expenses", "3,064,446"],
+        ["TOTAL CURRENT ASSETS", "$429,755,339"]
+      ]
+    },
+    "boeing1960-income": {
+      "page": 30,
+      "native": [1692, 2208],
+      "crop": [230, 290, 1335, 382],
+      "pngSha256": "496a419e8cf89234b08e14670cb070be182e4e84c1b5211bb48a7e8e8805fb18",
+      "headerRows": 1,
+      "cells": [
+        ["BOEING AIRPLANE COMPANY", "Year Ended December 31, 1960", ""],
+        ["Sales", "", "$1,554,572,612"],
+        ["Other income", "", "1,492,702"],
+        ["", "", "$1,556,065,314"],
+        ["Costs and expenses", "$1,496,915,152", ""],
+        ["Interest and debt expense", "7,388,062", ""],
+        ["Federal taxes on income", "27,300,000", "1,531,603,214"]
+      ]
+    },
+    "mills1960-assets": {
+      "page": 18,
+      "native": [2416, 2922],
+      "crop": [255, 281, 1960, 606],
+      "matrixPoints": [579, 701],
+      "pngSha256": "5d219b71ba674bff88372e5e5382fd07a713e0d7123d9449d9bd4e8c06cb4e63",
+      "headerRows": 2,
+      "cells": [
+        ["Financial Position May 31", "", ""],
+        ["", "1961", "1960"],
+        ["CURRENT ASSETS:", "", ""],
+        ["Cash", "$ 12,541,467", "$ 15,210,596"],
+        ["Receivables (Note 1)", "44,825,179", "42,515,120"],
+        ["Inventories (Note 2)", "69,512,815", "55,878,939"],
+        ["Total current assets", "126,879,461", "113,604,655"],
+        ["CURRENT LIABILITIES:", "", ""],
+        ["Notes payable", "7,250,000", "—"],
+        ["Accounts payable and accrued expenses", "29,611,133", "22,597,488"]
+      ]
+    },
+    "mills1960-income": {
+      "page": 17,
+      "native": [2392, 3045],
+      "crop": [230, 668, 1930, 759],
+      "matrixPoints": [573, 730],
+      "pngSha256": "0b8f2162eed1f2a9e00fe44a2bb053a13a39c0011b26b2e56142021915f2630d",
+      "headerRows": 2,
+      "cells": [
+        ["Results of Operations year ended May 31", "", ""],
+        ["", "1961", "1960"],
+        ["SALES OF PRODUCTS AND SERVICES", "$575,512,067", "$537,818,050"],
+        ["COSTS:", "", ""],
+        ["Cost of products and services sold, exclusive of items shown below", "431,059,687", "405,256,597"],
+        ["Depreciation", "8,426,389", "7,680,720"],
+        ["Interest", "2,989,252", "2,501,660"],
+        ["Contributions to employees’ retirement plans", "2,779,391", "2,434,686"],
+        ["Profit sharing distribution", "—", "—"],
+        ["Selling, general and administrative expenses", "105,966,230", "97,582,237"]
+      ]
+    },
+    "kroger1960-assets": {
+      "page": 10,
+      "native": [1686, 2188],
+      "crop": [165, 748, 1430, 785],
+      "pngSha256": "f96a904d4e7b3f0ea0e71fe4105e3786240dd26c26f45ee065684094b1f456d1",
+      "headerRows": 2,
+      "cells": [
+        ["Assets", "", ""],
+        ["", "Dec. 31, 1960", "Jan. 2, 1960"],
+        ["Cash", "$ 47,354,159", "$ 52,865,583"],
+        ["Marketable securities, at cost", "2,007,678", "6,784,970"],
+        ["Receivables", "9,204,686", "9,149,745"],
+        ["Merchandise inventories (Note 1)", "118,783,384", "118,862,668"],
+        ["Store and general supplies", "6,626,866", "6,217,118"],
+        ["Prepaid and miscellaneous assets", "4,220,274", "3,748,483"]
+      ]
+    },
+    "kroger1960-income": {
+      "page": 12,
+      "native": [1686, 2190],
+      "crop": [156, 430, 1414, 541],
+      "pngSha256": "c2c749eb3ff5a1a1600084ff44a3f82252a389801c46757327a9a269fc84e0b1",
+      "headerRows": 2,
+      "cells": [
+        ["Years Ended December 31, 1960 and January 2, 1960", "", ""],
+        ["", "1960", "1959"],
+        ["Sales", "$1,870,289,637", "$1,911,902,467"],
+        ["Cost of sales", "1,504,111,546", "1,544,271,611"],
+        ["Operating and general expenses", "317,960,062", "313,492,936"],
+        ["Total", "$1,822,071,608", "$1,857,764,547"],
+        ["Income before federal taxes on income", "48,218,029", "54,137,920"],
+        ["Federal taxes on income", "24,740,000", "28,621,000"]
+      ]
+    },
+    "penney1960-assets": {
+      "page": 16,
+      "native": [2112, 2869],
+      "crop": [95, 393, 1760, 1147],
+      "matrixPoints": [505, 688],
+      "pngSha256": "bf5417051c3b37b5b8fc4495e70db489eff61b104abdcff7a82e401875c432a8",
+      "headerRows": 2,
+      "cells": [
+        ["Assets", "", ""],
+        ["", "January 31 1961", "January 31 1960"],
+        ["Current assets:", "", ""],
+        ["Cash", "$104,705,430", "$ 89,210,182"],
+        ["U. S. Government securities, at cost plus accrued interest", "—", "47,593,178"],
+        ["Accounts receivable from customers (including miscellaneous $2,204,281) less provision for doubtful accounts, $2,175,033 at January 31, 1961", "54,732,568", "22,650,829"],
+        ["Merchandise (note 1)", "203,823,435", "209,738,361"],
+        ["Total current assets", "363,261,433", "369,192,550"],
+        ["Property and equipment, at cost less provision for depreciation and amortization:", "", ""],
+        ["Land", "2,140,018", "2,195,012"]
+      ]
+    },
+    "penney1960-income": {
+      "page": 15,
+      "native": [2144, 2896],
+      "crop": [23, 610, 1700, 704],
+      "matrixPoints": [514, 694],
+      "pngSha256": "dbe0824a58c88a1bcbdd9c852b67c1c96231a5cf360893d5cb5c3db96e2eb763",
+      "headerRows": 1,
+      "cells": [
+        ["", "Year ended January 31, 1961", "Year ended January 31, 1960"],
+        ["Sales", "$1,468,917,982", "$1,437,489,357"],
+        ["Deduct:", "", ""],
+        ["Cost of merchandise sold, and selling and general expenses (exclusive of items set forth below) — less service charges on customers’ accounts", "1,333,628,203", "1,292,067,569"],
+        ["Maintenance and repairs", "3,819,290", "3,360,877"],
+        ["Depreciation and amortization", "12,537,040", "11,527,181"],
+        ["Taxes, other than taxes on income", "16,309,025", "13,817,190"],
+        ["Company contribution to retirement plan", "8,182,095", "9,393,368"]
+      ]
+    },
+    "safeway1960-assets": {
+      "page": 20,
+      "native": [1680, 2204],
+      "crop": [151, 470, 1405, 422],
+      "pngSha256": "ec0a8973a666b1aeb1b27815e324d28f8c886b4a4f33d8587df8fa477486d964",
+      "headerRows": 1,
+      "cells": [
+        ["", "December 31, 1960", "January 2, 1960"],
+        ["Current Assets:", "", ""],
+        ["Cash", "$ 50,686,861", "$ 51,733,538"],
+        ["Accounts and notes receivable", "8,989,127", "7,977,753"],
+        ["Merchandise inventories — at lower of cost or market", "170,785,974", "163,313,485"],
+        ["Prepaid expenses", "8,389,485", "10,131,739"],
+        ["Properties for development and sale within one year under the Company’s real estate program", "9,100,523", "12,158,773"],
+        ["Total Current Assets", "247,951,970", "245,315,288"]
+      ]
+    },
+    "safeway1960-income": {
+      "page": 22,
+      "native": [1750, 2208],
+      "crop": [145, 384, 1440, 497],
+      "pngSha256": "7e7b318e26e6fc3b1f6bf6eae8e73d821456f60fb10d132ae80a6d3046a9d85a",
+      "headerRows": 2,
+      "cells": [
+        ["For the 52 Weeks Ended December 31, 1960 with Comparative Figures for the 53 Weeks Ended January 2, 1960", "", ""],
+        ["", "1960", "1959"],
+        ["Sales", "$2,468,972,786", "$2,383,011,483"],
+        ["Cost of Sales", "1,964,661,750", "1,911,577,966"],
+        ["Gross profit", "504,311,036", "471,433,517"],
+        ["Operating and Administrative Expenses", "427,419,575", "392,332,852"],
+        ["Operating profit", "76,891,461", "79,100,665"],
+        ["Other Deductions:", "", ""],
+        ["Interest on debentures", "1,822,213", "2,118,492"]
+      ]
+    },
+    "heinz1970-assets": {
+      "page": 26,
+      "native": [1676, 2204],
+      "crop": [65, 386, 1460, 338],
+      "pngSha256": "48e98ac46de24f5b483ecc52034144e70e6793bfe73e7971a2296cc4cd7eacec",
+      "headerRows": 1,
+      "cells": [
+        ["Assets", "Apr. 28, 1971", "Apr. 29, 1970"],
+        ["Current assets:", "", ""],
+        ["Cash and short-term investments", "$ 48,637,375", "$ 37,560,827"],
+        ["Accounts and notes receivable:", "", ""],
+        ["Trade", "109,631,559", "89,851,335"],
+        ["Sundry", "10,851,626", "10,455,660"],
+        ["", "120,483,185", "100,306,995"],
+        ["Inventories—at average cost or market, whichever lower:", "", ""],
+        ["Finished goods", "213,888,960", "174,069,074"],
+        ["Work in process", "12,426,034", "13,154,673"]
+      ]
+    },
+    "heinz1970-income": {
+      "page": 28,
+      "native": [1676, 2206],
+      "crop": [66, 330, 1468, 424],
+      "pngSha256": "392a609ca03378d68ae0c539a6e3580e2ae1b90f530a429bb6d05f46e843a5e1",
+      "headerRows": 2,
+      "cells": [
+        ["", "Fiscal year ended", ""],
+        ["", "Apr. 28, 1971 (52 Weeks)", "Apr. 29, 1970 (52 Weeks)"],
+        ["Net sales", "$989,734,637", "$881,171,129"],
+        ["Cost of products sold", "629,632,423", "565,767,557"],
+        ["Gross profit", "360,102,214", "315,403,572"],
+        ["Selling, general and administrative expenses, including provision for management incentive plan of $2,490,300 ($1,880,870 in 1970)", "285,631,434", "249,557,572"],
+        ["Operating profit, after provision for depreciation of $19,033,256 ($17,466,780 in 1970) (Note 3)", "74,470,780", "65,846,000"],
+        ["Other income, net", "2,814,769", "2,721,517"]
+      ]
+    },
+    "busch1960-assets": {
+      "page": 14,
+      "native": [1686, 2208],
+      "crop": [224, 283, 1305, 746],
+      "pngSha256": "5cfbcf7948ddcef9d8bcf18e5f82157ef7d0caa6c744d007ebbf2aeb0a6b8d48",
+      "headerRows": 2,
+      "cells": [
+        ["December 31, 1960 And 1959", "", ""],
+        ["ASSETS", "1960", "1959"],
+        ["CURRENT ASSETS:", "", ""],
+        ["Cash", "$ 10,506,716", "$ 11,791,655"],
+        ["Securities – at cost (approximate market) and accrued interest:", "", ""],
+        ["United States Government", "10,240,109", "7,845,824"],
+        ["Commercial paper", "3,978,375", ""],
+        ["Accounts and notes receivable:", "", ""],
+        ["Trade (less reserves: 1960, $530,000; 1959, $370,000)", "13,174,892", "12,793,899"],
+        ["Other", "561,733", "536,577"],
+        ["Inventories – (at lower of cost or market, cost being determined under the “last-in, first-out” method as to approximately 32% of total inventories in 1960)", "24,942,413", "25,367,627"]
+      ]
+    },
+    "busch1960-income": {
+      "page": 16,
+      "native": [1686, 2208],
+      "crop": [266, 157, 1262, 422],
+      "pngSha256": "cc89452af7e7a96c50e8ad59831a7644d24559c8bd222a4db78d026307d1b56c",
+      "headerRows": 2,
+      "cells": [
+        ["FOR THE YEARS ENDED DECEMBER 31, 1960 AND 1959", "", ""],
+        ["", "1960", "1959"],
+        ["SALES, LESS FREIGHT, DISCOUNTS, AND ALLOWANCES", "$400,900,568", "$382,724,798"],
+        ["LESS FEDERAL AND STATE BEER TAXES", "92,145,499", "86,732,776"],
+        ["NET SALES", "308,755,069", "295,992,022"],
+        ["COST OF SALES", "215,836,647", "207,338,414"],
+        ["GROSS PROFIT ON SALES", "92,918,422", "88,653,608"],
+        ["OPERATING EXPENSES:", "", ""],
+        ["Advertising, selling, and delivery", "53,407,967", "51,280,375"]
+      ]
+    }
+  }
+}

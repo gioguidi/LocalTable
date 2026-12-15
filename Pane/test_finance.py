@@ -72,6 +72,10 @@ class AmountTests(unittest.TestCase):
                     self.assertEqual(balance([[left, right, result]], SUM, [US]*3), expected)
         self.assertEqual(balance([["0.1", "0.2", "0.30"]], SUM, [US]*3), "exact")
 
+    def test_small_fraction_does_not_disappear_in_a_large_balance(self):
+        cells = [["999999999999999","0.00000000000001","999999999999999"]]
+        self.assertEqual(balance(cells, SUM, [US]*3), "rounded")
+
     def test_no_missing_term_or_mixed_unit_arithmetic(self):
         for row in [["", "2", "2"], ["1", "—", "1"], ["3", "(3)", ""],
                     ["1", "2%", "3"], ["$1", "€2", "3"], ["1,000", "2", "3"]]:
@@ -305,6 +309,18 @@ class FormatTests(unittest.TestCase):
     def test_currency_marker_alone_cannot_override_conflicting_decimals(self):
         rows = [["Product","Unit price ($)","Discount"],["A","$1,250","2,5%"],["B","$2,100","3,5%"]]
         self.assertEqual(infer(rows)[1],AUTO)
+
+    def test_one_damaged_group_cannot_choose_the_scale_for_an_entire_currency_table(self):
+        for code,mark in [("JPY","¥"),("GBP","£"),("EUR","€")]:
+            cells = [[code,"FY 2023","FY 2024"],["A",mark+"125,600",mark+"204,100"],
+                     ["B",mark+"900,700","·960,500"],["Total",mark+"1.026.300","·1,164,600"]]
+            modes = hints(cells,None)["rowModes"]
+            self.assertEqual(modes[1][1:],["text","text"])
+            self.assertEqual(modes[2][1],"text")
+            report = validate_converted(cells,cells,[[False]*3 for _ in cells],AUTO)[0]
+            self.assertIn([1,1],report["scaleRisk"])
+            self.assertIn([2,2],report["unconverted"])
+            self.assertIn([3,2],report["unconverted"])
 
     def test_amount_evidence_stays_local_and_preserves_conflicting_text(self):
         rows = [["Metric","2023","2024"],["Cash","12,340","10,880"],
@@ -752,6 +768,20 @@ class ConvertedTests(unittest.TestCase):
         values[4][1] = 0
         with self.assertRaises(ValueError):
             self.reports(rows, values, heights=[4,4])
+
+    def test_damaged_mark_in_amount_column_preserves_text_and_warns(self):
+        cells = [["Item", "Amount ($)"], ["A", "· 123"], ["B", "·1,234"], ["C", "· note"]]
+        warnings = validate_converted(cells, cells, [[False]*2 for _ in cells], AUTO)[0]
+        self.assertEqual(warnings["unconverted"], [[1,1], [2,1]])
+
+    def test_independent_blocks_do_not_clear_each_others_warnings(self):
+        rows = [["In millions","2023","2024"],["Assets","",""],["Current assets","",""],
+                ["Cash","$21","$30"],["Receivables","49","50"],["Total current assets","70","80"],
+                ["","",""],["Property (in thousands)","14","17"],["Goodwill","22","9"],["Total assets","$106","$107"]]
+        values = [[int(s.strip("$")) if s.strip("$").isdigit() else s for s in row] for row in rows]
+        current, total = validate_converted(rows,values,[[False]*3 for _ in rows],AUTO,[6,3])
+        self.assertEqual(current["exact"],2)
+        self.assertEqual(total["different"],2)
 
     def test_invalid_shapes_and_modes(self):
         with self.assertRaises(ValueError):

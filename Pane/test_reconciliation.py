@@ -20,6 +20,23 @@ def process(first, alternatives, readings=None, redacted=()):
 
 
 class ReconciliationTests(unittest.TestCase):
+    def test_exact_iso_heading_supports_an_observed_currency_only(self):
+        for symbol,code in [("¥","JPY"),("$","USD"),("£","GBP"),("€","EUR")]:
+            amount = symbol+"7,456"
+            item = choose("·7,456",amount,88,heading=code)
+            self.assertEqual(item["value"],amount)
+            self.assertTrue(item["uncertain"])
+        for heading,other,score in [("Sales","¥7,456",90),("JPY","$7,456",90),("JPY","¥7.456",90),
+                                    ("JPY","¥7,457",90),("JPY","¥7,456",63),("JPY","-¥7,456",89)]:
+            self.assertEqual(choose("·7,456",other,score,heading=heading)["value"],"·7,456")
+
+    def test_original_accent_survives_an_english_only_crop(self):
+        for first,second in [("Bogotá","Bogota"),("Zürich","Zurich"),("São Paulo","Sao Paulo")]:
+            item = choose(first,second,94,local=second)
+            self.assertEqual(item["value"],first)
+            self.assertTrue(item["uncertain"])
+        self.assertEqual(choose("Zürich","Zurich 4",94,local="Zurich 4")["value"],"Zurich 4")
+
     def test_a_damaged_dollar_sign_requires_exact_cents_and_a_statement_context(self):
         neighbors = ["Opening balance","($564.90)"]
         peers = ["2024","$600.01","($145.78)"]
@@ -111,6 +128,13 @@ class ReconciliationTests(unittest.TestCase):
         self.assertEqual(choice["value"], "—")
         record_confirmation(choice, "—", "20", "21")
         self.assertEqual(choice["value"], "—")
+
+    def test_crop_currency_conflicts_survive_even_when_digits_agree(self):
+        grid = [["Branch","Value"],["East","$20"],["West","$15"],["Total","$55"]]
+        for crop,expected in [("€20",[[1,1]]),("USD 20",[]),("20",[])]:
+            report,decisions = process(grid,{}, {(1,1):crop})
+            self.assertEqual(report["caution"],expected)
+            self.assertEqual(decisions,{})
 
     def test_never_force_a_tie(self):
         # A more exact candidate exists. Keep the printed value at its precision.

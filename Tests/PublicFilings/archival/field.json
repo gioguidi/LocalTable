@@ -1,0 +1,351 @@
+{
+  "referenceSha256": "0a4ae77954211afb1a88a3b9079d1eddafd279e650385f0b90bba60c1341722b",
+  "reports": {
+    "borden1988": {
+      "url": "https://archive.org/download/bordencompanyannualreports/borden1988.pdf",
+      "sha256": "5d54860652269aa24064848560b6a62fcae9267d647ea8a544fd0cf174800451"
+    },
+    "walgreens1992": {
+      "url": "https://archive.org/download/walgreensWBAannualreports/boots1992.pdf",
+      "sha256": "2411b36b13976fc363c5a8099162c3ed09fd0d03980b7868999c7e18c7714de6"
+    },
+    "drpepper1981": {
+      "url": "https://archive.org/download/drpeppercompanyannualreports/drpepper1981.pdf",
+      "sha256": "61ea304d84c49dd94ce60810b1f43fb6c165b6a134b0623a71ef41e14e74df02"
+    },
+    "woolworth1995": {
+      "url": "https://archive.org/download/woolworthvenatorfootlockerannualreports/woolworth1995.pdf",
+      "sha256": "bb0842daef76649614c15cc74594c68ef257ad4000c83287920b335f44bb2cd5"
+    },
+    "gap1989": {
+      "url": "https://archive.org/download/gaptqannualreports/a&p1989.pdf",
+      "sha256": "4d4cf8128007d00c8f6e089badcbea32eed7055af5f7b788bf6178c267964558"
+    },
+    "dollar1996": {
+      "url": "https://archive.org/download/dollargeneralannualreports/dollargeneral1996.pdf",
+      "sha256": "c637430829fe2fa69369acd59d73837aa22202f5379ae0ad67fe6ad4bf3b10c1"
+    },
+    "limited1991": {
+      "url": "https://archive.org/download/thelimitedincannualreports/thelimited1991.pdf",
+      "sha256": "48b7692b00fdf310ffb1aa999c53758732e1467e84897d2246b6013c6169baa8"
+    },
+    "tandy1994": {
+      "url": "https://archive.org/download/tandyradioshackannualreports/tandy1994.pdf",
+      "sha256": "f3667ee77ecb1294f5252238d05c838ca6b34a8143e65610bfaa591abd078904"
+    }
+  },
+  "tables": {
+    "borden1988-income": {
+      "page": 44,
+      "native": [1704, 2252],
+      "crop": [78, 210, 1550, 386],
+      "labelColumns": 2,
+      "pngSha256": "c5b6e7089cc5fd70f44497544edd4b9a1a309f8d0068e84a139f0b5d1126f0d6",
+      "headerRows": 1,
+      "cells": [
+        ["(In thousands except per share data)", "Year Ended December 31,", "1988", "1987", "1986"],
+        ["Revenue", "Net sales", "$7,243,526", "$6,514,422", "$5,002,097"],
+        ["Costs and Expenses", "Cost of goods sold", "5,392,791", "4,889,890", "3,742,193"],
+        ["", "Marketing, general and administrative expenses", "1,196,812", "1,020,235", "814,224"],
+        ["", "Interest expense", "146,604", "119,643", "80,147"],
+        ["", "Equity in income of affiliates", "(46,601)", "(10,971)", "(9,196)"],
+        ["", "Other income and expense, net", "9,338", "22,369", "(15,483)"]
+      ]
+    },
+    "borden1988-cash": {
+      "page": 45,
+      "native": [1704, 2226],
+      "crop": [65, 185, 1560, 499],
+      "labelColumns": 2,
+      "pngSha256": "03f5d0df77447a607c5dfcc616098a28a0f8be0fa5c671fd5583446fabcd03e4",
+      "headerRows": 1,
+      "cells": [
+        ["(In thousands)", "Year Ended December 31,", "1988", "1987", "1986"],
+        ["Cash Flows From Operating Activities", "Net income", "$311,882", "$267,056", "$223,312"],
+        ["", "Adjustments to reconcile net income to net cash from operating activities:", "", "", ""],
+        ["", "Depreciation and amortization", "172,870", "159,147", "137,237"],
+        ["", "Net change in trade receivables", "(67,773)", "(40,572)", "16,604"],
+        ["", "Net change in inventories", "(48,590)", "(76,441)", "(2,702)"],
+        ["", "Net change in trade payables", "14,094", "46,298", "3,816"],
+        ["", "Net change in current and deferred taxes", "(110,769)", "17,191", "9,376"],
+        ["", "Net change in other assets", "(79,987)", "33,639", "14,699"],
+        ["", "Other, net", "(71,314)", "(87,373)", "(29,541)"]
+      ]
+    },
+    "walgreens1992-income": {
+      "page": 42,
+      "native": [1402, 2304],
+      "crop": [80, 370, 1280, 407],
+      "labelColumns": 2,
+      "pngSha256": "a86eef4d7c1197eb668844ec6a8ac3c7b9e0983c3f374f74a8c20c4f9ac004ab",
+      "headerRows": 2,
+      "cells": [
+        ["", "", "1993", "1992"],
+        ["", "Notes", "£m", "£m"],
+        ["Turnover from continuing operations", "2", "3,962.1", "3,660.3"],
+        ["Cost of sales", "", "(2,129.4)", "(1,995.7)"],
+        ["Gross profit", "", "1,832.7", "1,664.6"],
+        ["Operating costs less other income", "3", "(1,411.0)", "(1,265.0)"],
+        ["Operating profit from continuing operations", "3", "421.7", "399.6"],
+        ["Provision for loss on discontinued operations sold in prior years", "4", "—", "(15.8)"]
+      ]
+    },
+    "walgreens1992-cash": {
+      "page": 45,
+      "native": [1400, 2308],
+      "crop": [80, 360, 1290, 618],
+      "labelColumns": 2,
+      "pngSha256": "d925dd86fc9a57d70ad1da7116d28f64f29e9894536d725070b20f5d061a9375",
+      "headerRows": 2,
+      "cells": [
+        ["", "", "1993", "1993", "1992", "1992"],
+        ["", "Notes", "£m", "£m", "£m", "£m"],
+        ["Net cash inflow from operating activities", "22a", "", "549.6", "", "472.2"],
+        ["Returns on investment and servicing of finance", "", "", "", "", ""],
+        ["Interest received", "", "25.9", "", "17.4", ""],
+        ["Interest paid", "", "(49.6)", "", "(50.3)", ""],
+        ["Dividends received from associated undertakings", "", "—", "", "5.5", ""],
+        ["Dividends paid to shareholders", "", "(214.5)", "", "(110.5)", ""],
+        ["Dividends paid to minority interests", "", "(.6)", "", "(.6)", ""],
+        ["Net cash outflow from returns on investment and servicing of finance", "", "", "(238.8)", "", "(138.5)"],
+        ["Taxation", "", "", "", "", ""],
+        ["UK corporation tax paid", "", "(84.7)", "", "(72.9)", ""]
+      ]
+    },
+    "drpepper1981-income": {
+      "page": 43,
+      "native": [1842, 2400],
+      "crop": [410, 299, 1380, 342],
+      "dpi": 200,
+      "pngSha256": "7965dc098856fed3b7e162d82d9a59d88f24df88e0ba6022f880764c11d6069b",
+      "headerRows": 2,
+      "cells": [
+        ["Years ended December 31, 1981, 1980 and 1979", "", "", ""],
+        ["", "1981", "1980", "1979"],
+        ["Net sales", "$363,966,000", "333,165,000", "291,762,000"],
+        ["Cost of sales", "177,426,000", "170,842,000", "152,033,000"],
+        ["Gross profit", "186,540,000", "162,323,000", "139,729,000"],
+        ["Administrative, marketing and general expenses", "135,652,000", "114,753,000", "97,821,000"],
+        ["Operating profit", "50,888,000", "47,570,000", "41,908,000"],
+        ["Other income, net", "1,364,000", "2,053,000", "1,403,000"]
+      ]
+    },
+    "drpepper1981-cash": {
+      "page": 44,
+      "native": [1842, 2400],
+      "crop": [52, 295, 1360, 526],
+      "dpi": 200,
+      "pngSha256": "b057eaeaf8db178d1dd3272031121c3c438e8c7fd196c63ea375c3cfde8d7706",
+      "headerRows": 2,
+      "cells": [
+        ["Years ended December 31, 1981, 1980 and 1979", "", "", ""],
+        ["", "1981", "1980", "1979"],
+        ["Sources of working capital:", "", "", ""],
+        ["Net earnings", "$29,398,000", "26,543,000", "23,609,000"],
+        ["Add items which do not affect working capital:", "", "", ""],
+        ["Depreciation of property, plant and equipment", "11,490,000", "8,987,000", "8,141,000"],
+        ["Amortization of franchises, formulae, trademarks and other", "449,000", "269,000", "207,000"],
+        ["Deferred income taxes", "628,000", "857,000", "1,531,000"],
+        ["Working capital provided by operations", "41,965,000", "36,656,000", "33,488,000"],
+        ["Issuance of common stock (25,375 shares in 1981 and 1,259 shares in 1980)", "128,000", "16,000", "—"],
+        ["Decrease in notes receivable and other investments", "464,000", "543,000", "774,000"],
+        ["Increase in long-term notes payable", "5,604,000", "1,924,000", "355,000"]
+      ]
+    },
+    "woolworth1995-income": {
+      "page": 21,
+      "native": [1640, 2210],
+      "crop": [55, 143, 1510, 392],
+      "pngSha256": "488077fe5f820ae0f74b3400be87728c06c49d071b5c49847c0eedff1191c580",
+      "headerRows": 1,
+      "cells": [
+        ["(in millions except per share amounts)", "1995", "1994", "1993"],
+        ["Sales", "$8,224", "$8,238", "$9,558"],
+        ["Costs and Expenses", "", "", ""],
+        ["Cost of sales", "5,735", "5,626", "6,747"],
+        ["Selling, general and administrative expenses", "2,166", "2,201", "2,615"],
+        ["Depreciation and amortization", "239", "233", "257"],
+        ["Interest expense", "119", "107", "79"],
+        ["Other income", "(43)", "(55)", "(68)"]
+      ]
+    },
+    "woolworth1995-cash": {
+      "page": 24,
+      "native": [1636, 2202],
+      "crop": [65, 135, 1530, 608],
+      "pngSha256": "f3d6e608ddf0106a17f29e483184690bc3e7d46440ee038e2a5f7082566c829f",
+      "headerRows": 1,
+      "cells": [
+        ["(in millions)", "1995", "1994", "1993"],
+        ["From Operating Activities", "", "", ""],
+        ["Net income (loss)", "$(164)", "$47", "$(495)"],
+        ["Adjustments to reconcile net income (loss) to net cash provided by (used in) operating activities:", "", "", ""],
+        ["Depreciation and amortization", "239", "233", "257"],
+        ["Impairment of long-lived assets", "241", "—", "—"],
+        ["Repositioning charge", "—", "—", "558"],
+        ["Provision for disposition of Woolco", "—", "30", "168"],
+        ["Change in deferred taxes", "(100)", "66", "(300)"],
+        ["Gain on sales of real estate", "(34)", "(41)", "(58)"],
+        ["Change in assets and liabilities, net of acquisitions:", "", "", ""],
+        ["Change in merchandise inventories", "287", "(24)", "661"]
+      ]
+    },
+    "gap1989-income": {
+      "page": 20,
+      "native": [1704, 2252],
+      "crop": [303, 300, 1340, 310],
+      "pngSha256": "641c5ad145e9253678df42aa771073d3f7f70250e24c0f3fd6eee1efe7c830b3",
+      "headerRows": 1,
+      "cells": [
+        ["(Dollars in thousands, except per share figures)", "Fiscal 1989", "Fiscal 1988", "Fiscal 1987"],
+        ["Sales", "$11,147,997", "$10,067,776", "$9,531,780"],
+        ["Cost of merchandise sold", "8,211,263", "7,481,373", "7,112,915"],
+        ["Gross margin", "2,936,734", "2,586,403", "2,418,865"],
+        ["Store operating, general and administrative expense", "(2,628,621)", "(2,319,044)", "(2,183,498)"],
+        ["Income from operations", "308,113", "267,359", "235,367"],
+        ["Interest expense", "(73,474)", "(48,535)", "(51,921)"]
+      ]
+    },
+    "gap1989-cash": {
+      "page": 22,
+      "native": [1704, 2264],
+      "crop": [296, 244, 1350, 602],
+      "pngSha256": "b1f213c84298af6efc750b7eee65d14dbf74019cadad0e73505d734d841699ce",
+      "headerRows": 1,
+      "cells": [
+        ["(Dollars in thousands)", "Fiscal 1989", "Fiscal 1988", "Fiscal 1987"],
+        ["Cash Flows From Operating Activities:", "", "", ""],
+        ["Net income", "$146,698", "$127,582", "$103,443"],
+        ["Adjustments to reconcile net income to cash provided by operating activities:", "", "", ""],
+        ["Depreciation and amortization", "179,676", "150,691", "143,530"],
+        ["Gain on disposal of owned property", "(4,994)", "(1,479)", "(4,176)"],
+        ["Increase in receivables", "(17,870)", "(17,625)", "(28,637)"],
+        ["Increase in inventories", "(7,159)", "(10,213)", "(21,794)"],
+        ["(Increase) decrease in other current assets", "2,352", "(13,840)", "7,881"],
+        ["Increase (decrease) in accounts payable", "(9,198)", "(3,710)", "29,236"],
+        ["Increase (decrease) in accrued expenses", "11,768", "(536)", "34,650"]
+      ]
+    },
+    "dollar1996-income": {
+      "page": 21,
+      "native": [1824, 2261],
+      "crop": [198, 268, 1550, 515],
+      "pngSha256": "afa81d5b19879ca7369f42b4938430b0d1d4bf47be97687b381989bacbcf255d",
+      "headerRows": 4,
+      "cells": [
+        ["For the years ended January 31, 1996, 1995 and 1994", "", "", "", "", "", ""],
+        ["(Dollars in thousands except per share amounts)", "", "", "", "", "", ""],
+        ["", "1996", "", "1995", "", "1994", ""],
+        ["", "Amount", "% of Net Sales", "Amount", "% of Net Sales", "Amount", "% of Net Sales"],
+        ["Net sales", "$1,764,188", "100.0%", "$1,448,609", "100.0%", "$1,132,995", "100.0%"],
+        ["Cost of goods sold", "1,260,569", "71.5", "1,027,930", "71.0", "806,997", "71.2"],
+        ["Gross profit", "503,619", "28.5", "420,679", "29.0", "325,998", "28.8"],
+        ["Selling, general and administrative", "354,712", "20.1", "299,592", "20.7", "245,802", "21.7"],
+        ["Operating profit", "148,907", "8.4", "121,087", "8.3", "80,196", "7.1"],
+        ["Interest expense", "7,361", "0.4", "2,799", "0.2", "2,192", "0.2"]
+      ]
+    },
+    "dollar1996-cash": {
+      "page": 23,
+      "native": [1728, 2201],
+      "crop": [157, 260, 1525, 603],
+      "pngSha256": "58366cdf9c78b9adf9f276343bf0dbd24ade9368e7b1c8a37c46485908d81505",
+      "headerRows": 3,
+      "cells": [
+        ["For the years ended January 31, 1996, 1995 and 1994", "", "", ""],
+        ["(Dollars in thousands)", "", "", ""],
+        ["", "1996", "1995", "1994"],
+        ["Cash flows from operating activities:", "", "", ""],
+        ["Net income", "$87,818", "$73,634", "$48,557"],
+        ["Adjustments to reconcile net income to net cash provided by operating activities:", "", "", ""],
+        ["Depreciation and amortization", "25,245", "17,263", "11,729"],
+        ["Deferred income taxes", "(593)", "(1,302)", "(2,072)"],
+        ["Change in operating assets and liabilities:", "", "", ""],
+        ["Merchandise inventories", "(132,251)", "(96,069)", "(43,199)"],
+        ["Accounts payable", "(8,499)", "30,637", "17,013"],
+        ["Accrued expenses", "1,062", "13,131", "10,236"],
+        ["Income taxes", "9,547", "6,773", "(5,578)"],
+        ["Other", "(98)", "(810)", "(490)"]
+      ]
+    },
+    "limited1991-income": {
+      "page": 71,
+      "native": [6112, 8128],
+      "crop": [1635, 1801, 2640, 1010],
+      "pngSha256": "ac466474410884b73cb4f0e6f971f1ec64047daa122af4721cee6e640328fbaa",
+      "headerRows": 2,
+      "cells": [
+        ["(thousands except per share amounts)", "", "", ""],
+        ["", "1991", "1990", "1989"],
+        ["Net Sales", "$6,149,218", "$5,253,509", "$4,647,916"],
+        ["Costs of Goods Sold, Occupancy, and Buying Costs", "4,355,675", "3,623,070", "3,201,281"],
+        ["Gross Income", "1,793,543", "1,630,439", "1,446,635"],
+        ["General, Administrative, and Store Operating Expenses", "1,080,843", "932,902", "821,381"],
+        ["Operating Income", "712,700", "697,537", "625,254"],
+        ["Interest Expense", "(63,927)", "(56,609)", "(58,059)"]
+      ]
+    },
+    "limited1991-cash": {
+      "page": 75,
+      "native": [6112, 8128],
+      "crop": [1785, 1810, 2630, 1588],
+      "pngSha256": "68dbd460ebf15a46ce627b46c25519a8d31e584ed61cdfbd8075f4d12bc7b65a",
+      "headerRows": 2,
+      "cells": [
+        ["(thousands)", "", "", ""],
+        ["", "1991", "1990", "1989"],
+        ["Cash Flows from Operating Activities", "", "", ""],
+        ["Net Income", "$403,302", "$398,438", "$346,926"],
+        ["Impact of Other Operating Activities on Cash Flows:", "", "", ""],
+        ["Depreciation and Amortization", "222,695", "184,385", "164,713"],
+        ["Change in Assets and Liabilities:", "", "", ""],
+        ["Accounts Receivable", "(65,536)", "(73,791)", "(65,742)"],
+        ["Inventories", "(144,884)", "(101,832)", "(101,580)"],
+        ["Accounts Payable and Accrued Expenses", "8,792", "38,964", "59,764"],
+        ["Income Taxes", "30,371", "(38,254)", "(14,212)"],
+        ["Other Assets and Liabilities", "20,897", "16,561", "14,370"],
+        ["Net Cash Provided by Operating Activities", "475,637", "424,471", "404,239"]
+      ]
+    },
+    "tandy1994-income": {
+      "page": 25,
+      "native": [1721, 2229],
+      "crop": [72, 219, 1540, 404],
+      "pngSha256": "77367b081d03e2884a55b1c299a94291d6889d2e5a22a6a9c351c5232bdd4371",
+      "headerRows": 3,
+      "cells": [
+        ["", "Year Ended December 31,", "", "", "", "Six Months Ended December 31,", "", "Year Ended June 30,", ""],
+        ["", "1994", "", "1993", "", "1992", "", "1992", ""],
+        ["(In thousands, except per share amounts)", "Dollars", "% of Revenues", "Dollars", "% of Revenues", "Dollars", "% of Revenues", "Dollars", "% of Revenues"],
+        ["Net sales and operating revenues", "$4,943,679", "100.0%", "$4,102,551", "100.0%", "$2,161,149", "100.0%", "$3,649,284", "100.0%"],
+        ["Cost of products sold", "3,017,615", "61.0", "2,382,607", "58.1", "1,221,231", "56.5", "1,926,390", "52.8"],
+        ["Gross profit", "1,926,064", "39.0", "1,719,944", "41.9", "939,918", "43.5", "1,722,894", "47.2"],
+        ["Expenses:", "", "", "", "", "", "", "", ""],
+        ["Selling, general and administrative", "1,532,673", "31.0", "1,354,676", "33.0", "761,799", "35.2", "1,342,120", "36.8"],
+        ["Depreciation and amortization", "84,782", "1.7", "79,944", "1.9", "39,960", "1.9", "74,521", "2.0"],
+        ["Interest income", "(78,612)", "(1.6)", "(65,538)", "(1.6)", "(33,290)", "(1.5)", "(67,399)", "(1.8)"]
+      ]
+    },
+    "tandy1994-cash": {
+      "page": 27,
+      "native": [1720, 2228],
+      "crop": [67, 212, 1550, 600],
+      "pngSha256": "0fdade843994f2c4edce8d7e35b84741de057b0ce7693277600d8dfbb28de641",
+      "headerRows": 2,
+      "cells": [
+        ["", "Year Ended December 31,", "", "Six Months Ended December 31,", "Year Ended June 30,"],
+        ["(In thousands)", "1994", "1993", "1992", "1992"],
+        ["Cash flows from operating activities:", "", "", "", ""],
+        ["Net income", "$224,335", "$96,849", "$3,806", "$183,847"],
+        ["Adjustments to reconcile net income to net cash provided by operating activities:", "", "", "", ""],
+        ["Loss reserve on disposal of discontinued operations", "—", "54,178", "—", "—"],
+        ["Provision for restructuring cost", "89,071", "—", "87,500", "—"],
+        ["Gain on sale of extended service contracts", "(55,729)", "—", "—", "—"],
+        ["Gain on sale of credit card portfolios", "(35,708)", "—", "—", "—"],
+        ["Cumulative effect on prior years of change in accounting principle", "—", "(13,014)", "—", "—"],
+        ["Depreciation and amortization", "84,782", "98,571", "53,502", "103,281"],
+        ["Deferred income taxes and other items", "68,257", "11,552", "(29,097)", "9,302"]
+      ]
+    }
+  }
+}

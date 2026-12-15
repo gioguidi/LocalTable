@@ -8,6 +8,8 @@ Include the column headings, units, minus signs, and rightmost digits. Leave a s
 
 Use **From Clipboard** for images and copied tables. A copied web table may include hidden cells. LocalTable checks the selected fragment, leaves hidden positions blank, and falls back to an image or asks for a screenshot when visibility is uncertain. **⌘V** works only if Excel passes the table or picture to the pane. If it does not, click **From Clipboard**.
 
+If the paste includes a PDF and a text copy, the sidebar opens the PDF so you can check the pages. While editing, press **Enter** or **Shift+Enter** to move between editable cells. Both skip redactions. **Escape** returns focus to **From Clipboard** without reading it.
+
 ## PDFs and multiple tables
 
 Open or drop a PDF of up to 80 MB that allows copying. A single page opens directly. For a longer document, select up to 20 pages (e.g., `2, 4-6`) and choose **Read pages**. Text and scanned pages can share a file. Opening a PDF file always stops at the preview. Use **Open file** for page selection, since a PDF on the clipboard can fall back to scanning only page one.
@@ -46,6 +48,8 @@ Orange cells in the draft need a second look. **Review choices** shows the avail
 For example, one reader might see `6,341` and another `6.341`. In **Automatic** mode, LocalTable can resolve that difference when Apple Vision and the optional third reader agree on the comma, other amounts in the column support it, and conversion confirms the exact signed integer. A disagreement about the digits or sign still needs review.
 
 If two readers give different plausible numbers (e.g., `14` and `(14)`), the pane suggests a value and waits for you. Unresolved separators, mixed percentage conventions, and unexpected numbers stored as text also pause Auto-insert. For stacked tables, check every flagged table. Choose **Insert anyway** only if you want to keep the flagged values. You can edit the draft without scanning again.
+
+A wrapped date or a caption split across columns can move every amount into the wrong period. If the reader rebuilds a grid, automatic insertion pauses unless the original grid, positioned text, and detected columns agree. Check rebuilt dates, missing rows, and table boundaries. Disputed amounts cannot confirm one another. A spelling change can also pause insertion, even in a short heading or a middle column.
 
 ## Numbers, formatting, and corrections
 

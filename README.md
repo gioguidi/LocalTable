@@ -61,11 +61,13 @@ Open a PDF, enter up to 20 pages (e.g., `2, 4-6`), and choose **Read pages**. Se
 
 Check headings, units, signs, and totals before using the result. **Review choices** lets you focus on figures or labels and compare readings with a close-up. Edit a cell directly or change **Numbers** if the separators look wrong. [Formats, rounding, and Undo](docs/USAGE.md)
 
-**Auto-insert is optional and off by default.** Readers can agree on an incorrect value. Keep it off for financial statements, dense pages, and scans.
+**Auto-insert is optional and off by default.** An unmarked amount can still be under the wrong year. Keep it off for financial statements, dense pages, and scans.
 
 ## Accuracy and speed
 
-In a test on 18 previously unseen report images, just **one entire table** matched the reference. Wrapped headings and shifted rows caused many errors. Median recognition took **2.32 seconds** on the modern filings and **2.64 seconds** on the historical scans with the optional reader enabled. [See the results, source documents, and limitations](docs/VALIDATION.md)
+On 150 new filing excerpts, LocalTable placed **65% of amounts** correctly. On 38 paper scans it placed **30%** correctly. Only **32 of the 188 tables** matched completely. All required review. Median recognition took **1.65 seconds** on an M1 Pro with the optional reader enabled.
+
+On the 16 paper scans with negative figures, both the default and optional configurations placed just 16 of 91 negatives correctly. **Check the entire table, even cells without a warning.** [See sources, comparisons, and limitations](docs/VALIDATION.md)
 
 ## What stays local
 

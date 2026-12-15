@@ -34,6 +34,11 @@ def read_images(root, work, images):
         body = (work / "images" / name).read_bytes()
         if not body.startswith(b"\x89PNG\r\n\x1a\n") or hashlib.sha256(body).hexdigest() != sha:
             sys.exit(f"Modified image {name}. Run prepare.py again.")
+        # A timed-out image still counts, including its fallback. Don't let
+        # its model warmup force the rest of the suite into fallback too.
+        if not server._preparing.acquire(timeout=185):
+            raise TimeoutError("Vision did not finish preparing between images.")
+        server._preparing.release()
         start = time.monotonic()
         try:
             result = server.execute(root, "read", body, 8)
@@ -44,19 +49,26 @@ def read_images(root, work, images):
         result.pop("pagePreviews", None)
         record = {"run": run, "image": name, "sha256": sha, "readSeconds": seconds, "result": result}
         if result.get("tables"):
-            response = subprocess.run(["node", HERE / "replay.cjs", sys.executable, root],
-                                      input=json.dumps(result).encode(), check=True,
-                                      stdout=subprocess.PIPE, timeout=60)
-            record.update(json.loads(response.stdout))
+            record.update(replay(root, result))
         (output / Path(name).with_suffix(".json")).write_text(json.dumps(record, ensure_ascii=False))
         print(name, seconds, result.get("error", record.get("automatic", {}).get("level", "no table")),
               flush=True)
 
 
+def replay(root, result):
+    response = subprocess.run(["node", HERE / "replay.cjs", sys.executable, root],
+                              input=json.dumps(result).encode(), check=True,
+                              stdout=subprocess.PIPE, timeout=60)
+    return json.loads(response.stdout)
+
+
 def check_runtime(root):
     sys.path.insert(1, str(PROJECT / "Pane"))
     import integrity
-    for script in ("pane.js", "taskpane.html", "policy.js", "validation.js", "document.js"):
+    for name in integrity.MODULES:
+        if (PROJECT / "Pane" / name).read_bytes() != (root / name).read_bytes():
+            sys.exit(f"Runtime {name} differs from this checkout. Restage or use the matching release.")
+    for script in (*integrity.SCRIPTS, "taskpane.html"):
         source = integrity.pane_html() if script == "taskpane.html" else (PROJECT / "Pane/public" / script).read_bytes()
         if source != (root / "public" / script).read_bytes():
             sys.exit(f"Runtime {script} differs from this checkout. Restage or use the matching release.")

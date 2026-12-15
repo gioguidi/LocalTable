@@ -23,9 +23,13 @@ class RegistrationTests(unittest.TestCase):
         self.root = self.home / "Library/Application Support/LocalTable"
         self.wef = self.home / "Library/Containers/com.microsoft.Excel/Data/Documents/wef/LocalTable.xml"
         self.agent = self.home / "Library/LaunchAgents" / (configure.IDENTIFIER + ".plist")
-        self.root.mkdir(parents=True)
+        self.root.mkdir(mode=0o700, parents=True)
         self.token = secrets.token_hex(32)
         (self.root / "token").write_text(self.token)
+        (self.root / "token").chmod(0o600)
+        self.key = self.root / "localhost.key"
+        self.key.write_bytes(b"synthetic")
+        self.key.chmod(0o600)
         self.cert = self.root / "localhost.pem"
         self.cert.write_bytes(b"dummy")
         self.template = self.home / "manifest.xml.in"
@@ -40,6 +44,7 @@ class RegistrationTests(unittest.TestCase):
         for dest in (self.wef, self.agent):
             dest.parent.mkdir(parents=True)
             dest.write_bytes((self.root / dest.name).read_bytes())
+            dest.chmod(0o600)
         self.status = f"""gui/{os.getuid()}/{configure.IDENTIFIER} = {{
     path = {self.agent}
     state = running
@@ -100,8 +105,29 @@ class RegistrationTests(unittest.TestCase):
             self.rejects("Missing")
             path.unlink()
             path.write_bytes(original + b" ")
+            path.chmod(0o600)
             self.rejects("differs")
             path.write_bytes(original)
+        self.run_command.assert_not_called()
+
+    def test_check_rejects_exposed_identity_without_changing_permissions(self):
+        for path in (self.root, self.root / "token", self.key, self.root / self.wef.name, self.wef):
+            with self.subTest(path=path.name):
+                before = path.stat().st_mode & 0o777
+                for extra in (0o040, 0o004, 0o002):
+                    path.chmod(before | extra)
+                    self.rejects("private to your account")
+                    self.assertEqual(path.stat().st_mode & 0o777, before | extra)
+                path.chmod(before)
+        with patch.object(registration.os, "getuid", return_value=os.getuid()+1):
+            self.rejects("private to your account")
+        self.run_command.assert_not_called()
+
+    def test_missing_or_linked_private_key_stops_before_trust_check(self):
+        self.key.unlink()
+        self.rejects("Missing or unreadable localhost key")
+        self.key.symlink_to(self.cert)
+        self.rejects("Missing or unreadable localhost key")
         self.run_command.assert_not_called()
 
     def test_stale_release_or_identity(self):

@@ -1,0 +1,535 @@
+"""Bounded OCR retries and independent confirmations for disputed cells."""
+from itertools import islice
+import re
+import time
+
+from PIL import Image
+import tesserocr
+
+from choose_reading import record_confirmation
+import finance
+import ocr_crops as crops
+import third_reader
+
+SEPARATOR_LIMIT = 12
+SEPARATOR_SECONDS = .30
+
+# One additional allowance across all tables. Repeated readings from the
+# same model count as stability evidence only, never as independent votes.
+VERIFY_CELLS = 24
+VERIFY_SECONDS = .95
+
+GROUPED = re.compile(r"[1-9][0-9]{0,2}(?:,[0-9]{3}){1,4}")
+STATEMENT_INTEGER = re.compile(r"(\()?" + GROUPED.pattern + r"(?(1)\))")
+_PRINTED = re.compile(r"(?:\$ *|S\$? +)?([1-9][0-9]{0,2}(?:[.,][0-9]{3}){1,4}|[1-9][0-9]{3,14})")
+
+
+def paper_noise(text, confidence):
+    """Low-confidence letter fragments. Never discard a digit, sign or currency."""
+    return bool(confidence < 40 and re.fullmatch(r"[A-Za-z ]{5,80}",text)
+                and len(text.split()) >= 2 and not finance._units(text))
+
+
+def short_retry(first, r, c, second, confidence, retry, retry_confidence):
+    """Identify a strong tight crop after an unreadable full-width crop."""
+    if (not r or not c or not retry or len(first) < 5
+            or confidence >= 60 or retry_confidence < 90):
+        return False
+    text = first[r][c].translate(finance.SIGNS)
+    if text:
+        # The same number of vertical strokes in both bracketed readings.
+        # Never change an observed digit, currency, sign, or annotation.
+        if not (re.fullmatch(r"\([IlL]{1,3}\)", text)
+                and re.fullmatch(r"\([1lI!]{1,3}\)", second)
+                and re.fullmatch(r"\(1{1,3}\)", retry)
+                and len(text) == len(second) == len(retry)):
+            return False
+    elif not (re.fullmatch(r"[A-Za-z]{1,3}", second) and not finance._units(second)
+              and re.fullmatch(r"[1-9]", retry)):
+        return False
+    neighbors = first[max(1,r-4):r+5]
+    return (sum(bool(finance.parse(row[c], finance.US)) for row in neighbors) >= 3
+            and any(finance.parse(s,finance.US) for s in first[r][1:10]))
+
+
+def accounting_amounts(row):
+    """Recognize a run of detached dollar signs grouped with the preceding amounts."""
+    if not (3 <= len(row) <= 9 and row[1].startswith("$") and row[1].endswith(" $")
+            and all(s.endswith(" $") for s in row[1:-1])):
+        return None
+    amounts = [s.removesuffix(" $") for s in row[1:-1]] + [row[-1]]
+    amounts[0] = amounts[0][1:].lstrip()
+    return amounts if all(GROUPED.fullmatch(s) for s in amounts) else None
+
+
+def confirm_accounting(first, checks, decisions, details):
+    """Require the entire row to retain its printed digits and dollar marks."""
+    scores = None
+    for r, row in enumerate(first):
+        amounts = accounting_amounts(row)
+        if not amounts or not all(s and s.startswith("$") and s[1:].lstrip() == value
+                                  for s,value in zip(checks[r][1:], amounts)):
+            continue
+        if scores is None:
+            scores = {(i,c):meta[0] for i,c,meta in details if meta}
+        if any(scores.get((r,c),0) < 80 for c in range(1,len(row))):
+            continue
+        for c in range(1,len(row)):
+            decisions[f"{r}:{c}"].update(value=checks[r][c], uncertain=True, targetedRetry=True,
+                reason="The crops show a dollar sign before each amount. Check the column edges.")
+
+
+def separator_choice(a, b, chosen, crop, fallback):
+    """Return a printed reading, never a string with inferred punctuation."""
+    if not crop or chosen not in (a,b) or max(map(len, (a,b,chosen,crop))) > 64:
+        return None
+    # A right-clipped crop can corroborate the punctuation of an intact
+    # independent reading. Never append a parenthesis to an OCR string.
+    if chosen.startswith("("):
+        if (not fallback and chosen == b and a.startswith("(") and a.endswith(")")
+                and GROUPED.fullmatch(a[1:-1]) and b == a[:-1].replace(",", ".")
+                and crop in (a, a[:-1])):
+            return a
+        return None
+    # Only a leading dollar mark is supported here. Reject other signs,
+    # units, digit gaps, footnotes, split amounts and leading zeroes.
+    reading = _PRINTED.fullmatch(crop)
+    if not reading or "S" in crop or not GROUPED.fullmatch(reading[1]):
+        return None
+    if ("$" in crop) != ("$" in a+b):
+        return None
+    if "S" in a+b and (fallback or "$" not in crop):
+        return None
+    for raw in (a,b):
+        if not raw:
+            continue
+        original = _PRINTED.fullmatch(raw)
+        if not original or re.sub("[.,]", "", original[1]) != reading[1].replace(",", ""):
+            return None
+        if "," in raw and "." in raw and finance.parse(raw, finance.US):
+            return None  # An explicit decimal after thousands groups.
+    # Keep the first two strings available for review whenever possible.
+    for raw in (a,b):
+        if raw.replace(" ", "") == crop.replace(" ", ""):
+            return raw
+    # Both original fallback strings come from Tesseract. A new grouping
+    # must retain the exact amount and unit of an earlier whole number.
+    if fallback and not any(finance.parse(raw, finance.AUTO) == finance.parse(crop, finance.US)
+                            for raw in (a,b)):
+        return None
+    return crop
+
+
+def separator_targets(first, decisions, snippets, deadline):
+    """Use pre-retry column evidence, so corrections cannot reinforce one another."""
+    if not first or len(first)*len(first[0]) > 4096:
+        return
+    candidates = []
+    for key,item in decisions.items():
+        value = item["value"]
+        if (key in snippets and item["uncertain"] and len(value) <= 64
+                and ("." in value or value.startswith("S "))
+                and _PRINTED.fullmatch(value.removeprefix("("))):
+            r,c = map(int,key.split(":"))
+            if c:
+                candidates.append((key,r,c))
+                if len(candidates) >= 4*SEPARATOR_LIMIT:
+                    break
+    if not candidates:
+        return
+    rows = finance.selected(first,decisions)
+    if not finance._us_context(rows):
+        return
+    headers = rows[finance._header_index(rows)]
+    _,_,mixed = finance._context(rows)
+    mixed_columns = {c for _,c in mixed}
+    modes = finance.infer(rows, ())
+    for key,r,c in candidates:
+        if time.monotonic() >= deadline:
+            break
+        if c in mixed_columns:
+            continue
+        if modes[c] != finance.US and not (modes[c] == finance.AUTO and rows[r][c].startswith("(")):
+            continue
+        if any(finance.IDS.fullmatch(finance.label(s)) or finance._NOT_AMOUNT.search(s)
+               or finance._units(s) - {"USD"} for s in (headers[c],rows[r][0])):
+            continue
+        groups, dots = set(), 0
+        for i,row in enumerate(rows[:300]):
+            if i == r or finance._NOT_AMOUNT.search(row[0]) or finance.IDS.fullmatch(finance.label(row[0])):
+                continue
+            peer = row[c].strip()
+            if finance.parse(peer, finance.US):
+                amount = peer.strip("$ ()")
+                if GROUPED.fullmatch(amount):
+                    groups.add(amount)
+                elif GROUPED.fullmatch(amount.replace(".", ",")):
+                    dots += 1
+        if len(groups) >= max(2, 3*dots):
+            yield key,r,c
+
+
+def retry_separators(first, checks, decisions, snippets, fallback, deadline, allowance):
+    """One small batch per eligible table, sharing a cap across the whole picture."""
+    start = time.monotonic()
+    until = min(deadline, start+allowance[1])
+    if not allowance[0] or until-start < .08:
+        return
+    try:
+        targets = list(islice(separator_targets(first, decisions, snippets, until), allowance[0]))
+        if not targets or time.monotonic() + .06 >= until:
+            return
+        with crops.line_reader() as api:
+            for key,r,c in targets:
+                if time.monotonic() >= until:
+                    break
+                allowance[0] -= 1
+                text, score = crops.recognize(api, crops.enlarged_preview(snippets[key]))
+                item = decisions[key]
+                item["passes"] += 1
+                if score < 70:
+                    continue
+                a,b = first[r][c],checks[r][c]
+                value = separator_choice(a,b,item["value"],text,fallback)
+                if not value or value == item["value"]:
+                    continue
+                if value != a:
+                    checks[r][c] = value
+                item.update(value=value, uncertain=True, separatorRetry=True, previousCheck=b,
+                            reason="A larger crop supports this reading. Check the number against the image.")
+    except (RuntimeError, OSError, ValueError):
+        pass  # Preserve the original readings if the optional retry fails.
+    finally:
+        allowance[1] -= time.monotonic()-start
+
+
+def repeated_heading(api, image, box, heading, first, second):
+    """Retry a near-duplicate heading using the full crop, including thin strokes."""
+    if (not 24 <= len(heading) <= 100 or first == heading or second == heading or
+            not re.fullmatch(r"[A-Za-z (),.-]+", heading) or box[2]-box[0] > 600
+            or box[3]-box[1] > 28):
+        return
+    for text in (first, second):
+        if (len(text) != len(heading) or sum(x != y for x,y in zip(heading, text)) > 3
+                or any(x != y and not (x.isalpha() and y.isalpha()) for x,y in zip(heading,text))):
+            return
+    crop = image.crop(tuple(box))
+    probe, score = crops.recognize(api, crop.resize((crop.width*2, crop.height*2), Image.Resampling.LANCZOS))
+    if probe == heading and score >= 80:
+        return probe
+
+
+def detached_mark(first, second):
+    """A bare grouped number and the same digits under a separate symbol."""
+    if not second or not GROUPED.fullmatch(first):
+        return False
+    prefix, _, amount = second.partition(" ")
+    return prefix in ("$", "S", "S$") and amount in (first, first.replace(",", "."))
+
+
+def read_variants(first, checks, snippets, queries, budget, allowance, deadline):
+    """Add alternate OCR only for bounded, disputed amount cells."""
+    start = time.monotonic()
+    until = min(deadline-.15,start+allowance[1])
+    if allowance[0] <= 0 or until-start < .10:
+        return {}
+    jobs = {}
+    try:
+        for key,snippet in snippets.items():
+            if len(jobs)>=allowance[0] or time.monotonic()>=until:
+                break
+            r,c = map(int,key.split(":"))
+            if not r or not c:
+                continue
+            a,b = first[r][c], checks[r][c]
+            if max(len(a),len(b)) > 48 or a.strip() == b.strip():
+                continue
+            isolated = not a and (b=="0" or re.fullmatch(r"\([IiLl]{1,3}\)",b))
+            if not isolated and (not any(ch.isdigit() for ch in a+b)
+                    or (a.strip(" $€£")==b.strip(" $€£") and a.count("$")+b.count("$")<=1)):
+                continue
+            if isolated and b == "0" and (
+                    not any(finance.parse(s,finance.US) for s in first[r][1:16])
+                    or sum(bool(finance.parse(row[c],finance.US)) for row in first[:80])<3):
+                continue
+            views = crops.verification_views(snippet,isolated,zero=b=="0",detached=detached_mark(a,b))
+            if len(views)<2:
+                continue
+            if a.count("$")==2 and " $ " in a:
+                views.insert(0,crops.enlarged_preview(snippet))
+            jobs[key] = views
+            if len(queries)<90 and budget[1]>0:
+                # An independent pass on the same pixels. Share the existing
+                # batch and byte budget, preserving the initial queries.
+                png = crops.encode(views[1 if isolated else 0])
+                if len(png)<=budget[1]:
+                    queries["variant/"+key] = png
+                    budget[1] -= len(png)
+        if not jobs or time.monotonic()>=until:
+            return {}
+        found = {}
+        with crops.line_reader() as api:
+            for key,views in jobs.items():
+                if time.monotonic() >= until:
+                    break
+                allowance[0] -= 1
+                r,c = map(int,key.split(":"))
+                mode = (tesserocr.PSM.SINGLE_CHAR if not first[r][c] and checks[r][c]=="0"
+                        else tesserocr.PSM.SINGLE_LINE)
+                api.SetPageSegMode(mode)
+                votes = []
+                for view in views:
+                    if time.monotonic() >= until:
+                        break
+                    votes.append(crops.recognize(api,view))
+                    if (len(votes)==2 and votes[0][0]==votes[1][0] and
+                            min(votes[0][1],votes[1][1]) >= 85):
+                        break
+                found[key] = votes
+        return found
+    except (OSError,RuntimeError,ValueError,IndexError):
+        return {}
+    finally:
+        allowance[1] -= time.monotonic()-start
+
+
+def replace_check(checks, decisions, r, c, text, reason):
+    key = f"{r}:{c}"
+    decisions[key].update(value=text, previousCheck=checks[r][c], uncertain=True,
+                          targetedRetry=True, reason=reason)
+    checks[r][c] = text
+
+
+def paired_currency(first, checks, decisions, readings):
+    """Split two printed amounts only if the two independent boxes agree."""
+    for key in readings:
+        r,c = map(int,key.split(":"))
+        other = f"{r}:{c+1}"
+        if other not in readings or first[r][c+1] or key not in decisions or other not in decisions:
+            continue
+        pair = re.fullmatch(r"(\$ ?[1-9][0-9]{0,2},[0-9]{3}) +(\$ ?[1-9][0-9]{0,2},[0-9]{3})",first[r][c])
+        if not pair or pair[1]==pair[2] or not finance._us_context(first):
+            continue
+        header = finance._header_index(first)
+        if header >= r or not all(re.fullmatch(r"(?:19|20)[0-9]{2}",first[header][i]) for i in (c,c+1)):
+            continue
+        valid = True
+        for i,k,amount in ((c,key,pair[1]),(c+1,other,pair[2])):
+            token = amount.strip("$ ")
+            view = checks[r][i]
+            # No unit, sign, leading-zero or digit substitutions. Require
+            # a cropped repeat of each printed comma in the proper column.
+            if (not view or decisions[k].get("previousCheck") is not None
+                    or not re.fullmatch(r"(?:\$|S\$?) +[1-9][0-9]{0,2}[.,]?[0-9]{3}",view)
+                    or view.strip("S$ ").replace(".","").replace(",","")!=token.replace(",","")
+                    or not any(v and v.strip("S$ ")==token and score>=70 for v,score in readings[k])):
+                valid = False
+        if valid:
+            for i in (c,c+1):
+                replace_check(checks,decisions,r,i,pair[i-c+1],
+                              "Two printed amounts share one reading. Verify both columns against the image.")
+
+
+def verify_disputes(first, checks, decisions, readings, extra, confidence):
+    """Preserve differences and exact evidence for review after conversion."""
+    for key,votes in readings.items():
+        if key not in decisions:
+            continue
+        r,c = map(int,key.split(":"))
+        item = decisions[key]
+        if item.get("signRetry"):
+            continue
+        a,b = first[r][c],checks[r][c]
+        independent = extra.get("variant/"+key)
+        item["passes"] += len(votes)+int(independent is not None)
+        repeated = next((text for text,score in votes if text and score>=85
+                        and sum(v==text and s>=75 for v,s in votes)>=2
+                        and not any(v and v!=text and s>=85 for v,s in votes)),None)
+        if repeated and "previousCheck" not in item:
+            if (a == repeated+" $" and b == repeated and
+                    re.fullmatch(r"\$ ?[1-9][0-9]{0,2}(?:,[0-9]{3}){1,4}",b)):
+                item.update(value=b,uncertain=True,targetedRetry=True,
+                            reason="The crop shows a single dollar mark. Check the neighboring column.")
+            elif (repeated == "$ "+a and detached_mark(a,b) and len(first[r]) <= 64
+                    and finance._us_context(first)
+                    and not finance.IDS.fullmatch(finance.label(first[r][0]))
+                    and not any(finance._units(v)-{"USD"} for v in first[r])
+                    and any(i and i != c and v and v.startswith("$ ") for i,v in enumerate(checks[r]))):
+                replace_check(checks,decisions,r,c,repeated,
+                              "Two full-width crops show a dollar sign. Check the printed unit.")
+            elif (a == repeated == independent and GROUPED.fullmatch(a)
+                    and re.fullmatch(r"[1-9][0-9]{0,2}[,.][0-9]{2} [0-9]",b)
+                    and b.replace(" ","").replace(".",",")==a):
+                item.update(value=a,uncertain=True,targetedRetry=True,
+                            reason="The enlarged crops agree on the final group. Check the separator.")
+            elif (repeated == independent and a!=repeated and finance._us_context(first)
+                    and any(finance.parse(v,finance.US) for i,v in enumerate(first[r]) if i and i!=c)
+                    and sum(bool(finance.parse(row[c],finance.US)) for row in first[:100])>=3
+                    and re.fullmatch(r"(?:\$ ?)?[1-9][0-9]{0,2}(?:,[0-9]{3}){0,3}\.[0-9]{1,2}",repeated)):
+                # Only text fragments that cannot express a competing value.
+                # Keep every surviving digit and reject any unit/sign conflict.
+                dollar = (a.startswith("S ") and repeated=="$"+a[1:]
+                          and paper_noise(b,confidence.get(key,100)))
+                fragment = (not b and re.fullmatch(r"[a-zA-Z0-9]{1,3},[a-zA-Z0-9]{3}\.{1,2}",a)
+                            and not finance._units(a) and not finance.parse(a,finance.US)
+                            and not repeated.startswith("$") and a.count(",")==repeated.count(",")==1
+                            and a.index(",")==repeated.index(",")
+                            and any(ch.isdigit() for ch in a)
+                            and all(ch==repeated[i] for i,ch in enumerate(a) if ch.isdigit()))
+                if dollar or fragment:
+                    replace_check(checks,decisions,r,c,repeated,
+                                  "The clearer crop and Vision agree. Verify the amount on the scan.")
+        chosen = item["value"]
+        if repeated == chosen:
+            item["cropRepeat"] = chosen
+        if independent == chosen and chosen:
+            item["crossCheck"] = chosen
+    paired_currency(first,checks,decisions,readings)
+
+
+def isolated_strokes(first,checks,decisions,readings,queries,extra,deadline):
+    """A blank with narrow bracketed strokes needs two independent crop models."""
+    jobs = {}
+    for key in readings:
+        r,c = map(int,key.split(":"))
+        query = "variant/"+key
+        printed = extra.get(query,"")
+        remaining = checks[r][c]
+        if (key not in decisions or first[r][c] or decisions[key]["value"] or not remaining
+                or not re.fullmatch(r"\([iIlL]{1,3}\)",remaining)
+                or not re.fullmatch(r"\(1{1,3}\)",printed)
+                or len(remaining)!=len(printed) or query not in queries):
+            continue
+        # A footnote such as (ii) is not a usable accounting column.
+        if (len(first)<5 or not any(finance.parse(s,finance.US) for s in first[r][1:])
+                or not any(re.fullmatch(r"\([0-9,]+\)",row[c]) for row in first[:80])
+                or sum(bool(re.fullmatch(r"\([0-9,]+\)",s)) for row in first[:80] for s in row[1:10])<3):
+            continue
+        jobs[key] = queries[query]
+        if len(jobs)>=3:
+            break
+    if not jobs or deadline-time.monotonic()<.35:
+        return
+    for key,reading in third_reader.confirm(jobs,min(deadline,time.monotonic()+1.1)).items():
+        decisions[key]["passes"]+=1
+        if reading == extra["variant/"+key]:
+            r,c = map(int,key.split(":"))
+            replace_check(checks,decisions,r,c,reading,
+                          "Two readers see a bracketed amount. Rule out a footnote before inserting.")
+
+
+def fallback_disputes(tables, results, deadline):
+    """Two grouped, unsigned integers, identical except for one digit."""
+    for i,result in enumerate(results):
+        if not result or not tables[i].get("fallback"):
+            continue
+        first = tables[i]["cells"]
+        protected = None
+        for key,decision in result["decisions"].items():
+            if time.monotonic() >= deadline:
+                return
+            if (not decision["uncertain"] or decision.get("separatorRetry")
+                    or key not in result["snippets"] or key in result.get("redacted",())):
+                continue
+            r,c = map(int,key.split(":"))
+            a,b = first[r][c], result["checks"][r][c]
+            if (not c or not GROUPED.fullmatch(a) or not GROUPED.fullmatch(b)
+                    or len(a) != len(b) or sum(x!=y for x,y in zip(a,b)) != 1
+                    or decision["value"] not in (a,b)):
+                continue
+            # This runs after reconciliation. Don't change a term in a
+            # reported equation or silently invalidate a completed check.
+            if protected is None:
+                rows = finance.selected(first,result["decisions"])
+                masks = {int(k.split(":")[0]) for k in result.get("redacted",())}
+                protected = {(y,x) for eq in finance.relations(rows,masks) for y,x,_ in eq}
+            if (r,c) not in protected:
+                yield i,key
+
+
+def retry_fallback(results, pending, deadline):
+    """Only switch existing choices if an independent and a larger crop agree."""
+    start = time.monotonic()
+    until = min(deadline, start+.24)
+    if not pending or until-start < .12:
+        return
+    try:
+        with crops.line_reader() as api:
+            for (i,key),reading in pending.items():
+                if time.monotonic() >= until:
+                    break
+                item = results[i]["decisions"][key]
+                text,score = crops.recognize(api, crops.enlarged_preview(results[i]["snippets"][key]))
+                item["passes"] += 1
+                if text == reading and score >= 90 and time.monotonic() < until:
+                    item.update(value=reading, uncertain=True, fallbackDigitRetry=True,
+                                reason="PP-OCRv5 and a larger crop agree. Verify the digit in the image.")
+    except (RuntimeError, OSError, ValueError):
+        pass  # Optional work cannot invalidate the original OCR.
+
+
+def corroborate(tables, results, deadline):
+    """One optional local batch for the entire picture, never a third answer."""
+    if not third_reader.available():
+        return
+    jobs = {}
+    for i,result in enumerate(results):
+        if not result or tables[i].get("fallback"):
+            continue
+        for key, decision in result["decisions"].items():
+            if (not decision["uncertain"] and decision.get("cropRepeat")!="0"
+                    or decision.get("separatorRetry") or key not in result["snippets"]):
+                continue
+            r,c = map(int,key.split(":"))
+            a,b = tables[i]["cells"][r][c],result["checks"][r][c]
+            # Crops that differ only by a detached currency symbol provide
+            # little information. Prioritize digits, signs and percentages.
+            if not any(ch.isdigit() for ch in a+b) or a.strip(" $£€")==b.strip(" $£€"):
+                continue
+            snippet = result["snippets"][key]
+            jobs[i,key] = snippet.split(",",1)[1]
+            if not a and b == decision.get("cropRepeat") == "0":
+                # A thin rule along a box edge can dominate a lone numeral.
+                # The raw readings remain available in the draft.
+                views = crops.verification_views(snippet,isolated=True,zero=True)
+                if views:
+                    jobs[i,key] = crops.encode(views[0])
+            elif (decision.get("cropRepeat") and GROUPED.fullmatch(a)
+                    and b == a.replace(",", ".")):
+                # Preserve antialiasing at the bottom of a small separator.
+                # Use one neutral view regardless of which token won.
+                views = crops.verification_views(snippet)
+                if views:
+                    jobs[i,key] = crops.encode(views[0])
+            if len(jobs) == third_reader.MAX_CROPS:
+                break
+        if len(jobs) == third_reader.MAX_CROPS:
+            break
+    # Use spare capacity in the existing batch only. Preserve the original
+    # deadline for ordinary jobs and leave time for the enlarged crop.
+    spare = min(4, third_reader.MAX_CROPS-len(jobs))
+    fallback = set(islice(fallback_disputes(tables,results,deadline-.75), spare))
+    for i,key in sorted(fallback):
+        jobs[i,key] = results[i]["snippets"][key].split(",",1)[1]
+    pending = {}
+    for (i,key),reading in third_reader.confirm(jobs,deadline-.16 if fallback else deadline).items():
+        result = results[i]
+        result["thirdChecks"] = result.get("thirdChecks",0)+1
+        r,c = map(int,key.split(":"))
+        first,second = tables[i]["cells"][r][c], result["checks"][r][c]
+        item = result["decisions"][key]
+        if (i,key) in fallback:
+            item["passes"] += 1
+            if reading in (first,second) and reading != item["value"]:
+                pending[i,key] = reading
+        else:
+            if item.get("signRetry") and reading == second:
+                # The unmodified crop must independently confirm every digit and sign.
+                item.update(value=second, uncertain=True,
+                            reason="An enlarged crop shows a minus sign. Verify the sign before inserting.")
+            record_confirmation(item, first, second, reading)
+            if item.get("targetedRetry"):
+                item["uncertain"] = True
+            if item.get("corroborated") and item.get("cropRepeat")==reading:
+                item["crossCheck"] = reading
+    retry_fallback(results,pending,deadline)

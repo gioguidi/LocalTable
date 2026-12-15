@@ -1,0 +1,301 @@
+"""Recover a damaged annual statement from repeated ink edges and positioned print.
+
+This is a geometric fallback. A different layout always remains in review.
+No amount or year is inferred from neighboring cells or arithmetic.
+"""
+from collections import Counter
+import re
+from statistics import median
+
+from PIL import Image
+
+import fast_layout
+
+_YEAR = re.compile(r"(?:19|20)[0-9]{2}[*†]?")
+_SCALE = re.compile(r"\(?(?:in )?(?:thousands?|millions?|billions?)\b[^()]*\)?", re.I)
+_CURRENCY_ROW = re.compile(r"[$€£¥] *[0-9][0-9,.]*")
+
+
+def _periods(lines, anchors, pitch, height):
+    """Require a one-to-one correspondence between year marks and amount columns."""
+    years = []
+    for end in anchors:
+        found = [(s,x,y) for s,x,y in lines if end-.78*pitch < x < end+.08*pitch
+                 and _YEAR.fullmatch(s)]
+        if len(found) != 1:
+            return
+        years.append(found[0])
+    numbers = [int(s[:4]) for s,_,_ in years]
+    step = numbers[1] - numbers[0]
+    if abs(step) != 1 or any(y-x != step for x,y in zip(numbers,numbers[1:])):
+        return
+    mid = median(y for _,_,y in years)
+    if all(abs(y-mid) <= .45*height for _,_,y in years):
+        return years,mid
+
+
+def _stacked(first,second,left,right,combined):
+    centers = []
+    for row in (first,second):
+        pieces = [(l,r) for l,r in row[2] if left <= (l+r)/2 < right]
+        if not pieces:
+            return False
+        lo,hi = pieces[0][0],pieces[-1][1]
+        centers.append(((lo+hi)/2,hi-lo))
+    (x,w),(y,h) = centers
+    return abs(x-y) < .20*(right-left) and (not combined or h < .8*w)
+
+
+def _heading(lines, bands, anchors, pitch, height, edges, width):
+    """Find a single annual header, including stacked dates and separate unit rows."""
+    first,second = bands[:2]
+    top = [tuple(line) for line in lines if line[2] <= first[0]+3.2*height]
+    periods = _periods(top,anchors,pitch,height)
+    above = [(s,x,y) for s,x,y in top if first[0]-2 <= y <= second[1]+2]
+    labels = [(s,x,y) for s,x,y in above if x < edges[1]]
+    heads = [(s,x,y) for s,x,y in above if x >= edges[1]]
+    # A word or month/day over each year, alongside a single units label.
+    # Split the crops as Tesseract otherwise tends to discard the second line.
+    if (len(labels)==1 and _SCALE.fullmatch(labels[0][0])
+            and not any(y<first[0]-2 for _,_,y in top)
+            and first[2][0][0] >= edges[1] and 2 <= second[0]-first[1] <= height):
+        groups = [sorted((y,s) for s,x,y in heads if a <= x < b)
+                  for a,b in zip(edges[1:],edges[2:])]
+        # When the document reader overlaps both lines it can miss the
+        # years. Only re-read this shape if every upper cell looks like a
+        # month and day, directly over a shorter centered run of digits.
+        separated = periods and all(len(g)==2 and g[0][1][:1].isalpha()
+                                    and _YEAR.fullmatch(g[1][1]) for g in groups)
+        combined = not periods and all(len(g)==1 and re.fullmatch(
+            r"[A-Za-z]{3}[A-Za-z0-9]{0,10} +[0-9]{1,2}[.,]?",g[0][1]) for g in groups)
+        if ((separated or combined)
+                and all(_stacked(first,second,l,r,combined) for l,r in zip(edges[1:],edges[2:]))):
+            fields = [labels[0][0]] + [" ".join(t for _,t in g) for g in groups]
+            a0,a1 = max(0,first[0]-3), first[1]+2
+            b0,b1 = second[0]-2,second[1]+3
+            boxes = [[l,a0,r,b1] for l,r in zip(edges,edges[1:])]
+            parts = [[[l,a0,r,a1],[l,b0,r,b1]] for l,_,r,_ in boxes[1:]]
+            return [fields], [boxes], parts, 2
+    if not periods:
+        return
+    years,mid = periods
+    # A line spanning two amount columns directly below the years is a
+    # unit label, not an amount or a second independent table.
+    scales = [(s,x,y) for s,x,y in top if _SCALE.fullmatch(s)
+              and x>=edges[1] and mid+.65*height < y < mid+2.6*height]
+    if len(scales)>1:
+        return
+    limit = scales[0][2] if scales else mid
+    # In skewed scans, the label may sit below the year baseline, but it
+    # must fall above the scale line. Never drop a title above the years.
+    cutoff = limit-.2*height if scales else mid+.55*height
+    lead = [(s,x,y) for s,x,y in top if x < edges[1] and y <= cutoff]
+    if len(lead)>1 or (lead and lead[0][2] < mid-height):
+        return
+    chosen = set(lead+years+scales)
+    if any(line not in chosen and line[2] <= limit+.3*height for line in top):
+        return
+    h = round(.78*height)
+    consumed = sum((a+b)/2 <= limit+.35*height for a,b,_ in bands)
+    if consumed>2 or consumed>=len(bands):
+        return
+    lo = max(0,round(mid)-h)
+    hi = min(round(mid)+h,bands[consumed][0])
+    if scales:
+        hi = min(hi, round((mid+limit)/2))
+    if hi-lo < 6:
+        return
+    head = [lead[0][0] if lead else ""] + [s for s,_,_ in years]
+    boxes = [[l,lo,r,hi] for l,r in zip(edges,edges[1:])]
+    if lead:
+        y = lead[0][2]
+        boxes[0][1] = max(0,y-h)
+        boxes[0][3] = min(y+h,bands[consumed][0])
+    if not scales:
+        return [head],[boxes],None,consumed
+    unit = ["",scales[0][0]] + [""]*(len(years)-1)
+    crops = [None,[edges[1],hi,width,limit+h]]+[None]*(len(years)-1)
+    return [head,unit],[boxes,crops],None,consumed
+
+
+def _leader(image, box):
+    """Distinguish a dotted leader or a long underline from terminal punctuation."""
+    l,t,r,b = box
+    h = b-t
+    if h < 10 or r-l < 10*h or fast_layout.redacted(image,box):
+        return
+    region = image.crop(tuple(box)).point(lambda v: 255 if v < 132 else 0)
+    raw = region.transpose(Image.Transpose.TRANSPOSE).tobytes()
+    # The label ends at the last tall stem. Dots or an underline must exist
+    # on a single baseline in the long interval following that stem.
+    stem = next((i//h for i in range(len(raw)-h,-1,-h)
+                 if raw.count(255,i,i+h) > max(4,h*.20)),None)
+    pad = max(4,round(.15*h))
+    if stem is None or stem+pad+3*h > r-l:
+        return
+    tail = region.crop((stem+pad,0,r-l,h))
+    rect = tail.getbbox()
+    if not rect or rect[1] < .4*h or rect[3]-rect[1] > .30*h or rect[2]<.8*tail.width:
+        return
+    bits = tail.getprojection()[0]
+    if sum(bits)>.65*len(bits) and rect[1]>=.63*h:
+        return "rule",l+stem+pad
+    dots = fast_layout._runs(bits)
+    if len(dots) < 4 or any(b-a > .25*h for a,b in dots):
+        return
+    strides = [right[0]-left[0] for left,right in zip(dots,dots[1:])]
+    pitch = median(strides)
+    if pitch>.5*h and max(abs(d-pitch) for d in strides)<.2*pitch:
+        return "dots",l+stem+pad
+
+
+def _trim_leaders(image,rows,bounds):
+    # Never change a figure, a footnote marker, or a lone trailing period.
+    # Require recurring print on the page, not merely a matching text suffix.
+    confirmed = []
+    for i,(row,boxes) in enumerate(zip(rows,bounds)):
+        if any(row[1:]) and any(ch.isalpha() for ch in row[0]):
+            leader = _leader(image,boxes[0])
+            if leader:
+                confirmed.append((i,*leader))
+    for i,kind,cut in confirmed:
+        if sum(k==kind for _,k,_ in confirmed) < 3:
+            continue
+        text = rows[i][0]
+        if kind=="dots":
+            trimmed = text.rstrip(" .…")
+            if text[len(trimmed):].startswith(" "):
+                text = trimmed
+        else:
+            text = text.rstrip(" _…—–-")
+        if text and (text[-1].isalpha() or text.endswith(")")):
+            rows[i][0] = text
+            bounds[i][0][2] = cut
+
+
+def _empty_value_region(image,previous,height,hyphen):
+    """A missed digit on the preceding line must not disappear into a label."""
+    _,top,left,bottom = previous[0]
+    if fast_layout.redacted(image,[left,top,image.width,bottom]):
+        return False
+    strip = image.crop((left,top,image.width,bottom)).point(lambda p: int(p<140))
+    rect = strip.getbbox()
+    if not rect:
+        return True
+    # A wide dash in the label can extend a few pixels across the boundary.
+    return (hyphen and rect[0]==0 and rect[2]<.45*height and rect[3]-rect[1] < .20*height
+            and image.crop((left-1,top+rect[1],left,top+rect[3])).getextrema()[0]<140)
+
+
+def _join_wrapped(image, rows, bounds, original, height):
+    """Merge a hanging continuation only with textual and spatial evidence."""
+    result,boxes = [],[]
+    for row,crops in zip(rows,bounds):
+        if (result and result[-1][0] and row[0][:1].islower() and not any(result[-1][1:])
+                and crops[0][1]-boxes[-1][0][3] < height):
+            a,b = result[-1][0],row[0]
+            hyphen = a.endswith(("-", "—", "–"))
+            joined = a+b if hyphen else a+" "+b
+            if ((hyphen or a.count("(")>a.count(")") or any(joined == old[0] for old in original))
+                    and _empty_value_region(image,boxes[-1],height,hyphen)
+                    and not fast_layout.redacted(image,boxes[-1][0])
+                    and not fast_layout.redacted(image,crops[0])):
+                row[0] = joined
+                result.pop()
+                previous = boxes.pop()
+                crops[0][1] = previous[0][1]
+                crops[0][2] = max(crops[0][2],previous[0][2])
+        result.append(row)
+        boxes.append(crops)
+    return result,boxes
+
+
+def _project(bounds,lines,bands):
+    rows = []
+    for row,(_,_,spans) in zip(bounds,bands):
+        fields = []
+        for l,t,r,b in row:
+            parts = sorted((x,s) for s,x,y in lines if l<=x<r and t<=y<b)
+            fields.append(" ".join(s for x,s in parts))
+        # Vision can describe an entire line of currency amounts as one
+        # region. Require a literal currency prefix on every token.
+        values = [s for s in fields[1:] if s]
+        if (len(values)==1 and all(any(l <= (a+b)/2 < r for a,b in spans)
+                                   for l,_,r,_ in row[1:])):
+            amounts = _CURRENCY_ROW.findall(values[0])
+            if len(amounts)==len(row)-1 and " ".join(amounts)==values[0]:
+                fields[1:]=amounts
+        rows.append(fields)
+    return rows
+
+
+def _covered(boxes, lines):
+    """Every observed line must have exactly one destination in the proposed grid."""
+    visits = [0]*len(lines)
+    for row in boxes:
+        for crop in row:
+            if not crop:
+                continue
+            l,t,r,b = crop
+            for i,(_,x,y) in enumerate(lines):
+                if l<=x<r and t<=y<b:
+                    visits[i] += 1
+    return all(n==1 for n in visits)
+
+
+def rebuild(image, original, lines, bands, height, anchors, pitch, bounds):
+    """Reconstruct only where a complete annual header contradicts the existing grid."""
+    if (not original or not lines or not 5 <= len(bands) <= 120 or not bounds
+            or not original.get("cells") or not original["cells"][0]
+            or len(original["cells"])>240 or len(original["cells"][0]) > 20 or len(lines)>1200
+            or any(not text or len(text)>512 for text,_,_ in lines)
+            or any(b-y>4*height for (_,y,_),(b,_,_) in zip(bands,bands[1:]))):
+        return
+    gap = round(max(.85*height,.10*pitch))
+    edges = [0,round(anchors[0]-pitch)+gap] + [x+gap for x in anchors[:-1]] + [image.width]
+    heading = _heading(lines,bands,anchors,pitch,height,edges,image.width)
+    if not heading:
+        return
+    headers, crops, parts, consumed = heading
+    old = original["cells"]
+    # Preserve a valid native table. Estimated tables with a single grid
+    # are left to the ordinary recovery path unless the header is stacked.
+    if not parts and len(headers)==1:
+        if not headers[0][0]:
+            return
+        if original.get("estimated"):
+            if len(fast_layout.detect(image)) < 2:
+                return
+        elif (len(old[0])==len(edges)-1 and old[0][1:]==headers[0][1:]
+              and all(any(row) for row in old)):
+            return
+    # Trimming leaders and merging labels adjust crop edges. Never mutate
+    # the ordinary reader's boxes when abandoning a proposal.
+    body = [[box[:] if box else None for box in row] for row in bounds[consumed:]]
+    old_boxes = [box for row in original.get("boxes") or [] for box in row if box]
+    if (any(not b for row in body for b in row) or not _covered(crops+body,lines)
+            or sum((r-l)*(b-t) for l,t,r,b in old_boxes) > 2*image.width*image.height
+            or any(fast_layout.redacted(image,box) for box in old_boxes)):
+        return
+    start = min(box[1] for box in body[0])
+    body_lines = [(s,x,y) for s,x,y in lines if y >= start]
+    # Do not flatten a second statement or invent a number from an annual caption.
+    years = sorted(y for text,x,y in body_lines if x >= edges[1] and _YEAR.fullmatch(text))
+    if any(b-a<.5*height for a,b in zip(years,years[1:])):
+        return
+    rows = _project(body,lines,bands[consumed:])
+    _trim_leaders(image,rows,body)
+    rows,body = _join_wrapped(image,rows,body,old,height)
+    proposal = headers + rows
+    if not original.get("estimated") and len(old) == len(proposal) and len(old[0]) == len(edges)-1:
+        if all(old[0][1:]) and all(any(row) for row in old):
+            return  # Prefer a complete native grid with populated headings.
+    # The native table and transcript come from separate observations. A
+    # proposal can split merged amounts, but cannot discard native digits.
+    def digits(grid):
+        return Counter(ch for row in grid[1:] for cell in row[1:] for ch in cell if ch.isdigit())
+    if digits(old) - digits(proposal):
+        return
+    return {"cells":proposal,"boxes":crops+body,"_headerParts":parts,
+            "_statement":True,"recovered":True,"estimated":True,
+            "fallback":False,"layoutWarning":True}

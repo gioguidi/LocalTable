@@ -2,10 +2,33 @@ const {test} = require("node:test");
 const assert = require("node:assert/strict");
 const {readFileSync} = require("node:fs");
 const {join} = require("node:path");
-const source = readFileSync(join(__dirname,"public/validation.js"),"utf8");
-const validation = import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"));
+const load = file => readFileSync(join(__dirname,"public",file),"utf8");
+const dataURL = source => "data:text/javascript;base64,"+Buffer.from(source).toString("base64");
+const source = load("validation.js").replace('"/policy.js"',JSON.stringify(dataURL(load("policy.js"))));
+const validation = import(dataURL(source));
 const exact = {exact:1,rounded:0,different:0,issues:[]};
 const failed = {exact:0,rounded:0,different:1,issues:[[3,1]]};
+
+test("each warning category and cell position binds manual confirmation to the current findings",async()=>{
+  const {applyReports,warningKey,numericWarnings}=await validation;
+  assert.deepEqual(numericWarnings,
+    ["issues","caution","ambiguous","unconverted","mixedPercent","mixedCurrency","scaleRisk"]);
+  const keys=new Set();
+  for (const kind of numericWarnings) {
+    const draft={cells:[["A","B"],["3","4"]],edited:new Set()};
+    const apply=c=>{
+      const report={...exact,[kind]:[[1,c]]};
+      draft.scanReport=report;
+      return applyReports([draft],{reports:[report]});
+    };
+    assert.equal(apply(0),true,kind);
+    assert.equal(apply(0),false,kind);
+    keys.add(warningKey(draft.arithmetic));
+    assert.equal(apply(1),true,kind);
+    keys.add(warningKey(draft.arithmetic));
+  }
+  assert.equal(keys.size,2*numericWarnings.length);
+});
 
 test("a late numeric warning stops the first click and clears after correction",async()=>{
   const {applyReports} = await validation;
