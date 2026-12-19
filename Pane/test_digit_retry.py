@@ -24,6 +24,41 @@ def sample(a="18,562,012",b="19,562,012",rows=None):
         "snippets":{"1:1":text},"redacted":[]}]
 
 class DigitRetryTests(unittest.TestCase):
+    def test_gridline_never_reinterprets_numeric_row_labels(self):
+        table = {"cells": [["Year"], ["2022"], ["2023"], ["2024"]]}
+        checks = [["Year"], ["| 2022"], ["2023"], ["2024"]]
+        decisions = {"1:0": {"value":"| 2022", "uncertain":True}}
+        verify.prefer_grid_amount(table, checks, decisions, {"1:0":"| 2022"})
+        self.assertEqual(decisions["1:0"]["value"], "| 2022")
+
+    def test_gridline_keeps_original_amount_for_review_only(self):
+        def decide(original, crop, *, flags=None, header="Amount", label="Goods",
+                   peers=("14", "36"), extra=None):
+            first = [["Item", header], [label, original], ["A", peers[0]], ["B", peers[1]]]
+            checks = copy.deepcopy(first)
+            checks[1][1] = crop
+            table = {"cells": first, **(flags or {})}
+            readings = {"1:1": crop} if extra is None else extra
+            result = reader._decisions(table, checks, [(1, 1, (94, crop, 94))], readings, set(), {}, {})
+            self.assertEqual((first[1][1], checks[1][1]), (original, crop))
+            return result["1:1"]
+
+        for original, crop in [("$1,200", "| $1,200"), ("(4.25)", "(4.25) |"),
+                               ("0,0125", "| 0,0125"), ("8%", "| 8%")]:
+            item = decide(original, crop)
+            self.assertEqual(item["value"], original)
+            self.assertTrue(item["uncertain"] and item["targetedRetry"])
+            self.assertEqual(item["passes"], 2)
+
+        for flag in ("estimated", "layoutWarning", "recovered", "fallback"):
+            self.assertNotIn("targetedRetry", decide("21", "| 21", flags={flag: True}))
+        for options in ({"header": "Code"}, {"label": "Invoice"}, {"peers": ("4", "")}, {"extra": {}}):
+            self.assertNotIn("targetedRetry", decide("21", "| 21", **options))
+        for original, crop in [("21", "|21"), ("21", "| 21 |"), ("21", "2|1"), ("21", "1 21"),
+                               ("21", "| 22"), ("21", "| -21"), ("21", "| 21%"), ("€21", "| $21"),
+                               ("2,100", "| 2.100"), ("0021", "| 0021"), ("2¹", "| 2¹"), ("", "| 21")]:
+            self.assertNotIn("targetedRetry", decide(original, crop))
+
     def test_damaged_repeated_heading_requires_an_observed_exact_retry(self):
         body = Image.new("L",(320,20),255)
         heading = "Revenue from continuing operations"

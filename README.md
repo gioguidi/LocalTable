@@ -65,9 +65,11 @@ Check headings, units, signs, and totals before using the result. **Review choic
 
 ## Accuracy and speed
 
-On [150 fresh public tables](docs/VALIDATION.md), LocalTable 2.2 placed **68.6% of numbers correctly**, up from 62.8% in 2.1. Results varied from 90.9% on clean textbook tables to 23.3% on historical paper scans. The median scan took **2.06 seconds** on an M1 Pro after warm-up.
+On [165 public tables](docs/VALIDATION.md), LocalTable 2.3 placed **74.6% of numbers correctly**, compared with 73.0% for 2.2 on the same images. The median scan took **2.00 seconds** on an M1 Pro after warm-up. Only 31 tables matched completely.
 
-Only **23 of 150 tables** matched completely. **Check headings, signs, and column placement**, including cells without a warning. For the most reliable import, copy the table itself when you can.
+We used one of those examples to fix a layout error. On [50 additional tables from ten other companies](docs/VALIDATION.md#independent-check-on-50-new-financial-tables), correct placement rose from 75.9% to 77.6%. All the extra correct numbers came from one table.
+
+**Check headings, signs, and column placement**, including cells without a warning. For the most reliable import, copy the table itself when you can.
 
 ## What stays local
 

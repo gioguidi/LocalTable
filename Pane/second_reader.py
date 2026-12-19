@@ -74,7 +74,10 @@ def recover_layout(image, request):
     factor = request.get("factor",1)
     if factor != 1:
         lines = [(text,round(x/factor),round(y/factor)) for text,x,y in lines]
-    grids = fast_layout.detect(image)
+    # Ink alone cannot distinguish a heading from a wrapped row label.
+    headings = [(x,y) for text,x,y in lines if text.rstrip().endswith(":")
+                and any(ch.isalpha() for ch in text)] if len(lines) <= 2000 else []
+    grids = fast_layout.detect(image, headings=headings)
     if not grids or sum(len(t)*len(t[0]) for t in grids) > 30000:
         return None
     gutter = bool(lines) and redundant_column(existing, grids)
@@ -312,6 +315,7 @@ def _decisions(table, checks, details, extra, short, sign_retries, heading_retri
             decisions[key].update(previousCheck=rerun, uncertain=True)
     if not fallback:
         verify.confirm_accounting(first, checks, decisions, details)
+        verify.prefer_grid_amount(table, checks, decisions, extra)
     return decisions
 
 

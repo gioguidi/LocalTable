@@ -79,6 +79,32 @@ def confirm_accounting(first, checks, decisions, details):
                 reason="The crops show a dollar sign before each amount. Check the column edges.")
 
 
+def prefer_grid_amount(table, checks, decisions, extra):
+    """Two readers of the same crop can both include a vertical table rule."""
+    if any(table.get(flag) for flag in ("fallback", "estimated", "recovered", "layoutWarning")):
+        return
+    first = table["cells"]
+
+    def amount(text):
+        return finance.parse(text, finance.US) or finance.parse(text, finance.IT)
+
+    for key, item in decisions.items():
+        crop = item["value"]
+        if "|" not in crop or extra.get(key) != crop:
+            continue
+        r, c = map(int, key.split(":"))
+        original = first[r][c]
+        # Select an existing whole-image reading, never strip marks from OCR.
+        if (not r or not c or crop != checks[r][c] or crop not in ("| " + original, original + " |")
+                or not amount(original) or finance.IDS.fullmatch(finance.label(first[0][c]))
+                or finance.IDS.fullmatch(finance.label(first[r][0]))):
+            continue
+        peers = [row[c] for i, row in enumerate(first[1:301], 1) if i != r and row[c]]
+        if sum(bool(amount(p)) for p in peers) >= max(2, .6 * len(peers)):
+            item.update(value=original, uncertain=True, targetedRetry=True,
+                        reason="Both crops include a possible gridline. Check the number against the picture.")
+
+
 def separator_choice(a, b, chosen, crop, fallback):
     """Return a printed reading, never a string with inferred punctuation."""
     if not crop or chosen not in (a,b) or max(map(len, (a,b,chosen,crop))) > 64:

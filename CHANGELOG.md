@@ -1,11 +1,20 @@
 # Release history
 
+## 2.3.0
+
+- Keep a section heading that extends past the label column when the text ends in a colon and the indentation supports it. Recognize some accounting columns where a detached currency sign and the amount sit on opposite sides of a centered year
+- Separate combined annual columns when the original labels, printed years, row boundaries, and amounts agree. Repaired tables still require review
+- Reduce unnecessary orange marks when a verified number differs only by a detached table border. If a crop introduces a bar that would turn an amount into text, keep the supported original reading highlighted for review
+- Add 310 public tables and [measure recognition and review burden](docs/VALIDATION.md). Report results on 50 previously unseen filings separately. Compare signed amounts found anywhere in the table body with those placed in the right cells
+
+[Update Homebrew and the sidebar](docs/INSTALL.md#update), then reopen Excel and check for **LocalTable v2.3.0**.
+
 ## 2.2.0
 
 - Use Microsoft Table Transformer Fin locally to help separate annual columns and align rows. Recover detail and total columns on some older printed statements. Both kinds of layout repair require review
 - Use consistent annual columns to interpret grouped numbers. Warn about merged figures, incomplete headings, and conflicting scales. Ignore harmless spacing differences in verified percentages
 - Include the layout model and PP-OCRv5 with Homebrew. Keep an existing opt-out. Disable ONNX Runtime telemetry before loading the library and verify model bytes before inference
-- Add 403 public examples and compare the two versions on the same images. [Read the measured results and limitations](docs/VALIDATION.md)
+- Add 403 public examples and compare the two versions on the same images. [Read the measured results and limitations](docs/VALIDATION-2.2.md)
 
 [Update Homebrew and the sidebar](docs/INSTALL.md#update), then reopen Excel and check for **LocalTable v2.2.0**.
 

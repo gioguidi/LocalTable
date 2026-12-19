@@ -1,0 +1,1213 @@
+{
+  "referenceSha256": "ff59a6187cf678f69759d6cab178c604d5f229c171b82e7512475d78aeeda2c1",
+  "reports": {
+    "carterhawleyhale1990": {
+      "url": "https://archive.org/download/broadwayhalestoresCHHannualreports/carterhawleyhale1990.pdf",
+      "sha256": "323c4ee74dba5ddcf33d43ef678e078ce57f3dce7e53c6be45a77eb85d4f91b8",
+      "index": 0
+    },
+    "aav1978": {
+      "url": "https://archive.org/download/americanautomaticvendingannualreports/aav1978.pdf",
+      "sha256": "b3072b0bb232f4379f2634a70cc0e88be8901bca5c83bdd78f987e0a5ab3ff90",
+      "index": 1
+    },
+    "associatedbrewing1971": {
+      "url": "https://archive.org/download/associatedbrewingcompanyannualreports/associatedbrewing1971.pdf",
+      "sha256": "ae863a77bf1b17b2c3aefdfb8f08b973a1db9520717b6a26fa81ca505551b0d7",
+      "index": 2
+    },
+    "bannerindustries1978": {
+      "url": "https://archive.org/download/bannerindustriesincannualreports/bannerindustries1978.pdf",
+      "sha256": "d64a361fe8f27feac6cbe57f530135cc3c018941d4e45a8e3c8b9d0b62a41c94",
+      "index": 3
+    },
+    "bartonbrands1974": {
+      "url": "https://archive.org/download/bartonbrandsltdannualreports/bartonbrands1974.pdf",
+      "sha256": "9c81935f829f0cf6677757ae0c7b0c9e73f2d32eb9ea4efea92d53b348d22571",
+      "index": 4
+    },
+    "citystores1974": {
+      "url": "https://archive.org/download/citystorescompanyannualreports/citystores1974.pdf",
+      "sha256": "08f7a151460184c6d613aad2ed790b599ee8bf9f66fe3bc72458cf6d188cce2e",
+      "index": 5
+    },
+    "generalcinema1991": {
+      "url": "https://archive.org/download/generalcinemacorpannualreports/generalcinema1991.pdf",
+      "sha256": "960d8966f8e338fd03f2c00a543a6561ce759770939923d92dd7e11a1b9f3048",
+      "index": 6
+    },
+    "franklinstores1970": {
+      "url": "https://archive.org/download/franklinstorescorporationannualreports/franklinstores1970.pdf",
+      "sha256": "8e22a67cdde4117cd4100c97bb5120cc0c3ef2b086df83d4dd55be408a8ce0b8",
+      "index": 7
+    },
+    "goldblattbros1975": {
+      "url": "https://archive.org/download/goldblattbrosannualreports/goldblattbros1975.pdf",
+      "sha256": "a8d4bc3a202d3906332bf1a5f5742178a9bb92557bc56d994c221176f30a373b",
+      "index": 8
+    },
+    "bobbiebrooks1975": {
+      "url": "https://archive.org/download/bobbiebrooksannualreports/bobbiebrooks1975.pdf",
+      "sha256": "db5ee72df50033906619427257038a2b4f949beeac750c50b845c231b8b69a2b",
+      "index": 9
+    }
+  },
+  "tables": {
+    "carterhawleyhale1990-income": {
+      "page": 17,
+      "crop": [
+        300,
+        648,
+        1212,
+        256
+      ],
+      "dpi": 48,
+      "headerRows": 3,
+      "cells": [
+        [
+          "",
+          "Year Ended",
+          "",
+          ""
+        ],
+        [
+          "",
+          "August 4, 1990",
+          "July 29, 1989",
+          "July 30, 1988"
+        ],
+        [
+          "(In thousands, except per share data)",
+          "(53 weeks)",
+          "(52 weeks)",
+          "(52 weeks)"
+        ],
+        [
+          "Sales",
+          "$2,857,819",
+          "$2,787,393",
+          "$2,617,143"
+        ],
+        [
+          "Cost of goods sold, including occupancy and buying costs",
+          "2,085,344",
+          "2,001,188",
+          "1,879,664"
+        ],
+        [
+          "Selling, general, and administrative expenses",
+          "617,580",
+          "607,441",
+          "587,869"
+        ],
+        [
+          "Interest expense",
+          "174,234",
+          "160,344",
+          "135,600"
+        ],
+        [
+          "Interest income",
+          "(12,700)",
+          "",
+          ""
+        ]
+      ],
+      "pngSha256": "108267732e68997a2e031c371891f08cee7953d5043a7956a2bc59455d5cad65"
+    },
+    "carterhawleyhale1990-cash": {
+      "page": 19,
+      "crop": [
+        330,
+        624,
+        1200,
+        358
+      ],
+      "dpi": 48,
+      "headerRows": 3,
+      "cells": [
+        [
+          "",
+          "Year Ended",
+          "",
+          ""
+        ],
+        [
+          "",
+          "August 4, 1990",
+          "July 29, 1989",
+          "July 30, 1988"
+        ],
+        [
+          "(In thousands)",
+          "(53 weeks)",
+          "(52 weeks)",
+          "(52 weeks)"
+        ],
+        [
+          "Operating activities",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Earnings (loss) from operations",
+          "$(9,470)",
+          "$7,420",
+          "$9,310"
+        ],
+        [
+          "Adjustments to reconcile earnings (loss) from operations to net operating cash flows",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Depreciation and amortization",
+          "50,995",
+          "52,956",
+          "51,829"
+        ],
+        [
+          "Earthquake costs",
+          "(27,500)",
+          "",
+          ""
+        ],
+        [
+          "Gains on asset sales",
+          "(7,298)",
+          "",
+          "(30,000)"
+        ],
+        [
+          "Deferred income taxes",
+          "(514)",
+          "(2,947)",
+          "(22,900)"
+        ]
+      ],
+      "pngSha256": "3a86e7d3d3091eb2dd5d27384ac66021c5e47d584279de9246bab3dd880356d0"
+    },
+    "aav1978-income": {
+      "page": 8,
+      "crop": [
+        144,
+        234,
+        1054,
+        326
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1978",
+          "1977"
+        ],
+        [
+          "Revenues:",
+          "",
+          ""
+        ],
+        [
+          "Sales",
+          "$76,401,184",
+          "88,467,101"
+        ],
+        [
+          "Other income",
+          "431,692",
+          "334,267"
+        ],
+        [
+          "",
+          "76,832,876",
+          "88,801,368"
+        ],
+        [
+          "Cost and expenses:",
+          "",
+          ""
+        ],
+        [
+          "Cost of merchandise sold",
+          "53,247,056",
+          "64,804,004"
+        ],
+        [
+          "Selling, administrative and other operating expenses",
+          "19,240,722",
+          "19,774,227"
+        ]
+      ],
+      "pngSha256": "8adfe4f656d69498fbb5ad12aa4f9d7a7bb4315f1cde750866428f64853b9468"
+    },
+    "aav1978-funds": {
+      "page": 9,
+      "crop": [
+        118,
+        250,
+        1044,
+        280
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Sources of working capital:",
+          "1978",
+          "1977"
+        ],
+        [
+          "Net earnings",
+          "$1,010,629",
+          "1,029,471"
+        ],
+        [
+          "Charges (credits) to earnings which do not require working capital:",
+          "",
+          ""
+        ],
+        [
+          "Depreciation and amortization:",
+          "",
+          ""
+        ],
+        [
+          "Property and equipment",
+          "2,019,445",
+          "1,976,288"
+        ],
+        [
+          "Intangibles",
+          "24,300",
+          "35,103"
+        ],
+        [
+          "",
+          "2,043,745",
+          "2,011,391"
+        ],
+        [
+          "Goodwill write-off on discontinued business",
+          "299,157",
+          "—"
+        ]
+      ],
+      "pngSha256": "1b3e40dffcb64c0788248ef20ea8f54d35c7d2d64ddbe2642212c1dc4c849edf"
+    },
+    "associatedbrewing1971-income": {
+      "page": 5,
+      "crop": [
+        348,
+        298,
+        912,
+        292
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "YEARS ENDED DECEMBER 31,",
+          ""
+        ],
+        [
+          "",
+          "1971",
+          "1970"
+        ],
+        [
+          "Sales",
+          "$133,333,000",
+          "$136,167,000"
+        ],
+        [
+          "Less federal and state excise taxes",
+          "40,611,000",
+          "42,723,000"
+        ],
+        [
+          "",
+          "92,722,000",
+          "93,444,000"
+        ],
+        [
+          "Cost of products sold",
+          "73,466,000",
+          "71,710,000"
+        ],
+        [
+          "",
+          "19,256,000",
+          "21,734,000"
+        ]
+      ],
+      "pngSha256": "9244965dc50905da17e46fdc127a2401dad03db3c8f67f1001dc65848c637c4d"
+    },
+    "associatedbrewing1971-funds": {
+      "page": 7,
+      "crop": [
+        342,
+        286,
+        916,
+        372
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "YEARS ENDED DECEMBER 31,",
+          ""
+        ],
+        [
+          "",
+          "1971",
+          "1970"
+        ],
+        [
+          "Working capital, January 1",
+          "$10,863,000",
+          "$11,192,000"
+        ],
+        [
+          "Funds provided:",
+          "",
+          ""
+        ],
+        [
+          "From operations:",
+          "",
+          ""
+        ],
+        [
+          "Income (loss) before extraordinary charge of $10,215,000 in 1971 and $1,091,000 in 1970",
+          "(756,000)",
+          "293,000"
+        ],
+        [
+          "Add depreciation and amortization which did not require the outlay of working capital in the current period",
+          "3,063,000",
+          "2,864,000"
+        ],
+        [
+          "Total from operations",
+          "2,307,000",
+          "3,157,000"
+        ],
+        [
+          "Net effect on working capital of extraordinary item",
+          "(345,000)",
+          "658,000"
+        ]
+      ],
+      "pngSha256": "6c66d5835cf59fd657157120637350a5128b74c9481a77d92992b5153a26fe2b"
+    },
+    "bannerindustries1978-income": {
+      "page": 15,
+      "crop": [
+        130,
+        170,
+        1088,
+        268
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1978",
+          "1977"
+        ],
+        [
+          "NET SALES AND REVENUES",
+          "$154,390,956",
+          "$122,819,872"
+        ],
+        [
+          "COSTS AND EXPENSES:",
+          "",
+          ""
+        ],
+        [
+          "Cost of sales and operating expenses",
+          "$127,378,731",
+          "$97,805,963"
+        ],
+        [
+          "Selling and administrative expenses",
+          "19,358,814",
+          "15,715,011"
+        ],
+        [
+          "Interest expense",
+          "2,450,587",
+          "1,697,385"
+        ],
+        [
+          "",
+          "$149,188,132",
+          "$115,218,359"
+        ]
+      ],
+      "pngSha256": "97405285362d447f876f4f8d055128fb688bc906efd42f6817bf39c6ea985858"
+    },
+    "bannerindustries1978-funds": {
+      "page": 16,
+      "crop": [
+        134,
+        170,
+        1080,
+        268
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1978",
+          "1977"
+        ],
+        [
+          "SOURCE OF FUNDS:",
+          "",
+          ""
+        ],
+        [
+          "Net income",
+          "$3,002,824",
+          "$4,221,513"
+        ],
+        [
+          "Add — items not requiring the current outlay of working capital:",
+          "",
+          ""
+        ],
+        [
+          "Depreciation and amortization",
+          "4,628,948",
+          "3,332,336"
+        ],
+        [
+          "Deferred Federal income taxes",
+          "160,000",
+          "220,000"
+        ],
+        [
+          "Funds provided from operations",
+          "$7,791,772",
+          "$7,773,849"
+        ],
+        [
+          "Long-term borrowings",
+          "16,000,000",
+          "12,079,800"
+        ]
+      ],
+      "pngSha256": "8f113a82f86fc4ec525687880ffed7f9c9649b0d42c8379809bc1d3f794c930a"
+    },
+    "bartonbrands1974-income": {
+      "page": 5,
+      "crop": [
+        222,
+        136,
+        1054,
+        260
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1974",
+          "1973"
+        ],
+        [
+          "Net Sales (Note 1)",
+          "$99,006,558",
+          "$102,131,057"
+        ],
+        [
+          "Cost of Sales (Note 1)",
+          "86,411,703",
+          "88,210,294"
+        ],
+        [
+          "Gross Profit on Sales",
+          "12,594,855",
+          "13,920,763"
+        ],
+        [
+          "Marketing and Administrative Expenses",
+          "10,522,471",
+          "11,208,601"
+        ],
+        [
+          "Operating Income",
+          "2,072,384",
+          "2,712,162"
+        ]
+      ],
+      "pngSha256": "98e86f6cd569052be81096c1912f6a2c4db43736b1756fe44f0f466bd83a8c33"
+    },
+    "bartonbrands1974-funds": {
+      "page": 8,
+      "crop": [
+        202,
+        132,
+        1042,
+        346
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1974",
+          "1973"
+        ],
+        [
+          "SOURCES OF WORKING CAPITAL",
+          "",
+          ""
+        ],
+        [
+          "From operations",
+          "",
+          ""
+        ],
+        [
+          "Net earnings",
+          "$1,590,711",
+          "$2,154,473"
+        ],
+        [
+          "Charges to earnings not using working capital",
+          "",
+          ""
+        ],
+        [
+          "Depreciation and amortization (Note 1)",
+          "521,013",
+          "554,457"
+        ],
+        [
+          "Increase in deferred income taxes (Note 1)",
+          "—",
+          "300,846"
+        ],
+        [
+          "Working capital provided from operations",
+          "2,111,724",
+          "3,009,776"
+        ],
+        [
+          "Decrease in prepaid expenses and deferred charges",
+          "—",
+          "170,587"
+        ]
+      ],
+      "pngSha256": "abe8bb6feee3486f7b935b45705b6a51779230f1d679ea71ef84d98af554e211"
+    },
+    "citystores1974-income": {
+      "page": 5,
+      "crop": [
+        54,
+        148,
+        1244,
+        324
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "52 Weeks Ended February 1, 1975",
+          "52 Weeks Ended February 2, 1974"
+        ],
+        [
+          "Sales (including leased departments)",
+          "$374,085,321",
+          "$373,266,577"
+        ],
+        [
+          "Deduct",
+          "",
+          ""
+        ],
+        [
+          "Cost of goods sold and operating expenses less carrying charges",
+          "371,359,816",
+          "362,250,409"
+        ],
+        [
+          "Depreciation and amortization",
+          "5,487,213",
+          "5,473,657"
+        ],
+        [
+          "Interest and debt expense",
+          "8,543,552",
+          "6,347,814"
+        ],
+        [
+          "",
+          "385,390,581",
+          "374,071,880"
+        ],
+        [
+          "(Loss) before items shown below",
+          "(11,305,260)",
+          "(805,303)"
+        ]
+      ],
+      "pngSha256": "473cdbaad54f97b1bc5b522c09cd2c5e716b251bd48b0fd0b6d2bb01f132745a"
+    },
+    "citystores1974-funds": {
+      "page": 8,
+      "crop": [
+        72,
+        214,
+        1238,
+        296
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "City Stores Company and Retail Subsidiaries",
+          "",
+          "City Stores Company and Subsidiaries",
+          ""
+        ],
+        [
+          "",
+          "52 Weeks Ended February 1, 1975",
+          "52 Weeks Ended February 2, 1974",
+          "52 Weeks Ended February 1, 1975",
+          "52 Weeks Ended February 2, 1974"
+        ],
+        [
+          "Funds Provided:",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "(Loss) before extraordinary credit",
+          "($5,605,000)",
+          "($282,000)",
+          "($5,605,000)",
+          "($282,000)"
+        ],
+        [
+          "Charges not requiring current outlay of working capital:",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Depreciation and amortization",
+          "5,029,000",
+          "5,012,000",
+          "5,487,000",
+          "5,474,000"
+        ],
+        [
+          "Additions to pension reserve and other non-current items",
+          "690,000",
+          "596,000",
+          "659,000",
+          "603,000"
+        ],
+        [
+          "Total funds provided from operations",
+          "114,000",
+          "5,326,000",
+          "541,000",
+          "5,795,000"
+        ],
+        [
+          "Disposals of property and equipment",
+          "23,000",
+          "10,000",
+          "913,000",
+          "145,000"
+        ]
+      ],
+      "pngSha256": "23de9bba29db832613c690cf849b943f64c0d288995451a6f357e71b45a58e61"
+    },
+    "generalcinema1991-income": {
+      "page": 32,
+      "crop": [
+        296,
+        234,
+        1074,
+        270
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Years ended October 31",
+          "1991",
+          "1990",
+          "1989"
+        ],
+        [
+          "Revenues",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Specialty retail revenues",
+          "$1,744,800",
+          "$1,688,611",
+          "$1,467,504"
+        ],
+        [
+          "Publishing revenues",
+          "911,484",
+          "935,937",
+          "885,722"
+        ],
+        [
+          "Insurance revenues",
+          "464,726",
+          "476,810",
+          "456,298"
+        ],
+        [
+          "Theatre revenues",
+          "466,767",
+          "460,919",
+          "446,300"
+        ],
+        [
+          "",
+          "3,587,777",
+          "3,562,277",
+          "3,255,824"
+        ]
+      ],
+      "pngSha256": "81a067f33f4a8eb739f2eba3f46c9230fe2c660045a055f53be29e423d4a83be"
+    },
+    "generalcinema1991-cash": {
+      "page": 33,
+      "crop": [
+        358,
+        248,
+        1070,
+        312
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Years ended October 31",
+          "1991",
+          "1990",
+          "1989"
+        ],
+        [
+          "Cash flows from operations",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Net earnings (loss) from continuing operations",
+          "($293,122)",
+          "$30,383",
+          "($136,327)"
+        ],
+        [
+          "Adjustments to reconcile net earnings to net cash provided by continuing operations:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Depreciation and amortization",
+          "315,177",
+          "174,050",
+          "170,152"
+        ],
+        [
+          "Provision for inventory valuation",
+          "38,916",
+          "20,269",
+          "48,725"
+        ],
+        [
+          "Non-cash interest",
+          "128,096",
+          "117,422",
+          "102,792"
+        ],
+        [
+          "Gains on sales of long-term assets",
+          "(1,098)",
+          "(129,298)",
+          "(82,864)"
+        ]
+      ],
+      "pngSha256": "6bb6edcbc23f08964cc64ca8924a151fa151ecfcebcf388d12377968c63771d8"
+    },
+    "franklinstores1970-income": {
+      "page": 10,
+      "crop": [
+        62,
+        514,
+        1272,
+        214
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "For the Fiscal Years ended June 30",
+          "1970",
+          "1969"
+        ],
+        [
+          "Net Sales",
+          "$131,585,603",
+          "$114,792,248"
+        ],
+        [
+          "Cost of Goods Sold",
+          "89,092,083",
+          "78,566,365"
+        ],
+        [
+          "Gross Profit on Sales",
+          "$42,493,520",
+          "$36,225,883"
+        ],
+        [
+          "Selling, General and Administrative Expenses",
+          "35,964,000",
+          "30,206,411"
+        ],
+        [
+          "Operating Profit—Before Depreciation and Amortization",
+          "$6,529,520",
+          "$6,019,472"
+        ]
+      ],
+      "pngSha256": "d584f3123026e56448ccbd00c7c74941ba84dacda9deb907f09d2b2395562d5b"
+    },
+    "franklinstores1970-funds": {
+      "page": 11,
+      "crop": [
+        20,
+        1140,
+        1270,
+        278
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Years ended June 30",
+          "1970",
+          "1969"
+        ],
+        [
+          "Working Capital at beginning of year",
+          "$14,374,229",
+          "$12,752,976"
+        ],
+        [
+          "Source of Funds:",
+          "",
+          ""
+        ],
+        [
+          "Net Earnings",
+          "$2,517,963",
+          "$2,689,496"
+        ],
+        [
+          "Depreciation and Amortization",
+          "1,642,057",
+          "1,496,811"
+        ],
+        [
+          "Cost of Land Sold",
+          "65,000",
+          "—"
+        ],
+        [
+          "Sale of Common Stock through options and acquisitions, etc.",
+          "115,328",
+          "1,025,772"
+        ],
+        [
+          "",
+          "$18,714,577",
+          "$17,965,055"
+        ]
+      ],
+      "pngSha256": "de0e56fd4022c171a8cff853daf744aea4a87eaaee7af80c4ca77afa6912d949"
+    },
+    "goldblattbros1975-income": {
+      "page": 7,
+      "crop": [
+        300,
+        252,
+        1132,
+        352
+      ],
+      "dpi": 160,
+      "headerRows": 4,
+      "cells": [
+        [
+          "Consolidated Statements of Income",
+          "",
+          ""
+        ],
+        [
+          "for the fiscal years ended January 31, 1976 and January 25, 1975",
+          "Fiscal Year",
+          ""
+        ],
+        [
+          "",
+          "1975",
+          "1974"
+        ],
+        [
+          "",
+          "(53 Weeks)",
+          "(52 Weeks)"
+        ],
+        [
+          "NET SALES (excluding leased department sales)",
+          "$269,722,766",
+          "$264,431,805"
+        ],
+        [
+          "LESS:",
+          "",
+          ""
+        ],
+        [
+          "Cost of goods sold (including reductions of $629,000 in 1975 as compared with $1,231,000 in 1974 resulting from LIFO inventory liquidations—Note 8) and expenses exclusive of items listed below (Note 3)",
+          "$189,433,431",
+          "$187,282,417"
+        ],
+        [
+          "Salaries, wages and employee benefits",
+          "60,011,190",
+          "58,664,081"
+        ],
+        [
+          "Contribution to the Savings and Profit Sharing Plan",
+          "306,142",
+          "—"
+        ],
+        [
+          "Depreciation and amortization",
+          "2,272,943",
+          "2,241,485"
+        ]
+      ],
+      "pngSha256": "42c4173ee91eeb05a55280cee3b67a68cb7f5225a5e91265f32cf509a88dc21e"
+    },
+    "goldblattbros1975-funds": {
+      "page": 10,
+      "crop": [
+        282,
+        254,
+        1130,
+        292
+      ],
+      "dpi": 160,
+      "headerRows": 4,
+      "cells": [
+        [
+          "Consolidated Statements of Changes in Financial Position",
+          "",
+          ""
+        ],
+        [
+          "for the fiscal years ended January 31, 1976 and January 25, 1975",
+          "Fiscal Year",
+          ""
+        ],
+        [
+          "",
+          "1975",
+          "1974"
+        ],
+        [
+          "SOURCES OF FUNDS:",
+          "(53 weeks)",
+          "(52 weeks)"
+        ],
+        [
+          "Funds provided by operations—",
+          "",
+          ""
+        ],
+        [
+          "Net income",
+          "$1,695,061",
+          "$236,324"
+        ],
+        [
+          "Depreciation and amortization",
+          "2,272,943",
+          "2,241,485"
+        ],
+        [
+          "Deferred income taxes arising from accelerated depreciation",
+          "368,931",
+          "336,000"
+        ],
+        [
+          "Deferred investment tax credit on property additions, net of amortization",
+          "(7,028)",
+          "11,018"
+        ],
+        [
+          "",
+          "$4,329,907",
+          "$2,824,827"
+        ]
+      ],
+      "pngSha256": "3619ff98b56d60125ca7219baa11e2181cfd6433289cd2205d47e2913e9c7d5d"
+    },
+    "bobbiebrooks1975-income": {
+      "page": 6,
+      "crop": [
+        104,
+        352,
+        1160,
+        374
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "For the Years Ended April 30,",
+          ""
+        ],
+        [
+          "",
+          "1975",
+          "1974"
+        ],
+        [
+          "Net sales — continuing operations",
+          "$175,704,000",
+          "$177,607,000"
+        ],
+        [
+          "Costs and expenses:",
+          "",
+          ""
+        ],
+        [
+          "Cost of sales",
+          "131,278,000",
+          "125,978,000"
+        ],
+        [
+          "Selling, general and administrative",
+          "45,356,000",
+          "42,972,000"
+        ],
+        [
+          "Interest",
+          "5,832,000",
+          "4,504,000"
+        ],
+        [
+          "Other income",
+          "(351,000)",
+          "(345,000)"
+        ],
+        [
+          "",
+          "182,115,000",
+          "173,109,000"
+        ]
+      ],
+      "pngSha256": "dfd50f98fa4bd0901aa2e53ddecaa7f37134182a65bc9e805b8c5cd34b655329"
+    },
+    "bobbiebrooks1975-funds": {
+      "page": 7,
+      "crop": [
+        96,
+        728,
+        1166,
+        352
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Consolidated Statement of Changes in Financial Position",
+          "",
+          ""
+        ],
+        [
+          "Sources of working capital:",
+          "",
+          ""
+        ],
+        [
+          "Provided by (applied to) operations:",
+          "",
+          ""
+        ],
+        [
+          "Net income (loss)",
+          "$(5,727,000)",
+          "$109,000"
+        ],
+        [
+          "Items not involving working capital:",
+          "",
+          ""
+        ],
+        [
+          "Depreciation",
+          "3,088,000",
+          "3,191,000"
+        ],
+        [
+          "Deferred income taxes",
+          "(225,000)",
+          "447,000"
+        ],
+        [
+          "Goodwill written-off",
+          "255,000",
+          "—"
+        ],
+        [
+          "Other",
+          "(100,000)",
+          "67,000"
+        ],
+        [
+          "Total provided by (applied to) operations",
+          "(2,709,000)",
+          "3,814,000"
+        ]
+      ],
+      "pngSha256": "ad67fabfd2dd804bbdf6a77939b1323f1711421cbf0716080d192240954499e3"
+    }
+  }
+}

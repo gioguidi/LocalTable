@@ -372,6 +372,73 @@ test("a damaged glyph requires all readers, immutable peers and exact conversion
   }
 });
 
+test("a verified amount beside a gridline stays inspectable and requires manual insertion",async()=>{
+  for (const [a,b,n,percent=false] of [
+    ["$80","| $80",80],["-24.80","| -24.80 |",-24.8],["(60)","(60) |",-60],
+    ["0","0 |",0],["12,345","| 12,345",12345],["2.5%","| 2.5%",.025,true],
+    ["-4%","-4% |",-.04,true]
+  ]) {
+    const x=sample(a,b,n);
+    if (a.includes(",")) x.report.groupedUS.push([1,1]);
+    x.payload.percent[1][1]=percent;
+    const {$}=await exercise(x,false,b);
+    assert.equal($("reviewChoices").hidden,true,b);
+    assert.match($("confidence").textContent,/alignment/);
+    $("resolvedChoices").onclick();
+    assert.equal($("tessText").textContent,b);
+    assert.match($("decisionReason").textContent,/vertical line/);
+  }
+});
+
+test("gridline checks preserve ambiguous strokes, numeric warnings and contrary evidence",async()=>{
+  for (const [a,b,n,percent=false] of [
+    ["12","12|",12],["12","|12",12],["12","1 | 2",12],["12","| 12 3",12],
+    ["12","| 12%",12],["12","| $12",12],["-12","| 12",-12],["-12","| -12",12],
+    ["12.1","| 12.10",12.1],["12,345","| 12,345",12345],["12","| 12","12"],
+    ["12%","| 12%",12,true],["12%","| 12%",.12],["12","| 12",.12,true]
+  ]) {
+    const x=sample(a,b,n);
+    x.payload.percent[1][1]=percent;
+    const {$}=await exercise(x,false,b);
+    assert.equal($("reviewChoices").hidden,false,b);
+  }
+  for (const change of [
+    x=>{x.decision.corroborated=false;},x=>{x.decision.contested=true;},
+    x=>{x.decision.corroborated=false;x.decision.crossCheck="12";},
+    x=>{x.decision.crossCheck="121";},x=>{x.decision.cropRepeat="121";},
+    x=>{x.decision.previousCheck="121";},x=>{x.decision.targetedRetry=true;},
+    x=>{x.table.layoutWarning=true;},x=>{x.table.estimated=true;},x=>{x.table.recovered=true;},
+    x=>{x.table.fallback=true;},x=>{x.table.thirdReaderWarning="Reader unavailable";},
+    x=>{x.report.ambiguous=[[1,1]];},x=>{x.report.different=1;}
+  ]) {
+    const x=sample("12","12 |",12);
+    change(x);
+    const {$}=await exercise(x,false,change);
+    assert.equal($("reviewChoices").hidden,false,String(change));
+  }
+});
+
+test("a separate crop can confirm a gridline amount only for the current conversion",async()=>{
+  for (const evidence of [{cropConfirmed:true},{cropRepeat:"180"}]) {
+    const x=sample("180","| 180",180);
+    Object.assign(x.decision,{corroborated:false,...evidence});
+    const {$,writes,flush,state,toggle}=await pane(()=>structuredClone(x.payload));
+    state.scan={tables:[x.table]};
+    toggle("autoInsert");
+    $("paste").onclick();
+    await flush(); await flush();
+    const cell=$("grid").tBodies[0].rows[1].cells[2];
+    assert.equal(cell.classList.contains("flag"),false);
+    assert.equal(writes.length,0);
+    x.payload.values[1][1]=18;
+    $("insert").onclick();
+    await flush();
+    assert.equal(cell.classList.contains("flag"),true);
+    assert.equal(writes.length,0);
+    assert.equal($("insert").textContent,"Insert anyway");
+  }
+});
+
 test("unambiguous fixed-point amounts keep the printed digits, units, and precision",async()=>{
   for (const [first,second,value,percent=false] of [
     ["1 234,56","1234,56",1234.56],

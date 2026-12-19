@@ -39,6 +39,81 @@ class LayoutTests(unittest.TestCase):
         self.assertGreater(grid[0][0][0],8)
         self.assertEqual([box[0] for box in grid[0][1:]],[box[0] for box in grid[1][1:]])
 
+    @staticmethod
+    def accounting():
+        image = Image.new("L", (480, 146), 255)
+        for offset in (0, 150):
+            # Isolated year, then right-aligned values with occasional currency marks.
+            for x in range(245, 266, 5):
+                image.paste(20, (x + offset, 8, x + offset + 3, 20))
+            for y in (36, 64, 92, 120):
+                for x in range(280, 311, 5):
+                    image.paste(20, (x + offset, y, x + offset + 3, y + 12))
+                if y in (36, 120):
+                    image.paste(20, (200 + offset, y, 206 + offset, y + 12))
+                for x in range(20, 86, 5):
+                    image.paste(20, (x, y, x + 3, y + 12))
+        return image
+
+    def test_centered_headings_do_not_turn_currency_padding_into_columns(self):
+        image = self.accounting()
+        prior, = detect(image, repair=False)
+        self.assertEqual(len(prior[0]), 5)
+        grid, = detect(image)
+        self.assertEqual([len(row) for row in grid], [3]*5)
+        for row in grid:
+            for c, left in enumerate((200, 350), 1):
+                self.assertLess(row[c][0], left)
+                self.assertGreater(row[c][2], left + 112)
+
+    def test_separate_blocks_keep_their_original_columns(self):
+        single = self.accounting()
+        pair = Image.new("L", (single.width, 2*single.height + 40), 255)
+        pair.paste(single, (0, 0))
+        pair.paste(single, (0, single.height + 40))
+        self.assertEqual([len(grid[0]) for grid in detect(pair)], [5, 5])
+
+    def test_narrow_populated_columns_or_masked_values_are_not_merged(self):
+        for case in ("regular", "uneven", "under heading", "redaction"):
+            image = self.accounting()
+            if case == "regular":
+                for x in (200, 350):
+                    for y in (64, 92):
+                        image.paste(20, (x, y, x+6, y+12))
+            elif case == "uneven":
+                image.paste(255, (200, 36, 206, 48))
+            elif case == "under heading":
+                image.paste(20, (249, 64, 254, 76))
+            else:
+                image.paste(0, (280, 64, 313, 76))
+            grid, = detect(image)
+            self.assertGreater(len(grid[0]), 3, case)
+
+    def test_only_an_outdented_heading_extends_into_the_gap_before_values(self):
+        for indent in (0, 20):
+            image = Image.new("L", (400, 132), 255)
+            for y in (10, 40, 70, 100):
+                if y == 40:
+                    spans = [(20, 211)]
+                else:
+                    spans = [(20 + (indent if y == 70 else 0), 101), (240, 276), (320, 356)]
+                for left, right in spans:
+                    for x in range(left, right, 5):
+                        image.paste(20, (x, y, x+3, y+12))
+            # A hanging indent by itself can be a continuation. Neither
+            # fallback nor an unrelated colon may move the following rows.
+            self.assertEqual(len(detect(image)[0]), 3)
+            self.assertEqual(len(detect(image, headings=[(100, 12)])[0]), 3)
+            grid, = detect(image, headings=[(100, 45)])
+            if indent:
+                self.assertEqual(len(grid), 4)
+                self.assertLess(grid[0][0][2], 210)
+                self.assertGreater(grid[1][0][2], 210)
+                self.assertEqual(grid[1][0][2], grid[1][1][0])
+                self.assertEqual(grid[0][0][2], grid[2][0][2])
+            else:
+                self.assertEqual(len(grid), 3)
+
     def test_fixture_positions(self):
         for path in (ROOT / "Tests/ReaderFixtures").glob("*.png"):
             with self.subTest(image=path.stem):

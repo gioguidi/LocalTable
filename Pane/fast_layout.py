@@ -63,7 +63,44 @@ def _row_bands(mask):
         yield block
 
 
-def _grid(mask, rows, source):
+def _accounting_columns(columns, bands, height, source):
+    """Spot centered headings isolated between a currency mark and a right-aligned value."""
+    header = bands[0][2]
+    if not 2 <= len(header) <= 8 or len(columns) != 1 + 3 * len(header) or len(bands) > 160:
+        return columns
+    groups = zip(columns[1::3], columns[2::3], columns[3::3])
+    joined = [columns[0]]
+    symbols = []
+    for mark, title, amount in groups:
+        left, right = mark[0], amount[1]
+        if (title not in header or mark[1] - left >= .8 * height
+                or abs((title[0] + title[1]) - (left + right)) > height
+                or not 1.2 * height <= title[1] - title[0] <= 3 * height
+                or right - amount[0] < 1.2 * height):
+            return columns
+        # The middle projection must come exclusively from the heading.
+        rows, currency = 0, []
+        for top, _, spans in bands[1:]:
+            if any(a < title[1] and b > title[0] for a, b in spans):
+                return columns
+            value = any(amount[0] <= a and right - height <= b <= right for a, b in spans)
+            if any(left <= a < mark[1] for a, b in spans):
+                if not value:
+                    return columns
+                currency.append(top)
+            rows += value
+        if rows < 3 or not 0 < len(currency) < rows or (symbols and currency != symbols):
+            return columns
+        symbols = currency
+        joined.append([left, right])
+    # A wider crop must never combine a mask with adjacent ink.
+    if any(redacted(source, (a, top, b, bottom)) for top, bottom, spans in bands
+           for a, b in spans if a >= joined[1][0]):
+        return columns
+    return joined
+
+
+def _grid(mask, rows, source, single, headings):
     height = median(b - a for a, b in rows)
     gap = max(4, round(.8 * height))
     # Single uninterrupted lines are often captions or section headings. Do
@@ -80,6 +117,8 @@ def _grid(mask, rows, source):
             for left, right in spans:
                 projection[left:right] = [1] * (right - left)
     columns = _runs(projection, gap)
+    if single and bands:
+        columns = _accounting_columns(columns, bands, height, source)
     # A currency glyph separated by accounting padding belongs to the amount
     # on its right. Preserve narrow single digits in otherwise narrow columns.
     merged = []
@@ -95,8 +134,20 @@ def _grid(mask, rows, source):
     breaks = [(left[1] + right[0]) // 2 for left, right in zip(columns, columns[1:])]
     edges = [max(0, columns[0][0] - gap)] + breaks + [min(mask.width, columns[-1][-1] + gap)]
     grid = []
-    for top, bottom, spans in bands:
-        if len(spans) == 1 and any(spans[0][0] < divider < spans[0][1] for divider in breaks):
+    for index, (top, bottom, spans) in enumerate(bands):
+        # An outdented section heading can extend past the midpoint of the
+        # whitespace between the label and the first amount column.
+        # Hanging indents also occur on wrapped descriptions. Require a
+        # printed section marker in the transcript on this specific line.
+        below = bands[index + 1][2] if index + 1 < len(bands) else []
+        heading = (single and grid and len(columns) >= 3 and len(spans) == 1
+                   and len(below) >= 2 and below[0][0] >= spans[0][0] + .5 * height
+                   and below[-1][0] >= columns[1][0]
+                   and spans[0][0] <= columns[0][0] + gap and breaks[0] < spans[0][1]
+                   and spans[0][1] + gap < columns[1][0]
+                   and any(top <= y < bottom and spans[0][0] <= x < spans[0][1]
+                           for x, y in headings))
+        if not heading and len(spans) == 1 and any(spans[0][0] < divider < spans[0][1] for divider in breaks):
             continue
         if not grid and len(spans) == 1 and spans[0][0] > columns[0][1]:
             continue
@@ -104,6 +155,11 @@ def _grid(mask, rows, source):
         # for antialiased glyph edges but avoid adjoining ruled lines.
         y0, y1 = max(0, top - 3), min(mask.height, bottom + 3)
         row = [[x0, y0, x1, y1] for x0, x1 in zip(edges, edges[1:])]
+        if heading:
+            if redacted(source, row[0]) or redacted(source, row[1]):
+                continue
+            row[0][0] = min(row[0][0], max(0, spans[0][0] - gap))
+            row[0][2] = row[1][0] = spans[0][1] + gap
         # Section headings may be outdented relative to the data rows
         # used to locate columns. Include the full heading in its own
         # crop without moving a divider or widening neighboring rows.
@@ -131,19 +187,20 @@ def _text_mask(image):
     return image, mask
 
 
-def _tables(mask, source=None):
-    for rows in _row_bands(mask):
-        grid = _grid(mask, rows, source)
+def _tables(mask, source=None, *, repair=False, headings=()):
+    blocks = list(_row_bands(mask))
+    for rows in blocks:
+        grid = _grid(mask, rows, source, single=repair and len(blocks) == 1, headings=headings)
         if grid:
             yield rows, grid
 
 
-def detect(image):
+def detect(image, *, repair=True, headings=()):
     """Return nested tables, rows and cell rectangles in source-pixel space."""
     if image.width < 20 or image.height < 10 or max(image.size) > 4096:
         return []
     _, mask = _text_mask(image)
-    return [grid for _, grid in _tables(mask, image)]
+    return [grid for _, grid in _tables(mask, image, repair=repair, headings=headings)]
 
 
 def enlargement(image):

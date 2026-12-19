@@ -11,7 +11,38 @@ The default set has **16 distinct excerpts, 401 amounts, and 26 images**. The tw
 
 The three development sets below contain **41 images of 25 excerpts** and **1,074 scored amount positions**. They use reviewed layout maps. The [18 previous independent images](independent/README.md) now serve as development cases with fixed positions.
 
-For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [validation](../../docs/VALIDATION.md) for results and limitations.
+For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
+
+## Version 2.3
+
+The 310 new public crops include [140 filing tables](filings23/README.md), [60 scans of printed annual reports](scans23/README.md), and [50 photographs and 60 textbook tables](photos23/README.md). Rebuild each group using its own pinned inputs. The development and initial test sets contain 95 and 165 tables respectively. One filing in the first test prompted a correction. Treat that set as a regression check for the revised reader. We tested the revision separately on 50 additional filings from ten new companies. Use new sources for subsequent independent evaluations.
+
+Use a separate checkout and staged runtime for each tag, copies of the same input directories, and the same optional reader and layout model. Run sequentially after preparation. The following example reads and scores the financial test group. Repeat it with each remaining group directory.
+
+```sh
+python3.13 -IBS - <<'READER'
+from pathlib import Path
+import json, sys
+runtime = Path("dist/pane/stage").resolve()
+work = Path("dist/financial-test").resolve()
+sys.path[:0] = [str(runtime), str(Path("Tests/PublicFilings").resolve())]
+import benchmark
+benchmark.check_runtime(runtime)
+benchmark.read_images(runtime, work, json.loads((work / "images.json").read_bytes()))
+READER
+python3.13 -IBS Tests/PublicFilings/independent.py --work dist/financial-test
+```
+
+With completed group directories under `dist/old` and `dist/new`, use the same scorer for both versions. The first command measures signed numbers at printed coordinates and whole tables. The second adds position-independent recovery, unique row and column matches, and warning counts. Repeat with only `financial-reserve` for the independent check, and with the four `-dev` groups for development results. Compare explicit header and row-label cells only. This diagnostic cannot infer missing context from a spanning year or section title.
+
+```sh
+python3.13 -IBS Tests/PublicFilings/compare.py dist/old dist/new \
+  financial-test scans-test photos-test textbook-test
+python3.13 -IBS Tests/PublicFilings/quality.py dist/old dist/new \
+  financial-test scans-test photos-test textbook-test
+python3.13 -IBS Tests/PublicFilings/compare.py dist/old dist/new financial-reserve
+python3.13 -IBS Tests/PublicFilings/quality.py dist/old dist/new financial-reserve
+```
 
 ## Version 2.2
 
@@ -27,7 +58,7 @@ python3.13 -IBS Tests/PublicFilings/compare.py dist/old dist/new \
   extra-dev extra-held paper-final camera-final education-final
 ```
 
-The [comparison](compare.py) rechecks images, scores, and references. It reports groups separately, then pools counts over images and amounts. It uses a paired bootstrap by source document to show how much the observed differences depend on which sources were included. See [validation](../../docs/VALIDATION.md) for the limits of this comparison.
+The [comparison](compare.py) rechecks images, scores, and references. It reports groups separately, then pools counts over images and amounts. It uses a paired bootstrap by source document to show how much the observed differences depend on which sources were included. See [2.2 validation](../../docs/VALIDATION-2.2.md) for the limits of this comparison.
 
 ## Prepare the images
 

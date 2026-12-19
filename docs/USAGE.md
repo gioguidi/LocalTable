@@ -49,6 +49,8 @@ Orange cells in the draft need a second look. **Review choices** shows the avail
 
 For example, one reader might see `6,341` and another `6.341`. In **Automatic** mode, LocalTable can resolve that difference when Apple Vision and [PP-OCRv5](INSTALL.md#optional-third-reader) agree on the comma, other amounts in the column support it, and conversion confirms the exact signed integer. A disagreement about the digits or sign still needs review.
 
+A table border can look like a vertical bar beside a number. When the only difference is a detached bar, another reading agrees, and Excel conversion confirms the value, **View resolved** may show the decision. Check the alignment before inserting. If two crops include a possible border and the original number is restored from the full image, the cell stays highlighted for review.
+
 If two readers give different plausible numbers (e.g., `14` and `(14)`), the pane suggests a value and waits for you. Unresolved separators, mixed percentage conventions, and unexpected numbers stored as text also pause Auto-insert. For stacked tables, check every flagged table. Choose **Insert anyway** only if you want to keep the flagged values. You can edit the draft without scanning again.
 
 A wrapped date or a caption split across columns can move every amount into the wrong period. If the reader rebuilds a grid, automatic insertion pauses unless the original grid, positioned text, and detected columns agree. Check rebuilt dates, missing rows, and table boundaries. Disputed amounts cannot confirm one another. A spelling change can also pause insertion, even in a short heading or a middle column.

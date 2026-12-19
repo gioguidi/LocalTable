@@ -166,6 +166,72 @@ def printed_crop(image, box):
                        Image.Resampling.LANCZOS)
 
 
+_PERIOD = re.compile(r"(?:19|20)[0-9]{2}")
+_FIGURE = re.compile(r"[$€£¥]? *(?:[-+−]?[0-9][0-9,.]*|\([0-9][0-9,.]*\)) *(?:%|[$€£¥])?")
+
+
+def _split_annual_grid(image, table, lines):
+    """Repartition whole printed lines when a year shares a column with a label or another year."""
+    cells, boxes = table["cells"], table.get("boxes")
+    if (not boxes or len(boxes) != len(cells) or not 4 <= len(cells) <= 100
+            or len(lines) > 600 or not 2 <= len(cells[0]) <= 8):
+        return
+    header = cells[0]
+    if (not _PERIOD.fullmatch(header[0])
+            and not any(len(_PERIOD.findall(field)) > 1 for field in header)):
+        return
+    # Trust the original row boundaries only when each row has one extent
+    # and the complete transcript agrees, including punctuation and signs.
+    if any(not s or len(s) > 512 for s, _, _ in lines):
+        return
+    grid, bounds = [], []
+    full = 0
+    used = 0
+    for i, (row, crops) in enumerate(zip(cells, boxes)):
+        spans = {(b[1], b[3]) for b in crops if b}
+        if len(spans) != 1:
+            return
+        top, bottom = spans.pop()
+        if not 0 <= top < bottom <= image.height or (i and top < bounds[-1][0][3]):
+            return
+        parts = sorted((x, s) for s, x, y in lines if top <= y < bottom)
+        used += len(parts)
+        if (not parts or not all(0 <= x < image.width for x, _ in parts)
+                or " ".join(s for _, s in parts) != " ".join(s for s in row if s)):
+            return
+        if i == 0:
+            years = [(x,int(s)) for x,s in parts if _PERIOD.fullmatch(s)]
+            if not 2 <= len(years) <= 6:
+                return
+            steps = {b-a for (_,a),(_,b) in zip(years,years[1:])}
+            gaps = [b-a for (a,_),(b,_) in zip(years,years[1:])]
+            pitch = median(gaps)
+            if steps not in ({1},{-1}) or pitch < 30 or any(abs(g-pitch)>.1*pitch for g in gaps):
+                return
+            cuts = [round(x - pitch/2) for x,_ in years]
+            if cuts[0] < .2*image.width or abs(years[-1][0]+pitch/2-image.width)>.25*pitch:
+                return
+            edges = [0]+cuts+[image.width]
+        fields = [" ".join(s for x,s in parts if a <= x < b) for a,b in zip(edges,edges[1:])]
+        if i == 0:
+            if fields[1:] != [str(y) for _,y in years]:
+                return
+        elif any(fields[1:]):
+            # An isolated minus just left of a cut could belong to the
+            # first amount. Never move it into the label or lose its sign.
+            if (fields[0].rstrip().endswith(("-", "−", "–", "—", "+", "(", "$", "€", "£", "¥", "%"))
+                    or not all(_FIGURE.fullmatch(s) for s in fields[1:])):
+                return
+            full += 1
+        grid.append(fields)
+        bounds.append([[l,top,r,bottom] for l,r in zip(edges,edges[1:])])
+    if (used != len(lines) or full < 3 or grid == cells
+            or not any(row[1] and any(c.isalpha() for c in row[0]) for row in grid[1:])):
+        return
+    return [{"cells":grid,"boxes":bounds,"recovered":True,"estimated":True,
+             "layoutWarning":True,"fallback":False,"_statement":True}]
+
+
 def separate_periods(table, lines):
     """Repair a native column containing two years and their merged amounts."""
     cells, boxes = table["cells"], table.get("boxes")
@@ -211,14 +277,22 @@ def recover(image, request):
     """Return replacement grids only for a single demonstrably damaged layout."""
     existing = request.get("tables",[])
     lines = request.get("lines",[])
-    if (image.mode != "L" or not 250 <= image.width <= 4096 or not 100 <= image.height <= 4096
+    if (image.mode != "L" or not 250 <= image.width <= 4096 or not 60 <= image.height <= 4096
             or image.width*image.height > 4_000_000 or len(existing)>1 or len(lines)>2000
             or request.get("factor",1) != 1):
         return None
     if existing and not existing[0].get("estimated") and lines:
-        periods = separate_periods(existing[0], lines)
+        periods = _split_annual_grid(image, existing[0], lines)
+        if not periods and image.height >= 100:
+            periods = separate_periods(existing[0], lines)
         if periods:
+            # A split could otherwise hide part of a masked cell from the crop reader.
+            for table in existing + periods:
+                if any(fast_layout.redacted(image, box) for row in table["boxes"] for box in row):
+                    return None
             return periods
+    if image.height < 100:
+        return None
     # Limit CPU spent probing geometry. The reader separately enforces a
     # wall-clock deadline, including any delays from simultaneous scans.
     start = time.process_time()
@@ -251,7 +325,9 @@ def recover(image, request):
     # The ordinary splitter may already have separated two stacked tables
     # or located every amount under a spanning caption. Never sacrifice that
     # layout merely because Vision merged headings or omitted the caption.
-    prior = fast_layout.detect(image)
+    # Compare independent ink columns before combining accounting gutters.
+    # A repaired projection cannot itself confirm the same repair.
+    prior = fast_layout.detect(image, repair=False)
     if len(prior)>1:
         return None
     if prior and len(prior[0][0]) >= len(bounds[0]):

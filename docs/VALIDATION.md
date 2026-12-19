@@ -1,73 +1,79 @@
-# LocalTable 2.2 validation
+# LocalTable 2.3 validation
 
-**Use the preview to check the whole table.** Version 2.2 placed 117 more numbers correctly than 2.1 across 150 fresh images. Most gains came from financial reports. Just 23 of 150 tables matched completely, including labels and headings. A correct number under the wrong year remains a serious risk.
+**Check the headings and column alignment before inserting.** LocalTable 2.3 recovered more numbers in these tests. A correct transcription can still land under the wrong heading, and that kind of mistake often has no orange cell warning.
 
-[Rebuild and compare](../Tests/PublicFilings/README.md#version-22) · [Install](INSTALL.md) · [Earlier results](VALIDATION-2.1.md)
+## Independent check on 50 new financial tables
 
-## Final test on 150 fresh images
+After the first test prompted a fix, we froze the revised reader and tested it on [five excerpts from each of ten other companies](../Tests/PublicFilings/filings23/README.md#replication-sample). Both versions received the same image pixels. Neither received the PDF text or reference answers.
 
-Both readers saw identical pixels. The test used Automatic number mode, with PP-OCRv5 enabled on both versions. The final 2.2 build also had the financial layout model. Neither build received PDF text, workbook data, or reference answers.
-
-| Source | Images | 2.1 correct numbers | 2.2 correct numbers | Whole tables, 2.1 → 2.2 |
-| --- | ---: | ---: | ---: | ---: |
-| [US reports from six issuers](../Tests/PublicFilings/filings22/README.md) | 50 | 389/752 (51.7%) | 489/752 (65.0%) | 4 → 8 |
-| [Historical paper, 20 companies](../Tests/PublicFilings/scans22/README.md) | 40 | 50/287 (17.4%) | 67/287 (23.3%) | 0 → 0 |
-| [TabRecSet photographs](../Tests/PublicFilings/photos22/README.md) | 30 | 295/389 (75.8%) | 295/389 (75.8%) | 5 → 5 |
-| [OpenStax macroeconomics exercises](../Tests/PublicFilings/photos22/README.md) | 30 | 527/580 (90.9%) | 527/580 (90.9%) | 10 → 10 |
-| **Total** | **150** | **1,261/2,008 (62.8%)** | **1,378/2,008 (68.6%)** | **19 → 23** |
-
-The [fixed-position scorer](../Tests/PublicFilings/independent.py) requires a numeric Excel value at the printed coordinates, with its original sign, scale, and percentage flag. A number left as text earns no credit. A whole table also needs the right dimensions, headers, labels, currency marks, blanks, and dashes. Two photos had no usable output in either build. Both count in the totals.
-
-| What happened | 2.1 | 2.2 |
+| Result | 2.2 | 2.3 |
 | --- | ---: | ---: |
-| Correct row and column counts | 86 | 99 |
-| Correct dimensions and all amounts in place | 50 | 61 |
-| Correct negative numbers | 88/131 | 96/131 |
-| Wrong number at an expected position | 205 | 180 |
-| Of those, without an orange OCR mark | 155 | 138 |
-| Expected amount left as text / missing | 213 / 329 | 175 / 275 |
-| Extra numeric entries outside the targets | 201 | 168 |
-| Correct numbers marked orange | 448/1,261 | 466/1,378 |
-| Simulated automatic inserts / incorrect | 1 / 0 | 1 / 0 |
-| Median / 95th percentile / maximum seconds | 1.99 / 3.10 / 4.12 | 2.06 / 3.29 / 6.51 |
+| Correct numeric values in the right cells | 774/1,020 (75.9%) | 792/1,020 (77.6%) |
+| Correct amounts with an orange flag | 96/774 (12.4%) | 106/792 (13.4%) |
+| Wrong numbers without an orange flag | 45 | 45 |
+| Right dimensions and all amounts correct | 25/50 | 25/50 |
+| Whole tables correct | 4/50 | 4/50 |
+| Median / 95th percentile / maximum | 2.21 / 3.34 / 3.65 s | 2.01 / 3.67 / 4.54 s |
 
-The count of correct figures with orange marks **increased by 18**. Their share fell from 35.5% to 33.8%. The replay counts orange OCR marks separately from other number warnings and the warning for the whole grid. A misplaced figure need not trigger an individual warning. The one automatic insert was a textbook example. One attempt cannot establish safety. Keep Auto-insert off for financial work.
+All 18 additional correct amounts came from one Xcel Energy schedule. The estimated improvement was 1.76 percentage points, with a paired 95% bootstrap interval of 0 to 5.24 points across issuers. This gives limited evidence of an improvement across different companies. Neither version attempted an automatic insert.
 
-The overall gain was **5.83 percentage points**. A paired bootstrap with 10,000 draws over 57 document or photo groups put the middle 95% of differences between +1.35 and +12.90 points. Grouping all photos together gave +1.39 to +14.56 points. These intervals describe variation in this selected mix. They cannot predict accuracy on an arbitrary scan. One textbook contributed 580 numbers. Photos were identified by sight and may share source material. The textbook shares authors and a publisher with an earlier book. The 40 historical scans have no explicit minus signs. Eight asterisk-marked decreases are text targets.
+Seven of the newly recovered amounts had an orange flag. Among previously correct amounts, four gained a flag and one lost a flag. The new warning rule alone changed no flags here. In both builds, all 45 wrong numbers without orange were on tables with incorrect dimensions.
 
-## How the model earned its place
+## Mixed sample of 165 tables
 
-[Microsoft Table Transformer Fin](../Tests/StructureModel/README.md) proposes row and column boundaries. Apple Vision supplies the initial text. The local crop readers can check disagreements. The model never generates replacement amounts. Both new repair paths require review.
+The first candidate scored 1,824 of 2,469 amounts. It treated hanging indents as extra rows on a filing and lost 18 correct values. Eleven wrong positions on that schedule had no orange mark. The table still required review. We changed the rule to require a printed section heading ending in a colon on that line. **The following rerun is a regression test.** The filing that triggered the change remains in the totals.
 
-We reran the same 2.2 reader with only the layout model removed. On the 50 fresh filings, placement fell from 489 to 389 correct amounts and complete tables from eight to four. The model added about 0.22 seconds to the median on that set. The model file is 115,844,179 bytes. The isolated worker used about 500 MiB of peak resident memory in a separate one-image check.
+| Source | Images | 2.2 correct numbers | 2.3 correct numbers | Whole tables, 2.2 → 2.3 |
+| --- | ---: | ---: | ---: | ---: |
+| [Digital filings](../Tests/PublicFilings/filings23/README.md) | 55 | 678/969 (70.0%) | 690/969 (71.2%) | 9 → 10 |
+| [Scans of printed reports](../Tests/PublicFilings/scans23/README.md) | 40 | 262/455 (57.6%) | 268/455 (58.9%) | 4 → 4 |
+| [TabRecSet photos](../Tests/PublicFilings/photos23/README.md) | 30 | 218/316 (69.0%) | 218/316 (69.0%) | 2 → 2 |
+| [OpenStax statistics tables](../Tests/PublicFilings/photos23/README.md) | 40 | 644/729 (88.3%) | 666/729 (91.4%) | 13 → 15 |
+| **Total** | **165** | **1,802/2,469 (73.0%)** | **1,842/2,469 (74.6%)** | **28 → 31** |
 
-Across the 50 fresh and 57 earlier evaluation filings combined, enabling the model raised placement from 1,129 to 1,306 of 1,727, reduced wrong positions from 174 to 126, and increased the median from 1.88 to 2.25 seconds. This combined comparison includes previously inspected data.
+Ten tables improved on numeric placement. No previously correct amount was lost. The gain was 1.62 percentage points, with a paired 95% bootstrap interval of 0 to 3.03 points when grouping by source. The interval describes this sample and cannot remove the effect of reusing a test case. Both versions failed to read one photo. We included it in the totals.
 
-On 150 earlier filing images, the general and financial Table Transformer variants got the dimensions right 138 and 147 times respectively. The previous reader got 102 right. Neither model reliably recovered paper layouts. A separate four-second on-device Apple Foundation Models pilot got both dimensions right on zero of 12 earlier crops, with one timeout. The previous reader got four right. This small pilot tested only grid dimensions.
+| Measure | 2.2 | 2.3 |
+| --- | ---: | ---: |
+| Correct dimensions | 128/165 | 129/165 |
+| Right dimensions and all amounts correct | 69/165 | 75/165 |
+| Negative amounts correct | 129/191 | 129/191 |
+| Missing / returned as text / wrong numeric value | 231 / 227 / 209 | 228 / 193 / 206 |
+| Extra numbers outside target positions | 148 | 145 |
+| Correct numbers flagged | 545/1,802 (30.2%) | 531/1,842 (28.8%) |
+| Wrong numbers without orange, per 1,000 targets | 64.8 | 64.0 |
+| Orange cells per image, including labels | 8.95 | 8.64 |
+| Automatic attempts / attempts with errors | 2 / 0 | 2 / 0 |
+| Median / 95th percentile / maximum | 2.39 / 4.67 / 7.61 s | 2.00 / 3.20 / 4.95 s |
 
-## Why we used a second evaluation set
+The revised reader fell short of our goals of 75% placement, 25% whole tables, at most 20% of correct amounts flagged, and at most 50 wrong numbers without orange per 1,000 targets. It met the goals of 75% correct dimensions and median recognition under 3.5 seconds. Only two tables qualified for automatic insertion, so there is little evidence about the error rate of automatic writes.
 
-The first 250 additions comprised 100 development images and 150 reserved for evaluation. The first candidate improved on those 150 from 1,425 to 1,491 correct amounts out of 2,099, but completely correct tables fell from 23 to 22. One proposed row split displaced 24 correct numbers under a wrapped textbook heading. A separate rule treated a paper section heading as part of the next label. Review stopped both writes.
+## What the orange flags mean
 
-We restricted row-only repairs and froze the reader again. On those same 150 images, the revised build got 1,521 amounts and 24 whole tables right. It recovered the lost figures. Those are regression results. The final test above uses separate images, including 50 previously reserved filings. No new tuning followed that test. The 15 international examples in the earlier evaluation used English and US-style numbers. They do not demonstrate support for other locales.
+Orange marks a cell for review. A correct number under an incorrect heading can still require review. We measure unnecessary warnings by counting flags on amounts that match their printed positions, signs, and percentage scales. This measure cannot tell whether an entire table is trustworthy.
 
-Three additional dense [Federal Reserve tables](../Tests/PublicFilings/scans22/README.md) from one publication were a separate stress test. Both versions got **0 of 248 amounts** in the correct positions. One image produced no usable grid. Avoid importing an entire dense page as a single table.
+With OCR and conversion held fixed, the updated policy cleared **47 orange flags** on correct amounts, including 30 in the textbook, ten in photos, and seven in filings. It cleared no incorrect amounts or automatic insertion blocks in this replay. In the full comparison, 31 newly recovered amounts and two previously correct amounts gained a flag. That left **14 fewer flags on correct amounts** overall.
 
-## Regression checks
+One reason to keep the other checks is the warning about retaining a number in a numeric column. On the mixed sample, the recorded decision mentioned this reason for 139 correct numbers, 20 wrong ones, and ten other outputs at numeric targets. Clearing that entire category could hide real errors.
 
-Across all 400 additions outside the Federal Reserve stress test, correct placement rose from 3,461 to 3,781 of 5,327 amounts. Whole tables rose from 58 to 66. Both builds would have inserted three tables automatically. No scored errors occurred in those three. The 400 include development examples and the first holdout, so use the final 150 for the main comparison.
+The 2.3 reader returned 206 wrong numbers at target positions. Of those, 158 had no orange flag, including 152 on tables with incorrect dimensions. Neither the mixed rerun nor the additional filings introduced a newly unmarked wrong position. Missing amounts, text, and extra numbers are counted separately. Layout or formatting warnings can still block an insert.
 
-The [41 familiar images](../Tests/PublicFilings/README.md) use reviewed maps of the earlier layouts. Both builds placed 1,074 of 1,074 mapped numbers correctly, marked 120 correct numbers orange, and matched 22 whole tables. The target of 60 or fewer unnecessary marks remains unmet. Both got all 344 amounts right on 18 additional development images.
+## Why the scores differ
 
-On the **188 images introduced with 2.1**, comparing archived 2.1 output with a new 2.2 run, modern filings improved from 1,499 to 1,878 of 2,302 numbers. The 38 scanned pages improved from 172 to 242 of 580. Whole tables across the two groups rose from 32 to 46. Neither version would have inserted any of these 188 automatically.
+The [fixed-position scorer](../Tests/PublicFilings/independent.py) requires a number in the original row and column, with the correct sign and percentage scale. A number stored as text earns no credit. A complete table also needs the right dimensions. The whole-table check adds headings, row labels, dollar signs, blanks, dashes, and other text.
 
-For a separate [generated regression check](../Tests/FINANCIAL_BENCHMARK.md), we replayed the same saved OCR on 470 generated tables to isolate conversion and review logic. Wrong numeric values fell from nine to five and orange marks on correct numbers fell from 771 to 746. Write decisions were unchanged. All 191 simulated automatic inserts matched the scored references. Replayed text and repeated templates do not establish end-to-end reliability on new scans.
+Ignoring position, version 2.3 recovered 2,176 of 2,469 amounts (88.1%) in the table body. We match repeated amounts only as many times as they appear in both grids. This score can credit a number in the wrong year. On paper scans it was 438/455 (96.3%), compared with 268/455 (58.9%) in the right cell.
 
-## Test conditions
+Explicit labels matched uniquely for 1,085 of 2,469 target positions. For 966 of those, the returned amount also matched at the intersection.
 
-- Apple M1 Pro, macOS 27.3, sequential recognition using the eight-second per-image budget. The reports include failed reads and fallback. Recognition times exclude preparation, number conversion, and writing to Excel. A separate Vision preparation call took about seven seconds on the final reader. A first use can take longer than a warm scan
-- Inputs and references were frozen before scoring each new group. Public source pages and rendered crops were checked by software and AI assistants, without independent human sign-off. Digital filings were rendered as images. The photo and paper groups are separate from digital documents. No private screenshots were used
-- [Pane replay](../Tests/PublicFilings/replay.cjs) exercised the write decision against a simulated Excel host. The [live Excel check](../Tests/ExcelSmoke/README.md) verified cell types, accounting and percentage formatting, overwrite protection, and Undo in Excel 16.118 through an automation adapter. It did not drive the ribbon or verify Office.js event delivery
-- [Source manifests and rebuild steps](../Tests/PublicFilings/README.md#version-22) include 650 public images in total. Treat all published examples as regression cases for future work
+The [label comparison](../Tests/PublicFilings/quality.py) is a limited check. A blank cell below a spanning heading does not preserve the meaning of its parent. Split tables, ambiguous labels, and missing headings can prevent a match. We keep the whole set of numeric targets in the denominator.
 
-The goals of 85% placement on modern filings, 65% on paper, 50% whole tables, and 25% safe automatic insertion were missed on the final set. Median recognition under three seconds, a maximum under eight seconds, and more than 450 public examples were achieved on the measurements above.
+## How we tested
+
+- We compared the released 2.2 reader with the 2.3 code using Automatic number mode, PP-OCRv5, and the financial Table Transformer on both sides. All recognition ran locally. We included failures, kept references fixed, and checked image hashes. No personal screenshots or generated tables contributed to these scores
+- [Rebuild and comparison instructions](../Tests/PublicFilings/README.md#version-23) cover all 310 public images. We kept the 95 development cases separate from the 165 mixed examples and 50 additional filings. Correct placements on the 95 development images rose from 1,114 to 1,138 of 1,548. Both versions produced 21 whole matches, three failed reads, and three correct automatic attempts on that set.
+- The images are selected English-language excerpts. The [paper scans](../Tests/PublicFilings/scans23/README.md) are short, upright schedules from 1964–1996. The [photos and exercises](../Tests/PublicFilings/photos23/README.md) favor legible tables. Camera and photographer identities are unavailable. The 40 test exercises share a single book. Several pages from the same report can fail for the same reason
+- Times cover sequential recognition after warm-up on an Apple M1 Pro running macOS 27.3. They exclude initial preparation, number conversion, and Excel writes. We kept the eight-second recognition budget. A separate cold preparation attempt failed and a retry took nearly three minutes. Background work varied between runs, so small timing differences do not demonstrate a speedup
+- Automatic inserts are simulated by the pane test harness. A separate disposable workbook in Excel 16.118 verified the write path for grouped numbers, negative amounts, percentages, leading zeros, and formula-like text, plus Undo and protection of edited cells
+
+Earlier releases used different images. Compare each version on the same inputs. See [2.2 validation](VALIDATION-2.2.md) and [2.1 validation](VALIDATION-2.1.md).

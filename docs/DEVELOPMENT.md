@@ -102,6 +102,8 @@ To isolate a refactor, replay a prior benchmark directory containing the recorde
 python3.13 -IBS Tests/PublicFilings/replay_saved.py --root dist/pane/stage dist/filings
 ```
 
+For the [2.3 comparison](../Tests/PublicFilings/README.md#version-23), score each printed amount at its original coordinates, then report position-independent recovery and warning counts separately. The [quality script](../Tests/PublicFilings/quality.py) compares matching public images and reports wrong numeric positions that lost their orange mark. Related pages can share the same recognition failure. Keep results grouped by document.
+
 For the 2.2 groups, rebuild the [filings](../Tests/PublicFilings/filings22/README.md), [paper scans](../Tests/PublicFilings/scans22/README.md), and [photos and exercises](../Tests/PublicFilings/photos22/README.md) in directories named for the groups. Use the same image and reference hashes for both readers. Keep development, held-out, and supplementary results separate. Once published, all three sets are regression data. Reserve new sources for future evaluation.
 
 ### Synthetic tables

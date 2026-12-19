@@ -274,6 +274,38 @@ class RecoverLayoutTests(unittest.TestCase):
                              {"tables":[{"cells":cells}],"lines":lines},[table])
             self.assertTrue(table["layoutWarning"])
 
+    def test_complete_rows_partition_from_printed_year_centers(self):
+        image = Image.new("L", (400, 80), 255)
+        rows = [["", "2024", "2023"], ["Units", "200", "310"], ["Sales", "$ 325", "$ 72"],
+                ["Loss", "(35)", "(28)"], ["Rate", "6 %", "7%"]]
+        lines = [(s,x,i*16+8) for i,row in enumerate(rows)
+                 for x,s in zip((50,250,350),row) if s]
+        boxes = [[[0,i*16,290,i*16+16],[290,i*16,400,i*16+16]] for i in range(5)]
+
+        def repair(cells, observations):
+            return recover(image, {"tables":[{"cells":cells, "boxes":boxes}], "lines":observations})
+
+        merged = [[" ".join(row[:2]).strip(),row[2]] for row in rows]
+        for cells in (merged, [[label,a+" "+b] for label,a,b in rows]):
+            candidate, = repair(cells, lines)
+            self.assertEqual(candidate["cells"], rows)
+            self.assertEqual(candidate["boxes"][1][1], [200,16,300,32])
+            self.assertTrue(candidate["layoutWarning"] and candidate["recovered"])
+        self.assertIsNone(repair(merged, lines[:-1]))
+        self.assertIsNone(repair(merged, lines+[("8",10,81)]))
+        self.assertIsNone(repair(merged, lines[:-1]+[("7%",295,72)]))
+        self.assertIsNone(repair(merged, [lines[0],("2020",350,8),*lines[2:]]))
+        # A literal currency glyph, sign or percentage must not disappear.
+        self.assertIsNone(repair(merged, lines[:-1]+[("7",350,72)]))
+        with patch("recover_layout.fast_layout.redacted",return_value=True):
+            self.assertIsNone(repair(merged, lines))
+        for sign in ("−", "(", "$"):
+            unsafe = merged[:1]+[["Units "+sign+" 200","310"]]+merged[2:]
+            self.assertIsNone(repair(unsafe, lines+[(sign,198,24)]))
+        numbers = {"Units":"1", "Sales":"2", "Loss":"3", "Rate":"4"}
+        numeric = [[(numbers.get(label,label)+" "+a).strip(),b] for label,a,b in rows]
+        self.assertIsNone(repair(numeric, [(numbers.get(s,s),x,y) for s,x,y in lines]))
+
     def test_two_amounts_under_merged_years_need_matching_row_positions(self):
         cells = [["Item","2025 2024"],["A","500 300"],["B","12.5 40.1"],
                  ["C","99"],["D","150 20"]]
@@ -286,6 +318,10 @@ class RecoverLayoutTests(unittest.TestCase):
         self.assertEqual(result["cells"][3], ["C","","99"])
         self.assertTrue(result["layoutWarning"])
         self.assertEqual(result["boxes"][3][1:], [[130,60,200,80],[200,60,270,80]])
+        # Both the original and proposed crop sets must pass the mask check.
+        masked = Image.new("L", (270, 100), 255)
+        masked.paste(0, (185,25,215,36))
+        self.assertIsNone(recover(masked, {"tables":[table], "lines":lines}))
         self.assertIsNone(separate_periods(table, lines[:-1]))
         self.assertIsNone(separate_periods(table, lines[:-1]+[("20",155,90)]))
         cells[0][1]="2025 2023"

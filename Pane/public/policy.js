@@ -344,6 +344,28 @@ function decimalReading(raw,percent) {
   return {value,point,group,key:sign+prefix.trim()+number+suffix.trim()+(percent ? "%" : "")};
 }
 
+function typedPercent(raw,value) {
+  return /^-?(?:0|[1-9]\d{0,8})(?:[.,]\d{1,2})? ?%$/.test(raw) &&
+    value===Number(raw.replace(",",".").replace(/ ?%$/,"e-2"));
+}
+
+// Require PP-OCRv5 or a separate Tesseract crop to match Vision.
+// Keep attached strokes (possibly a 1), retries, edits, and every
+// change of sign, digits, or units in review.
+function detachedGridline(t,f,value,percent,grouped) {
+  const {chosen,second}=f, d=t.decisions?.[f.key];
+  if (!f.r || !unchangedReading(t,f) || chosen!==f.vision ||
+      !(d.corroborated===true || d.cropConfirmed===true || d.cropRepeat===chosen) ||
+      t.estimated || t.recovered || t.layoutWarning || t.edited?.size || t.masks.size ||
+      d.previousCheck!==undefined || (d.crossCheck && d.crossCheck!==chosen) ||
+      (d.cropRepeat && d.cropRepeat!==chosen) || !Number.isFinite(value) ||
+      (second!=="| "+chosen && second!==chosen+" |" && second!=="| "+chosen+" |")) return false;
+  if (percent===true) return typedPercent(chosen,value);
+  if (percent!==false) return false;
+  if (/^[−-]\d/.test(chosen)) return value<0 && typedFigure(chosen.slice(1),-value,grouped);
+  return typedFigure(chosen,value,grouped);
+}
+
 function equivalentAmount(t,f,value,percent) {
   if (!unchangedReading(t,f) || !f.r || t.checkStatus!=="complete" || t.masks.size ||
       t.layoutWarning || t.edited?.size || !Number.isFinite(value)) return "";
@@ -362,9 +384,8 @@ function equivalentAmount(t,f,value,percent) {
   }
   // Percent spacing alone does not change the printed precision. The
   // converter must still have used percent scale, including for integers.
-  if (percent===true && chosen!==other && /^-?(?:0|[1-9]\d{0,8})(?:[.,]\d{1,2})? ?%$/.test(chosen) &&
-      chosen.replace(" %","%")===other.replace(" %","%") &&
-      value===Number(chosen.replace(",",".").replace(/ ?%$/,"e-2")))
+  if (percent===true && chosen!==other && typedPercent(chosen,value) &&
+      chosen.replace(" %","%")===other.replace(" %","%"))
     return "The percentage and its converted scale agree.";
   const a=decimalReading(chosen,percent);
   if (!a || a.value!==value) return "";
@@ -504,6 +525,7 @@ export function resolveReadings(t,data,offset=0) {
     f.numberWarning=excluded.has(f.key);
     f.labelWarning=unsupportedLabel(t,f);
     f.labelCheck=false;
+    f.gridline=false;
     if (t.decisions?.[f.key]?.targetedRetry) {
       f.resolution="";
       f.uncertain=true;
@@ -589,6 +611,14 @@ export function resolveReadings(t,data,offset=0) {
     if ((chosen.includes(",") && !grouped.has(key)) || data.percent?.[r+offset]?.[c]!==false ||
         data.values?.[r+offset]?.[c]!==signedAmount(chosen)) continue;
     f.resolution="The local third reader confirms the final digit and the converted amount matches.";
+  }
+  // Resolve only the cell highlight. This evidence cannot certify a peer
+  // or authorize an automatic write that previously needed review.
+  for (const f of t.flags) {
+    if (f.numberWarning || f.resolution || !detachedGridline(t,f,data.values?.[f.r+offset]?.[f.c],
+        data.percent?.[f.r+offset]?.[f.c],grouped.has(f.key))) continue;
+    f.gridline=true;
+    f.resolution="Two readers confirm this amount. The crop differs only by a detached vertical line.";
   }
 }
 
@@ -734,6 +764,7 @@ export function assessment(t,beforeConversion=false) {
   const conflicts=t.flags.filter(f=>!f.resolution && !f.labelCheck && material(f) &&
     !(beforeConversion && (t.decisions?.[f.key]?.corroborated || repeatedReading(t,f))));
   if (conflicts.some(f=>!corroboratedMark(t,f))) return ["review","The readers disagree on a figure or unit."];
+  if (t.flags.some(f=>f.gridline)) return ["review","Check column alignment near vertical lines before inserting."];
   if (conflicts.length) return ["check","Compare the highlighted cells with the source."];
   if (t.reused?.size || t.flags.some(needsReview)) return ["check","Yellow marks cells to check in Excel."];
   if (t.estimated) return ["check","The table layout was reconstructed."];

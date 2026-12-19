@@ -9,6 +9,10 @@ from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
 SCAN_SETS = ("paper-dev", "paper-held", "rail-dev", "rail-held", "signed-held", "paper-final")
+SCAN_SETS_23 = ("scans-dev", "scans-test")
+MANIFESTS = {group: HERE.parent / directory / (group + ".json")
+             for directory, groups in (("scans22", SCAN_SETS), ("scans23", SCAN_SETS_23))
+             for group in groups}
 sys.path.insert(0, str(HERE.parent / "independent"))
 try:
     from prepare import crop, digest, run
@@ -33,8 +37,8 @@ def prepare(sources, work, *, field=False, group=None):
         raise ValueError("Use a new --work directory.")
     if group is None:
         manifest = HERE / ("field.json" if field else "scans.json")
-    elif group in SCAN_SETS and not field:
-        manifest = HERE.parent / "scans22" / (group + ".json")
+    elif group in MANIFESTS and not field:
+        manifest = MANIFESTS[group]
     else:
         raise ValueError("Choose a single known set of scans.")
     data = json.loads(manifest.read_text())
@@ -67,7 +71,7 @@ def main():
     parser.add_argument("--work", type=Path, required=True, help="New directory for the images and references")
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--field", action="store_true", help="Use the later income and cash flow scans")
-    selection.add_argument("--set", dest="group", choices=SCAN_SETS, help="Use a 2.2 paper scan set")
+    selection.add_argument("--set", dest="group", choices=MANIFESTS, help="Use a paper scan set from 2.2 or 2.3")
     parser.add_argument("--run", action="store_true", help="Run the local reader and fixed-grid scorer")
     parser.add_argument("--root", type=Path, default=HERE.parents[2] / "dist/pane/stage")
     args = parser.parse_args()
