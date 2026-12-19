@@ -1,0 +1,1262 @@
+{
+  "referenceSha256": "da8115ec9f3f8a59bb43d0ecfba725ddf2dda4344c23ea9dc33b7beee37c3031",
+  "reports": {
+    "americanmultigraph1929": {
+      "url": "https://archive.org/download/americanmultigraphcoannualreports/americanmultigraph1929.pdf",
+      "sha256": "a373cc449199c3d3f96e2ad32fc70ab780cf8035ff3bc8c93936dfaed7552102",
+      "index": 0
+    },
+    "babcockandwilcox1929": {
+      "url": "https://archive.org/download/babcockandwilcoxannualreports/babcockandwilcox1929.pdf",
+      "sha256": "01056d69051aed3071c2fb2ea34ae6b3c766312952786fa0dc93e2d0f52daae1",
+      "index": 3
+    },
+    "bethlehemsteel1929": {
+      "url": "https://archive.org/download/bethlehemsteelcompanyannualreports/bethlehemsteel1929.pdf",
+      "sha256": "2b6ce1cf3c41509b804cb62f4798ef1c4da32397a84b6d7703cfae29d18d4c20",
+      "index": 6
+    },
+    "fisherbodyohio1926": {
+      "url": "https://archive.org/download/fisherbodycorporationannualreports/fisherbodyohio1926.pdf",
+      "sha256": "6e2e9811b6152f468bb4685834d1d2a42cfd40ad2d68864e3b362ab27e69aa10",
+      "index": 13
+    },
+    "internationalshoe1929": {
+      "url": "https://archive.org/download/internationalshoeintercofurniturebrandsannualreports/internationalshoe1929.pdf",
+      "sha256": "2356bc95e8458899eb7fd599a1a497ef4c95311a94c0815fa07f9000cd45ab50",
+      "index": 15
+    },
+    "kresge1929": {
+      "url": "https://archive.org/download/kresgekmartannualreports/kresge1929.pdf",
+      "sha256": "05902551a88f07afaa4a75b514bd87c64f61e5849c6d5676accd428d7c3515ad",
+      "index": 18
+    },
+    "nationalbiscuit1929": {
+      "url": "https://archive.org/download/nationalbiscuitcompanynabiscoannualreports/nationalbiscuit1929.pdf",
+      "sha256": "d66954f03a96efe0206d13a47b7f07e19086bd4735e92198d70583463fecac44",
+      "index": 22
+    },
+    "newyorkdock1929": {
+      "url": "https://archive.org/download/newyorkdockcompanyannualreports/newyorkdock1929.pdf",
+      "sha256": "504ac532378b261e81699ec53bd5cd5888e0f929e09bb95ba5b0b0a692dca2a2",
+      "index": 25
+    }
+  },
+  "tables": {
+    "americanmultigraph1929-assets": {
+      "page": 8,
+      "crop": [
+        88,
+        206,
+        578,
+        174
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          ""
+        ],
+        [
+          "CURRENT ASSETS:",
+          "",
+          ""
+        ],
+        [
+          "Cash—general",
+          "",
+          "$237,968.75"
+        ],
+        [
+          "Notes and acceptances receivable—customers",
+          "",
+          "333,057.76"
+        ],
+        [
+          "Accounts receivable—customers",
+          "$758,441.41",
+          ""
+        ],
+        [
+          "Accounts receivable—employees and miscellaneous",
+          "5,864.11",
+          ""
+        ],
+        [
+          "Total",
+          "764,305.52",
+          ""
+        ]
+      ],
+      "pngSha256": "56cb21ef494c8fd65e26601b75bad73c46f7ebc2488aedbaa9f9119396c3df92"
+    },
+    "americanmultigraph1929-liabilities": {
+      "page": 8,
+      "crop": [
+        94,
+        1072,
+        572,
+        140
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          ""
+        ],
+        [
+          "CURRENT LIABILITIES:",
+          ""
+        ],
+        [
+          "Notes payable—To banks",
+          "$250,000.00"
+        ],
+        [
+          "Accounts payable—Vendors",
+          "155,113.13"
+        ],
+        [
+          "Salaries, wages and bonuses",
+          "52,817.98"
+        ],
+        [
+          "Commissions payable",
+          "17,261.90"
+        ],
+        [
+          "Miscellaneous accounts payable",
+          "1,034.17"
+        ]
+      ],
+      "pngSha256": "e19b2aa8aede74ec51ce800c5d5df51b8bd1c307d09b08f04d9d0e12833431ea"
+    },
+    "americanmultigraph1929-income": {
+      "page": 7,
+      "crop": [
+        98,
+        250,
+        690,
+        224
+      ],
+      "dpi": 160,
+      "headerRows": 0,
+      "cells": [
+        [
+          "OPERATING PROFIT BEFORE PROVISION FOR DEPRECIATION AND TAXES",
+          "",
+          "$702,404.10"
+        ],
+        [
+          "DEPRECIATION AND TAXES:",
+          "",
+          ""
+        ],
+        [
+          "Depreciation",
+          "$106,352.68",
+          ""
+        ],
+        [
+          "Taxes—State franchise and property",
+          "78,091.04",
+          ""
+        ],
+        [
+          "Total",
+          "",
+          "184,443.72"
+        ],
+        [
+          "NET OPERATING PROFIT",
+          "",
+          "$517,960.38"
+        ]
+      ],
+      "pngSha256": "1808bbc9d75cc42766f960618595e4f3acf83fc29a63836f66ad105853b66aca"
+    },
+    "babcockandwilcox1929-assets": {
+      "page": 10,
+      "crop": [
+        128,
+        240,
+        854,
+        264
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          ""
+        ],
+        [
+          "CURRENT ASSETS:",
+          "",
+          ""
+        ],
+        [
+          "Cash",
+          "",
+          "$4,067,218.86"
+        ],
+        [
+          "Securities of the United States Government",
+          "",
+          "3,484,358.28"
+        ],
+        [
+          "Other Marketable Securities",
+          "",
+          "1,215,895.45"
+        ],
+        [
+          "Accounts Receivable",
+          "$5,214,768.73",
+          ""
+        ],
+        [
+          "Accounts Receivable — Subsidiary Companies",
+          "142,136.06",
+          ""
+        ]
+      ],
+      "pngSha256": "41a4a818a52af18bd0b1a516579e0d4fe91f12b613a5f93bb8fd5d7db7a1f3e7"
+    },
+    "babcockandwilcox1929-liabilities": {
+      "page": 11,
+      "crop": [
+        100,
+        256,
+        852,
+        304
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          ""
+        ],
+        [
+          "CURRENT LIABILITIES:",
+          ""
+        ],
+        [
+          "Accounts Payable",
+          "$656,995.90"
+        ],
+        [
+          "Accounts Payable—Subsidiary Companies",
+          "18,535.00"
+        ],
+        [
+          "Commissions, Wages, etc.",
+          "458,894.39"
+        ],
+        [
+          "Dividends Payable",
+          "1,248,500.00"
+        ],
+        [
+          "Advance Payments on Contracts",
+          "272,752.61"
+        ]
+      ],
+      "pngSha256": "f945597642d85a794da3da3e18b02b1c2bfc7888a4c8ea6a022b627b516eeac8"
+    },
+    "babcockandwilcox1929-income": {
+      "page": 12,
+      "crop": [
+        120,
+        560,
+        870,
+        292
+      ],
+      "dpi": 160,
+      "headerRows": 0,
+      "cells": [
+        [
+          "Gross Profit on Operations, less Selling, Administrative and General Expenses",
+          "$2,054,134.01"
+        ],
+        [
+          "Less—Depreciation of Buildings, Machinery and Equipment, etc.",
+          "387,357.39"
+        ],
+        [
+          "Net Profit on Operations",
+          "$1,666,776.62"
+        ],
+        [
+          "Income from Investments",
+          "789,127.13"
+        ],
+        [
+          "Profit from Sale of Investments",
+          "107,527.66"
+        ]
+      ],
+      "pngSha256": "6b107899612f82ba8c953639b85cc13d25f211f233fb6b648dbf22d3c2596838"
+    },
+    "bethlehemsteel1929-assets": {
+      "page": 16,
+      "crop": [
+        138,
+        438,
+        1022,
+        290
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          ""
+        ],
+        [
+          "CURRENT ASSETS:",
+          "",
+          ""
+        ],
+        [
+          "Cash",
+          "$29,325,704",
+          ""
+        ],
+        [
+          "U. S. Government securities",
+          "65,599,896",
+          ""
+        ],
+        [
+          "Sundry marketable securities",
+          "22,620,896",
+          ""
+        ],
+        [
+          "Accounts and notes receivable",
+          "41,478,075",
+          ""
+        ],
+        [
+          "Inventories (see page 18)",
+          "69,147,204",
+          "$228,171,775"
+        ]
+      ],
+      "pngSha256": "124bd648d96db95f9c3d858d9de839f3a46f29ad0991c21ce1855b960f76f803"
+    },
+    "bethlehemsteel1929-liabilities": {
+      "page": 17,
+      "crop": [
+        108,
+        422,
+        1026,
+        374
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          "",
+          ""
+        ],
+        [
+          "CURRENT LIABILITIES:",
+          "",
+          ""
+        ],
+        [
+          "Accounts payable and accrued liabilities",
+          "$33,022,705",
+          ""
+        ],
+        [
+          "Bond interest accrued",
+          "2,803,414",
+          ""
+        ],
+        [
+          "Preferred stock dividend payable January 2, and April 1, 1930",
+          "3,500,000",
+          ""
+        ],
+        [
+          "Common stock dividend payable February 15 and May 15, 1930",
+          "9,600,000",
+          "$48,926,119"
+        ],
+        [
+          "FUNDED DEBT (see pages 20, 22 and 23)",
+          "",
+          "184,339,595"
+        ]
+      ],
+      "pngSha256": "b9363bbec16bfa87f62beba169b068d8c0cc82e68ad3e41f8e109f4aa4caa23c"
+    },
+    "bethlehemsteel1929-income": {
+      "page": 18,
+      "crop": [
+        152,
+        414,
+        956,
+        518
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1929",
+          "1928",
+          "INCREASE OR DECREASE"
+        ],
+        [
+          "GROSS SALES AND EARNINGS",
+          "$342,516,207",
+          "$294,778,287",
+          "$47,737,920 Inc."
+        ],
+        [
+          "Deduct—Manufacturing cost, administrative, selling and general expense and taxes",
+          "282,359,283",
+          "253,848,844",
+          "28,510,439 Inc."
+        ],
+        [
+          "NET OPERATING INCOME",
+          "$60,156,924",
+          "$40,929,443",
+          "$19,227,481 Inc."
+        ],
+        [
+          "Add—Interest, dividends and other miscellaneous income",
+          "7,312,321",
+          "2,591,693",
+          "4,720,628 Inc."
+        ],
+        [
+          "TOTAL INCOME",
+          "$67,469,245",
+          "$43,521,136",
+          "$23,948,109 Inc."
+        ]
+      ],
+      "pngSha256": "4f176ae1909b7ab0dd43b5ce15eeafc23f66b509527548a7f5a84aa7b05f5dd7"
+    },
+    "fisherbodyohio1926-assets": {
+      "page": 5,
+      "crop": [
+        64,
+        168,
+        1286,
+        400
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          "",
+          ""
+        ],
+        [
+          "PROPERTY ACCOUNTS",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Land, Buildings, Machinery, Tools, Dies, and Other Equipment",
+          "$12,660,676.90",
+          "",
+          ""
+        ],
+        [
+          "Less:- Reserve for Depreciation",
+          "2,324,756.62",
+          "$10,335,920.28",
+          ""
+        ],
+        [
+          "Contracts, Drawings, Designs, Patterns, etc. acquired from Fisher Body Corporation",
+          "",
+          "500,000.00",
+          "$10,835,920.28"
+        ],
+        [
+          "CURRENT ASSETS",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Inventories of Raw Materials, Work in Process and Supplies on Hand and in Transit, at Book Values",
+          "",
+          "$3,866,854.70",
+          ""
+        ],
+        [
+          "Fisher Body Corporation and its Subsidiary Companies",
+          "",
+          "1,205,380.58",
+          ""
+        ]
+      ],
+      "pngSha256": "8c0319638041aeb59ec1ff2ef16982cffe08fa0e8a8bf17b5bc538ffce52f1b9"
+    },
+    "fisherbodyohio1926-liabilities": {
+      "page": 5,
+      "crop": [
+        68,
+        796,
+        1282,
+        366
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          "",
+          ""
+        ],
+        [
+          "CAPITAL STOCK",
+          "",
+          ""
+        ],
+        [
+          "COMMON:- REPRESENTED BY 100,000 SHARES OF NO PAR VALUE, HELD BY:",
+          "",
+          ""
+        ],
+        [
+          "The Public, 1,435 Shares",
+          "$7,175.00",
+          ""
+        ],
+        [
+          "Fisher Body Corporation, 98,565 Shares",
+          "492,825.00",
+          "$500,000.00"
+        ],
+        [
+          "CURRENT LIABILITIES",
+          "",
+          ""
+        ],
+        [
+          "Accounts Payable Including accrued Payrolls, Taxes, etc.",
+          "$2,600,184.16",
+          ""
+        ],
+        [
+          "Owing to Affiliated Companies",
+          "626,530.22",
+          ""
+        ],
+        [
+          "Advances by Fisher Body Corporation, Detroit",
+          "6,000,000.00",
+          ""
+        ]
+      ],
+      "pngSha256": "8056b100b41f1a2d980318e325820161d287911721b3267942ca68ce688da2e2"
+    },
+    "fisherbodyohio1926-income": {
+      "page": 7,
+      "crop": [
+        114,
+        346,
+        1160,
+        444
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Detail",
+          "",
+          "Amount"
+        ],
+        [
+          "Earnings and Income from all Sources for the Year Ended April 30th, 1926 after Deducting all Expenses of the Business Including Repairs and Maintenance of Properties and Provision for Depreciation",
+          "",
+          "$6,906,813.42"
+        ],
+        [
+          "DEDUCT:-",
+          "",
+          ""
+        ],
+        [
+          "Interest on Borrowed Money",
+          "$254,856.25",
+          ""
+        ],
+        [
+          "Provision for Federal Income Tax",
+          "882,032.45",
+          ""
+        ],
+        [
+          "Portion of Commission on Sale of Preferred Stock",
+          "50,000.00",
+          "1,186,888.70"
+        ],
+        [
+          "NET PROFIT FROM OPERATIONS",
+          "",
+          "$5,719,924.72"
+        ]
+      ],
+      "pngSha256": "e5f466f15a57815563dbfb0b96f3ad0ee2b47eb88e15e1f177941ba3da2a2bbe"
+    },
+    "internationalshoe1929-assets": {
+      "page": 6,
+      "crop": [
+        118,
+        476,
+        854,
+        400
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          ""
+        ],
+        [
+          "CURRENT ASSETS:",
+          "",
+          ""
+        ],
+        [
+          "Cash in Banks and on Hand",
+          "",
+          "$18,963,673.54"
+        ],
+        [
+          "Brokers Collateral Loans, secured by Listed Marketable Securities",
+          "",
+          "8,500,000.00"
+        ],
+        [
+          "Accounts Receivable:",
+          "",
+          ""
+        ],
+        [
+          "Customers, less Reserve for Discounts and Doubtful Accounts",
+          "$20,783,521.13",
+          ""
+        ],
+        [
+          "Salesmen’s Traveling Advances and Sundry Accounts",
+          "144,763.44",
+          "20,928,284.57"
+        ],
+        [
+          "Inventories at Cost or Market whichever lower:",
+          "",
+          ""
+        ],
+        [
+          "Manufactured Merchandise",
+          "10,327,694.60",
+          ""
+        ]
+      ],
+      "pngSha256": "56936ee6d9f8432ed561eadd70895764690d607acdc78887dd877619ab5ec2f3"
+    },
+    "internationalshoe1929-liabilities": {
+      "page": 7,
+      "crop": [
+        114,
+        470,
+        872,
+        324
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          ""
+        ],
+        [
+          "CURRENT LIABILITIES:",
+          ""
+        ],
+        [
+          "Accounts Payable for Merchandise, Expenses, and Payrolls",
+          "$2,927,805.51"
+        ],
+        [
+          "Officers and Employees Balances and Deposits",
+          "473,085.55"
+        ],
+        [
+          "TOTAL",
+          "3,400,891.06"
+        ],
+        [
+          "Reserve for Income Taxes",
+          "2,175,000.00"
+        ],
+        [
+          "TOTAL CURRENT LIABILITIES",
+          "5,575,891.06"
+        ]
+      ],
+      "pngSha256": "19ddf4b47a0db8c151a08e80e53a0be554a35bf7501937221eef8ff2255768fb"
+    },
+    "internationalshoe1929-income": {
+      "page": 8,
+      "crop": [
+        124,
+        252,
+        860,
+        516
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "INCOME ACCOUNT",
+          "",
+          ""
+        ],
+        [
+          "For the year ended November 30, 1929",
+          "",
+          ""
+        ],
+        [
+          "Net Sales of Shoes and Other Manufactured Merchandise, after deduction of Returns and Allowances for Prepayments",
+          "",
+          "$132,110,129.80"
+        ],
+        [
+          "Cost of Shoes and Merchandise Sold, after charging Operating Expenses, Maintenance of Physical Properties, Selling, Administrative, and Warehouse Expenses, and Credit Losses, less Discount on Purchases",
+          "$112,926,442.91",
+          ""
+        ],
+        [
+          "Depreciation of Physical Properties",
+          "1,551,633.35",
+          "114,478,076.26"
+        ],
+        [
+          "NET OPERATING PROFIT",
+          "",
+          "$17,632,053.54"
+        ],
+        [
+          "Miscellaneous Income",
+          "",
+          "1,575,913.28"
+        ],
+        [
+          "NET EARNINGS",
+          "",
+          "19,207,966.82"
+        ]
+      ],
+      "pngSha256": "0ef7fd0acf7f6e9406fd83e22cb983e6a7a7c5a134594cc125703325408080b7"
+    },
+    "kresge1929-assets": {
+      "page": 5,
+      "crop": [
+        58,
+        110,
+        484,
+        278
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          ""
+        ],
+        [
+          "PROPERTY ACCOUNT",
+          "",
+          ""
+        ],
+        [
+          "Land and buildings, etc., at cost, less depreciation",
+          "$47,191,599.34",
+          ""
+        ],
+        [
+          "Furniture and fixtures and permanent improvements on leased properties at cost, less depreciation",
+          "30,210,801.13",
+          ""
+        ],
+        [
+          "Construction work in process",
+          "2,457,968.19",
+          ""
+        ],
+        [
+          "Together",
+          "$79,860,368.66",
+          ""
+        ],
+        [
+          "Leaseholds, less amortization",
+          "583,856.27",
+          "$80,444,224.93"
+        ]
+      ],
+      "pngSha256": "877eeecc5152a1e6dab00fda94c4efaf88cdd03c55b3a37dd0ba29772d81302c"
+    },
+    "kresge1929-liabilities": {
+      "page": 6,
+      "crop": [
+        56,
+        146,
+        486,
+        476
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          "",
+          ""
+        ],
+        [
+          "CAPITAL STOCK",
+          "",
+          ""
+        ],
+        [
+          "7% Cumulative Preferred (Authorized, 50,000 shares) par value—$100.00, 20,000 shares",
+          "$2,000,000.00",
+          ""
+        ],
+        [
+          "Common (Authorized 10,000,000 shares) par value $10.00 5,517,929 55/100 shares",
+          "55,179,295.50",
+          "$57,179,295.50"
+        ],
+        [
+          "Mortgages and land contracts payable",
+          "",
+          "$16,686,242.72"
+        ],
+        [
+          "CURRENT LIABILITIES",
+          "",
+          ""
+        ],
+        [
+          "Bills payable—banks",
+          "$2,000,000.00",
+          ""
+        ],
+        [
+          "Accounts payable",
+          "4,414,577.33",
+          ""
+        ]
+      ],
+      "pngSha256": "30ac4ba390ec95caf6c3e294ae06f153aad3f31b372cad4e6b4e7172779c2fa9"
+    },
+    "kresge1929-income": {
+      "page": 7,
+      "crop": [
+        44,
+        58,
+        472,
+        274
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "CONSOLIDATED STATEMENT OF PROFIT AND LOSS FOR THE YEAR ENDING DECEMBER 31, 1929",
+          "",
+          ""
+        ],
+        [
+          "Sales (including subsidiaries)",
+          "$156,456,732.23",
+          ""
+        ],
+        [
+          "Rentals and interest received",
+          "778,393.72",
+          ""
+        ],
+        [
+          "",
+          "",
+          "$157,235,125.95"
+        ],
+        [
+          "Deduct: Cost of sales, selling and general expenses",
+          "",
+          "136,841,007.60"
+        ],
+        [
+          "Profit before deducting interest charges, depreciation, amortization and provision for Federal Income Tax",
+          "",
+          "$20,394,118.35"
+        ]
+      ],
+      "pngSha256": "94a3826eab95fbfd3a09693590aa5035f600f86bdee1ab7ebe04de82cd366246"
+    },
+    "nationalbiscuit1929-assets": {
+      "page": 4,
+      "crop": [
+        60,
+        98,
+        590,
+        240
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          ""
+        ],
+        [
+          "Cash",
+          "$10,218,821.33"
+        ],
+        [
+          "U. S. 3½% Liberty Bonds (At Cost)",
+          "200,265.75"
+        ],
+        [
+          "Municipal Bonds (N. Y. City) (At Cost)",
+          "12,313,375.00"
+        ],
+        [
+          "Stocks and Securities (marketable) (At Cost)",
+          "7,002,527.29"
+        ],
+        [
+          "Accounts Receivable",
+          "4,931,843.99"
+        ]
+      ],
+      "pngSha256": "c93581282c57d22a442695a6b84e84e56e4236bbccc175832a655999eb460ca0"
+    },
+    "nationalbiscuit1929-liabilities": {
+      "page": 5,
+      "crop": [
+        42,
+        94,
+        728,
+        324
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          "",
+          ""
+        ],
+        [
+          "Accounts Payable (Pay Rolls and other current expenses not due for payment)",
+          "",
+          "$946,637.94"
+        ],
+        [
+          "Common Dividend, payable January 15, 1930",
+          "",
+          "3,597,703.50"
+        ],
+        [
+          "Reserve for Federal Taxes",
+          "",
+          "2,820,048.70"
+        ],
+        [
+          "Insurance and Contingent Reserves",
+          "",
+          "8,170,190.90"
+        ],
+        [
+          "Capital Stock, Preferred (Par Value $100.) Shares authorized 250,000, issued 248,045",
+          "$24,804,500.00",
+          ""
+        ],
+        [
+          "Capital Stock, Common (Par Value $25.) Shares authorized 2,400,000, issued 2,398,469",
+          "59,961,725.00",
+          "$84,766,225.00"
+        ]
+      ],
+      "pngSha256": "0d2c3f5c3dafca2a5bb8ebaef1fb180c3c55d61b2f59b8ebebd93338866a9b08"
+    },
+    "nationalbiscuit1929-income": {
+      "page": 6,
+      "crop": [
+        106,
+        116,
+        612,
+        294
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "CONSOLIDATED INCOME ACCOUNT",
+          ""
+        ],
+        [
+          "Earnings for the year",
+          "$26,735,016.68"
+        ],
+        [
+          "Less Depreciation",
+          "2,602,277.78"
+        ],
+        [
+          "Balance",
+          "24,132,738.90"
+        ],
+        [
+          "Less Reserve for Federal Taxes",
+          "2,709,167.43"
+        ],
+        [
+          "Net Earnings for the year",
+          "21,423,571.47"
+        ]
+      ],
+      "pngSha256": "d4a64997a200d511538d78b7afad5fcd68792b55d398dc908c752eda52284f3c"
+    },
+    "newyorkdock1929-assets": {
+      "page": 16,
+      "crop": [
+        90,
+        236,
+        810,
+        202
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSET SIDE",
+          "December 31, 1929",
+          "December 31, 1928",
+          "Increase",
+          "Decrease"
+        ],
+        [
+          "Capital Assets:",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Real Estate, Wharves and Warehouses, etc.",
+          "$37,845,688.20",
+          "$35,711,890.99",
+          "$2,133,797.21",
+          ""
+        ],
+        [
+          "Machinery and Tools, and Electric Plant",
+          "237,727.64",
+          "236,349.73",
+          "1,377.91",
+          ""
+        ],
+        [
+          "",
+          "$38,083,415.84",
+          "$35,948,240.72",
+          "$2,135,175.12",
+          ""
+        ],
+        [
+          "Less Reserve for Depreciation",
+          "5,421,494.74",
+          "5,115,946.14",
+          "305,548.60",
+          ""
+        ],
+        [
+          "",
+          "$32,661,921.10",
+          "$30,832,294.58",
+          "$1,829,626.52",
+          ""
+        ]
+      ],
+      "pngSha256": "7f9b56188530c86ff3651172a00668472a531e401ba35f15a6da8b0630a43451"
+    },
+    "newyorkdock1929-liabilities": {
+      "page": 17,
+      "crop": [
+        32,
+        232,
+        812,
+        266
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITY SIDE",
+          "December 31, 1929",
+          "December 31, 1928",
+          "Increase",
+          "Decrease"
+        ],
+        [
+          "Capital Stock:",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Authorized and Issued:",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Preferred (5% Non-Cumulative)",
+          "$10,000,000.00",
+          "$10,000,000.00",
+          "",
+          ""
+        ],
+        [
+          "Common",
+          "7,000,000.00",
+          "7,000,000.00",
+          "",
+          ""
+        ],
+        [
+          "",
+          "$17,000,000.00",
+          "$17,000,000.00",
+          "",
+          ""
+        ],
+        [
+          "Funded Debt:",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "First Mortgage 4% Gold Bonds*",
+          "$13,000,000.00",
+          "$13,000,000.00",
+          "",
+          ""
+        ],
+        [
+          "Less-Held in Treasury",
+          "450,000.00",
+          "450,000.00",
+          "",
+          ""
+        ],
+        [
+          "",
+          "$12,550,000.00",
+          "$12,550,000.00",
+          "",
+          ""
+        ]
+      ],
+      "pngSha256": "517e40b5c5d420ac696e6493c45cda343b59b77d7a28ce142f4a4f7fb7e74806"
+    },
+    "newyorkdock1929-income": {
+      "page": 18,
+      "crop": [
+        86,
+        260,
+        810,
+        316
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1929",
+          "1928",
+          "Increase",
+          "Decrease"
+        ],
+        [
+          "Revenues:",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Warehouses",
+          "$1,349,714.62",
+          "$1,116,408.15",
+          "$233,306.47",
+          ""
+        ],
+        [
+          "Piers",
+          "1,463,211.20",
+          "1,447,219.91",
+          "15,991.29",
+          ""
+        ],
+        [
+          "Manufacturing and Rented Buildings",
+          "796,034.11",
+          "715,619.94",
+          "80,414.17",
+          ""
+        ],
+        [
+          "Other Revenue",
+          "345,509.80",
+          "354,671.65",
+          "",
+          "$9,161.85"
+        ],
+        [
+          "Total",
+          "$3,954,469.73",
+          "$3,633,919.65",
+          "$320,550.08",
+          ""
+        ]
+      ],
+      "pngSha256": "cf8fcc6923dec1ce1ed0afc5aecf93dde9dba3491c3e47dc381086e2fa92e335"
+    }
+  }
+}

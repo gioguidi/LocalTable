@@ -1,0 +1,2384 @@
+{
+  "referenceSha256": "610e3705efa8b78c33588e4e572e1d1530232da5d5351560afa7f2df6742c270",
+  "reports": {
+    "packardmotorcar1928": {
+      "url": "https://archive.org/download/packardmotorcarannualreports/packardmotorcar1928.pdf",
+      "sha256": "89ccf7dd18300fd02a5b1be1b5933c46bdd0a7957d02142bdda4d3e2a6a08932",
+      "index": 0
+    },
+    "peerlessmotor1929": {
+      "url": "https://archive.org/download/peerlesscorporationannualreports/peerlessmotor1929.pdf",
+      "sha256": "f59d2dc314f1e3fafb699da9946e5b3c6ee1fba079a38e1ec02e34ab6130b2ad",
+      "index": 1
+    },
+    "quakeroats1929": {
+      "url": "https://archive.org/download/quakeroatscompanyannualreports/quakeroats1929.pdf",
+      "sha256": "e693f8149d105355b631d0b7083b59209e45ba0a3f582323dd16878e25b10089",
+      "index": 2
+    },
+    "rjreynolds1929": {
+      "url": "https://archive.org/download/rjreynoldstobaccoannualreports/rjreynolds1929.pdf",
+      "sha256": "88083f66d1e376ff93b27e310abbebb8079acf700e3d3d7e9205a36dc8ea6301",
+      "index": 3
+    },
+    "wtgrant1929": {
+      "url": "https://archive.org/download/wtgrantcoannualreports/wtgrant1929.pdf",
+      "sha256": "6ba62747e202421471834dcd5db9ff6a4ba387defca27998d99ecdabf0546461",
+      "index": 4
+    },
+    "bondstores1928": {
+      "url": "https://archive.org/download/bondstoresincannualreports/bondstores1928.pdf",
+      "sha256": "86163e563dd2bf972330812b59d306adfab7f6f6f636531d020905b2ba25f7e4",
+      "index": 5
+    },
+    "apexelectric1928": {
+      "url": "https://archive.org/download/apexelectricalmanufacturingcoannualreports/apexelectric1928.pdf",
+      "sha256": "00121232d74cc9b3d8fc1ef50f0353b11a2c1f6848896309f09ef04aa8964849",
+      "index": 6
+    },
+    "aviationcorp1929": {
+      "url": "https://archive.org/download/aviationcorporationannualreports/aviationcorp1929.pdf",
+      "sha256": "cab09ce0111797aba77e34d39849d88b203ae5c0a836c618358dd14fdcb134b9",
+      "index": 7
+    },
+    "bankersguarantee1926": {
+      "url": "https://archive.org/download/bankersguaranteetitleandtrustannualreports/bankersguarantee1926.pdf",
+      "sha256": "dcef677abf9cd594112ed42f246d024860bb6c24bb4a09d26588fb331aa68306",
+      "index": 8
+    },
+    "broadview1926": {
+      "url": "https://archive.org/download/broadviewfinancialannualreports/broadview1926.pdf",
+      "sha256": "21b654635127004b29fafaa81cab3d199469edde6c77928c73aaa5c83197073c",
+      "index": 9
+    },
+    "cca1929": {
+      "url": "https://archive.org/download/MARCORMWCCAannualreports/cca1929.pdf",
+      "sha256": "798723d5a3d78baa6aa47785c53760219514e5e5ae30358b98c3af71536b2ac4",
+      "index": 11
+    },
+    "mississippicentral1929": {
+      "url": "https://archive.org/download/mississippicentralrailroadannualreports/mississippicentral1929.pdf",
+      "sha256": "eb011e9d54fe93466c3f7f7c0fe0ed21dfc12b6d060c8a4eb81ba9784ab05954",
+      "index": 12
+    },
+    "bessemerlakeerie1929": {
+      "url": "https://archive.org/download/bessemerlakeerierailroadannualreports/bessemerlakeerie1929.pdf",
+      "sha256": "680da139004527968aaacc490ec118246f3432e958b70ebb815bb7aef5767ac7",
+      "index": 13
+    },
+    "lakeshoremichigansouthern1903": {
+      "url": "https://archive.org/download/lakeshoremichigansouthernrailroadannualreports/lakeshoremichigansouthern1903.pdf",
+      "sha256": "102a94b4a1b0976fe0bb690d932f0da78038167540cb0164fe1e3a0c218139ec",
+      "index": 14
+    },
+    "economygrocery1929": {
+      "url": "https://archive.org/download/economygrocerystopandshopannualreports/economygrocery1929.pdf",
+      "sha256": "a615b23493172ec033508342b890decf272d75817ff61333013e13bb3ee40055",
+      "index": 15
+    },
+    "firstnational1929": {
+      "url": "https://archive.org/download/firstnationalstoresannualreports/firstnational1929.pdf",
+      "sha256": "8a43f39b20003de270b6416fa898d0352800c346c2c2e821a72ff77a4940718e",
+      "index": 16
+    },
+    "interstatestores1929": {
+      "url": "https://archive.org/download/interstatestorestoysrusannualreports/interstatestores1929.pdf",
+      "sha256": "3650cd803efdb9635b2ed51569295d2ec1e5c00968265c79985b65317cfe83ca",
+      "index": 17
+    },
+    "grandunion1929": {
+      "url": "https://archive.org/download/jonesbrothersgrandunionteaannualreports/grandunion1929.pdf",
+      "sha256": "6dedccf3cb14a0683c25142067ca06bac5a970ce88c84fe3c13823b6c88901cb",
+      "index": 18
+    },
+    "rhmacy1929": {
+      "url": "https://archive.org/download/macysfederatedalliedmayannualreports/rhmacy1929.pdf",
+      "sha256": "302660ac1c5ae92e0ad67c68222f79d141742d2de281773412b314029f8a3ba1",
+      "index": 19
+    },
+    "unitedstores1930q2": {
+      "url": "https://archive.org/download/mccroryrapidamericanannualreports/unitedstores1930q2.pdf",
+      "sha256": "7d85cc5b941cd86e9cbcc1ada7fd18170550b86ef8c0427f53e2a90052325f45",
+      "index": 20
+    }
+  },
+  "tables": {
+    "packardmotorcar1928-assets": {
+      "page": 6,
+      "crop": [
+        168,
+        362,
+        1114,
+        430
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "August 31, 1929",
+          "",
+          "August 31, 1928"
+        ],
+        [
+          "Property Account:",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Land, Buildings and Plant Equipment—",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Depreciated Values at beginning of year",
+          "$30,813,669.61",
+          "",
+          "$27,471,539.69",
+          ""
+        ],
+        [
+          "Add—Amount charged to operations in prior years now capitalized",
+          "728,393.89",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Expenditures during the year",
+          "8,203,702.19",
+          "$39,745,765.69",
+          "9,053,946.67",
+          "$36,525,486.36"
+        ],
+        [
+          "Deduct—Depreciation for the year",
+          "",
+          "3,355,350.98",
+          "",
+          "5,711,816.75"
+        ],
+        [
+          "Balance at end of year",
+          "",
+          "$36,390,414.71",
+          "",
+          "$30,813,669.61"
+        ]
+      ],
+      "pngSha256": "3237e6109ee5a0fde0a862405c4ef8295dd53ec520ecf4066174426768a0e1e3"
+    },
+    "packardmotorcar1928-liabilities": {
+      "page": 7,
+      "crop": [
+        74,
+        362,
+        1118,
+        564
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "LIABILITIES",
+          "",
+          ""
+        ],
+        [
+          "",
+          "August 31, 1929",
+          "August 31, 1928"
+        ],
+        [
+          "Capital Stock:",
+          "",
+          ""
+        ],
+        [
+          "Outstanding—",
+          "",
+          ""
+        ],
+        [
+          "Common (Authorized 25,000,000 Shares) no par value—15,000,000 shares",
+          "$50,000,000.00",
+          ""
+        ],
+        [
+          "Outstanding—",
+          "",
+          ""
+        ],
+        [
+          "Common (Authorized 5,000,000 shares) Par $10.00—3,004,264 shares",
+          "",
+          "$30,042,640.00"
+        ],
+        [
+          "Current Liabilities:",
+          "",
+          ""
+        ],
+        [
+          "Current Accounts Payable and Pay Rolls",
+          "$7,117,528.65",
+          "$7,432,006.87"
+        ],
+        [
+          "Miscellaneous Liabilities, not yet due",
+          "1,368,043.94",
+          "1,870,536.74"
+        ],
+        [
+          "Provision for Federal Income Tax",
+          "3,435,069.75",
+          "3,150,000.00"
+        ]
+      ],
+      "pngSha256": "89cb5f8f573cfcc83a5ed3aec633e5a0e81ea39528b7a329b5f67ecbc6f05216"
+    },
+    "peerlessmotor1929-assets": {
+      "page": 5,
+      "crop": [
+        74,
+        322,
+        890,
+        272
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          ""
+        ],
+        [
+          "Cash and call loans",
+          "",
+          "$1,046,392.33"
+        ],
+        [
+          "Sight Drafts—bills of lading attached",
+          "",
+          "210,788.06"
+        ],
+        [
+          "Notes and accounts receivable, net of provision for doubtful accounts",
+          "",
+          "244,926.40"
+        ],
+        [
+          "Inventories:",
+          "",
+          ""
+        ],
+        [
+          "Finished Cars",
+          "$749,419.68",
+          ""
+        ],
+        [
+          "Used Cars at branches",
+          "22,987.29",
+          ""
+        ],
+        [
+          "Raw materials, cars in process, service stores, etc.",
+          "873,184.82",
+          "1,645,591.79"
+        ]
+      ],
+      "pngSha256": "8e513f1598819fcea80471d871f9f8407d9212894fcf8e21eee1cccd069b546d"
+    },
+    "peerlessmotor1929-liabilities": {
+      "page": 5,
+      "crop": [
+        74,
+        888,
+        890,
+        234
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          "",
+          ""
+        ],
+        [
+          "Accounts payable",
+          "$596,323.68",
+          ""
+        ],
+        [
+          "Taxes, payrolls and sundry accrued items",
+          "172,613.95",
+          ""
+        ],
+        [
+          "",
+          "$768,937.63",
+          ""
+        ],
+        [
+          "Provision for plant rehabilitation and contingencies",
+          "900,000.00",
+          "1,668,937.63"
+        ],
+        [
+          "NET WORTH",
+          "",
+          "$5,157,547.08"
+        ]
+      ],
+      "pngSha256": "5a05bb4397818e2f50c62bf1af4054a53151daf10c4e7850dd6d0bf7fd175327"
+    },
+    "quakeroats1929-assets": {
+      "page": 6,
+      "crop": [
+        82,
+        270,
+        786,
+        312
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          ""
+        ],
+        [
+          "",
+          "December 31, 1929",
+          "December 31, 1928"
+        ],
+        [
+          "CURRENT ASSETS:",
+          "",
+          ""
+        ],
+        [
+          "*Inventories of Grain, Materials, Products, and Supplies (less reserves)",
+          "$18,941,837.79",
+          "$15,535,969.12"
+        ],
+        [
+          "Accounts Receivable (less reserves)",
+          "4,985,341.03",
+          "4,556,184.79"
+        ],
+        [
+          "*Government Securities",
+          "10,193,112.50",
+          "10,801,623.76"
+        ],
+        [
+          "*Joint Stock Land Bank Bonds",
+          "485,000.00",
+          "502,196.36"
+        ],
+        [
+          "Cash on hand and in banks",
+          "2,044,854.13",
+          "3,150,445.48"
+        ],
+        [
+          "",
+          "$36,650,145.45",
+          "$34,546,419.51"
+        ]
+      ],
+      "pngSha256": "1eda94cefce3c90090bca0267244b2b684079f4f201e085b7648d19132485c00"
+    },
+    "quakeroats1929-liabilities": {
+      "page": 7,
+      "crop": [
+        64,
+        270,
+        786,
+        312
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "LIABILITIES",
+          "",
+          ""
+        ],
+        [
+          "",
+          "December 31, 1929",
+          "December 31, 1928"
+        ],
+        [
+          "CURRENT LIABILITIES:",
+          "",
+          ""
+        ],
+        [
+          "Notes Payable",
+          "$2,000,000.00",
+          ""
+        ],
+        [
+          "Accounts Payable",
+          "3,656,409.39",
+          "$3,270,551.17"
+        ],
+        [
+          "Federal income taxes and other accrued liabilities",
+          "2,144,832.75",
+          "2,094,504.92"
+        ],
+        [
+          "Dividends declared, payable after December 31",
+          "855,000.00",
+          "832,500.00"
+        ],
+        [
+          "",
+          "$8,656,242.14",
+          "$6,197,556.09"
+        ]
+      ],
+      "pngSha256": "3400f85e2380067f4002a84c4d8dfa7a31ac857636178e27d1448d87afbc1bfc"
+    },
+    "rjreynolds1929-assets": {
+      "page": 3,
+      "crop": [
+        80,
+        182,
+        790,
+        296
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          "",
+          ""
+        ],
+        [
+          "CURRENT",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Cash",
+          "",
+          "$18,139,801.33",
+          ""
+        ],
+        [
+          "Accounts Receivable (net) for merchandise sold",
+          "",
+          "11,426,731.03",
+          ""
+        ],
+        [
+          "Leaf Tobacco, Supplies, Manufactured Product",
+          "",
+          "90,965,963.80",
+          "$120,532,496.16"
+        ],
+        [
+          "OTHER ASSETS",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Real Estate, Buildings, Machinery, Fixtures",
+          "",
+          "25,211,769.37",
+          ""
+        ],
+        [
+          "Deduct Depreciation, Obsolescence, etc.",
+          "$9,118,054.82",
+          "",
+          ""
+        ]
+      ],
+      "pngSha256": "ff798de3a61c8ff45679fa12d44f074a6d25af8d6b65cdcb9e8df5fa1e7a16c7"
+    },
+    "rjreynolds1929-liabilities": {
+      "page": 3,
+      "crop": [
+        80,
+        772,
+        792,
+        272
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          "",
+          ""
+        ],
+        [
+          "CURRENT",
+          "",
+          ""
+        ],
+        [
+          "Accounts Payable",
+          "$3,783,321.26",
+          ""
+        ],
+        [
+          "Accrued Taxes and other Accrued Accounts",
+          "5,993,649.07",
+          "$9,776,970.33"
+        ],
+        [
+          "RESERVES",
+          "",
+          ""
+        ],
+        [
+          "Contingencies",
+          "",
+          "1,829,523.45"
+        ],
+        [
+          "CAPITAL ACCOUNT",
+          "",
+          ""
+        ],
+        [
+          "Common Stock",
+          "10,000,000.00",
+          ""
+        ],
+        [
+          "New Class B Common Stock",
+          "90,000,000.00",
+          ""
+        ]
+      ],
+      "pngSha256": "5fe9a912b8855b4a88d63cef4cbf416589e4f600aa8e2df056c865068b19d4b0"
+    },
+    "wtgrant1929-assets": {
+      "page": 11,
+      "crop": [
+        152,
+        376,
+        834,
+        248
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          ""
+        ],
+        [
+          "CURRENT",
+          "",
+          ""
+        ],
+        [
+          "Cash",
+          "$2,517,202.75",
+          ""
+        ],
+        [
+          "Accounts Receivable",
+          "353,343.86",
+          ""
+        ],
+        [
+          "Merchandise Inventories—Market Value",
+          "7,880,660.73",
+          ""
+        ],
+        [
+          "Cash Surrender Value—Life Insurance Policies",
+          "66,750.57",
+          "$10,817,957.91"
+        ],
+        [
+          "OTHER ASSETS",
+          "",
+          ""
+        ],
+        [
+          "Amounts expended on Building Construction—To be repaid by owners upon completion",
+          "363,715.13",
+          ""
+        ],
+        [
+          "Sundry Accounts, Notes and Investments",
+          "224,395.48",
+          "588,110.61"
+        ]
+      ],
+      "pngSha256": "232c2a90b64a0b3e047f927d59b9be7108f94aea6fb28abf696ffc34935964f2"
+    },
+    "wtgrant1929-liabilities": {
+      "page": 11,
+      "crop": [
+        152,
+        980,
+        836,
+        224
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          "",
+          ""
+        ],
+        [
+          "CURRENT",
+          "",
+          ""
+        ],
+        [
+          "Accounts Payable",
+          "$758,349.96",
+          ""
+        ],
+        [
+          "Accrued Accounts",
+          "652,754.70",
+          ""
+        ],
+        [
+          "Federal Income Tax on Current Earnings (Estimated)",
+          "380,000.00",
+          ""
+        ],
+        [
+          "Notes Payable for Lease—Due 1930",
+          "25,000.00",
+          "$1,816,104.66"
+        ],
+        [
+          "DEFERRED LIABILITY",
+          "",
+          ""
+        ],
+        [
+          "Notes Payable for Lease—Due 1931 to 1938",
+          "",
+          "187,500.00"
+        ]
+      ],
+      "pngSha256": "8ef5c185df67dcddace326c158b996f81df09c894db9fb6f861ea903eadc7a69"
+    },
+    "bondstores1928-assets": {
+      "page": 1,
+      "crop": [
+        76,
+        304,
+        868,
+        328
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          ""
+        ],
+        [
+          "Cash in Banks and on Hand",
+          "",
+          "$153,570.87"
+        ],
+        [
+          "Accounts Receivable",
+          "$168,254.08",
+          ""
+        ],
+        [
+          "Less Reserve",
+          "9,880.97",
+          "158,373.11"
+        ],
+        [
+          "Notes Receivable",
+          "",
+          "78,400.51"
+        ],
+        [
+          "Investment Minneapolis Leasehold",
+          "",
+          "42,500.00"
+        ]
+      ],
+      "pngSha256": "008b31d6fbbcc091af993070c1150fd8d78f64fd479bae86f08546c9a29f6579"
+    },
+    "bondstores1928-liabilities": {
+      "page": 1,
+      "crop": [
+        1140,
+        304,
+        926,
+        540
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          ""
+        ],
+        [
+          "Accounts Payable",
+          "$1,051,495.78"
+        ],
+        [
+          "Notes Payable",
+          "50,000.00"
+        ],
+        [
+          "Total Current Liabilities",
+          "1,101,495.78"
+        ]
+      ],
+      "pngSha256": "c3b19d2771dc9a13ab1c0e3886b0937dcc387b84f4ca72cc9d10c4085f9cc1ac"
+    },
+    "apexelectric1928-assets": {
+      "page": 3,
+      "crop": [
+        206,
+        316,
+        950,
+        208
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Current:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Cash",
+          "",
+          "$37,649.90",
+          ""
+        ],
+        [
+          "U. S. Government Securities",
+          "",
+          "260,455.18",
+          ""
+        ],
+        [
+          "Notes and Acceptances Receivable",
+          "",
+          "15,379.49",
+          ""
+        ],
+        [
+          "Accounts Receivable",
+          "$562,214.62",
+          "",
+          ""
+        ],
+        [
+          "Less: Allowance for Doubtful, etc.",
+          "89,779.85",
+          "472,434.77",
+          ""
+        ],
+        [
+          "Merchandise Inventory (Certified by Management)",
+          "",
+          "452,244.37",
+          "$1,238,163.71"
+        ]
+      ],
+      "pngSha256": "5f44f0c005a1abd5428763127e470136a9bbe700accbdd52b222f187d9aa1b71"
+    },
+    "apexelectric1928-liabilities": {
+      "page": 3,
+      "crop": [
+        206,
+        796,
+        950,
+        224
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Current:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Accounts Payable for Purchases, Expenses, Pay Rolls, etc.",
+          "",
+          "$174,590.39",
+          ""
+        ],
+        [
+          "Accrued:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Federal Income Tax—Estimated",
+          "$50,000.00",
+          "",
+          ""
+        ],
+        [
+          "Real and Personal Taxes, etc.",
+          "11,490.56",
+          "61,490.56",
+          "$236,080.95"
+        ],
+        [
+          "Deferred Liabilities:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Notes Payable—Secured by Mortgage",
+          "",
+          "$134,120.00",
+          ""
+        ],
+        [
+          "Contracts Payable",
+          "",
+          "7,250.00",
+          "141,370.00"
+        ]
+      ],
+      "pngSha256": "355306cdedac21d8667cbf9b21fc34c39a6da734bada881dbd61bd2b7738095e"
+    },
+    "aviationcorp1929-assets": {
+      "page": 4,
+      "crop": [
+        172,
+        300,
+        856,
+        254
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          ""
+        ],
+        [
+          "Current Assets:",
+          ""
+        ],
+        [
+          "Cash",
+          "$1,116,733.57"
+        ],
+        [
+          "Call Loans",
+          "15,075,000.00"
+        ],
+        [
+          "Marketable Securities at cost (Market value $5,285,754.06)",
+          "5,314,123.00"
+        ],
+        [
+          "Accounts Receivable (Less Reserve)",
+          "617,069.98"
+        ],
+        [
+          "Due from Officers and Employees",
+          "152,598.04"
+        ]
+      ],
+      "pngSha256": "5eec8eedc2daca8c9368fbd76ef2051d25230d87ccfeea8dc0dab453d982953c"
+    },
+    "aviationcorp1929-liabilities": {
+      "page": 5,
+      "crop": [
+        172,
+        300,
+        1006,
+        290
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          "",
+          ""
+        ],
+        [
+          "Current Liabilities:",
+          "",
+          ""
+        ],
+        [
+          "Accounts Payable",
+          "$983,768.59",
+          ""
+        ],
+        [
+          "Amount Payable Under Security Purchase Contracts",
+          "544,629.25",
+          ""
+        ],
+        [
+          "Accrued Liabilities",
+          "128,447.91",
+          "$1,656,845.75"
+        ],
+        [
+          "Purchase Money and Equipment Obligations",
+          "",
+          "234,199.95"
+        ],
+        [
+          "Unearned Revenue",
+          "",
+          "184,163.10"
+        ]
+      ],
+      "pngSha256": "9f6f9cdc452c0435920b0efdacd469df476860e3ba1744ca786468051892e119"
+    },
+    "bankersguarantee1926-assets": {
+      "page": 2,
+      "crop": [
+        118,
+        150,
+        674,
+        346
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          ""
+        ],
+        [
+          "Cash",
+          "",
+          "$38,609.35"
+        ],
+        [
+          "First Mortgage Loans:",
+          "",
+          ""
+        ],
+        [
+          "On Hand or in Transit",
+          "$538,751.18",
+          ""
+        ],
+        [
+          "On Deposit with Ohio State Treasurer",
+          "51,578.33",
+          ""
+        ],
+        [
+          "Held by Bank as Collateral Security for First Mortgage Bonds Outstanding",
+          "151,241.60",
+          ""
+        ],
+        [
+          "",
+          "$741,571.11",
+          ""
+        ],
+        [
+          "Accrued Interest",
+          "20,002.40",
+          "761,573.51"
+        ]
+      ],
+      "pngSha256": "24e4179d8fe28f570a2698e84ab5c6d181be161661b228f9fb6d22f8df7e21ed"
+    },
+    "bankersguarantee1926-liabilities": {
+      "page": 3,
+      "crop": [
+        66,
+        154,
+        676,
+        310
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          "",
+          ""
+        ],
+        [
+          "Accounts Payable:",
+          "",
+          ""
+        ],
+        [
+          "For Uncompleted Building Construction and Equipment",
+          "$47,258.49",
+          ""
+        ],
+        [
+          "Escrow Accounts",
+          "68,621.27",
+          ""
+        ],
+        [
+          "Sundry Accounts",
+          "3,988.79",
+          "$119,868.55"
+        ],
+        [
+          "Accrued:",
+          "",
+          ""
+        ],
+        [
+          "Federal Income and Local Taxes",
+          "$16,252.33",
+          ""
+        ],
+        [
+          "Interest on Bonds and Mortgages",
+          "4,093.77",
+          "20,346.10"
+        ]
+      ],
+      "pngSha256": "3e8b77b2e911129bb7645bd5794c87e4080c27b026c94d2952a4f15de4fbce6b"
+    },
+    "broadview1926-assets": {
+      "page": 2,
+      "crop": [
+        88,
+        408,
+        444,
+        422
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          ""
+        ],
+        [
+          "Cash",
+          "$77,079.57"
+        ],
+        [
+          "Loans—1st Mortgage",
+          "1,382,429.70"
+        ],
+        [
+          "Loans—Stock",
+          "4,095.00"
+        ],
+        [
+          "Furniture and Fixtures",
+          "5,000.00"
+        ],
+        [
+          "Insurance—Paid For Borrowers",
+          "32.50"
+        ],
+        [
+          "",
+          "$1,468,636.77"
+        ]
+      ],
+      "pngSha256": "7d703112c18c51910e5b91fc366141539c434a41cce5edc6d4363859f59b3376"
+    },
+    "broadview1926-liabilities": {
+      "page": 2,
+      "crop": [
+        596,
+        408,
+        492,
+        240
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          ""
+        ],
+        [
+          "Savings Deposits",
+          "$576,839.92"
+        ],
+        [
+          "Stock—Paid up",
+          "521,400.00"
+        ],
+        [
+          "Stock—Running",
+          "155,181.28"
+        ],
+        [
+          "Due Borrowers",
+          "80,599.65"
+        ],
+        [
+          "Dividend No. 13",
+          "23,585.62"
+        ]
+      ],
+      "pngSha256": "50ea27fd18dcc7fd3b131a26597852b92bbbbc12fe6d82ac94014057e6133c3d"
+    },
+    "cca1929-assets": {
+      "page": 7,
+      "crop": [
+        14,
+        160,
+        694,
+        318
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          ""
+        ],
+        [
+          "Current Assets:",
+          "",
+          ""
+        ],
+        [
+          "Cash",
+          "$491,955.67",
+          ""
+        ],
+        [
+          "Accounts and Notes Receivable less Reserves",
+          "1,238,223.66",
+          ""
+        ],
+        [
+          "Inventories certified by the management as to quantities and condition, priced at cost or market whichever lower",
+          "2,083,883.79",
+          ""
+        ],
+        [
+          "Total Current Assets",
+          "",
+          "$3,814,063.12"
+        ],
+        [
+          "Other Notes and Accounts",
+          "",
+          "156,598.96"
+        ]
+      ],
+      "pngSha256": "ed3ea709a54825142b73c1f5e104900271203c03e6ff21e5177b9d40bcc5afe6"
+    },
+    "cca1929-liabilities": {
+      "page": 8,
+      "crop": [
+        82,
+        158,
+        690,
+        262
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES AND NET WORTH",
+          "",
+          ""
+        ],
+        [
+          "Current Liabilities:",
+          "",
+          ""
+        ],
+        [
+          "Accounts Payable",
+          "$416,373.75",
+          ""
+        ],
+        [
+          "Interest, Wages, Taxes, etc., Accrued",
+          "258,945.32",
+          ""
+        ],
+        [
+          "Reserve for Federal Income Taxes subject to final review and determination by the Treasury Department",
+          "85,300.00",
+          ""
+        ],
+        [
+          "Total Current Liabilities",
+          "",
+          "$760,619.07"
+        ],
+        [
+          "Preferred Stock Sinking Fund Payment Due April 1, 1930",
+          "$109,100.00",
+          ""
+        ]
+      ],
+      "pngSha256": "962099d7e3c2f4e069223b1ac5043a282a2623b316c114ddd4ed4988cf3ef1ac"
+    },
+    "mississippicentral1929-assets": {
+      "page": 12,
+      "crop": [
+        154,
+        118,
+        672,
+        172
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          ""
+        ],
+        [
+          "Investments:",
+          "",
+          ""
+        ],
+        [
+          "Investment in Road and Equipment",
+          "",
+          "$9,149,247.43"
+        ],
+        [
+          "Sinking Fund",
+          "$1,611,547.60",
+          ""
+        ],
+        [
+          "Less Miss. Cent. Bonds in Fund",
+          "1,611,100.00",
+          ""
+        ],
+        [
+          "",
+          "",
+          "447.60"
+        ],
+        [
+          "Deposits in Lieu of Mortg. Property Sold",
+          "",
+          "3,285.93"
+        ]
+      ],
+      "pngSha256": "99e234fbfef3fb1a2952d546da750e1714bc28026fdbf1bc0de529b5719971eb"
+    },
+    "mississippicentral1929-liabilities": {
+      "page": 12,
+      "crop": [
+        154,
+        686,
+        672,
+        194
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Capital Stock:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Common",
+          "",
+          "",
+          "$3,940,000.00"
+        ],
+        [
+          "Lang Term Debt:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "First Mortgage Bonds",
+          "$4,100,000.00",
+          "",
+          ""
+        ],
+        [
+          "Less Bonds in Singing Fund",
+          "1,611,100.00",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "$2,488,900.00",
+          ""
+        ],
+        [
+          "Current Liabilities:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Traffic and Car Service Bal. Payable",
+          "",
+          "$21,727.31",
+          ""
+        ]
+      ],
+      "pngSha256": "e8aa913dcc2c31e617a4fece6752af1cb5e1210d94a4ee842dc66b7614963c73"
+    },
+    "bessemerlakeerie1929-assets": {
+      "page": 6,
+      "crop": [
+        84,
+        122,
+        994,
+        306
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "Balance at Dec. 31, 1929",
+          "Balance at Dec. 31, 1928",
+          "Increase or Decrease"
+        ],
+        [
+          "INVESTMENTS",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Road",
+          "$43,136,459.37",
+          "$42,299,447.99",
+          "$837,011.38"
+        ],
+        [
+          "Equipment",
+          "19,942,915.36",
+          "20,008,976.26",
+          "66,060.90*"
+        ],
+        [
+          "General",
+          "34,986.17",
+          "123,916.08",
+          "88,929.91*"
+        ],
+        [
+          "Total Investment in Road and Equipment",
+          "$63,114,360.90",
+          "$62,432,340.33",
+          "$682,020.57"
+        ],
+        [
+          "Deposits in lieu of Mortgaged Property Sold",
+          "4,000.00",
+          "16,200.00",
+          "12,200.00*"
+        ]
+      ],
+      "pngSha256": "a6f67137303f47a7ddaae449fb9e76609269f8d2efd1610026398b984a5d467e"
+    },
+    "bessemerlakeerie1929-liabilities": {
+      "page": 7,
+      "crop": [
+        44,
+        172,
+        998,
+        364
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          "Balance at Dec. 31, 1929",
+          "Balance at Dec. 31, 1928",
+          "Increase or Decrease"
+        ],
+        [
+          "CAPITAL STOCK",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Common:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Bessemer and Lake Erie R. R. Co.",
+          "$500,000.00",
+          "$500,000.00",
+          ""
+        ],
+        [
+          "The Pittsburg, Bessemer and Lake Erie R. R. Co.",
+          "9,999,200.00",
+          "9,999,200.00",
+          ""
+        ],
+        [
+          "Stock Liability for Conversion",
+          "800.00",
+          "800.00",
+          ""
+        ],
+        [
+          "The Meadville, Conneaut Lake and Linesville R. R. Co.",
+          "100,000.00",
+          "100,000.00",
+          ""
+        ],
+        [
+          "Preferred:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "The Pittsburg, Bessemer and Lake Erie R. R. Co.",
+          "2,000,000.00",
+          "2,000,000.00",
+          ""
+        ],
+        [
+          "Total Capital Stock",
+          "$12,600,000.00",
+          "$12,600,000.00",
+          ""
+        ]
+      ],
+      "pngSha256": "55d4ea83e95056a34ffbd1925ef474897dc03f5081a065fb1f354fdfd79c4600"
+    },
+    "lakeshoremichigansouthern1903-capital": {
+      "page": 8,
+      "crop": [
+        116,
+        586,
+        754,
+        110
+      ],
+      "dpi": 160,
+      "headerRows": 0,
+      "cells": [
+        [
+          "Guaranteed (10 per cent.)",
+          "5,335 shares—$100",
+          "$533,500"
+        ],
+        [
+          "Common",
+          "494,665 shares—$100",
+          "49,466,500"
+        ],
+        [
+          "Total",
+          "500,000 shares—$100",
+          "$50,000,000"
+        ]
+      ],
+      "pngSha256": "4c31e53b4edbc618f0b111befbd9e7d07403a05e04118dc88baa3f7fc83a06e5"
+    },
+    "lakeshoremichigansouthern1903-earnings": {
+      "page": 16,
+      "crop": [
+        102,
+        422,
+        772,
+        214
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "EARNINGS.",
+          "1903.",
+          "1902.",
+          "Increase.",
+          "Decrease."
+        ],
+        [
+          "From freight",
+          "$24,119,761.31",
+          "$21,016,391.05",
+          "$3,103,370.26",
+          ""
+        ],
+        [
+          "From passengers",
+          "7,191,935.39",
+          "6,461,093.96",
+          "730,841.43",
+          ""
+        ],
+        [
+          "From mails and express",
+          "2,889,064.86",
+          "2,458,306.46",
+          "430,758.40",
+          ""
+        ],
+        [
+          "From all other sources",
+          "567,320.30",
+          "513,500.97",
+          "53,819.33",
+          ""
+        ],
+        [
+          "Total",
+          "$34,768,081.86",
+          "$30,449,292.44",
+          "$4,318,789.42",
+          ""
+        ]
+      ],
+      "pngSha256": "c9ef0a1d105f9f7eabcb32824c5f9970a2da2e058f1383d007a763a7ffd47e35"
+    },
+    "economygrocery1929-assets": {
+      "page": 5,
+      "crop": [
+        224,
+        246,
+        688,
+        244
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          ""
+        ],
+        [
+          "Current Assets:",
+          "",
+          ""
+        ],
+        [
+          "Cash on hand",
+          "$2,085.00",
+          ""
+        ],
+        [
+          "Bank Balances",
+          "134,939.95",
+          ""
+        ],
+        [
+          "",
+          "",
+          "$137,024.95"
+        ],
+        [
+          "Accounts Receivable:",
+          "",
+          ""
+        ],
+        [
+          "Trade Debtors",
+          "$87,960.84",
+          ""
+        ],
+        [
+          "Others",
+          "4,868.98",
+          ""
+        ],
+        [
+          "",
+          "",
+          "92,829.82"
+        ]
+      ],
+      "pngSha256": "7d52642e0570ce086797eed3e0aabf68de34169bb2329deca36c068c6783eb34"
+    },
+    "economygrocery1929-liabilities": {
+      "page": 5,
+      "crop": [
+        224,
+        1010,
+        688,
+        292
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          "",
+          ""
+        ],
+        [
+          "Current Liabilities:",
+          "",
+          ""
+        ],
+        [
+          "Accounts Payable:",
+          "",
+          ""
+        ],
+        [
+          "Trade Creditors",
+          "$600,996.19",
+          ""
+        ],
+        [
+          "Others",
+          "75,488.43",
+          ""
+        ],
+        [
+          "Notes Payable",
+          "120,000.00",
+          ""
+        ],
+        [
+          "",
+          "",
+          "$796,484.62"
+        ],
+        [
+          "Reserves:",
+          "",
+          ""
+        ],
+        [
+          "For Accrued Expenses",
+          "$2,506.25",
+          ""
+        ],
+        [
+          "For Federal Income and State Taxes",
+          "28,569.75",
+          ""
+        ]
+      ],
+      "pngSha256": "e6c7f0990a092c378e1e0f5046b57cd6af2f363cc75ed0e14e5bddee64000126"
+    },
+    "firstnational1929-assets": {
+      "page": 12,
+      "crop": [
+        210,
+        302,
+        1000,
+        288
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "March 29, 1930",
+          "March 31, 1929",
+          "Increase *Decrease"
+        ],
+        [
+          "Current Assets:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Cash in banks and on hand after deducting dividends paid April 1",
+          "$2,581,293.65",
+          "$1,346,829.49",
+          "$1,234,464.16"
+        ],
+        [
+          "United States Treasury Certificates",
+          "",
+          "302,177.88",
+          "*302,177.88"
+        ],
+        [
+          "Accounts receivable",
+          "$352,668.97",
+          "$406,301.44",
+          "*$53,632.47"
+        ],
+        [
+          "Less — Reserve for bad debts",
+          "6,100.90",
+          "8,511.82",
+          "*2,410.92"
+        ],
+        [
+          "",
+          "$346,568.07",
+          "$397,789.62",
+          "*$51,221.55"
+        ]
+      ],
+      "pngSha256": "77875d5a5fa6d4bc775706c098d425236a868987b0fa82839a2649b3b26d8417"
+    },
+    "firstnational1929-liabilities": {
+      "page": 13,
+      "crop": [
+        150,
+        302,
+        1008,
+        292
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "LIABILITIES",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "March 29, 1930",
+          "March 31, 1929",
+          "Increase *Decrease"
+        ],
+        [
+          "Current Liabilities:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Notes payable",
+          "$550,000.00",
+          "$732,575.00",
+          "*$182,575.00"
+        ],
+        [
+          "Acceptances payable under letters of credit",
+          "308,041.73",
+          "214,386.47",
+          "93,655.26"
+        ],
+        [
+          "Accounts payable",
+          "2,801,349.65",
+          "2,268,665.95",
+          "532,683.70"
+        ],
+        [
+          "Employees’ investment certificates",
+          "631,140.00",
+          "446,320.00",
+          "184,820.00"
+        ],
+        [
+          "Provision for federal taxes",
+          "563,888.25",
+          "428,138.38",
+          "135,749.87"
+        ],
+        [
+          "Total current liabilities",
+          "$4,854,419.63",
+          "$4,090,085.80",
+          "$764,333.83"
+        ]
+      ],
+      "pngSha256": "a076c7bc66b2ca10e853710aeae077b1973e45eb2b8993f566431b451123ab61"
+    },
+    "interstatestores1929-assets": {
+      "page": 3,
+      "crop": [
+        194,
+        302,
+        882,
+        154
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          ""
+        ],
+        [
+          "Current Assets",
+          ""
+        ],
+        [
+          "Cash on Hand and in Banks",
+          "$584,890.90"
+        ],
+        [
+          "U. S. Liberty Bonds",
+          "133,899.80"
+        ],
+        [
+          "Marketable Securities—at cost",
+          "68,324.50"
+        ],
+        [
+          "Other Investments—at cost",
+          "6,230.93"
+        ],
+        [
+          "Accounts Receivable, Leased Departments, C. O. D.’s, etc.",
+          "303,790.94"
+        ]
+      ],
+      "pngSha256": "d3207ac45dc1dd7df0c0d4750f615ce72e508438f62bcb3cf2081119255bbce2"
+    },
+    "interstatestores1929-liabilities": {
+      "page": 3,
+      "crop": [
+        190,
+        792,
+        1000,
+        244
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES, CAPITAL AND SURPLUS",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Liabilities",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Accounts Payable, Accrued Wages, State and County Taxes, Rentals, Expenses, etc.",
+          "",
+          "$1,044,971.38",
+          ""
+        ],
+        [
+          "Reserves for Federal Taxes",
+          "",
+          "138,579.38",
+          ""
+        ],
+        [
+          "Minority Stockholders’ Equity",
+          "",
+          "8,912.92",
+          ""
+        ],
+        [
+          "Preferred Dividend Payable February 1, 1930 (after crediting same with dividend on stock held for retirement)",
+          "",
+          "48,125.00",
+          "$1,240,588.68"
+        ],
+        [
+          "Capital and Surplus",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Preferred Stock—7% Cumulative—$100 par",
+          "$3,250,000.00",
+          "",
+          ""
+        ],
+        [
+          "Less: Amount held in Treasury for retirement",
+          "500,000.00",
+          "$2,750,000.00",
+          ""
+        ]
+      ],
+      "pngSha256": "4a18c0e859faa72fca38f73a7efee9d8a4ddf14803dbde85446cb1064b7e0278"
+    },
+    "grandunion1929-assets": {
+      "page": 4,
+      "crop": [
+        134,
+        296,
+        850,
+        372
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          ""
+        ],
+        [
+          "Current assets:",
+          "",
+          ""
+        ],
+        [
+          "Cash in banks and on hand",
+          "",
+          "$719,910.93"
+        ],
+        [
+          "Accounts receivable, net of reserves:",
+          "",
+          ""
+        ],
+        [
+          "Coffee trading accounts",
+          "$88,768.06",
+          ""
+        ],
+        [
+          "Trade and miscellaneous",
+          "339,718.76",
+          ""
+        ],
+        [
+          "Advances to agents",
+          "76,657.42",
+          "505,144.24"
+        ],
+        [
+          "Inventories:",
+          "",
+          ""
+        ],
+        [
+          "Merchandise, materials and supplies, at cost or market, whichever lower",
+          "$4,029,587.97",
+          ""
+        ],
+        [
+          "Premiums advanced to customers, at cost",
+          "405,814.14",
+          "4,435,402.11"
+        ]
+      ],
+      "pngSha256": "3a7092ad59935a00311ece2a5bfa5e493d2be27848b6797b7f66f4c8f27b6bc6"
+    },
+    "grandunion1929-liabilities": {
+      "page": 5,
+      "crop": [
+        144,
+        294,
+        840,
+        288
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          "",
+          ""
+        ],
+        [
+          "Current liabilities:",
+          "",
+          ""
+        ],
+        [
+          "Acceptances under bankers’ credits for importation of coffee",
+          "",
+          "$248,439.53"
+        ],
+        [
+          "Accounts payable:",
+          "",
+          ""
+        ],
+        [
+          "Coffee",
+          "$81,818.45",
+          ""
+        ],
+        [
+          "Trade",
+          "926,121.66",
+          "1,007,940.11"
+        ],
+        [
+          "Accrued expenses, pay roll, insurance, property taxes, commissions, etc.",
+          "",
+          "37,197.36"
+        ],
+        [
+          "Employees’ deposits payable",
+          "",
+          "48,786.99"
+        ]
+      ],
+      "pngSha256": "209132aa94ea70e6f74f0057aef0782bd7387db46bac55033e0ef2d1e77f34bb"
+    },
+    "rhmacy1929-assets": {
+      "page": 6,
+      "crop": [
+        98,
+        440,
+        998,
+        320
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          ""
+        ],
+        [
+          "Current Assets:",
+          "",
+          ""
+        ],
+        [
+          "Cash and call loans",
+          "",
+          "$4,478,624.22"
+        ],
+        [
+          "Marketable securities—at cost or market whichever is lower",
+          "",
+          "26,405.00"
+        ],
+        [
+          "Due from officers and employees",
+          "",
+          "161,639.88"
+        ],
+        [
+          "Sundry debtors",
+          "",
+          "411,429.12"
+        ],
+        [
+          "Inventories—at cost or market, whichever is lower:",
+          "",
+          ""
+        ],
+        [
+          "Merchandise on hand",
+          "$9,982,081.17",
+          ""
+        ]
+      ],
+      "pngSha256": "5d0624cc1250dd633ffe3f7c34981a98bd109c918ad311194b277dbaf00fa58a"
+    },
+    "rhmacy1929-liabilities": {
+      "page": 7,
+      "crop": [
+        90,
+        438,
+        1002,
+        368
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          ""
+        ],
+        [
+          "Current Liabilities:",
+          ""
+        ],
+        [
+          "Accounts payable:",
+          ""
+        ],
+        [
+          "Trade creditors",
+          "$1,696,868.80"
+        ],
+        [
+          "Trade creditors for merchandise in transit",
+          "224,749.73"
+        ],
+        [
+          "Due for building additions and alterations",
+          "717,620.25"
+        ],
+        [
+          "Miscellaneous credit balances",
+          "107,446.64"
+        ],
+        [
+          "Accrued salaries and expenses",
+          "1,524,908.10"
+        ]
+      ],
+      "pngSha256": "f490648c1bf91bdceca18cab0a75a67442a9d5fa7b2c6498d2ae99f4c176f62e"
+    },
+    "unitedstores1930q2-assets": {
+      "page": 4,
+      "crop": [
+        130,
+        236,
+        1010,
+        432
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Cash",
+          "",
+          "",
+          "$23,715.88"
+        ],
+        [
+          "Investments:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "United Cigar Stores Company of America, at that company’s approximate book value per share on December 31, 1929:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Preferred—58,046 shares (30% of total) at $100 each",
+          "",
+          "$5,804,600.00",
+          ""
+        ],
+        [
+          "Common",
+          "629,236 shares",
+          "",
+          ""
+        ],
+        [
+          "Dividend certificates for Common stock",
+          "27,661.5 shares",
+          "",
+          ""
+        ],
+        [
+          "Together",
+          "656,897.5 shares",
+          "",
+          ""
+        ],
+        [
+          "(12.6% of total) at $3.50 each",
+          "",
+          "2,299,141.25",
+          ""
+        ]
+      ],
+      "pngSha256": "af9b03a9400feb4d029dbf5a93066eeb6f83daf7d72c8cd677bca2d70781727b"
+    },
+    "unitedstores1930q2-liabilities": {
+      "page": 5,
+      "crop": [
+        112,
+        236,
+        1004,
+        1098
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          "",
+          ""
+        ],
+        [
+          "Note Payable to Bank on Demand",
+          "",
+          "$500,000.00"
+        ],
+        [
+          "Secured by 6,000 shares United Cigar Stores Company of America preferred stock and 35,000 shares Tobacco Products Corporation Class A stock",
+          "",
+          ""
+        ],
+        [
+          "Accounts Payable:",
+          "",
+          ""
+        ],
+        [
+          "For organization expenses, etc.",
+          "",
+          "153,708.96"
+        ],
+        [
+          "Capital and Initial Surplus, per statement attached",
+          "$36,641,026.04",
+          ""
+        ],
+        [
+          "Represented by:",
+          "",
+          ""
+        ],
+        [
+          "$6 Cumulative Convertible Preferred Stock, without par value, preferred over Class A and Common as to $115 on dissolution:",
+          "",
+          ""
+        ],
+        [
+          "Authorized—1,000,000 shares",
+          "",
+          ""
+        ],
+        [
+          "Issued—351,910 shares*",
+          "",
+          ""
+        ],
+        [
+          "Note—Preferred dividends have accumulated from August 15, 1929.",
+          "",
+          ""
+        ],
+        [
+          "Class A Stock without par value, convertible, preferred over Common as to $4.20 per annum, non-cumulative, and as to $75 on dissolution:",
+          "",
+          ""
+        ],
+        [
+          "Authorized—5,000,000 shares",
+          "",
+          ""
+        ],
+        [
+          "Issued—912,507-224/420 shares*",
+          "",
+          ""
+        ],
+        [
+          "Note—In lieu of other compensation, options running to August 1, 1934 have been granted the Corporation’s principal executives to purchase 125,000 shares of Class A stock (including Warrants or their equivalent in Common Stock) at $20 per share.",
+          "",
+          ""
+        ],
+        [
+          "Common Stock, without par value:",
+          "",
+          ""
+        ],
+        [
+          "Authorized—15,000,000 shares including 3,688,908 shares reserved for conversion of Preferred and Class A Stocks",
+          "",
+          ""
+        ],
+        [
+          "Issued and held for issue—502,297-84/840 shares* including 456,253-644/840 shares reserved for issue against Warrants attached to Class A stock exchangeable on or after January 1, 1931",
+          "",
+          ""
+        ],
+        [
+          "Deficit, per statement attached",
+          "34,401.87",
+          ""
+        ],
+        [
+          "",
+          "",
+          "36,606,624.17"
+        ],
+        [
+          "* Including shares reserved against outstanding certificates of deposit and scrip.",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "$37,260,333.13"
+        ]
+      ],
+      "pngSha256": "d83cbacba0811763601086e8b5dea997ab7ffbcc7aa0772ab4f078a64cc5bb2a"
+    }
+  }
+}

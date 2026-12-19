@@ -43,9 +43,11 @@ The version printed below **Insert table** identifies the sidebar loaded in this
 | 🟡 **Check** | Can insert | Inspect yellow cells, headings, and column alignment |
 | 🔴 **Review needed** | Waits for you | Inspect conflicting figures, failed checks, and incomplete scans. Opened PDFs always pause for manual review |
 
+**Check the year above each column.** LocalTable can rebuild rows around wrapped labels or split a combined column of figures. It asks you to review these repairs even when individual readings agree. A number can have the right digits and still sit in the wrong year. If much of the grid is shifted, capture a smaller section with its headings.
+
 Orange cells in the draft need a second look. **Review choices** shows the available crop and alternate readings. Use **Figures** or **Labels** to focus on one kind of uncertainty when both occur. Accept a suggestion only after checking it against the original. **View resolved** lets you inspect or change readings that LocalTable settled automatically. Yellow highlights in Excel mark unresolved readings and number warnings by default. A green result cannot rule out an error shared by multiple readers.
 
-For example, one reader might see `6,341` and another `6.341`. In **Automatic** mode, LocalTable can resolve that difference when Apple Vision and the optional third reader agree on the comma, other amounts in the column support it, and conversion confirms the exact signed integer. A disagreement about the digits or sign still needs review.
+For example, one reader might see `6,341` and another `6.341`. In **Automatic** mode, LocalTable can resolve that difference when Apple Vision and [PP-OCRv5](INSTALL.md#optional-third-reader) agree on the comma, other amounts in the column support it, and conversion confirms the exact signed integer. A disagreement about the digits or sign still needs review.
 
 If two readers give different plausible numbers (e.g., `14` and `(14)`), the pane suggests a value and waits for you. Unresolved separators, mixed percentage conventions, and unexpected numbers stored as text also pause Auto-insert. For stacked tables, check every flagged table. Choose **Insert anyway** only if you want to keep the flagged values. You can edit the draft without scanning again.
 

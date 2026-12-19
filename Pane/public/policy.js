@@ -83,7 +83,10 @@ function damagedPrefix(figure, noisy) {
 }
 export function material(item) {
   const first = compact(item.vision), second = compact(item.second);
-  if (first===second) return false;
+  // When OCR flagged a gap next to punctuation, defer to the typed
+  // amount check in equivalentAmount() before calling it cosmetic.
+  if (first===second) return item.uncertain===true &&
+    [item.vision,item.second].some(s=>/\d [.,]\d|\d[.,] \d|\d %/.test(s));
   if (!first || !second) {
     if (!digits(first+second)) return !/^-+$/.test(first+second) &&
       (!!unit(first+second) || /\p{L}/u.test(first+second));
@@ -129,8 +132,28 @@ export function needsReview(f) {
 export const numericWarnings = Object.freeze([
   "issues","caution","ambiguous","unconverted","mixedPercent","mixedCurrency","scaleRisk"
 ]);
-export function warningCells(report) {
-  const cells=new Set();
+
+// A header like "2024 2023" or a pair like "4,071 2,653" can mean two
+// columns collapsed into one. Only in such a column also call out "247 361",
+// which by itself could legitimately be a single space-grouped amount.
+export function joinedAmounts(table) {
+  if (table.source && table.source!=="pdf-ocr") return [];
+  const pairs=[], suspect=new Set();
+  table.cells.forEach((row,r)=>row.forEach((raw,c)=>{
+    if (raw.length>64 || !/\s/.test(raw) || table.masks.has(coordinate(r,c))) return;
+    const parts=raw.trim().replace(/(\p{Sc})\s+/gu,"$1").split(/\s+/);
+    if (parts.length!==2 || !parts.every(s=>/^[+−(\-]?\p{Sc}?\d+(?:[.,]\d+)*%?\)?$/u.test(s))) return;
+    pairs.push([r,c]);
+    // A missing decimal mark may also produce a one- or two-digit tail.
+    const [first,second]=parts;
+    const grouped=/^[+−(\-]?\p{Sc}?\d{1,3}$/u.test(first) && /^\d{3}(?:[.,]\d+)?%?\)?$/.test(second);
+    if (!grouped && !/^\d{1,2}$/.test(second)) suspect.add(c);
+  }));
+  return pairs.filter(([,c])=>suspect.has(c));
+}
+
+export function warningCells(report,joined=[]) {
+  const cells=new Set(joined.map(([r,c])=>coordinate(r,c)));
   for (const key of numericWarnings)
     for (const [r,c] of report?.[key] || []) cells.add(coordinate(r,c));
   return cells;
@@ -337,10 +360,21 @@ function equivalentAmount(t,f,value,percent) {
         dots===commas.replaceAll(",",".") && value===signedAmount(commas))
       return "Both readers show the same groups of three digits and the converted amount matches.";
   }
+  // Percent spacing alone does not change the printed precision. The
+  // converter must still have used percent scale, including for integers.
+  if (percent===true && chosen!==other && /^-?(?:0|[1-9]\d{0,8})(?:[.,]\d{1,2})? ?%$/.test(chosen) &&
+      chosen.replace(" %","%")===other.replace(" %","%") &&
+      value===Number(chosen.replace(",",".").replace(/ ?%$/,"e-2")))
+    return "The percentage and its converted scale agree.";
   const a=decimalReading(chosen,percent);
   if (!a || a.value!==value) return "";
   const b=decimalReading(other,percent);
   const repeated=d.cropConfirmed===true || d.crossCheck===chosen;
+  // An enlarged crop can introduce one space next to a printed separator.
+  // Never remove spaces between digits or infer missing punctuation.
+  if (!b && repeated && other.length===chosen.length+1 &&
+      other.replace(/ ([.,])|([.,]) /,"$1$2")===chosen)
+    return "A separate reading confirms the amount and separator positions.";
   if (a.key===b?.key && (a.point===b.point || repeated))
     return "The printed digits, units, and decimal places agree with the converted value.";
   // An enlarged reading and the third reader can confirm a damaged
@@ -463,7 +497,7 @@ function annualPeers(t,f,verified) {
 }
 
 export function resolveReadings(t,data,offset=0) {
-  const report=t.arithmetic, excluded=warningCells(report);
+  const report=t.arithmetic, excluded=warningCells(report,t.joined);
   for (const f of t.flags) {
     // Even a harmless OCR difference can accompany a separate conversion
     // warning. Keep that cell in the queue until the value checks out.
@@ -685,7 +719,7 @@ export function assessment(t,beforeConversion=false) {
   if (t.source === "tsv" || t.source === "html") return ["ready","Copied directly from the table."];
   if ((t.estimated && !t.recovered) || t.fallback) return ["review","Only an estimated layout is available."];
   if (t.checkStatus !== "complete" || t.checked + t.masks.size !== t.cells.length*t.cells[0].length ||
-      t.flags.some(f=>!f.decided)) return ["review","Some cells could not be checked."];
+      t.flags.some(f=>!f.decided)) return ["review","Some cells could not be checked. Verify row and column alignment, including unmarked cells."];
   if (Object.values(t.decisions || {}).some(d=>d?.targetedRetry))
     return ["review","Compare the recovered amount with the picture before inserting."];
   if (t.flags.some(f=>f.labelWarning))
@@ -730,7 +764,7 @@ export function decorate(data,sources,formatting,fit) {
   const styles=[], generalFormats=[], highlights=[], widths=Array(data.values[0].length).fill(52);
   let offset=0;
   for (const table of sources) {
-    const marked = warningCells(table.arithmetic);
+    const marked = warningCells(table.arithmetic,table.joined);
     for (const f of table.flags) if (needsReview(f)) marked.add(f.key);
     for (const key of table.reused || []) marked.add(key);
     const mapped = new Map((table.styles||[]).map(s=>[coordinate(s.r,s.c),s]));

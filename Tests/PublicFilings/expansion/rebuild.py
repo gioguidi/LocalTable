@@ -103,8 +103,8 @@ def verify_grid(pdf, spec, cells, dpi):
         raise ValueError(f"Clipped text differs for {pdf.name} page {number}")
 
 
-def rebuild(group, sources, work):
-    data = json.loads((HERE / (group + ".json")).read_text())
+def rebuild(group, sources, work, *, manifests=HERE):
+    data = json.loads((manifests / (group + ".json")).read_text())
     if work.exists() or work.is_symlink():
         raise ValueError("Use a fresh --work directory")
     for key, report in data["reports"].items():
@@ -142,9 +142,9 @@ def rebuild(group, sources, work):
     return hashes
 
 
-def main():
+def main(*, manifests=HERE, choices=("main", "sealed")):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--set", dest="group", choices=("main", "sealed"), required=True)
+    parser.add_argument("--set", dest="group", choices=choices, required=True)
     parser.add_argument("--sources", type=Path, required=True, help="Directory of pinned PDFs")
     parser.add_argument("--work", type=Path, required=True, help="New output directory")
     parser.add_argument("--run", action="store_true", help="Run local OCR and the fixed-grid scorer")
@@ -155,7 +155,7 @@ def main():
     if args.run and not all((root / name).is_file() for name in ("bin/LocalTableOCR", "server.py")):
         parser.error("Choose a staged or installed runtime with --root")
     try:
-        hashes = rebuild(args.group, args.sources.expanduser().resolve(), work)
+        hashes = rebuild(args.group, args.sources.expanduser().resolve(), work, manifests=manifests)
         print(f"Verified {len(hashes)} {args.group} images and references.")
         if args.run:
             prior.run(root, work, hashes)

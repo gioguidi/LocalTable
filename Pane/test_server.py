@@ -387,7 +387,7 @@ class DeadlineTests(unittest.TestCase):
 
 class ReaderTests(unittest.TestCase):
     def sample(self):
-        return {"scanPNG": "pixels", "preview": "thumb", "tables": [
+        return {"scanPNG": "pixels", "preview": "thumb", "lineRects": [[0,0,9,10]], "tables": [
             {"cells": [["", "A", "0"]], "estimated": False,
              "boxes": [[[1, 2, 25, 50], None, [30, 2, 60, 50]]]},
             {"cells": [["header"]], "estimated": True},
@@ -399,6 +399,7 @@ class ReaderTests(unittest.TestCase):
             raw = json.dumps(result).encode()
             server.add_second_reading(Path("/private/helper"), result, raw)
             self.assertEqual(invoked.call_args.args[1], raw)
+        self.assertNotIn("lineRects", result)
         self.assertNotIn("scanPNG", result)
         self.assertNotIn("boxes", result["tables"][0])
         self.assertEqual(result["tables"][1]["checkStatus"], "estimated")

@@ -8,6 +8,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
+SCAN_SETS = ("paper-dev", "paper-held", "rail-dev", "rail-held", "signed-held", "paper-final")
 sys.path.insert(0, str(HERE.parent / "independent"))
 try:
     from prepare import crop, digest, run
@@ -27,10 +28,16 @@ def references(data):
     return cases
 
 
-def prepare(sources, work, *, field=False):
+def prepare(sources, work, *, field=False, group=None):
     if work.exists():
         raise ValueError("Use a new --work directory.")
-    data = json.loads((HERE / ("field.json" if field else "scans.json")).read_text())
+    if group is None:
+        manifest = HERE / ("field.json" if field else "scans.json")
+    elif group in SCAN_SETS and not field:
+        manifest = HERE.parent / "scans22" / (group + ".json")
+    else:
+        raise ValueError("Choose a single known set of scans.")
+    data = json.loads(manifest.read_text())
     refs = references(data)
     for key, report in data["reports"].items():
         path = sources / (key + ".pdf")
@@ -58,7 +65,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sources", type=Path, required=True, help="Directory containing the pinned PDFs")
     parser.add_argument("--work", type=Path, required=True, help="New directory for the images and references")
-    parser.add_argument("--field", action="store_true", help="Use the later income and cash flow scans")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--field", action="store_true", help="Use the later income and cash flow scans")
+    selection.add_argument("--set", dest="group", choices=SCAN_SETS, help="Use a 2.2 paper scan set")
     parser.add_argument("--run", action="store_true", help="Run the local reader and fixed-grid scorer")
     parser.add_argument("--root", type=Path, default=HERE.parents[2] / "dist/pane/stage")
     args = parser.parse_args()
@@ -66,7 +75,7 @@ def main():
     if args.run and not all((root / path).is_file() for path in ("bin/LocalTableOCR", "server.py")):
         parser.error("Choose a staged or installed runtime with --root.")
     try:
-        hashes = prepare(args.sources.resolve(), work, field=args.field)
+        hashes = prepare(args.sources.resolve(), work, field=args.field, group=args.group)
         print(f"Verified {len(hashes)} archival images and their references.")
         if args.run:
             run(root, work, hashes)

@@ -401,6 +401,25 @@ test("unambiguous fixed-point amounts keep the printed digits, units, and precis
   }
 });
 
+test("spacing at a decimal or percent mark requires the same converted amount and scale",async()=>{
+  for (const [a,b,value,percent] of [
+    ["£42,912.55","£42 ,912.55",42912.55,false],["97,41","97, 41",97.41,false],
+    ["14 %","14%",.14,true],["-0.95%","-0.95 %",-.0095,true]
+  ]) {
+    const x=sample(a,b,value);
+    x.decision.crossCheck=a;
+    x.payload.percent[1][1]=percent;
+    const {$,writes}=await exercise(x,true,a);
+    assert.equal(writes[0].highlights,undefined);
+    $("resolvedChoices").onclick();
+    assert.equal($("tessText").textContent,b);
+    // Matching digits cannot override a different conversion result.
+    x.payload.values[1][1]=value*100;
+    const changed=await exercise(x,false,a);
+    assert.equal(changed.$("reviewChoices").hidden,false);
+  }
+});
+
 test("matching digits cannot clear a change of unit, sign, scale, precision, or a stale decision",async()=>{
   for (const [a,b,n,percent=false] of [
     ["12.34","12,35",12.34],["2,87%","2.87",.0287,true],["2,87%","2.87%",2.87,true],

@@ -1,0 +1,537 @@
+{
+  "referenceSha256": "0b5cad0ce2a1170388666577d98866b50d10850ea714b8fd886cd225e917b104",
+  "reports": {
+    "centralgeorgiarailway1897": {
+      "url": "https://archive.org/download/centralofgeorgiarailwaycompanyannualreports/centralgeorgiarailway1897.pdf",
+      "sha256": "d651824035360b1f04e3f4e683ba7618e4a5d9e48b181b80a38b19976a43f10a",
+      "index": 41
+    },
+    "chicagoburlingtonquincy1922": {
+      "url": "https://archive.org/download/chicagoburlingtonquincyrailroadannualreports/chicagoburlingtonquincy1922.pdf",
+      "sha256": "6d99c1b871884ddb35f755e40c0f15222dea17c96399be563f5c09a91de923a2",
+      "index": 43
+    },
+    "beltrailway1921": {
+      "url": "https://archive.org/download/beltrailwaycompanyofchicagoannualreports/beltrailway1921.pdf",
+      "sha256": "24f7e6d6ea92190f2c5d23464a2a128145f4acf2ddb5df1d19aa71d4d4a94992",
+      "index": 45
+    }
+  },
+  "tables": {
+    "centralgeorgiarailway1897-property": {
+      "page": 14,
+      "crop": [
+        166,
+        428,
+        1048,
+        254
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "June 30, 1897.",
+          "June 30, 1896.",
+          "Increase.",
+          "Decrease."
+        ],
+        [
+          "Roadway and Property",
+          "$42,116,663.82",
+          "$41,611,495.65",
+          "$505,168.17",
+          ""
+        ],
+        [
+          "Equipment",
+          "3,522,349.28",
+          "3,513,999.28",
+          "8,350.00",
+          ""
+        ],
+        [
+          "Investments:",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Stocks pledged under Collateral Trust Bonds",
+          "3,040,400.00",
+          "3,040,400.00",
+          "",
+          ""
+        ],
+        [
+          "“ “ “ Consolidated Mortgage Bonds",
+          "1,181,491.00",
+          "1,181,491.00",
+          "",
+          ""
+        ],
+        [
+          "“ “ “ Lease of Georgia Railroad",
+          "119,800.00",
+          "119,800.00",
+          "",
+          ""
+        ]
+      ],
+      "pngSha256": "5a40d9ab78879dc8e4858b5919345f68bcdc8d7773bd4f68a0ea4a0b91997b9b"
+    },
+    "centralgeorgiarailway1897-earnings": {
+      "page": 15,
+      "crop": [
+        180,
+        396,
+        1052,
+        358
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "Years ended June 30.",
+          "",
+          "Increase.",
+          "Decrease."
+        ],
+        [
+          "GROSS EARNINGS.",
+          "1897.",
+          "1896.",
+          "",
+          ""
+        ],
+        [
+          "Conductor’s Collections",
+          "$66,951.81",
+          "$76,833.15",
+          "",
+          "$9,881.34"
+        ],
+        [
+          "Local Tickets",
+          "956,407.28",
+          "1,015,123.34",
+          "",
+          "58,716.06"
+        ],
+        [
+          "Through Tickets",
+          "115,793.21",
+          "190,182.95",
+          "",
+          "74,389.74"
+        ],
+        [
+          "Passenger Revenue",
+          "1,139,152.30",
+          "1,282,139.44",
+          "",
+          "142,987.14"
+        ],
+        [
+          "Mail",
+          "159,217.23",
+          "161,064.39",
+          "",
+          "1,847.16"
+        ]
+      ],
+      "pngSha256": "7c72f1591b3695dd653ee9c5dc2642f3c230e17980087ee1cd4ea0cd98c8d5e4"
+    },
+    "centralgeorgiarailway1897-income": {
+      "page": 13,
+      "crop": [
+        170,
+        470,
+        1072,
+        198
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "INCOME ACCOUNT FOR YEAR ENDED JUNE 30, 1897.",
+          "",
+          ""
+        ],
+        [
+          "Gross Earnings",
+          "",
+          "$5,280,695.96"
+        ],
+        [
+          "Operating Expenses",
+          "$3,271,593.79",
+          ""
+        ],
+        [
+          "Taxes",
+          "180,968.61",
+          ""
+        ],
+        [
+          "Total Operating Expenses and Taxes",
+          "",
+          "3,452,562.40"
+        ],
+        [
+          "Net Earnings",
+          "",
+          "1,828,133.56"
+        ]
+      ],
+      "pngSha256": "e9b69e6d4b1e259a6a8aaac765736574db36f6bfd1956a13f4eb55fbac831143"
+    },
+    "chicagoburlingtonquincy1922-assets": {
+      "page": 32,
+      "crop": [
+        138,
+        234,
+        728,
+        184
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          ""
+        ],
+        [
+          "Investments:",
+          "",
+          ""
+        ],
+        [
+          "Investment in road and equipment:",
+          "",
+          ""
+        ],
+        [
+          "Road",
+          "$421,295,692.87",
+          ""
+        ],
+        [
+          "Equipment",
+          "112,681,783.62",
+          ""
+        ],
+        [
+          "General expenditures",
+          "1,154,333.72",
+          "$535,131,810.21"
+        ],
+        [
+          "Deposits in lieu of mortgaged property sold",
+          "",
+          "57,953.96"
+        ],
+        [
+          "Miscellaneous physical property",
+          "",
+          "938,884.71"
+        ]
+      ],
+      "pngSha256": "b4adf0dda5e8226ad14e75ead3c27fcd0461f7575d54d0242208cef99cbaa98e"
+    },
+    "chicagoburlingtonquincy1922-liabilities": {
+      "page": 33,
+      "crop": [
+        94,
+        232,
+        754,
+        292
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          "",
+          ""
+        ],
+        [
+          "Capital stock:",
+          "",
+          ""
+        ],
+        [
+          "Common Stock",
+          "",
+          "$170,839,100.00"
+        ],
+        [
+          "Long term debt:",
+          "",
+          ""
+        ],
+        [
+          "Bonds held by the public",
+          "$203,200,000.00",
+          ""
+        ],
+        [
+          "Bonds owned by the Company, unpledged",
+          "11,556,000.00",
+          ""
+        ],
+        [
+          "Total",
+          "$214,756,000.00",
+          ""
+        ],
+        [
+          "Less bonds held by or for the Company, included in above",
+          "11,556,000.00",
+          ""
+        ],
+        [
+          "Total long term debt",
+          "",
+          "203,200,000.00"
+        ]
+      ],
+      "pngSha256": "98f0a8b4172a5b8c51d2257942cd11dfec4dd985af09024878c98ec39c3a75ab"
+    },
+    "chicagoburlingtonquincy1922-income": {
+      "page": 34,
+      "crop": [
+        122,
+        162,
+        712,
+        248
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "INCOME ACCOUNT",
+          ""
+        ],
+        [
+          "Year Ended December 31, 1922",
+          ""
+        ],
+        [
+          "OPERATING INCOME.",
+          ""
+        ],
+        [
+          "Railway operating revenues:",
+          ""
+        ],
+        [
+          "Transportation:",
+          ""
+        ],
+        [
+          "Freight",
+          "$121,388,901.62"
+        ],
+        [
+          "Passenger",
+          "28,380,103.84"
+        ],
+        [
+          "Excess baggage",
+          "324,234.43"
+        ],
+        [
+          "Parlor and chair car",
+          "147.68"
+        ],
+        [
+          "Mail",
+          "4,258,311.92"
+        ]
+      ],
+      "pngSha256": "8ca71e94789fa4a72778fb84dfb77735d6e81fa0138fb81410f82fe9f57c27f8"
+    },
+    "beltrailway1921-assets": {
+      "page": 10,
+      "crop": [
+        188,
+        528,
+        710,
+        264
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Assets:",
+          "",
+          ""
+        ],
+        [
+          "Investments:",
+          "",
+          ""
+        ],
+        [
+          "Leasehold estate, rights and franchises, Nov. 1, 1912",
+          "$1,200,000.00",
+          ""
+        ],
+        [
+          "Other investments",
+          "990,000.00",
+          "$2,190,000.00"
+        ],
+        [
+          "Current Assets:",
+          "",
+          ""
+        ],
+        [
+          "Cash",
+          "$568,576.89",
+          ""
+        ],
+        [
+          "Loans and bills receivable",
+          "132.00",
+          ""
+        ],
+        [
+          "Traffic and car service balances receivable",
+          "465,560.66",
+          ""
+        ]
+      ],
+      "pngSha256": "13fca072fa233a0f84aa3ef822a862de2c081bcb1fe743ca2c4ea166fe5f6f08"
+    },
+    "beltrailway1921-liabilities": {
+      "page": 11,
+      "crop": [
+        170,
+        532,
+        712,
+        256
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Liabilities",
+          "",
+          ""
+        ],
+        [
+          "Capital Stock:",
+          "",
+          ""
+        ],
+        [
+          "Common Stock",
+          "",
+          "$2,880,000.00"
+        ],
+        [
+          "Current Liabilities:",
+          "",
+          ""
+        ],
+        [
+          "Traffic and car service balances payable",
+          "$81,272.67",
+          ""
+        ],
+        [
+          "Audited accounts and wages payable",
+          "320,145.37",
+          ""
+        ],
+        [
+          "Miscellaneous accounts payable",
+          "180,212.02",
+          ""
+        ],
+        [
+          "Unmatured dividends declared",
+          "86,400.00",
+          "668,030.06"
+        ]
+      ],
+      "pngSha256": "15b9a948735bef95de27872e3e6017e25c58b6936f5c1085af352feaef3bdba6"
+    },
+    "beltrailway1921-income": {
+      "page": 5,
+      "crop": [
+        168,
+        214,
+        706,
+        242
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "INCOME STATEMENT",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "1921",
+          "1920",
+          "Increase I Decrease D",
+          ""
+        ],
+        [
+          "Railway Operating Revenues:",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Transfer switching",
+          "$4,046,917.91",
+          "$3,514,249.77",
+          "I",
+          "$532,668.14"
+        ],
+        [
+          "Local switching",
+          "1,411,803.68",
+          "1,151,735.45",
+          "I",
+          "260,068.23"
+        ],
+        [
+          "Demurrage",
+          "32,585.88",
+          "57,581.48",
+          "D",
+          "24,995.60"
+        ],
+        [
+          "Rents of buildings and other property",
+          "132.50",
+          "266.08",
+          "D",
+          "133.58"
+        ],
+        [
+          "Miscellaneous",
+          "4,302.51",
+          "6,973.24",
+          "D",
+          "2,670.73"
+        ]
+      ],
+      "pngSha256": "d584e0f07d5c26f8645ade11bb3601a91633a81c234dfd8e787510d5de4e9693"
+    }
+  }
+}

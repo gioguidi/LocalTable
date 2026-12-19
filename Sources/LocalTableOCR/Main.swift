@@ -128,6 +128,9 @@ enum LocalTableOCR {
         result["lines"] = reading.lines.map { line in
             [line.text, Int(line.box.midX.rounded()), Int(line.box.midY.rounded())] as [Any]
         }
+        result["lineRects"] = reading.lines.map { line in
+            [Int(line.box.minX), Int(line.box.minY), Int(line.box.maxX), Int(line.box.maxY)]
+        }
         let scan = png(image)
         if let scan { result["scanPNG"] = scan }
         // Most screenshots fit the preview as-is. Encode them only once.

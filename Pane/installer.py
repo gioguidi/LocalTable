@@ -193,19 +193,24 @@ class Mac:
             raise Problem("Localhost trust needs attention. Unlock your login keychain. " + REINSTALL)
 
     def migrate_reader(self, previous, root, offline):
-        from setup_third_reader import asset_folder, prepare_upgrade
+        from setup_third_reader import asset_folder, prepare_upgrade, setup
         from third_integrity import LEGACY_VERSION, state
         try:
             # Registration never fetches optional assets. A current installation
             # copies the verified reader. Legacy migrations require local inputs.
             assets = asset_folder(offline)
-            if assets is None and state(previous / "third-vendor")[0] == LEGACY_VERSION:
+            version, _ = state(previous / "third-vendor")
+            if version is None:
+                if assets is not None:
+                    setup(root, offline=assets)
+                return
+            if assets is None and version == LEGACY_VERSION:
                 raise Problem("Run localtable third-reader --sources, obtain the listed files, and "
                               "rerun setup with --offline DIR. No downloads were started.")
             prepare_upgrade(previous, root, offline=assets or previous / "third-vendor")
         except SystemExit as error:
             raise Problem(f"Optional reader migration failed. {error}") from error
-        except (OSError, subprocess.SubprocessError) as error:
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
             raise Problem("Could not prepare the optional reader. Check local assets or use --offline DIR.") from error
 
     def create(self, root):
@@ -287,6 +292,7 @@ class Registration:
         self.source = source or HERE.parent
         self.mac = mac if mac is not None else Mac(home)
         self.offline = offline
+        self.bundle = None
         self.stage = self.source / "dist/pane/stage"
         self.root = home / configure.SUPPORT_DIR
         self.agent = home / configure.LOGIN_AGENT
@@ -385,6 +391,14 @@ class Registration:
         return exists
 
     def check_package(self):
+        from setup_third_reader import ASSETS, bundled_assets, read_asset
+        try:
+            self.bundle = bundled_assets(self.source)
+            if self.bundle:
+                for name, _, pin in ASSETS:
+                    read_asset(self.bundle, name, pin)
+        except ValueError as error:
+            raise Problem(f"Reader package verification failed. {error}") from error
         if not self.stage.is_dir():
             raise Problem("Missing staged runtime. Run ./Pane/stage.sh from verified source "
                           "or brew reinstall gioguidi/tap/localtable.")
@@ -410,7 +424,7 @@ class Registration:
                 if diagnostic:
                     raise Problem("The optional reader needs an upgrade. Run localtable third-reader "
                                   "--sources and follow the offline upgrade instructions.")
-                print("The optional reader needs an upgrade. Supply local files with --offline DIR.", flush=True)
+                print("The optional reader needs an upgrade. Use the bundled assets or --offline DIR.", flush=True)
                 return
             verify_payload(vendor)
         except (OSError, ValueError) as error:
@@ -510,11 +524,10 @@ class Registration:
         shutil.copytree(self.stage, self.new, dirs_exist_ok=True)
         self.new.chmod(0o700)
         self.mac.validate(self.new)
-        if exists:
-            if regular(self.root / FALLBACK):
-                shutil.copy2(self.root / FALLBACK, self.new / FALLBACK)
-            if (self.root / "third-vendor").exists():
-                self.mac.migrate_reader(self.root, self.new, self.offline)
+        if exists and regular(self.root / FALLBACK):
+            shutil.copy2(self.root / FALLBACK, self.new / FALLBACK)
+        if self.bundle or (exists and (self.root / "third-vendor").exists()):
+            self.mac.migrate_reader(self.root, self.new, self.offline or self.bundle)
         fresh = not exists or self.mac.needs_certificate(self.root)
         if fresh:
             if exists:

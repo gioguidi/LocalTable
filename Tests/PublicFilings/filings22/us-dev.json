@@ -1,0 +1,59 @@
+{
+  "dpi": 110,
+  "files": {
+    "images.json": "89ba454fa51f1c9f67bda2499031b7c5eded90365bc215af9cb94a7be55ad3e6",
+    "references.json": "f4516946fa809afa79ee5cea9e19e1fea3a1dedea6b6e5ee8715f139febd5b8b"
+  },
+  "reports": {
+    "DIS": {
+      "url": "https://thewaltdisneycompany.com/app/uploads/2025/01/2024-Annual-Report.pdf",
+      "sha256": "8887cce1a4b609edc9f0b6aac241a1a097fa611cdaf46a84906e5c105eea66fd"
+    },
+    "JNJ": {
+      "url": "https://s203.q4cdn.com/636242992/files/doc_financials/2024/q4/Form-10-K-2024-as-filed-13Feb2025.pdf",
+      "sha256": "51560a26479945e24f2e3ba608a206be663e2b6193903246cc844ef80194fa1d"
+    },
+    "NFLX": {
+      "url": "https://s22.q4cdn.com/959853165/files/doc_financials/2024/ar/Netflix-10-K-01272025.pdf",
+      "sha256": "a8a00a029bddb45fa83d151798a9c4c94b8725c9a0a1ee490e2e7da8ec1e9ddb"
+    },
+    "LMT": {
+      "url": "https://www.lockheedmartin.com/content/dam/lockheed-martin/eo/documents/annual-reports/lockheed-martin-annual-report-2024.pdf",
+      "sha256": "f982388f9091733b41fe3209b27fb8a31c69173a6566f59cf4f572b3fa69a8b4"
+    },
+    "COP": {
+      "url": "https://static.conocophillips.com/files/resources/2024-annual-report.pdf",
+      "sha256": "c2864f013124868dcb4214b4abb5e8aae57dbf820165caa03ec6705896c3d1c9"
+    }
+  },
+  "cases": [
+    {"issuer": "DIS", "page": 39, "start": 11, "lineCount": 9, "joins": [], "crop": [65, 297, 784, 212], "gridSha256": "30e8edce144b880c5fa52762fb1bc135a3d77ac216933685fbf606bce1be1256", "pngSha256": "a006dd7683a71c00e84c504b02e203a60d21de838e6f8f19b8d03d7d75449a9f"},
+    {"issuer": "DIS", "page": 40, "start": 1, "lineCount": 4, "joins": [], "crop": [65, 81, 780, 97], "gridSha256": "833073f605d1936f9b6a2b01f0cd72abf2b2cf2c341a5460d32282feb6080a61", "pngSha256": "3cef4166a7d3ecac9a68598849f78bcf3d22622c7ceee1d5f974e7023e4096c9"},
+    {"issuer": "DIS", "page": 54, "start": 2, "lineCount": 6, "joins": [], "crop": [65, 103, 785, 138], "gridSha256": "3c7d5c3d83190c93389db14b6f2fc1ae1d300a4574dc01a451862d3df73cf64f", "pngSha256": "d30b4cf1bf74c44ea0e33fbd22818f5c5bd3dd6c73f9986bbd2d2718d954cbab"},
+    {"issuer": "DIS", "page": 55, "start": 35, "lineCount": 10, "joins": [], "crop": [65, 853, 785, 230], "gridSha256": "a3d4b43a52160e5e0ff29db742ced80fa80fd15fde5a57fea0349768f37c2fb1", "pngSha256": "15334f4e2f01306588f5dc5af72b9052e236eff68d80fd58b8d55d782c37b8c2"},
+    {"issuer": "DIS", "page": 56, "start": 16, "lineCount": 4, "joins": [], "crop": [65, 418, 785, 90], "gridSha256": "2a1da85da43d195e1800d48c8600933e25dc8aa2072cc97a0496e5567eace17d", "pngSha256": "b37a4fd54170dd49deb9aa953a4d447555617af09acd1c4a633221f4efe5b913"},
+    {"issuer": "DIS", "page": 63, "start": 11, "lineCount": 6, "joins": [], "crop": [65, 274, 784, 127], "gridSha256": "fad73ddadfca59ef1b9cd240b4a2234e73118c16732302a4e603af833054ae21", "pngSha256": "77475fb23495af8f30ecffb152594b2035086dfcf9ac2477772e111f48a4c05e"},
+    {"issuer": "DIS", "page": 77, "start": 2, "lineCount": 11, "joins": [], "crop": [65, 114, 784, 215], "gridSha256": "6651f78eb583459b2264b9c964744beba167f4d2455902dc5275faa789c60d9b", "pngSha256": "f60f3c1a745b23f47cfd7b9a5a6d554141d6e03aca86037dad406b6455de8ced"},
+    {"issuer": "JNJ", "page": 28, "start": 22, "lineCount": 5, "joins": [], "crop": [60, 614, 787, 120], "gridSha256": "40815a6e778ff82b1dd97fb0be470a6dfb73be38323f31b65a0ae763714ee1e3", "pngSha256": "cc63cf049d8e5efc6f65bec91692bde775fc22004d427d9f4e15859cd6b351ce"},
+    {"issuer": "JNJ", "page": 49, "start": 3, "lineCount": 11, "joins": [], "crop": [60, 170, 788, 255], "gridSha256": "a8d395e84ccb9313fb0c138899a70b37a7a819e5bda34b069d2c0d3bbcd298e8", "pngSha256": "b1b190b0644a748437ce9ba03338290640218cb2aefe2dd8f207a51a7cc7f597"},
+    {"issuer": "JNJ", "page": 50, "start": 3, "lineCount": 9, "joins": [], "crop": [60, 179, 787, 207], "gridSha256": "7df77be5b763dc7f531e6877b3ede682a84904543bb926fb7d03ea5c3f504cbd", "pngSha256": "3197a7715e53fe7321c7727883dc97d1f5916cdd62546519ff450b538cecc65c"},
+    {"issuer": "JNJ", "page": 51, "start": 3, "lineCount": 12, "joins": [], "crop": [60, 180, 788, 291], "gridSha256": "92b25346a737926e3a315047c8d1a3475a4287a1650c19f13d4032de2a634160", "pngSha256": "c7fb5aee383d82e4cc41cb39032f8dccd97aaf00866748a48dcd25c04bf1e381"},
+    {"issuer": "JNJ", "page": 53, "start": 3, "lineCount": 11, "joins": [], "crop": [60, 179, 788, 253], "gridSha256": "e42f7826c50676834c9a90ebbf557ed3b4caaf4dc4e9ec2ba57b18c8c59d87ff", "pngSha256": "553bae7ba0e31663f23101c2546784bff387b151bf75cdda9d0024d0d16ee193"},
+    {"issuer": "JNJ", "page": 54, "start": 0, "lineCount": 10, "joins": [3], "crop": [60, 90, 788, 233], "gridSha256": "52c39ac412e76233754dc48da09e36ce47386abe965446906840122064e939cb", "pngSha256": "eb45d528b5c1536aa8447e1ce1ba4f77a72bcb6b42c7a9d1790da6f6928e00f5"},
+    {"issuer": "JNJ", "page": 63, "start": 11, "lineCount": 5, "joins": [], "crop": [60, 405, 787, 137], "gridSha256": "79ba610d8420cfcd90136444c49cf45766d681e424a3deb3c16ffbbe331cefb3", "pngSha256": "44542fd7de3954a11161e4879677eb21d9831cdf1e4f5b6575b16bd0803ef751"},
+    {"issuer": "NFLX", "page": 40, "start": 5, "lineCount": 10, "joins": [], "crop": [16, 196, 902, 182], "gridSha256": "534140778ee927ad9e4cb5cfaa59bf88c32c1bec88ba51508fa321f4cf674dbd", "pngSha256": "6de515fdde4e8a0d234736a2a4b066d244e1c840d0613c724fe8c69c73968be1"},
+    {"issuer": "NFLX", "page": 42, "start": 5, "lineCount": 11, "joins": [], "crop": [16, 167, 902, 198], "gridSha256": "cc0f523c66a9f5cb22dfd63e7f9411d2ad67862d26c103a22854794fe7e1dfdb", "pngSha256": "a04c34ca7e2837cc8d0a67585c2f65532cd285a66b6d3156ae0955f50c18f537"},
+    {"issuer": "NFLX", "page": 43, "start": 5, "lineCount": 11, "joins": [], "crop": [16, 194, 899, 201], "gridSha256": "c797fa68f518fdf4850f910a445bfab038bc63f3148fb453f8e331892fcbf20d", "pngSha256": "6003d28d3e3cae57894857e2eb97cd69d47dd4fda65c096a2cca42e78003fa57"},
+    {"issuer": "LMT", "page": 2, "start": 1, "lineCount": 10, "joins": [], "crop": [55, 100, 825, 327], "gridSha256": "83d5bf333776e9e179672390e440b52ae6dbe37b70609081bff9b483b9799742", "pngSha256": "18163734c001022ee00ed3ee1e647f85dcf94c2197a0ad9f2add48ef409b9340"},
+    {"issuer": "LMT", "page": 39, "start": 15, "lineCount": 9, "joins": [], "crop": [67, 385, 789, 198], "gridSha256": "101af06a7aa4e79228e2980c9149d06229ef84d2b2bc38ce10d7a0f8898693b1", "pngSha256": "c2a7529400ca2d4754e13dd6cd34959ca08487f5f2273a50df3cd614cda6e524"},
+    {"issuer": "LMT", "page": 40, "start": 18, "lineCount": 8, "joins": [], "crop": [67, 481, 799, 186], "gridSha256": "c4849cb0afffc5c1384b3561eeb766f8ca2477eec3ceadc36299d91c2420574c", "pngSha256": "94ecb851d1e9c5251c15522daa0bdfc1985599aabe89a81129cc67f2d2ee222b"},
+    {"issuer": "LMT", "page": 43, "start": 1, "lineCount": 11, "joins": [], "crop": [67, 82, 800, 230], "gridSha256": "d6e7a767a2d08011c2476c3ffd71d6ad9be9a9b4d2b651cbaa70970b3cc8cb7f", "pngSha256": "b2e193b646638755bfa4e787e4fc43b57a81b0789f8bd1ff29cbd169696b45b2"},
+    {"issuer": "LMT", "page": 44, "start": 2, "lineCount": 11, "joins": [], "crop": [67, 109, 802, 273], "gridSha256": "60387e07b182b742f6ab3efab2413e9a4dab9493892ab1ec2750ccdbd91ef6a7", "pngSha256": "0e7afc6db0c0a9b9476b9bd23ebb2d3ec9162382b1ec87b3282bf5cbe7fd4385"},
+    {"issuer": "LMT", "page": 45, "start": 43, "lineCount": 5, "joins": [], "crop": [67, 944, 800, 123], "gridSha256": "d8781496caf61862337b036139fa6c26f382935a94d3c7f15d7233b82619242c", "pngSha256": "04de59287222034f5a760153ab3cba30ee7140e549cbf414a416538442ba131e"},
+    {"issuer": "LMT", "page": 46, "start": 19, "lineCount": 5, "joins": [], "crop": [67, 495, 800, 124], "gridSha256": "7eebf9befdc439eb6345a4aa28cc5fb08c62f6faed5a9dc48467d226e66be4a3", "pngSha256": "694f2b921e89b9b796aabb97fd826d2861be7fd4f80e6d608aa60e491a25963b"},
+    {"issuer": "COP", "page": 50, "start": 6, "lineCount": 9, "joins": [], "crop": [67, 203, 776, 221], "gridSha256": "065d0c750e7bba94f52eec47b5228e4db77b8c64c99dc4cc983f095ca8a7c3c0", "pngSha256": "66d5d37e4f5379463702ba25dfe41d8ec238adaee821b7670f40e74de0cd394b"},
+    {"issuer": "COP", "page": 51, "start": 5, "lineCount": 9, "joins": [], "crop": [67, 183, 776, 218], "gridSha256": "1d58a085633d2ecf8f61010858eb54c19a96d288670351bee1990cfe8ca35433", "pngSha256": "97c577b1c41980604bbfaabe08d30a11e213e47663bd5b7aadd680ccef86df39"},
+    {"issuer": "COP", "page": 52, "start": 2, "lineCount": 7, "joins": [], "crop": [67, 80, 774, 177], "gridSha256": "84db7818c66c0cbbeeb65193731293e5aa9f0cb5e98d3723a5d063d278484500", "pngSha256": "c950997f65a6800b0a2ff9941c43bb7f72347126092d0efa4988833f37003f7e"},
+    {"issuer": "COP", "page": 53, "start": 2, "lineCount": 7, "joins": [], "crop": [67, 80, 774, 177], "gridSha256": "0568798cc84351f0e3145464dd0a808cd8c1d951a398240579ef0a675f79cd53", "pngSha256": "911d09f7ca20f97f983112970d842fa2ccf40946007504ecdbbcc0bb67c73e01"}
+  ]
+}

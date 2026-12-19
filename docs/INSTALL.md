@@ -1,4 +1,4 @@
-# Install LocalTable 2.1.0 on Mac
+# Install LocalTable 2.2.0 on Mac
 
 [Walkthrough](../README.md) · [Homebrew](#homebrew) · [Dependencies](#dependencies) · [Manual install](#build-and-install) · [Optional reader](#optional-third-reader) · [Update](#update) · [Remove](#remove) · [Troubleshooting](#troubleshooting)
 
@@ -16,7 +16,7 @@ brew install gioguidi/tap/localtable && localtable install
 2. **Follow the four setup steps in Terminal.** The installer checks your Mac and package, prepares the readers and certificate, registers the sidebar, and tests a sample picture. If prompted, approve **LocalTable on localhost** in your login keychain. The first picture can take longer while macOS prepares Apple Vision
 3. **Open Excel.** Wait for **LocalTable is ready**. Choose **Home → LocalTable**. If the button is missing, load it once from **Home → Add-ins**. Follow the [sample walkthrough](../README.md#your-first-import)
 
-If you ran only `brew install`, quit Excel and run `localtable install` to finish. A previous manual installation uses the same sidebar and identity. If you have an older optional third reader, see [offline migration](#migrate-an-existing-third-reader) before running the second command.
+If you ran only `brew install`, quit Excel and run `localtable install` to finish. A previous manual installation uses the same sidebar and identity. Homebrew includes both [additional models](#optional-third-reader). If you previously disabled the third reader, it stays disabled.
 
 **Want to check first?** After Homebrew builds the package, run `localtable install --check`. You can leave Excel open. The installer shows the package version and, when available, the version already registered with Excel. A successful check ends with **Preflight passed**. Save your work, quit Excel, and run `localtable install` when ready. The normal installer repeats the checks automatically.
 
@@ -71,10 +71,10 @@ This release depends on Mac frameworks, Apple silicon OCR libraries, Keychain, a
 
 ### 1. Get and verify the source
 
-Download **Source code (tar.gz)** from the [2.1.0 release](https://github.com/gioguidi/LocalTable/releases/tag/v2.1.0) and expand it. In Terminal, type `cd` followed by a space, drag the expanded folder into Terminal, and press Return. Alternatively, clone the tag.
+Download **Source code (tar.gz)** from the [2.2.0 release](https://github.com/gioguidi/LocalTable/releases/tag/v2.2.0) and expand it. In Terminal, type `cd` followed by a space, drag the expanded folder into Terminal, and press Return. Alternatively, clone the tag.
 
 ```sh
-git clone --branch v2.1.0 https://github.com/gioguidi/LocalTable.git
+git clone --branch v2.2.0 https://github.com/gioguidi/LocalTable.git
 cd LocalTable
 ```
 
@@ -84,7 +84,7 @@ Before building, check the release signing key against the fingerprint below. Us
 shasum -a 256 release/signing.pub
 ```
 
-The SHA-256 fingerprint for the 2.1.0 release key is `1be714bda045f5d827ea4079fba4ceb968f7a16668d479a246eddf4afa09e2da`. If it matches, verify the signed source files from the project root.
+The SHA-256 fingerprint for the 2.2.0 release key is `1be714bda045f5d827ea4079fba4ceb968f7a16668d479a246eddf4afa09e2da`. If it matches, verify the signed source files from the project root.
 
 ```sh
 ./script/verify_source.sh
@@ -93,6 +93,10 @@ The SHA-256 fingerprint for the 2.1.0 release key is `1be714bda045f5d827ea4079fb
 Stop if the fingerprint differs, the signature fails, or the files don't match. Download a fresh release before retrying. This public key verifies the release. Your Mac generates a separate certificate for the local Excel connection during installation.
 
 ### 2. Prepare the files
+
+A source build works with Apple Vision and Tesseract alone. To include the same layout model as Homebrew, download [`table-structure-fin-v1.1.onnx`](https://github.com/gioguidi/LocalTable/releases/download/v2.2.0/table-structure-fin-v1.1.onnx) (about 116 MB) separately. Place it in `.build/` at the project root before staging. The script checks the model against the [pinned SHA-256](../Pane/third_integrity.py) and includes its [MIT license](../Tests/StructureModel/LICENSE.txt). This option also needs the [third reader](#optional-third-reader) enabled after registration.
+
+Run the following from the project root.
 
 ```sh
 ./Pane/stage.sh
@@ -128,21 +132,21 @@ Select **C3** and click **Try a sample table → Insert table**. Confirm **D4** 
 
 To try a multipage PDF, choose **Open file** and enter a selection in **Pages** (e.g., `2, 4-6`). Select **Join matching tables** if the same table continues across pages. Choose **Read pages** and compare the source previews with the draft. You can select up to 20 pages per import. Recognition has an eight-second budget per page, so several pages can take longer.
 
-Check the version under **Insert table** at the bottom of the Excel sidebar. After an upgrade, it should read **LocalTable v2.1.0**. If the previous version is still visible, save your work, quit Excel, rerun the registration step, and reopen Excel. The sidebar reads its version locally. The command `localtable --version` shows the Homebrew package version, which can differ until registration is complete.
+Check the version under **Insert table** at the bottom of the Excel sidebar. After an upgrade, it should read **LocalTable v2.2.0**. If the previous version is still visible, save your work, quit Excel, rerun the registration step, and reopen Excel. The sidebar reads its version locally. The command `localtable --version` shows the Homebrew package version, which can differ until registration is complete.
 
 ## Optional third reader
 
-The default installation uses Apple Vision and Tesseract. PP-OCRv5 can provide another reading of difficult numeric cells. It adds some work to disputed scans and can miss signs or punctuation.
+**Homebrew includes both models.** PP-OCRv5 can check difficult numbers. Microsoft Table Transformer estimates row and column boundaries on eligible tables. The OCR readers supply the actual text and numbers. Both models run locally using the same ONNX Runtime. LocalTable disables its telemetry before loading the runtime. No model is downloaded during registration or scanning.
 
-With **Homebrew**, run `localtable third-reader --install`. Use `localtable third-reader --sources` to inspect the downloads or `localtable third-reader --disable` to turn it off. For offline setup, append `--offline "/path/to/verified-files"` to the install command.
+Use `localtable third-reader --disable` to switch off both models and keep Apple Vision and Tesseract. Re-enable them with `localtable third-reader --install`. The files stay on disk. Updates preserve your choice.
 
-For a **manual installation**, run the following from the project directory.
+**Manual installs** can add PP-OCRv5 after registration with this command in the source or expanded ZIP folder.
 
 ```sh
 python3.13 -I -B -S Pane/setup_third_reader.py --install
 ```
 
-Setup downloads the pinned ONNX model from ModelScope, the PaddleOCR license from GitHub, and NumPy 2.5.5 and ONNX Runtime 1.32.0 wheels from Python package hosting. It verifies hashes and reads a synthetic number before enabling the reader. The files live in the installed helper’s `third-vendor` directory. The next eligible scan can use it.
+Setup uses bundled files when available. Otherwise this explicit command downloads the PP-OCRv5 model from ModelScope, the PaddleOCR license from GitHub, and the NumPy 2.5.5 and ONNX Runtime 1.32.0 wheels from Python package hosting. It checks hashes and reads a synthetic number before enabling the reader. These files live in the installed helper’s `third-vendor` directory. The layout model is separate and must be included [during staging](#2-prepare-the-files).
 
 The local helper verifies the enabled reader at startup and rechecks changed files. If verification fails, the sidebar warns you, skips the optional reader, and pauses Auto-insert for images. Run `localtable check` to verify the installation, including the optional files even when disabled. To replace a damaged reader, quit Excel, move the affected `third-vendor` directory out of the helper folder, and run `localtable third-reader --install` again. Keep the old folder separate until the new installation passes `localtable check`.
 
@@ -171,13 +175,15 @@ The add-in requests `ReadWriteDocument` to read the worksheet selection, check t
 
 ### Make a personal offline installer
 
-After staging, package the verified runtime for your own use.
+After [staging](#2-prepare-the-files), package the verified runtime for your own use. Include the PP-OCRv5 reader and shared ONNX Runtime by running the following.
 
 ```sh
-python3.13 -I -B -S Pane/package.py
+python3.13 -I -B -S Pane/package.py --with-reader
 ```
 
-Expand `dist/LocalTable-Mac.zip` and keep its contents together. Run **Install Sidebar.command** in that folder. The target Mac still needs compatible Excel, macOS, and arm64 CPython 3.13. The ZIP contains the two-reader runtime and a setup script for the optional reader. It omits your certificate, token, and the optional model. If the target Mac already has the optional reader, see [offline migration](#migrate-an-existing-third-reader). Keep this build private. See [third-party terms](../THIRD_PARTY_NOTICES.md).
+Use `--offline "/path/to/verified-files"` instead of `--with-reader` if you have the [four reader files](#optional-third-reader) locally. Omit both flags for a smaller ZIP without the reader bundle. The ZIP always includes the layout model if staged. Neither flag downloads it.
+
+Expand `dist/LocalTable-Mac.zip`, keep its contents together, and run **Install Sidebar.command**. The target Mac needs compatible Excel, macOS, and arm64 CPython 3.13. The ZIP excludes your certificate and token. Keep the build private. See [third-party terms](../THIRD_PARTY_NOTICES.md).
 
 ## Update
 
@@ -192,15 +198,11 @@ If the formula is already current, run `localtable install` directly. For a **ma
 
 ### Migrate an existing third reader
 
-**Most users can skip this step.** Registration reuses a current, verified reader and keeps its enabled or disabled state. A two-reader installation has nothing to migrate.
+**Homebrew and ZIPs with bundled readers handle this automatically.** Registration reuses an existing verified reader, preserves the enabled or disabled state, and enables the reader on a new install or upgrade with no previous reader.
 
-**Upgrading the optional reader from 1.4.x?** Registration no longer downloads dependencies. Use `localtable third-reader --sources` or the [manual equivalent](#optional-third-reader) from 2.1.0. Obtain the four listed files in advance. Setup can reuse the previous model and license if their hashes match, but requires the Python 3.13 wheels locally. After upgrading the Homebrew formula or staging the manual build, replace the usual registration command with the matching command below. Homebrew and a first source build still need their dependencies.
+For a **1.4.x reader with an unbundled source build or ZIP**, obtain the [four reader files](#optional-third-reader) in advance. Register the sidebar using the following command.
 
 ```sh
-# Homebrew
-localtable install --offline "/path/to/verified-files"
-
-# Manual build or personal ZIP
 ./Install\ Sidebar.command --offline "/path/to/verified-files"
 ```
 

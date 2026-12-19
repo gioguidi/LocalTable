@@ -38,6 +38,14 @@ def available():
         return False
 
 
+def worker_environment():
+    environment = {"PATH": "/usr/bin:/bin", "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1",
+                   "ORT_DISABLE_TELEMETRY": "1"}
+    if third_integrity.STAMP_ENV in os.environ:
+        environment[third_integrity.STAMP_ENV] = os.environ[third_integrity.STAMP_ENV]
+    return environment
+
+
 def confirm(crops, deadline):
     """Return nonempty corroboration candidates by input key, or {} on failure."""
     if not crops or not available():
@@ -58,14 +66,11 @@ def confirm(crops, deadline):
     if not keys or not math.isfinite(seconds) or seconds < .25:
         return {}
     try:
-        environment = {"PATH": "/usr/bin:/bin", "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"}
-        if third_integrity.STAMP_ENV in os.environ:
-            environment[third_integrity.STAMP_ENV] = os.environ[third_integrity.STAMP_ENV]
         job = subprocess.run(
             [sys.executable, "-I", "-B", "-S", str(HERE / "third_reader.py"), "--worker"],
             input=json.dumps(images).encode(), stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL, timeout=seconds, check=True,
-            env=environment,
+            env=worker_environment(),
         )
         values = json.loads(job.stdout)
         if not isinstance(values, list) or len(values) != len(keys):
@@ -76,6 +81,10 @@ def confirm(crops, deadline):
 
 
 def _session(vendor, stamp=None):
+    return verified_session(vendor, stamp, vendor / MODEL.name, MODEL_SHA256)
+
+
+def verified_session(vendor, stamp, model, expected):
     # Only the helper supplies a verified inventory. Standalone calls,
     # including setup's smoke test, always hash the full package.
     if stamp is None:
@@ -83,10 +92,15 @@ def _session(vendor, stamp=None):
     elif (third_integrity.state(vendor) != (third_integrity.VERSION, True)
           or third_integrity.fingerprint(vendor) != stamp):
         raise ValueError(third_integrity.WARNING)
-    data = (vendor / MODEL.name).read_bytes()
-    if hashlib.sha256(data).hexdigest() != MODEL_SHA256:
+    if model.is_symlink() or not model.is_file() or model.stat().st_size > 120_000_000:
+        raise ValueError("Missing or oversized recognition model")
+    data = model.read_bytes()
+    if hashlib.sha256(data).hexdigest() != expected:
         raise ValueError("Unexpected recognition model")
     sys.path[:0] = [str(vendor), str(HERE / "ocr-vendor")]
+    # Disable ONNX diagnostics *before* native initialization. The post-import
+    # API alone can still create an uploader and a persistent identifier.
+    os.environ["ORT_DISABLE_TELEMETRY"] = "1"
     import onnxruntime as ort
 
     if hasattr(ort, "disable_telemetry_events"):

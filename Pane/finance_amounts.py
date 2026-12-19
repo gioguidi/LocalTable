@@ -113,6 +113,9 @@ _MONTH = re.compile(r"\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|
                     r"aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b",re.I)
 
 
+_OTHER_METRIC = re.compile(
+    r"\b(?:id|codes?|identifiers?|sku|per|bps?|pct|employees?|headcount|shares outstanding|"
+    r"counts?|number of|production|orders?|customers?|basis points?)\b", re.I)
 _RATE_LABEL = re.compile(r"%|\b(?:yields?|growth|margin|irr|yoy|rates?|returns?|percentage|percent|rendimento|"
                          r"margen|margem|margine|marge|rendite|taux|tass[oi]|wachstum|crecimiento|croissance|crescimento)\b",re.I)
 _NUMBER_TEXT = re.compile(r"[\d\s.,'’()+−‐‑‒–—%‰$€£¥₹₩₽¢-]+")

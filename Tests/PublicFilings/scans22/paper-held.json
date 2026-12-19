@@ -1,0 +1,1940 @@
+{
+  "referenceSha256": "2677f60849938013583b8b2905a8c0ddf0e91b21353e497a2a27e2e8ef497672",
+  "reports": {
+    "americanlocomotive1929": {
+      "url": "https://archive.org/download/americanlocomotivecompanyannualreports/americanlocomotive1929.pdf",
+      "sha256": "0e506d94de809368dde54173870902b522eb2eec29513650baad843e5539a12c",
+      "index": 1
+    },
+    "att1929": {
+      "url": "https://archive.org/download/americantelephoneandtelegraphannualreports/att1929.pdf",
+      "sha256": "bdef7017adccbef4aa5510d3ba763266dd7b22fe31aa6b7e9daa54fd795a88f8",
+      "index": 2
+    },
+    "americanstores1929": {
+      "url": "https://archive.org/download/americanstoresacmeannualreports/americanstores1929.pdf",
+      "sha256": "5965b7fe707377f0aef2879e7a7a3eb980ba5d77ef745994da7bd35e3b7ad5b1",
+      "index": 4
+    },
+    "bostonelevatedrailway1929": {
+      "url": "https://archive.org/download/bostonelevatedrailwayannualreports/bostonelevatedrailway1929.pdf",
+      "sha256": "e57745d213055f7e1eaff857d83425392e4307d7c1184cf5c06c5554e1a5c4e0",
+      "index": 9
+    },
+    "cincinnatisuburbanbell1929": {
+      "url": "https://archive.org/download/cincinnatisuburbanbellannualreports/cincinnatisuburbanbell1929.pdf",
+      "sha256": "355dfba5a2309bd4fc9ceaaedc14b306f9f6754cefc5d562c9b0d0ab6e8590b4",
+      "index": 10
+    },
+    "hartschaffnermarx1929": {
+      "url": "https://archive.org/download/hartschaffnermarxhartmarxannualreports/hartschaffnermarx1929.pdf",
+      "sha256": "5f1664ea854daf144f8a1fe9260dfcdd0e8a7a8e89476d95d43ab6f14ee9d304",
+      "index": 14
+    },
+    "jeweltea1929b": {
+      "url": "https://archive.org/download/jewelteacoannualreports/jeweltea1929b.pdf",
+      "sha256": "bbd012f77d24e246a76195bd0c021c80a574a996c2d4293bd78385802338888f",
+      "index": 16
+    },
+    "jjnewberry1929": {
+      "url": "https://archive.org/download/jjnewberrycoannualreports/jjnewberry1929.pdf",
+      "sha256": "bdfe99376a06e802540f02d184a6beb72e246051f32ec37c2b0501debb26dafc",
+      "index": 17
+    },
+    "nashmotors1929": {
+      "url": "https://archive.org/download/nashmotorscompanyannualreports/nashmotors1929.pdf",
+      "sha256": "17dba8bd6cf43c450c2846e0144ba4718a9a5eabc0250367ea73adb538c8f6dd",
+      "index": 21
+    },
+    "nationaldairy1929": {
+      "url": "https://archive.org/download/nationaldairykraftcounitedrexalldrugdartannualreports/nationaldairy1929.pdf",
+      "sha256": "061503c5b79b3194bae3f9b27acd66f23fb89ee914ce283e25036e4d171f39e1",
+      "index": 23
+    },
+    "nationaltea1928": {
+      "url": "https://archive.org/download/nationalteacoannualreports/nationaltea1928.pdf",
+      "sha256": "1d60ce083208f1ba3e4fb1ff57ee9fc5aad94f58a09694bd1f853810b428b0ee",
+      "index": 24
+    },
+    "northernohiopower1928": {
+      "url": "https://archive.org/download/northernohiotractionpowerlightannualreports/northernohiopower1928.pdf",
+      "sha256": "1e8fc9db47de6ad083da5f3f0326de009e9a1b3f0ab1497689b977ec10415ea9",
+      "index": 27
+    }
+  },
+  "tables": {
+    "americanlocomotive1929-assets": {
+      "page": 16,
+      "crop": [
+        120,
+        318,
+        670,
+        240
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          ""
+        ],
+        [
+          "Cost of property (less depreciation reserves — $16,307,115.74)",
+          "",
+          "$56,853,929.37"
+        ],
+        [
+          "Investments—",
+          "",
+          ""
+        ],
+        [
+          "General Steel Castings Corporation",
+          "8,000,000.00",
+          ""
+        ],
+        [
+          "Other Investments",
+          "2,267,256.49",
+          "10,267,256.49"
+        ],
+        [
+          "Current assets—",
+          "",
+          ""
+        ],
+        [
+          "Cash on hand and in banks",
+          "",
+          "4,364,988.40"
+        ],
+        [
+          "United States Liberty Loan bonds",
+          "2,511,763.75",
+          ""
+        ]
+      ],
+      "pngSha256": "d984b0be78eb3682dd798e7fa78ffacb805474a2912ca1edc26f2ecc4caf518f"
+    },
+    "americanlocomotive1929-liabilities": {
+      "page": 17,
+      "crop": [
+        116,
+        334,
+        678,
+        264
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          ""
+        ],
+        [
+          "Capital stock—",
+          ""
+        ],
+        [
+          "Preferred (par value $100 per share)",
+          ""
+        ],
+        [
+          "Authorized and outstanding—385,000 shares",
+          "$38,500,000.00"
+        ],
+        [
+          "Common (no par value)",
+          ""
+        ],
+        [
+          "Authorized and outstanding—770,000 shares",
+          "38,500,000.00"
+        ],
+        [
+          "",
+          "$77,000,000.00"
+        ],
+        [
+          "Current liabilities—",
+          ""
+        ],
+        [
+          "Accounts payable",
+          "$3,563,517.32"
+        ],
+        [
+          "Unclaimed interest and dividends",
+          "6,401.75"
+        ]
+      ],
+      "pngSha256": "64acafbdd7bd4e299103dde8c29d023723d0bcc69faf46b8c63c049a2ae79712"
+    },
+    "americanlocomotive1929-income": {
+      "page": 12,
+      "crop": [
+        114,
+        504,
+        674,
+        304
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "CONSOLIDATED INCOME ACCOUNT",
+          ""
+        ],
+        [
+          "Net earnings from all sources, after deducting manufacturing, maintenance and administrative expenses",
+          "$8,796,039.81"
+        ],
+        [
+          "Depreciation on plants and equipment",
+          "1,430,489.08"
+        ],
+        [
+          "",
+          "$7,365,550.73"
+        ],
+        [
+          "Accrual for Federal taxes",
+          "514,250.00"
+        ],
+        [
+          "Profit for the year",
+          "$6,851,300.73"
+        ]
+      ],
+      "pngSha256": "22495f642e9ddc3b1a723db73a04ccc88adb671193f1ef7c75f1793ae1de558e"
+    },
+    "att1929-assets": {
+      "page": 22,
+      "crop": [
+        132,
+        586,
+        770,
+        554
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          ""
+        ],
+        [
+          "Telephone Plant",
+          "$3,671,099,689"
+        ],
+        [
+          "Plant and equipment used in furnishing telephone service; comprised of land and buildings, rights of way, poles, wire, cable, underground conduit, switchboards, telephones, etc. Increase during year $395,412,841.",
+          ""
+        ],
+        [
+          "General Equipment, Tools and Supplies",
+          "110,874,388"
+        ],
+        [
+          "Materials and supplies, office furniture and fixtures, automobiles, tools, etc. Increase during year $22,999,765.",
+          ""
+        ],
+        [
+          "Investments",
+          "232,928,595"
+        ],
+        [
+          "Investments in stocks and bonds of, and advances to, subsidiary and connecting companies, and in miscellaneous property. These investments include stocks of Western Electric Company, Inc., The Bell Telephone Company of Canada, etc. Increase during year $50,761,104.",
+          ""
+        ],
+        [
+          "Accounts Receivable",
+          "142,665,648"
+        ],
+        [
+          "Current accounts receivable from telephone subscribers, and amounts receivable from connecting companies and others.",
+          ""
+        ],
+        [
+          "Temporary Cash Investments",
+          "22,086,502"
+        ],
+        [
+          "Funds temporarily invested and held available for conversion into cash as needed.",
+          ""
+        ]
+      ],
+      "pngSha256": "47690e3d23e4b24631dd96cfe75cf18706178a96bb745e0cd677e90783158d63"
+    },
+    "att1929-liabilities": {
+      "page": 23,
+      "crop": [
+        66,
+        220,
+        772,
+        250
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          "",
+          ""
+        ],
+        [
+          "Capital Stock (Including Installments)",
+          "",
+          "$1,611,862,252"
+        ],
+        [
+          "Par value of capital stock outstanding in hands of public, including also installment payments on stock not yet issued. Increase during year $47,218,134.",
+          "",
+          ""
+        ],
+        [
+          "Common Stock",
+          "",
+          ""
+        ],
+        [
+          "American Telephone and Telegraph Co.",
+          "$1,322,339,800",
+          ""
+        ],
+        [
+          "Associated Companies",
+          "106,339,943",
+          ""
+        ],
+        [
+          "Common Stock Installments",
+          "",
+          ""
+        ],
+        [
+          "American Telephone and Telegraph Co.",
+          "72,155,612",
+          ""
+        ],
+        [
+          "Associated Companies",
+          "202,450",
+          ""
+        ]
+      ],
+      "pngSha256": "e5e2e0f76d3b1fed99eff19e3a1edeaf4e44e025498e10f6cdd25aafc8e4c711"
+    },
+    "att1929-income": {
+      "page": 24,
+      "crop": [
+        148,
+        170,
+        772,
+        460
+      ],
+      "dpi": 160,
+      "headerRows": 3,
+      "cells": [
+        [
+          "Bell System Income Statement",
+          ""
+        ],
+        [
+          "For Year Ending December 31, 1929",
+          ""
+        ],
+        [
+          "(Inter-Company Duplications Excluded)",
+          ""
+        ],
+        [
+          "Exchange Revenues",
+          "$691,358,926"
+        ],
+        [
+          "Revenues from local exchange service.",
+          ""
+        ],
+        [
+          "Toll Revenues",
+          "354,285,899"
+        ],
+        [
+          "Revenues from long-distance and local toll service.",
+          ""
+        ],
+        [
+          "Miscellaneous Revenues",
+          "25,149,674"
+        ],
+        [
+          "Revenues derived from directory advertising and miscellaneous sources.",
+          ""
+        ],
+        [
+          "Total Operating Revenues",
+          "$1,070,794,499"
+        ],
+        [
+          "Current Maintenance",
+          "$179,698,948"
+        ],
+        [
+          "Cost of inspection, repairs and rearrangements required to keep the telephone plant and equipment in good operating condition, representing 5.3 per cent of the cost of the average plant in service during the year.",
+          ""
+        ]
+      ],
+      "pngSha256": "5ce40e8777405ebf9d0ea27b0ba21e383dd1d64c271a54ca797405980dcff904"
+    },
+    "americanstores1929-assets": {
+      "page": 3,
+      "crop": [
+        124,
+        200,
+        828,
+        210
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          ""
+        ],
+        [
+          "Current Assets",
+          ""
+        ],
+        [
+          "Cash",
+          "$6,163,101.32"
+        ],
+        [
+          "Marketable Securities—at cost",
+          "2,680,417.62"
+        ],
+        [
+          "Inventories—at cost or market, whichever was lower",
+          "12,616,156.54"
+        ],
+        [
+          "Accounts Receivable",
+          "214,161.22"
+        ],
+        [
+          "Loans to Employees—secured by Common Stock of Co.",
+          "1,158,985.00"
+        ]
+      ],
+      "pngSha256": "02a86d1bb561151a698eee48592354836537d915bae81df846dd6873bb5a942f"
+    },
+    "americanstores1929-liabilities": {
+      "page": 3,
+      "crop": [
+        118,
+        750,
+        834,
+        222
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          ""
+        ],
+        [
+          "Current Liabilities",
+          ""
+        ],
+        [
+          "Accounts Payable and Accrued Charges",
+          "$3,053,239.48"
+        ],
+        [
+          "Dividend Payable",
+          "778,214.00"
+        ],
+        [
+          "Reserve for Federal and State Taxes",
+          "862,729.05"
+        ],
+        [
+          "Total Current Liabilities",
+          "4,694,182.53"
+        ],
+        [
+          "Reserve for Contingencies",
+          "116,623.47"
+        ]
+      ],
+      "pngSha256": "61c6e9c0f233e25e31a26050f98d85208a1b79a96bd13cb6535dfd16df1190a2"
+    },
+    "americanstores1929-income": {
+      "page": 4,
+      "crop": [
+        8,
+        222,
+        814,
+        224
+      ],
+      "dpi": 160,
+      "headerRows": 0,
+      "cells": [
+        [
+          "Sales",
+          "",
+          "$143,346,156.62"
+        ],
+        [
+          "Cost of Merchandise Sold",
+          "",
+          "115,324,058.13"
+        ],
+        [
+          "Gross Profit",
+          "",
+          "28,022,098.49"
+        ],
+        [
+          "Wages, Rents, Operating and Administrative Expenses",
+          "$20,219,425.72",
+          ""
+        ],
+        [
+          "Depreciation",
+          "866,155.08",
+          "21,085,580.80"
+        ]
+      ],
+      "pngSha256": "382cc76136cea1f169b984495fcedd7e906a89c1bff9d84c4d1327e3b237d52c"
+    },
+    "bostonelevatedrailway1929-assets": {
+      "page": 18,
+      "crop": [
+        78,
+        216,
+        828,
+        306
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "DEBITS",
+          "Dec. 31, 1929",
+          "Dec. 31, 1928",
+          "Dec. 31, 1927"
+        ],
+        [
+          "INVESTMENTS",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Road and Equipment:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Way and Structures",
+          "$61,283,292.35",
+          "$61,675,752.84",
+          "$62,548,575.62"
+        ],
+        [
+          "Equipment",
+          "30,413,685.77",
+          "30,219,791.85",
+          "29,537,946.20"
+        ],
+        [
+          "Power",
+          "19,183,476.37",
+          "18,729,198.48",
+          "18,669,591.17"
+        ],
+        [
+          "General and Miscellaneous",
+          "1,907,056.04",
+          "1,903,192.14",
+          "1,901,378.17"
+        ],
+        [
+          "Total Road and Equipment",
+          "$112,787,510.53",
+          "$112,527,935.31",
+          "$112,657,491.16"
+        ]
+      ],
+      "pngSha256": "0c76e720182efc0cb02d4fed4fa880fbb857b2bf2f4cac518cdb7a8dd74086ed"
+    },
+    "bostonelevatedrailway1929-liabilities": {
+      "page": 19,
+      "crop": [
+        64,
+        166,
+        824,
+        306
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "CREDITS",
+          "Dec. 31, 1929",
+          "Dec. 31, 1928",
+          "Dec. 31, 1927"
+        ],
+        [
+          "STOCK",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Capital Stock:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "First Preferred Stock",
+          "$6,400,000.00",
+          "$6,400,000.00",
+          "$6,400,000.00"
+        ],
+        [
+          "Second Preferred Stock",
+          "13,292,600.00",
+          "13,399,500.00",
+          "13,549,450.00"
+        ],
+        [
+          "Preferred Stock",
+          "3,000,000.00",
+          "3,000,000.00",
+          "3,000,000.00"
+        ],
+        [
+          "Common Stock",
+          "23,879,400.00",
+          "23,879,400.00",
+          "23,879,400.00"
+        ],
+        [
+          "Total Capital Stock",
+          "$46,572,000.00",
+          "$46,678,900.00",
+          "$46,828,850.00"
+        ]
+      ],
+      "pngSha256": "a631cf2538519324643acdea274882a698eab61181dbf8513d9cdb3a2b21b093"
+    },
+    "bostonelevatedrailway1929-income": {
+      "page": 22,
+      "crop": [
+        58,
+        198,
+        830,
+        242
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "OPERATING INCOME",
+          "Twelve Months Ended Dec. 31, 1929",
+          "Twelve Months Ended Dec. 31, 1928",
+          "Twelve Months Ended Dec. 31, 1927"
+        ],
+        [
+          "Passenger Car Revenue",
+          "$30,354,649.06",
+          "$31,496,102.26",
+          "$32,051,613.69"
+        ],
+        [
+          "Passenger Motor Bus Revenue",
+          "2,498,111.61",
+          "2,085,036.28",
+          "1,911,751.34"
+        ],
+        [
+          "Special Car and Special Bus Revenue",
+          "32,827.27",
+          "35,738.46",
+          "37,205.92"
+        ],
+        [
+          "Mail Revenue",
+          "175.00",
+          "175.00",
+          "175.00"
+        ],
+        [
+          "Express Revenue",
+          "",
+          "",
+          "323.93"
+        ]
+      ],
+      "pngSha256": "42704ec635f6944090cad1d9b1e3b46a3f2f718767aa287f058fc5f01cb63db5"
+    },
+    "cincinnatisuburbanbell1929-assets": {
+      "page": 12,
+      "crop": [
+        118,
+        274,
+        672,
+        186
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          ""
+        ],
+        [
+          "FIXED CAPITAL:",
+          "",
+          ""
+        ],
+        [
+          "Land and Buildings",
+          "$4,489,407.58",
+          ""
+        ],
+        [
+          "Telephone Plant and Equipment",
+          "29,523,701.53",
+          ""
+        ],
+        [
+          "General Equipment",
+          "500,385.19",
+          "$34,513,494.30"
+        ],
+        [
+          "OTHER PERMANENT INVESTMENTS:",
+          "",
+          ""
+        ],
+        [
+          "Investment Securities",
+          "33,276.70",
+          ""
+        ],
+        [
+          "Miscellaneous Investments",
+          "71,215.26",
+          "104,491.96"
+        ]
+      ],
+      "pngSha256": "51f27e038c9dae2ff821441504025892561234d675554d3b5047d3a0312ee95f"
+    },
+    "cincinnatisuburbanbell1929-liabilities": {
+      "page": 12,
+      "crop": [
+        120,
+        726,
+        670,
+        194
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          "",
+          ""
+        ],
+        [
+          "CAPITAL STOCK:",
+          "",
+          ""
+        ],
+        [
+          "Common Stock",
+          "$21,993,450.00",
+          ""
+        ],
+        [
+          "Premiums on Capital Stock",
+          "72,756.47",
+          "$22,066,206.47"
+        ],
+        [
+          "NOTES",
+          "",
+          "686,452.31"
+        ],
+        [
+          "WORKING LIABILITIES:",
+          "",
+          ""
+        ],
+        [
+          "Accounts Payable",
+          "",
+          "996,792.85"
+        ],
+        [
+          "ACCRUED LIABILITIES NOT DUE",
+          "",
+          "633,170.32"
+        ]
+      ],
+      "pngSha256": "62e3163fe37eb63f55dff2eb771605afe0d9ebe0c4e090f598e8cf85fcd7fbb5"
+    },
+    "cincinnatisuburbanbell1929-income": {
+      "page": 13,
+      "crop": [
+        78,
+        226,
+        674,
+        250
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "INCOME STATEMENT",
+          "",
+          ""
+        ],
+        [
+          "Year Ended December 31, 1929",
+          "",
+          ""
+        ],
+        [
+          "Telephone Operating Revenues",
+          "",
+          "$10,380,833.43"
+        ],
+        [
+          "Telephone Operating Expenses",
+          "",
+          "6,940,290.11"
+        ],
+        [
+          "Net Telephone Operating Revenues",
+          "",
+          "3,440,543.32"
+        ],
+        [
+          "Deductions:",
+          "",
+          ""
+        ],
+        [
+          "Uncollectible Operating Revenues",
+          "$69,468.27",
+          ""
+        ],
+        [
+          "Taxes Assignable to Operations",
+          "945,911.50",
+          "1,015,379.77"
+        ]
+      ],
+      "pngSha256": "614866157dae28d413130d87abee4155599e4da7d433dfa517b851b08e7e47e8"
+    },
+    "hartschaffnermarx1929-assets": {
+      "page": 4,
+      "crop": [
+        146,
+        310,
+        920,
+        446
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Assets",
+          "",
+          ""
+        ],
+        [
+          "Current Assets",
+          "",
+          ""
+        ],
+        [
+          "Cash, U. S. Treasury Notes and other Marketable Securities",
+          "$1,899,746.06",
+          ""
+        ],
+        [
+          "Accounts and Bills receivable Less reserves",
+          "9,359,677.65",
+          ""
+        ],
+        [
+          "Inventories of materials and finished and partly finished merchandise on hand and in transit, at cost or market, whichever is lower",
+          "4,396,086,97",
+          ""
+        ],
+        [
+          "Sundry accounts",
+          "135,988.84",
+          ""
+        ],
+        [
+          "Prepaid insurance, taxes, etc.",
+          "72,295.60",
+          "$15,863,795.12"
+        ]
+      ],
+      "pngSha256": "55c448e2da6004ecc5d1191d8a95ef4d5239fd20499da6ea1de2dafa1f56836b"
+    },
+    "hartschaffnermarx1929-liabilities": {
+      "page": 5,
+      "crop": [
+        78,
+        310,
+        940,
+        750
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Liabilities",
+          "",
+          ""
+        ],
+        [
+          "Current Liabilities",
+          "",
+          ""
+        ],
+        [
+          "Trade accounts payable",
+          "$259,136.93",
+          ""
+        ],
+        [
+          "Liability for goods in transit",
+          "174,899.24",
+          ""
+        ],
+        [
+          "Accrued pay rolls, etc.",
+          "549,925.85",
+          ""
+        ],
+        [
+          "Federal and other taxes payable in 1930",
+          "584,488.27",
+          "$1,568,450.29"
+        ],
+        [
+          "Capital Stock",
+          "",
+          ""
+        ],
+        [
+          "Common Stock—",
+          "",
+          ""
+        ],
+        [
+          "Authorized and issued 150,000 shares of $100.00 each",
+          "",
+          "$15,000,000.00"
+        ]
+      ],
+      "pngSha256": "96b93deb11db75370c9bf415276c751583a74a58bb4a287564b94cd1d8672515"
+    },
+    "hartschaffnermarx1929-income": {
+      "page": 6,
+      "crop": [
+        130,
+        394,
+        942,
+        986
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Net Profits for Year",
+          ""
+        ],
+        [
+          "After deducting manufacturing, marketing and administrative expenses, reserve for investments, provisions for depreciation of equipment, doubtful accounts and federal taxes",
+          "$2,514,676.19"
+        ],
+        [
+          "Add—",
+          ""
+        ],
+        [
+          "Surplus at Nov. 24, 1928",
+          "11,053,151.11"
+        ],
+        [
+          "",
+          "$13,567,827.30"
+        ],
+        [
+          "Deduct—",
+          ""
+        ],
+        [
+          "Dividends paid",
+          "$1,200,000.00"
+        ],
+        [
+          "Unappropriated Surplus",
+          ""
+        ],
+        [
+          "At November 30, 1929",
+          "$12,367,827.30"
+        ]
+      ],
+      "pngSha256": "0fceb7eab99ba588b28bf7ccb1a2637e05efc385327a1826f5a6f90049a1cc71"
+    },
+    "jeweltea1929b-assets": {
+      "page": 16,
+      "crop": [
+        164,
+        192,
+        964,
+        282
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          ""
+        ],
+        [
+          "CURRENT ASSETS:",
+          "",
+          ""
+        ],
+        [
+          "Cash",
+          "",
+          "$648,139.96"
+        ],
+        [
+          "Investments, at cost or market, whichever is lower, including accrued interest—",
+          "",
+          ""
+        ],
+        [
+          "Federal bonds",
+          "$1,815,139.81",
+          ""
+        ],
+        [
+          "Equipment notes and bankers’ acceptances",
+          "321,418.01",
+          ""
+        ],
+        [
+          "",
+          "$2,136,557.82",
+          ""
+        ],
+        [
+          "Less unexpended balance of appropriation for plant and office building fund",
+          "737,131.36",
+          ""
+        ],
+        [
+          "",
+          "",
+          "1,399,426.46"
+        ]
+      ],
+      "pngSha256": "425754ac3c419e4613eb898ccc6d3d8f69c1942374e9b1b9cd1dd608a89812f6"
+    },
+    "jeweltea1929b-liabilities": {
+      "page": 17,
+      "crop": [
+        26,
+        190,
+        1086,
+        228
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          ""
+        ],
+        [
+          "CURRENT LIABILITIES:",
+          ""
+        ],
+        [
+          "Letters of credit and acceptances",
+          "$201,534.48"
+        ],
+        [
+          "Accounts payable, trade",
+          "129,936.07"
+        ],
+        [
+          "Other accounts and wages payable",
+          "390,932.16"
+        ],
+        [
+          "Federal income tax, 1929",
+          "197,061.76"
+        ],
+        [
+          "Dividend payable, January 15, 1930",
+          "210,000.00"
+        ]
+      ],
+      "pngSha256": "17761da376f44ed93a3d826a4e5a37fc0b1518acd938b9b175fe0bdc8688a115"
+    },
+    "jeweltea1929b-income": {
+      "page": 18,
+      "crop": [
+        76,
+        302,
+        1086,
+        358
+      ],
+      "dpi": 160,
+      "headerRows": 0,
+      "cells": [
+        [
+          "NET SALES",
+          "",
+          "$16,844,110.25"
+        ],
+        [
+          "LESS COST OF SALES, including raw materials, labor, supplies, operating expenses, depreciation, etc.",
+          "",
+          "15,261,904.36"
+        ],
+        [
+          "NET PROFIT FROM OPERATIONS",
+          "",
+          "$1,582,205.89"
+        ],
+        [
+          "OTHER INCOME:",
+          "",
+          ""
+        ],
+        [
+          "Interest and discount earned",
+          "$272,940.25",
+          ""
+        ],
+        [
+          "Miscellaneous",
+          "33,217.64",
+          ""
+        ],
+        [
+          "",
+          "",
+          "306,157.89"
+        ]
+      ],
+      "pngSha256": "f60594ffa2ec8e229fce7a3f140454471d4cc6e79f317cf3f61a6b09d47ec907"
+    },
+    "jjnewberry1929-assets": {
+      "page": 5,
+      "crop": [
+        48,
+        160,
+        540,
+        248
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          ""
+        ],
+        [
+          "PROPERTY AND EQUIPMENT:",
+          "",
+          ""
+        ],
+        [
+          "Land and Buildings at Cost",
+          "",
+          "$4,305,023.40"
+        ],
+        [
+          "Furniture and Fixtures",
+          "$4,181,768.71",
+          ""
+        ],
+        [
+          "Less Reserve for Depreciation",
+          "530,154.32",
+          "3,651,614.39"
+        ],
+        [
+          "Alterations and Improvements to Owned and Leased Premises",
+          "3,877,330.77",
+          ""
+        ],
+        [
+          "Less Reserve for Amortization",
+          "370,372.08",
+          "3,506,958.69"
+        ],
+        [
+          "",
+          "",
+          "$11,463,596.48"
+        ]
+      ],
+      "pngSha256": "98a7e550e9fbd495cf8aca43102d37f21e69a59d63b04b09812fab6983cacfac"
+    },
+    "jjnewberry1929-liabilities": {
+      "page": 4,
+      "crop": [
+        52,
+        154,
+        534,
+        236
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          ""
+        ],
+        [
+          "CURRENT LIABILITIES:",
+          ""
+        ],
+        [
+          "Notes Payable—Banks",
+          "$2,445,000.00"
+        ],
+        [
+          "Accounts Payable, Bonuses, Interest, etc.",
+          "692,603.50"
+        ],
+        [
+          "Provision for Federal Income Tax",
+          "195,530.69"
+        ],
+        [
+          "",
+          "3,333,134.19"
+        ],
+        [
+          "PURCHASE MONEY MORTGAGES ON REAL ESTATE",
+          "1,743,000.00"
+        ]
+      ],
+      "pngSha256": "7e08e1cfd768d685e36aadc757b9f5f5eefc87ccf24acb9502dce0c4cef01041"
+    },
+    "jjnewberry1929-income": {
+      "page": 5,
+      "crop": [
+        52,
+        724,
+        534,
+        214
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "SURPLUS AND INCOME ACCOUNT",
+          "",
+          ""
+        ],
+        [
+          "December 31, 1929",
+          "",
+          ""
+        ],
+        [
+          "Balance December 31, 1928",
+          "",
+          "$3,386,007.90"
+        ],
+        [
+          "Net Income for year ended December 31, 1929, before Interest and Taxes",
+          "",
+          "1,893,206.59"
+        ],
+        [
+          "",
+          "",
+          "$5,279,214.49"
+        ],
+        [
+          "LESS:",
+          "",
+          ""
+        ],
+        [
+          "Deferred charges and adjustments applicable to prior periods charged off",
+          "$421,325.76",
+          ""
+        ],
+        [
+          "Federal Income Taxes, Current year",
+          "195,530.69",
+          ""
+        ]
+      ],
+      "pngSha256": "143aac96e237beba74e2e44064d4920543fabc7b9f45e5ad08192053d179285a"
+    },
+    "nashmotors1929-assets": {
+      "page": 2,
+      "crop": [
+        188,
+        302,
+        1000,
+        250
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          ""
+        ],
+        [
+          "Fixed:",
+          "",
+          ""
+        ],
+        [
+          "Real Estate, Plant and Equipment",
+          "$15,838,822.47",
+          ""
+        ],
+        [
+          "Less: Reserve for Depreciation",
+          "6,677,892.11",
+          "$9,160,930.36"
+        ],
+        [
+          "Investments:—Miscellaneous*",
+          "",
+          "1,247,447.61"
+        ],
+        [
+          "Current:",
+          "",
+          ""
+        ],
+        [
+          "Material and Supplies (cost or market value, whichever is lower)",
+          "$5,246,094.04",
+          ""
+        ],
+        [
+          "Notes Receivable",
+          "321,000.00",
+          ""
+        ]
+      ],
+      "pngSha256": "1a3aee0b365aadf1dc3b718aef37489ee2f258895b930a0eb2dc9028b8973d49"
+    },
+    "nashmotors1929-liabilities": {
+      "page": 2,
+      "crop": [
+        190,
+        762,
+        994,
+        278
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          "",
+          ""
+        ],
+        [
+          "Capital Stock:",
+          "",
+          ""
+        ],
+        [
+          "Common—Without Par Value Authorized and Outstanding 2,730,000 shares",
+          "",
+          "$13,887,000.00"
+        ],
+        [
+          "Current:",
+          "",
+          ""
+        ],
+        [
+          "Accounts Payable",
+          "",
+          "2,900,691.36"
+        ],
+        [
+          "Reserves:",
+          "",
+          ""
+        ],
+        [
+          "For Federal Taxes",
+          "$2,190,723.17",
+          ""
+        ],
+        [
+          "For Other Taxes",
+          "3,768,124.02",
+          ""
+        ],
+        [
+          "For Possible Losses in Accounts Receivable",
+          "18,260.12",
+          ""
+        ]
+      ],
+      "pngSha256": "e246aa8b193272d2aeb42acdc33aaa6fffde4fc1011ec367a41c4775414d4464"
+    },
+    "nashmotors1929-income": {
+      "page": 3,
+      "crop": [
+        190,
+        206,
+        998,
+        416
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "PROFIT AND LOSS ACCOUNT",
+          ""
+        ],
+        [
+          "Surplus: November 30, 1928",
+          "$38,137,180.30"
+        ],
+        [
+          "Net Income for year ending November 30, 1929, after deducting expenses of manufacturing, (including depreciation), selling, administrative, local taxes and $2,190,723.17 for Federal Income Taxes",
+          "18,013,781.23"
+        ],
+        [
+          "",
+          "$56,150,961.53"
+        ],
+        [
+          "Less:",
+          ""
+        ],
+        [
+          "Cash Dividends:",
+          ""
+        ],
+        [
+          "Paid on Common Stock",
+          "16,380,000.00"
+        ],
+        [
+          "Surplus: November 30, 1929",
+          "$39,770,961.53"
+        ]
+      ],
+      "pngSha256": "9a8bc4bbaff86d0d7416daf1421c387764ee1799f072a57bdcaf449a950315dd"
+    },
+    "nationaldairy1929-assets": {
+      "page": 6,
+      "crop": [
+        170,
+        354,
+        860,
+        310
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Assets",
+          "",
+          ""
+        ],
+        [
+          "Current and Working Assets:",
+          "",
+          ""
+        ],
+        [
+          "Cash in banks and on hand",
+          "",
+          "$21,021,327.86"
+        ],
+        [
+          "Marketable securities at cost, below market",
+          "",
+          "1,424,140.12"
+        ],
+        [
+          "Notes receivable",
+          "$1,874,025.84",
+          ""
+        ],
+        [
+          "Accounts receivable",
+          "16,049,985.40",
+          ""
+        ],
+        [
+          "",
+          "$17,924,011.24",
+          ""
+        ],
+        [
+          "Less: Reserve for doubtful notes and accounts",
+          "950,572.18",
+          "16,973,439.06"
+        ]
+      ],
+      "pngSha256": "2550edeeed6b2ae393aaa71422e2a5a69f6a9520fb606689d2fa13651ecb15fc"
+    },
+    "nationaldairy1929-liabilities": {
+      "page": 7,
+      "crop": [
+        168,
+        346,
+        1012,
+        268
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Liabilities",
+          "",
+          ""
+        ],
+        [
+          "Current Liabilities:",
+          "",
+          ""
+        ],
+        [
+          "Notes payable",
+          "$1,055,998.90",
+          ""
+        ],
+        [
+          "Accounts payable including sundry accruals",
+          "16,810,461.29",
+          ""
+        ],
+        [
+          "Dividends payable and accrued",
+          "2,591.18",
+          ""
+        ],
+        [
+          "Provision for Federal income tax",
+          "2,489,271.55",
+          ""
+        ],
+        [
+          "",
+          "",
+          "$20,358,322.92"
+        ],
+        [
+          "Reserves for Contingencies",
+          "",
+          "452,998.87"
+        ]
+      ],
+      "pngSha256": "4d4ea02381777c0a4731a9ca98a40ee3f47aedb779c1300d09b21ba9d76fa3db"
+    },
+    "nationaldairy1929-income": {
+      "page": 8,
+      "crop": [
+        154,
+        514,
+        1004,
+        300
+      ],
+      "dpi": 160,
+      "headerRows": 0,
+      "cells": [
+        [
+          "Net sales (excluding inter-company sales)",
+          "",
+          "$300,021,483.05"
+        ],
+        [
+          "Deduct:",
+          "",
+          ""
+        ],
+        [
+          "Cost of sales, delivery, administrative, selling and general expenses",
+          "$257,809,811.86",
+          ""
+        ],
+        [
+          "Repairs and maintenance",
+          "9,627,473.33",
+          ""
+        ],
+        [
+          "Depreciation",
+          "7,965,841.17",
+          ""
+        ],
+        [
+          "",
+          "",
+          "275,403,126.36"
+        ],
+        [
+          "",
+          "",
+          "$24,618,356.69"
+        ]
+      ],
+      "pngSha256": "9b6799236213a84a364e822d5bf7e23ed1f33dd75643f617df59384e41c1996f"
+    },
+    "nationaltea1928-assets": {
+      "page": 3,
+      "crop": [
+        96,
+        146,
+        696,
+        158
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "",
+          ""
+        ],
+        [
+          "CURRENT ASSETS:",
+          "",
+          ""
+        ],
+        [
+          "Cash on Hand and in Banks",
+          "",
+          "$1,128,976.32"
+        ],
+        [
+          "Notes Receivable",
+          "",
+          "6,340.48"
+        ],
+        [
+          "Accounts Receivable",
+          "$492,651.48",
+          ""
+        ],
+        [
+          "Less: Reserve for Bad Debts",
+          "24,972.65",
+          "467,678.83"
+        ],
+        [
+          "Inventories of Merchandise and Supplies on hand and in transit, at cost or market, whichever is lower",
+          "",
+          "9,990,657.79"
+        ]
+      ],
+      "pngSha256": "191e5e737d3fc1a36a96519421fe28493d52ea1e366957bb6161b6939a44376f"
+    },
+    "nationaltea1928-liabilities": {
+      "page": 3,
+      "crop": [
+        100,
+        664,
+        690,
+        118
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "LIABILITIES",
+          "",
+          ""
+        ],
+        [
+          "CURRENT LIABILITIES:",
+          "",
+          ""
+        ],
+        [
+          "Notes Payable",
+          "",
+          "$2,176,000.00"
+        ],
+        [
+          "Accounts Payable—",
+          "",
+          ""
+        ],
+        [
+          "Trade",
+          "$2,060,122.13",
+          ""
+        ],
+        [
+          "Payroll and Commissions",
+          "184,235.29",
+          ""
+        ],
+        [
+          "Interest and Taxes",
+          "262,631.66",
+          ""
+        ],
+        [
+          "Employes’ Deposits",
+          "8,382.96",
+          ""
+        ]
+      ],
+      "pngSha256": "059230b5075c6129fa88105746e881be1c74ae5f41ca4959995d73eb637e099d"
+    },
+    "nationaltea1928-income": {
+      "page": 4,
+      "crop": [
+        92,
+        124,
+        696,
+        214
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "INCOME AND SURPLUS ACCOUNT FOR THE YEAR ENDING DECEMBER 31st, 1928",
+          ""
+        ],
+        [
+          "Sales",
+          "$85,881,696.01"
+        ],
+        [
+          "Net Operating Profit",
+          "$3,163,771.20"
+        ],
+        [
+          "Add: Revenue from Nateco Realty Trust",
+          "36,062.27"
+        ],
+        [
+          "Net Profit Before Deducting Federal Income Tax",
+          "$3,199,833.47"
+        ],
+        [
+          "Estimated Federal Income Tax",
+          "377,393.33"
+        ]
+      ],
+      "pngSha256": "cee3b7521a391ab78ec51b82f6bb3928e156ef2fe3806b8ccebbaac4c2d84f21"
+    },
+    "northernohiopower1928-assets": {
+      "page": 14,
+      "crop": [
+        132,
+        294,
+        856,
+        542
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Assets",
+          "",
+          ""
+        ],
+        [
+          "Property, Plant and Equipment—General Account:",
+          "",
+          ""
+        ],
+        [
+          "Stated at appraised reproduction cost at June 1, 1925, plus net additions since at cost",
+          "",
+          "$56,546,057.21"
+        ],
+        [
+          "Investments in and Advances to Subsidiary and Other Companies—Net",
+          "",
+          "1,947,000.53"
+        ],
+        [
+          "Special Deposits",
+          "",
+          "12,281.27"
+        ],
+        [
+          "Bond Discount and Expenses in Process of Amortization",
+          "",
+          "2,482,695.78"
+        ],
+        [
+          "Deferred Charges and Prepaid Accounts:",
+          "",
+          ""
+        ],
+        [
+          "Unexpired Insurance and Prepaid Expenses",
+          "$117,245.57",
+          ""
+        ],
+        [
+          "Unadjusted Items",
+          "51,959.51",
+          "169,205.08"
+        ]
+      ],
+      "pngSha256": "2a3347d2ffd24b0bec2090a56901d1122c04b45c6e265252cc97812c518eec47"
+    },
+    "northernohiopower1928-liabilities": {
+      "page": 15,
+      "crop": [
+        132,
+        262,
+        836,
+        354
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Liabilities",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Capital Stock—Par Value $100.00 per Share:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "6% Cumulative Preferred—Outstanding",
+          "$4,984,500.00",
+          "",
+          ""
+        ],
+        [
+          "Subscribed but Unissued",
+          "141,500.00",
+          "$5,126,000.00",
+          ""
+        ],
+        [
+          "7% Cumulative Preferred—Outstanding",
+          "$4,179,800.00",
+          "",
+          ""
+        ],
+        [
+          "Subscribed but Unissued",
+          "80,800.00",
+          "4,260,600.00",
+          ""
+        ],
+        [
+          "Common Stock—Outstanding",
+          "",
+          "10,000,000.00",
+          "$19,386,600.00"
+        ]
+      ],
+      "pngSha256": "ecf056fb904cdafa5a22da926ba3fd5ff4b7dd679e42b8189bb42e9ba367f345"
+    },
+    "northernohiopower1928-income": {
+      "page": 16,
+      "crop": [
+        150,
+        302,
+        850,
+        322
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Income Account",
+          "",
+          ""
+        ],
+        [
+          "Gross Earnings:",
+          "",
+          ""
+        ],
+        [
+          "Electric",
+          "",
+          "$7,274,319.16"
+        ],
+        [
+          "Transportation",
+          "",
+          "5,663,919.47"
+        ],
+        [
+          "Total Gross Earnings",
+          "",
+          "$12,938,238.63"
+        ],
+        [
+          "Operating Expenses and Taxes:",
+          "",
+          ""
+        ],
+        [
+          "Operating Expenses",
+          "$7,512,137.76",
+          ""
+        ],
+        [
+          "Taxes",
+          "928,700.00",
+          "8,440,837.76"
+        ],
+        [
+          "Net Earnings",
+          "",
+          "$4,497,400.87"
+        ]
+      ],
+      "pngSha256": "5b15c7ca2248e22a04a76e3b1d53b30f0a0a5eadc019cded56404ddeae2b4202"
+    }
+  }
+}

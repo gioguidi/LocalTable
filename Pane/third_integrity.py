@@ -3,6 +3,9 @@ import hashlib
 import os
 import stat
 
+LAYOUT_NAME = "table-structure-fin-v1.1.onnx"
+LAYOUT_SHA256 = "23b91852e977fe1449c39649d898cb49500829ecb28e9e4e53f19f39aba96096"
+
 # The setup script verifies this identifier against its pinned asset list.
 VERSION = "1707da1142fa3713d9a4c7cfd7a8af36c4ba65dc6d5d0a64320f053c449e1e69"
 LEGACY_VERSION = "76612ca9834243eb75a1e55397e7d5b48158005e16410819771c4ec796517efa"

@@ -441,6 +441,7 @@ test("a missing check elsewhere blocks insertion without marking a verified amou
     assert.equal(writes.length,0);
     assert.equal($("confidence").dataset.level,"review");
     assert.match($("checked").textContent,/lack a second reading/);
+    assert.match($("confidence").textContent,/unmarked cells/);
     const row=$("grid").tBodies[0].rows[1];
     assert.equal(row.cells[2].classList.contains("flag"),missingPeer);
     assert.equal($("resolvedChoices").hidden,missingPeer);
@@ -723,6 +724,47 @@ test("scale and currency warnings survive manual number selection and edits rese
   await flush();
   assert.equal(writes.length,1);
   assert.match($("notice").textContent,/1,000×.*currency/);
+});
+
+test("matching OCR readings cannot clear a combined heading and a space-grouped amount under it",async()=>{
+  const {$,state,writes,toggle,flush}=await pane();
+  const cells=[["Item","2025 2024","2023"],["Fees","274 319","1 240"]];
+  state.scan={tables:[{cells,checks:structuredClone(cells),checkStatus:"complete"}]};
+  toggle("autoInsert");
+  $("paste").onclick();
+  await flush(); await flush();
+  assert.equal(writes.length,0);
+  assert.match($("notice").textContent,/layout/);
+  assert.match($("checked").textContent,/unmarked cells/);
+  assert.match($("totals").textContent,/merged figures.*B1, B2/);
+  const row=$("grid").tBodies[0].rows[1];
+  assert.ok(row.cells[2].classList.contains("numericWarning"));
+  assert.ok(!row.cells[3].classList.contains("numericWarning"));
+  assert.equal(row.cells[2].firstChild.value,"274 319");
+  $("format").value="us"; $("format").onchange();
+  await flush();
+  $("insert").onclick(); await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("insert").textContent,"Insert anyway");
+  $("insert").onclick(); await flush();
+  assert.deepEqual(Array.from(writes[0].highlights,p=>[p.r,p.c]),[[0,1],[1,1]]);
+});
+
+test("only visible OCR pairs can trigger a merged column warning",async()=>{
+  for (const [value,source,masked,warn] of [
+    ["$ 3,404 $ 2,152",undefined,false,true],["(2,308) (1,497)","pdf-ocr",false,true],
+    ["(2,308) (1,497)","tsv",false,false],["2025 2024","html",false,false],
+    ["2025 2024",undefined,true,false],["12 345,67",undefined,false,false],
+    ["(1 204)",undefined,false,false],["£ 4 005.04",undefined,false,false],
+    ["12 345 678",undefined,false,false],["9481 33",undefined,false,false]
+  ]) {
+    const {$,state,flush}=await pane();
+    const cells=grid(value).cells;
+    state.scan={tables:[{cells,checks:structuredClone(cells),checkStatus:"complete",source,
+      redacted:masked ? ["1:1"] : []}]};
+    $("paste").onclick(); await flush();
+    assert.equal($("totals").textContent.includes("merged figures"),warn,value);
+  }
 });
 
 test("a partially repaired layout requires manual review even when values agree",async()=>{

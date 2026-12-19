@@ -13,6 +13,11 @@ import stat
 import sys
 import xml.etree.ElementTree as ET
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from third_integrity import LAYOUT_NAME, LAYOUT_SHA256
+
+LAYOUT_LICENSE = "ocr-vendor/licenses/TableTransformer-MIT.txt"
+LAYOUT_LICENSE_SHA256 = "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
 MANIFEST = "release-manifest.json"
 VERSION = ET.parse(Path(__file__).with_name("manifest.xml.in")).findtext("{*}Version")
 STATE = {"localhost.pem", "localhost.key", "token", "LocalTable.xml", "local.gguidi.LocalTable.plist",
@@ -22,7 +27,7 @@ STATE = {"localhost.pem", "localhost.key", "token", "LocalTable.xml", "local.ggu
 MODULES = (
     "server.py", "structured.py", "second_reader.py", "third_reader.py", "third_integrity.py",
     "ocr_crops.py", "ocr_verification.py", "choose_reading.py", "visual_style.py",
-    "fast_layout.py", "recover_layout.py", "statement_grid.py",
+    "fast_layout.py", "recover_layout.py", "statement_grid.py", "table_structure.py", "structure_model.py",
     "finance.py", "finance_amounts.py", "finance_formats.py", "finance_relations.py",
 )
 SCRIPTS = ("pane.js", "excel.js", "document.js", "policy.js", "validation.js")
@@ -76,11 +81,16 @@ def _inventory(root, installed=False):
             if item.name in STATE or item.suffix in (".key", ".pem", ".pyc") or item.name == ".DS_Store":
                 raise ValueError("Private files must stay outside the runtime package.")
             # Only the pinned OCR bundle has platform-specific contents.
-            if name not in ESSENTIAL and not name.startswith("ocr-vendor/"):
+            if name != LAYOUT_NAME and name not in ESSENTIAL and not name.startswith("ocr-vendor/"):
                 raise ValueError("Unexpected file outside the runtime allowlist.")
             with item.open("rb") as stream:
                 hashes[name] = hashlib.file_digest(stream, "sha256").hexdigest()
     collect(root)
+    if LAYOUT_NAME in hashes or LAYOUT_LICENSE in hashes:
+        if hashes.get(LAYOUT_NAME) != LAYOUT_SHA256:
+            raise ValueError("Missing or unexpected table structure model.")
+        if hashes.get(LAYOUT_LICENSE) != LAYOUT_LICENSE_SHA256:
+            raise ValueError("Missing or unexpected table structure license.")
     if not ESSENTIAL <= hashes.keys() or not os.access(root / "bin/LocalTableOCR",os.X_OK):
         raise ValueError("Incomplete LocalTable build. Restage or reinstall the package.")
     return {"version":VERSION, "files":hashes}

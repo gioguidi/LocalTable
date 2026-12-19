@@ -22,6 +22,8 @@ Build downloads have pinned digests. The installer checks the staged runtime fil
 
 The optional reader has a separate pinned file inventory. Setup, helper startup with the reader enabled, and `localtable check` verify the installed libraries and model locally. The helper keeps a fingerprint of verified file metadata in memory and repeats the full check on changes. The worker checks the fingerprint before importing native libraries and hashes the model itself. A failed helper check disables the optional reader for affected scans and pauses automatic image insertion. These checks help detect drift. They cannot protect a compromised user account or changes to the verifier itself.
 
+When available, the [financial layout model](Tests/StructureModel/README.md) runs in an isolated child process using the same verified libraries. Its SHA-256 is part of the signed source. Staging checks the model and license, and the child checks the bytes again before loading them. Both readers disable ONNX Runtime telemetry before importing the library. Disabling the third reader turns off both model paths.
+
 The sidebar does not make periodic update requests. Reinstall after upgrading the package. Run `localtable check` to verify the registered helper, serving files, and a sample import. Review [dependency notices](THIRD_PARTY_NOTICES.md) and [installation details](docs/INSTALL.md) before distributing any derived build.
 
 

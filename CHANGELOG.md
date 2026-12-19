@@ -1,5 +1,14 @@
 # Release history
 
+## 2.2.0
+
+- Use Microsoft Table Transformer Fin locally to help separate annual columns and align rows. Recover detail and total columns on some older printed statements. Both kinds of layout repair require review
+- Use consistent annual columns to interpret grouped numbers. Warn about merged figures, incomplete headings, and conflicting scales. Ignore harmless spacing differences in verified percentages
+- Include the layout model and PP-OCRv5 with Homebrew. Keep an existing opt-out. Disable ONNX Runtime telemetry before loading the library and verify model bytes before inference
+- Add 403 public examples and compare the two versions on the same images. [Read the measured results and limitations](docs/VALIDATION.md)
+
+[Update Homebrew and the sidebar](docs/INSTALL.md#update), then reopen Excel and check for **LocalTable v2.2.0**.
+
 ## 2.1.0
 
 - Reconstruct damaged annual headings and wrapped rows from the original image. Keep rebuilt grids in review
@@ -8,7 +17,7 @@
 - Handle image attachments exposed only through paste items. Prefer the PDF when a paste also contains text. Use Enter or Shift+Enter in the grid to skip redacted cells
 - Verify local identity permissions and reject private files and unexpected assets while packaging
 - Separate parsing, format inference, arithmetic, crop preparation, and verification. Share warning categories, installer inventory, and currency tests
-- Add 188 public financial tables, including 38 paper scans, and a saved-output regression check. See [the measured results and limits](docs/VALIDATION.md)
+- Add 188 public financial tables, including 38 paper scans, and a saved-output regression check. See [the measured results and limits](docs/VALIDATION-2.1.md)
 
 [Update the package and the Excel sidebar](docs/INSTALL.md#update). Reopen Excel and check for **LocalTable v2.1.0**.
 

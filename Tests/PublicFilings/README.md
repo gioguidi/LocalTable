@@ -13,6 +13,22 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [validation](../../docs/VALIDATION.md) for results and limitations.
 
+## Version 2.2
+
+The [145 filing tables](filings22/README.md), [118 actual scans](scans22/README.md), and [70 photos and 70 textbook tables](photos22/README.md) bring the public suite to **650 images**. These are individual crops. Multiple images can share a company, template, or page.
+
+- The first run used 100 development images, 150 held out, and three additional Federal Reserve scans. A regression in the first holdout led to a narrower layout rule. All 253 now count as regression cases
+- The final check used 150 more images, including all 50 filings reserved in advance. The reserve names `extra-dev` and `extra-held` reflect the original source lists. Neither was used for tuning. Keep both in this final check
+
+Follow the group directions above to rebuild the images and run the reader with `--run`. Use a fresh output directory for each group. Compare extracted amounts at fixed coordinates using the same version of [the scorer](independent.py) on both sides. For example, with the group directories saved under `dist/old` and `dist/new`, run the following command.
+
+```sh
+python3.13 -IBS Tests/PublicFilings/compare.py dist/old dist/new \
+  extra-dev extra-held paper-final camera-final education-final
+```
+
+The [comparison](compare.py) rechecks images, scores, and references. It reports groups separately, then pools counts over images and amounts. It uses a paired bootstrap by source document to show how much the observed differences depend on which sources were included. See [validation](../../docs/VALIDATION.md) for the limits of this comparison.
+
 ## Prepare the images
 
 From the project root, use a separate environment to render the PDFs. This step needs PyMuPDF and Poppler’s `pdftoppm`. The reference images used PyMuPDF 1.26.5 and Poppler 26.12.0. Rendering may vary with library versions. Skip dependency installation if those tools are already available.

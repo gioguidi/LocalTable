@@ -1,0 +1,85 @@
+{
+  "dpi": 110,
+  "files": {
+    "images.json": "9dd8bbd30e329840cc59e374f3765771da3effb95e3aaa1acac408c50d30e6d7",
+    "references.json": "4834d5dd9d8286b220c6d5a4f312511eaf9a937b48381f1c514a6349d63406d0"
+  },
+  "reports": {
+    "PG": {
+      "url": "https://www.annualreports.com/HostedData/AnnualReportArchive/p/NYSE_PG_2024.pdf",
+      "sha256": "9ce6fc2a1608588ce9264a616d9fbd84f2fffe53446d10e0598f2c504f71bdf2"
+    },
+    "YUM": {
+      "url": "https://s2.q4cdn.com/890585342/files/doc_financials/2024/ar/annual-report-2024/downloads/pdf/2024-annual-report.pdf",
+      "sha256": "367dc1892c567ca5fec2d284fc57516b1131f091a0fc3e4f644dcccbeaedb605"
+    },
+    "V": {
+      "url": "https://s1.q4cdn.com/050606653/files/doc_financials/2024/ar/Visa-Fiscal-2024-Annual-Report.pdf",
+      "sha256": "611f5ac2eca8e5843120804d8691c1951224b4926b0b535a2f9073bffea558a7"
+    },
+    "MA": {
+      "url": "https://s25.q4cdn.com/479285134/files/doc_financials/2024/q4/MA-12-31-2024-10-K-as-filed-with-exhibits.pdf",
+      "sha256": "a1d4d72fc7c7d4cf4193bf3e09077f0dbf8647fe4be4c08c5ed2f365a269bab5"
+    },
+    "BAC": {
+      "url": "https://investor.bankofamerica.com/regulatory-and-other-filings/annual-reports/content/0000070858-25-000139/0000070858-25-000139.pdf",
+      "sha256": "6c0d646eca3a0a1dfa5ed635feb1bb6216b65cf93272972b4e295078d15fb8ee"
+    },
+    "SPGI": {
+      "url": "https://s29.q4cdn.com/690959130/files/doc_financials/2024/ar/S-P-Global-2024-Annual-Report.pdf",
+      "sha256": "2ceb8cd7b98cc1a5b5df85226195a9f5dfd603505bcc72b4385e192a01ef8c7e"
+    },
+    "T": {
+      "url": "https://investors.att.com/~/media/Files/A/ATT-IR-V2/financial-reports/t-2024-12-31-10k-final.pdf",
+      "sha256": "f4cbe50ee4fdcc5e5480310378fc3600c98c27a4988a2b727023a665d6f361c6"
+    },
+    "DUK": {
+      "url": "https://s201.q4cdn.com/583395453/files/doc_events/2025/03/2024-Annual-Report.pdf",
+      "sha256": "031c156abe64dc8f41ecfa17cbe8c1a7b62f6bff71e0d28b028f27e06e024e5c"
+    }
+  },
+  "cases": [
+    {"issuer": "PG", "page": 37, "start": 2, "lineCount": 6, "joins": [], "crop": [67, 99, 804, 139], "gridSha256": "a74f79977975ae0373c44593f7b5f432726d6aa78373bbffde5351def01ef07e", "pngSha256": "f73f05ef9a7c804d9071922fa93b5839e6d01ac1181a57aa61356c8b5ef4f7bb"},
+    {"issuer": "PG", "page": 48, "start": 2, "lineCount": 9, "joins": [], "crop": [67, 98, 804, 207], "gridSha256": "0bed9842d283bda220ccce26c110a1e2d44a0e8ace3379c13aa02f89ff7a05c6", "pngSha256": "808268cbd2430687a7fa02bb930ab093f3c8e3bdd19b16c8704cfc42146b86a4"},
+    {"issuer": "PG", "page": 49, "start": 2, "lineCount": 12, "joins": [], "crop": [67, 98, 799, 276], "gridSha256": "f8b5201359f5a38026b4dcb9a3017c3deed09b4850b69517d0e0121e366d3726", "pngSha256": "2d325a1adea0d790d32e1e4e2b6a2c311fcbc82e7145d4fc31f5898da9622ca0"},
+    {"issuer": "PG", "page": 51, "start": 2, "lineCount": 10, "joins": [], "crop": [67, 119, 804, 231], "gridSha256": "aef1fad29c90d2fe5d804d2cd0a65822f983aaebaf101debacd6e36e1087a552", "pngSha256": "2a909248a93396f90897814c8a197368f2c8c384f20bc528b4714a245b49f072"},
+    {"issuer": "PG", "page": 55, "start": 4, "lineCount": 9, "joins": [], "crop": [67, 134, 775, 204], "gridSha256": "6e72a9d6c96b09b84b966783b7521929e1569a488224514ea7ee5ec1b0d1190d", "pngSha256": "4c67097d294ee4277ecc923c786f0b9fc04250741f3e10e53ac45f68288c61ba"},
+    {"issuer": "PG", "page": 57, "start": 4, "lineCount": 9, "joins": [], "crop": [67, 141, 804, 207], "gridSha256": "d2cd20b1e21597b524636869b02d65f7b9fb4d7b7e4bcbb173b6736ea442c845", "pngSha256": "6e83f0487063cec60062a3d55dacdbee00299f44dc6487de9ca76db1f39572d5"},
+    {"issuer": "PG", "page": 58, "start": 29, "lineCount": 8, "joins": [], "crop": [67, 670, 799, 186], "gridSha256": "400a22f2ced64935f5efc74ac1ebdeb4aedd5642b7f5c433de873bb67adbd141", "pngSha256": "1700c547a86e6197061c1a7da42187d77dc98da6ff74292ed519feb799c024c0"},
+    {"issuer": "YUM", "page": 39, "start": 21, "lineCount": 6, "joins": [], "crop": [69, 765, 768, 155], "gridSha256": "bd2a7df1f6610d3ccfb1ce2a604a6e17fa923ebd0574b91ce800d221b07b57f0", "pngSha256": "6e6e2889cf6107127f56c7079657f1a6147319d32a1171c24e424be2a79105ee"},
+    {"issuer": "YUM", "page": 155, "start": 3, "lineCount": 5, "joins": [], "crop": [45, 155, 793, 107], "gridSha256": "90836ea49540aac1e1a509f2f9d894aeedb01c44d8f1137dfa0e03211882f5c3", "pngSha256": "0096c73fab4267b06c36659c17dace0b151959594d3dac22b823ecb6bbe11722"},
+    {"issuer": "YUM", "page": 156, "start": 15, "lineCount": 10, "joins": [], "crop": [67, 436, 787, 211], "gridSha256": "5c30524755bd3f9f9ef8ade87d6eae0c299d20acc65e72da4d838ff7438f7eb2", "pngSha256": "54c0bc96f498ea54fd4966e28ba7aca290f55190b439bcca8f5e02a19b6bc605"},
+    {"issuer": "YUM", "page": 177, "start": 4, "lineCount": 11, "joins": [], "crop": [39, 199, 793, 241], "gridSha256": "e9b9fdb6d16ea490a9c64289a0991a9f7a1557968830005a3cd5f078d5bc9545", "pngSha256": "5ebf841de8f15874cfc4a3502955f355b2c44ee13a385931b742bb952efc5cb1"},
+    {"issuer": "YUM", "page": 179, "start": 4, "lineCount": 10, "joins": [], "crop": [39, 199, 803, 220], "gridSha256": "f6716121c2c5d3b88842e02324eb75cbb3103e5e97c4dc99294765f15bf41998", "pngSha256": "30deca16dc6ade17d94c83df2a22104218bf414eb9b6d229c38c0fe9f4ea20ce"},
+    {"issuer": "YUM", "page": 180, "start": 4, "lineCount": 11, "joins": [], "crop": [61, 199, 798, 241], "gridSha256": "045527a7876ac1b1ab5355b6e7ca28408393683ed52b735dd13f9ab49ff93b9d", "pngSha256": "e94aaeb76f3d4cf783f35e59f8d63b81483bd5da202e0d5d8f10197ba3ae8d65"},
+    {"issuer": "YUM", "page": 188, "start": 8, "lineCount": 4, "joins": [], "crop": [67, 275, 790, 91], "gridSha256": "3990ed1fb48cd1142f876d5af631b46d30432aaf9ee763fc5b9664fc47e94643", "pngSha256": "29f746e30d3788258a1b025f3fdc9f40e8aae93ffbfa6f43dad344605b421603"},
+    {"issuer": "V", "page": 102, "start": 4, "lineCount": 6, "joins": [], "crop": [101, 224, 781, 134], "gridSha256": "c6229a2301bea14480c78eecdbf5d8df564605b61707777834bc109bfe5479ae", "pngSha256": "ef30625a9ef6feee58806fc12223f20e77af5728f4da1bdedc68722e29db9668"},
+    {"issuer": "V", "page": 103, "start": 25, "lineCount": 6, "joins": [], "crop": [101, 664, 781, 137], "gridSha256": "fbf2c78c6f213214f9ccdf34cf5b60f38ca915e215f4fdf02ee0dea6f40a9dd8", "pngSha256": "c008ac2c4510b4ce53f049332cbc1529679726f1433d94970b827e10d1060edd"},
+    {"issuer": "MA", "page": 95, "start": 16, "lineCount": 6, "joins": [], "crop": [74, 367, 760, 145], "gridSha256": "12b9fc2b08620170efdcbc85995745626f516d65be871c3fa777523a16405d4b", "pngSha256": "0b2bd78a1c277516e5a8f0fef5bf77397833dd760dfce3a03a9f45b063783093"},
+    {"issuer": "BAC", "page": 33, "start": 8, "lineCount": 10, "joins": [], "crop": [27, 225, 871, 130], "gridSha256": "f3ff04a17ea4d2dca980f12f770f0df4464063ac6facdbbdb13084563a611e36", "pngSha256": "d6dab0d1027963c8ef3970fc3da0baf6636c842239d89047ee1fb9f4afef9c12"},
+    {"issuer": "BAC", "page": 41, "start": 1, "lineCount": 12, "joins": [], "crop": [24, 141, 883, 177], "gridSha256": "f8ec72ce1bacb722af7f54a90f6720203beb96c71ab4ec1268597dcd1b19a06e", "pngSha256": "79bc511d2ea4322b7866c84ef30ba548d71f7cb9818b2378aa207cf62e0d6eeb"},
+    {"issuer": "BAC", "page": 63, "start": 28, "lineCount": 4, "joins": [], "crop": [24, 537, 876, 52], "gridSha256": "b665df55f570a841edd1f46c68f86269947f26f36232ef40bd7a107c66f3282b", "pngSha256": "e4c43436f73365ba5fb9a31013c25792e7df2dcf0f6c36d45f7033883d9cbae4"},
+    {"issuer": "BAC", "page": 65, "start": 1, "lineCount": 10, "joins": [], "crop": [24, 125, 878, 132], "gridSha256": "0230cada393647fb33ee03ab92a60a668aff1f0c45ea6c523c9163401c5c773d", "pngSha256": "c8cf69d32b13cd1ba207e78e1920193872ac31f2651284e0eee8a61f416561ca"},
+    {"issuer": "BAC", "page": 68, "start": 7, "lineCount": 10, "joins": [], "crop": [24, 209, 883, 127], "gridSha256": "e3596552c7ac4d8a318e08c008c5f938102b83818cbf620fd1f62450a32be8cc", "pngSha256": "88677746d6f16b4a501e97393d4ff1492e63bc9ea158602b703210f65f7b569c"},
+    {"issuer": "BAC", "page": 69, "start": 1, "lineCount": 10, "joins": [], "crop": [24, 117, 878, 131], "gridSha256": "8e31e92717536b33070df2d2c27afc0192f9df530832b5d9b7d39189a650c0da", "pngSha256": "e40afb45e68f641b951cda54432bd6eee9e1449bf81a0504c176faef251348a0"},
+    {"issuer": "BAC", "page": 92, "start": 2, "lineCount": 11, "joins": [], "crop": [24, 141, 885, 160], "gridSha256": "3b615d8168769aad36ae572f1d499f704a85de8539faca6ad3d03d5b732179e8", "pngSha256": "842c743d1dbc2a822c08872f0b602b99752e44703758b69db26101f4e73022e7"},
+    {"issuer": "SPGI", "page": 48, "start": 2, "lineCount": 10, "joins": [], "crop": [48, 116, 842, 219], "gridSha256": "6e3a9f76f4585c90a8af3d5a7783b4f1bfbb394239a2d69715b7a36f01ce910d", "pngSha256": "b647a8331ef1dbea10e6b570b9d491c3d4f93c8fbd4c1fcf9eb25ab36e838ac3"},
+    {"issuer": "SPGI", "page": 49, "start": 2, "lineCount": 5, "joins": [], "crop": [48, 134, 842, 114], "gridSha256": "e2bbd1a73668e223737c190d338bfdea72f05bc98d1d29d25958c5a38995b670", "pngSha256": "fb5a2fe14dacfc007a1d8cfa69e5e69815e7fa4b7ab186353a926122adf9724f"},
+    {"issuer": "SPGI", "page": 50, "start": 2, "lineCount": 12, "joins": [], "crop": [48, 115, 839, 235], "gridSha256": "39952bc9329b115442784af55558a79a63401796ba1e1835173c99b012c7eeea", "pngSha256": "4ae997275d60a4e1e0e7173423800f1a88c00481a5b75ae39540dd18d00587b8"},
+    {"issuer": "SPGI", "page": 51, "start": 2, "lineCount": 11, "joins": [], "crop": [48, 93, 839, 232], "gridSha256": "a8a9d28828135d7d967b5642a45d93963d687effcfbad992e01287b1f087bbc1", "pngSha256": "e8a51d4dc2762cf77187cc278cce254b7627bdb82efa985e8354630a1c47213e"},
+    {"issuer": "SPGI", "page": 72, "start": 3, "lineCount": 12, "joins": [], "crop": [50, 136, 832, 304], "gridSha256": "f3d952d5de1178990c9fa03fad1a00343cd172f80b95f94a9de19a102ca263b7", "pngSha256": "5ffe9a28c570333ff8202b12ed1a3a4a5d62a60a482fdf189e0047d423e05298"},
+    {"issuer": "SPGI", "page": 80, "start": 22, "lineCount": 4, "joins": [], "crop": [48, 497, 839, 97], "gridSha256": "f84eb6b68048cadaff0c9a771a8751169684192e08d3c7f0926f7a8f5ae1a3a5", "pngSha256": "32a845fc5e3c876d01b5b280d36334c9676e97180803b6e7b97c9d88b15be1a9"},
+    {"issuer": "SPGI", "page": 84, "start": 32, "lineCount": 6, "joins": [], "crop": [48, 666, 839, 144], "gridSha256": "1ed2beea72120b03308ceb5176c5628aba3f1082d22c3ef25a1334c2cc7612ad", "pngSha256": "e929a070ebbc68d7a85dde0db1c8f9ed25b0290bcff8bd704154c823cc835d8a"},
+    {"issuer": "T", "page": 8, "start": 16, "lineCount": 8, "joins": [], "crop": [70, 406, 802, 181], "gridSha256": "3e4087622cb3d7637620b8b547dd807e5cecff6393412dbdf1179c93b175e170", "pngSha256": "c81e41ddc35c79c3a26695a36562c2df0a322a33d253877d054e05a58f1b892f"},
+    {"issuer": "T", "page": 34, "start": 36, "lineCount": 4, "joins": [], "crop": [67, 839, 804, 99], "gridSha256": "4ff7d37171019fe8418fd83306c31e578d6fe7c3629d85cef52eead243e7f523", "pngSha256": "87a87c3d7b0aa1668e9610a1870cfabf18cb1fd78a56b5456a04dfe41d46715a"},
+    {"issuer": "T", "page": 38, "start": 11, "lineCount": 11, "joins": [], "crop": [67, 274, 804, 267], "gridSha256": "1391244f2cc447175fb3f6d5b32609d895225d742fa2160440dab568ad382192", "pngSha256": "c5b8d5dae8eaeca24397da38600a0e76f6edb1f6d444b116dfd0234a5d495357"},
+    {"issuer": "T", "page": 44, "start": 4, "lineCount": 13, "joins": [9], "crop": [67, 159, 799, 301], "gridSha256": "67223e1c6cfd5fb67d269187e12e2bcfb14070dbb839afd1bef8b12f20d7c455", "pngSha256": "a4f56b6ff4c921619752f9904f3043f6b0126ea882f7ad4dd2602e56f8a969a1"},
+    {"issuer": "T", "page": 45, "start": 3, "lineCount": 16, "joins": [6, 11, 15], "crop": [67, 104, 804, 358], "gridSha256": "d29c5de3708cbc158ccb06de076a9ddfda480eae2b930641d2ad1952e2ba8f44", "pngSha256": "85b400712078d88be01b35c7fe3723fdf496e351750c0df5a1200f12e922a526"},
+    {"issuer": "T", "page": 46, "start": 4, "lineCount": 11, "joins": [], "crop": [67, 120, 799, 216], "gridSha256": "343819a83d47058b2bef5a181c3052de820a4bae6a211a5afce14eead6dd0375", "pngSha256": "acf722b746e5e5264a7d77fa7986f25e34e7621dbf8b11666cfad808289ee2e7"},
+    {"issuer": "T", "page": 47, "start": 3, "lineCount": 12, "joins": [4], "crop": [67, 91, 804, 230], "gridSha256": "e035835e2b5b239d1e3f0894f9788cd3a6aa0e2726633d8d65f20694fef2aecc", "pngSha256": "9b6b118be6eddf094cb00547532992c3f4b1fea4d3103f95bad79c6592908970"},
+    {"issuer": "DUK", "page": 22, "start": 47, "lineCount": 10, "joins": [], "crop": [50, 714, 776, 153], "gridSha256": "55ef68d9a2bfe69199d7bcbc5d02a97e0fd53a262eda0379b9c02cf653e9deae", "pngSha256": "6d87f477c216eeb0586c3b762a34b25af0ec64f4d73b43b2158e3c7f1d5b96e0"},
+    {"issuer": "DUK", "page": 73, "start": 8, "lineCount": 8, "joins": [], "crop": [41, 246, 791, 142], "gridSha256": "2234f8ed264b1ef9971d3aabb4c4f4301de473014906f4510327b5c143ca2470", "pngSha256": "cc8971c13b2f3234ed2f6d5f5a703b7a241f1d75aec9f0fd840362b9669a9a92"},
+    {"issuer": "DUK", "page": 83, "start": 4, "lineCount": 11, "joins": [], "crop": [41, 166, 788, 202], "gridSha256": "062d4832d96328a1dae538797421e33ba11e8df2a4d1e76ee9a6de64b7c9fbec", "pngSha256": "584885e71affff216b0ab56b6aa935d4e03bd85dbaa633c8bcb7e0d82752d219"},
+    {"issuer": "DUK", "page": 84, "start": 4, "lineCount": 10, "joins": [], "crop": [41, 166, 791, 191], "gridSha256": "b9aae97abdfdc60cc29251752759388de027f86f0db02807e0c4f36a2ce77e2a", "pngSha256": "d3f9bcab87c28f8575808e95d9d17a145426610ebcd9d024115042b4336b894b"}
+  ]
+}

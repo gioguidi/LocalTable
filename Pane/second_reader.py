@@ -19,6 +19,8 @@ sys.path.insert(0, str(VENDOR))
 from PIL import Image, ImageOps
 import tesserocr
 import fast_layout
+import statement_grid
+import table_structure
 import recover_layout as geometry
 import finance
 import visual_style
@@ -432,6 +434,13 @@ def check(request):
             break
     if recovered:
         geometry.restore_headings(image, request, recovered)
+    if image.width * image.height <= 4_000_000 and time.monotonic() + 1 < deadline:
+        tables = recovered or request["tables"]
+        candidate = statement_grid.single_period(image, request, tables)
+        if not candidate:
+            candidate = table_structure.propose(image, request, tables, deadline)
+        if candidate:
+            recovered = [candidate]
     tables = recovered or request["tables"]
     budget = [2_000_000, 5_000_000, 12, .35]
     retry_budget = [verify.SEPARATOR_LIMIT, verify.SEPARATOR_SECONDS]

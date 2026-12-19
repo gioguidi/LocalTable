@@ -1,0 +1,42 @@
+{
+  "dpi": 110,
+  "files": {
+    "images.json": "d5031720a12e7a97bc8ed852158493104c874a23a302f455705fbf8d861d9a33",
+    "references.json": "59085a6f5bc5a81826f783f901723aea6f24caebae963a763ca30856a363a640"
+  },
+  "reports": {
+    "SAP": {
+      "url": "https://www.sap.com/docs/download/investors/2024/sap-2024-annual-report-form-20f.pdf",
+      "sha256": "f9a91b2202524203a8a2aa35ddf33c1204991f7c8dd0c3ada48dd7655eb04df9"
+    },
+    "SHEL": {
+      "url": "https://www.shell.com/investors/results-and-reporting/annual-report-archive/_jcr_content/root/main/section_812377294/tabs/tab_copy/text.multi.stream/1752580693041/6c20b8111738b9a590ba145f0d1c4fa0e530dae0/shell-annual-report-2024.pdf",
+      "sha256": "0b88a901a12bb5e61cc37ac2f2ff60508f086fd7de753aa716e8999e348e7f14"
+    },
+    "HSBC": {
+      "url": "https://www.hsbc.com/-/files/hsbc/investors/hsbc-results/2024/annual/pdfs/hsbc-holdings-plc/250220-hsbc-holdings-plc-form-20-f.pdf",
+      "sha256": "663ae8dfd9b5a00fe4f65a2ac593cdff660d597bd244c0c448388bf31a97833d"
+    },
+    "TD": {
+      "url": "https://www.td.com/content/dam/tdcom/canada/about-td/pdf/quarterly-results/2024/q4/2024-annual-report-en.pdf",
+      "sha256": "b1497b66502e4d7a16605ef4507989eb9a0ce42e7857f8be59fc423cf6e15a4c"
+    }
+  },
+  "cases": [
+    {"issuer": "SAP", "page": 183, "start": 15, "lineCount": 9, "joins": [], "crop": [230, 448, 623, 209], "gridSha256": "73f9548ba0feb9192c9ae7bfe0080a00d0ece42fbfa4b72d93e1c2c0703a0a2f", "pngSha256": "0af20f3ada50f763aad6fac0269140029b5138637e994b70c67fb5f0fc8021b5"},
+    {"issuer": "SAP", "page": 189, "start": 38, "lineCount": 8, "joins": [], "crop": [230, 813, 623, 180], "gridSha256": "dca8ac805c5642968ee172075d4e80e6178e35cc7da23149602a316e8f420bc3", "pngSha256": "7b157450a6aa731798595d801f0208cf5c995a9d6430d38328207305136c0471"},
+    {"issuer": "SAP", "page": 190, "start": 35, "lineCount": 9, "joins": [], "crop": [230, 824, 623, 195], "gridSha256": "82d5e3854abaebd036022e9269b7b3d5949710626c2de6753d9b531afb4dd465", "pngSha256": "12069015b8fef47fc634240f3df7ded71eb0aee06ec55055994494e8be92f197"},
+    {"issuer": "SAP", "page": 198, "start": 21, "lineCount": 4, "joins": [], "crop": [230, 582, 623, 94], "gridSha256": "b323b804b0d7cb613c38070244f243ff4b7b28275bf1eae8d5f49d2b51d95485", "pngSha256": "23e699677bcbfd2874af7f85a306f0029a7f6465893d6fb011913d888ce2f74d"},
+    {"issuer": "SAP", "page": 206, "start": 8, "lineCount": 5, "joins": [], "crop": [230, 289, 623, 108], "gridSha256": "4ffcfe7452a45f0442ef9990c9cb14c66240b394665bdfe00d5dce2a91916769", "pngSha256": "634acaccd888800ecf717adc262b46bf782fc7ba8861c6182b12ff49dc15936c"},
+    {"issuer": "SHEL", "page": 23, "start": 5, "lineCount": 10, "joins": [2], "crop": [70, 200, 395, 189], "gridSha256": "b49daa3f78a76f90c51df1d16e6d8557dcf107d845b4f8b65eaadb6da371c805", "pngSha256": "fcbb0a00806023fe7f12f9dfb6e5d2dae9d771c1d52094869e3c3338be82c385"},
+    {"issuer": "SHEL", "page": 236, "start": 39, "lineCount": 4, "joins": [], "crop": [70, 769, 786, 83], "gridSha256": "582faa59cccdf5be7b9d461e9960ba733e8648ad76888ed6736d9c8c019c66a2", "pngSha256": "a0636993a2b074fd75cf6dbdb0fe2d271c3c384f1dc6f3451e7884e189dc728b"},
+    {"issuer": "SHEL", "page": 268, "start": 24, "lineCount": 5, "joins": [], "crop": [70, 534, 784, 100], "gridSha256": "c1fb0e86b1d900d739bdd9d39013d890ffadfceb4a5639654d2edd12d2184065", "pngSha256": "12879cb8752684c2ab1784b9d863548ee402bc9853a7453c1484798e697085a4"},
+    {"issuer": "SHEL", "page": 273, "start": 38, "lineCount": 11, "joins": [], "crop": [70, 804, 789, 216], "gridSha256": "b45ff6a269c79e4116198f2a0094ba8407c4e59772bdfd16c6161a4cec99765a", "pngSha256": "05a5f000033f5ef342b78c09a7b11c8c2caade61cba70becd7c74c6a54faf281"},
+    {"issuer": "SHEL", "page": 275, "start": 24, "lineCount": 9, "joins": [], "crop": [70, 585, 784, 176], "gridSha256": "1d0b511132f486ebca6618b8a954363372b6b152f3ae93d8fdfd730b6d836d45", "pngSha256": "ced893228643f21cb5f8b874af00ecedfeddc844a411824270c4a93273ad13d1"},
+    {"issuer": "HSBC", "page": 31, "start": 30, "lineCount": 9, "joins": [], "crop": [56, 609, 800, 138], "gridSha256": "d532aea3f1f925ed54df98ba0ddf958dbeddf00f6402787383b895594bd8cd8d", "pngSha256": "ac1aeb90d930143bef42cf48ace26c0e99ee5d25e300a9244ae44957bdf5d080"},
+    {"issuer": "HSBC", "page": 240, "start": 5, "lineCount": 11, "joins": [], "crop": [56, 218, 800, 168], "gridSha256": "9d92034aaca437b721aa05ddfb23f77ca2792baa5a93ed379542946904188173", "pngSha256": "4d345a1441140652231c1370b2605e771be9e93ac9c475fcade98dc703bbea2a"},
+    {"issuer": "TD", "page": 22, "start": 1, "lineCount": 10, "joins": [], "crop": [42, 80, 789, 143], "gridSha256": "91e3603cdc2833560429e9feb7a74d38c764bc964fa425f189c4c2629359af5e", "pngSha256": "153ab9edf6a86a89b3cf5bc6a38a6f0e1460a1592060c2546e98c6cea6da5bd7"},
+    {"issuer": "TD", "page": 33, "start": 12, "lineCount": 7, "joins": [], "crop": [93, 236, 789, 128], "gridSha256": "c15ecddfcc4d60fdb70cc41af5dbfa6aefd7a73c08f8d1e03bae156ae51806cd", "pngSha256": "5c1d2dd0e44dc66146fbdd635c4fd8c4a29a9a091fa1c6b2714f5c1f30c6969d"},
+    {"issuer": "TD", "page": 34, "start": 1, "lineCount": 9, "joins": [], "crop": [42, 80, 793, 140], "gridSha256": "8ee40f2fa9fd9ff0ca62b51bc6513a45c380a637e9e6e945d01f2ab5c88747b1", "pngSha256": "caa023ef4236aabf75fffbeffe986ec1b6f87e172fc4f8aef4928ed2cda4be70"}
+  ]
+}

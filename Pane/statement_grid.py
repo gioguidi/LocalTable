@@ -299,3 +299,90 @@ def rebuild(image, original, lines, bands, height, anchors, pitch, bounds):
     return {"cells":proposal,"boxes":crops+body,"_headerParts":parts,
             "_statement":True,"recovered":True,"estimated":True,
             "fallback":False,"layoutWarning":True}
+
+
+_MONEY = re.compile(r"[$€£¥]? *(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)\.[0-9]{2}")
+
+
+def single_period(image, request, tables):
+    """Recover detail and total columns on one undated accounting schedule.
+
+    Use only complete OCR amounts. Keep the original text, the observed crop
+    of each printed field, and a layout warning even when all amounts agree.
+    """
+    lines, rects = request.get("lines", []), request.get("lineRects", [])
+    if (len(tables) != 1 or len(request.get("tables", [])) != 1 or request.get("factor", 1) != 1
+            or not 8 <= len(lines) <= 300 or len(lines) != len(rects)):
+        return
+    edges = []
+    for (text, x, y), (l, t, r, b) in zip(lines, rects):
+        if not (0 <= l <= x < r <= image.width and 0 <= t <= y < b <= image.height
+                and 0 < len(text) <= 512):
+            return
+        if _MONEY.fullmatch(text) and r > .5 * image.width:
+            edges.append(r)
+        elif any(c.isdigit() for c in text) or not any(c.isalpha() for c in text):
+            return  # No year headers, merged figures, or isolated signs.
+    if len(edges) < 4 or max(edges) < .8 * image.width:
+        return
+    h = median(b-t for _, t, _, b in rects)
+    groups = []
+    for edge in sorted(edges):
+        if not groups or edge - groups[-1][0] > h:
+            groups.append([])
+        groups[-1].append(edge)
+    if (len(groups) > 2 or min(map(len, groups)) < 2
+            or (len(groups) == 2 and groups[1][0] - groups[0][-1] < 4*h)):
+        return
+    columns = {edge: i for i, group in enumerate(groups, 1) for edge in group}
+    rows = []
+    for (text, x, y), box in sorted(zip(lines, rects), key=lambda p: p[0][2]):
+        if rows and y - rows[-1][0] > 4*h:
+            return
+        if not rows or y - rows[-1][0] > .55*h:
+            rows.append((y, [[] for _ in range(1 + len(groups))]))
+        col = columns[box[2]] if _MONEY.fullmatch(text) else 0
+        if (col and rows[-1][1][col]) or (not col and x >= min(edges)):
+            return
+        rows[-1][1][col].append((x, text, box))
+    cells, bounds, pending = [], [], []
+    for y, fields in rows:
+        if any(fields[1:]) and not fields[0] and y != rows[-1][0]:
+            return  # Only a final total may stand alone.
+        fields[0].sort()
+        label = " ".join(s for _, s, _ in fields[0])
+        pending.extend(fields[0])
+        if not any(fields[1:]) and not label.isupper() and not label.endswith(":"):
+            continue  # Carry the first part of a wrapped label to its amount.
+        fields[0], pending = pending, []
+        cells.append([" ".join(s for _, s, _ in field) for field in fields])
+        bounds.append([])
+        for field in fields:
+            if not field:
+                bounds[-1].append(None)
+                continue
+            l, t, r, b = zip(*(box for _, _, box in field))
+            bounds[-1].append([max(0, min(l)-3), max(0, min(t)-3),
+                               min(image.width, max(r)+3), min(image.height, max(b)+3)])
+        present = [box for box in bounds[-1] if box]
+        if any(a[2] >= b[0] for a, b in zip(present, present[1:])):
+            return
+    old = tables[0]["cells"]
+    # Indentation cannot distinguish a section title from a wrapped label.
+    # Only regroup when there is evidence that the column count is wrong.
+    if pending or len(cells) > 100 or len(cells[0]) == len(old[0]):
+        return
+    # Reject even a sign, currency, or decimal conflict with either earlier reading.
+    def figures(grid):
+        return Counter(token for row in grid for s in row
+                       for token in re.findall(r"[($€£¥+−–-]{0,3}[0-9][0-9.,]*[%)]?", "".join(s.split())))
+
+    prior = tables + request["tables"]
+    crops = [box for grid in [bounds] + [t.get("boxes", []) for t in prior]
+             for row in grid for box in row if box]
+    if (not _covered(bounds, lines) or any(figures(t["cells"]) - figures(cells) for t in prior)
+            or sum((r-l)*(b-t) for l,t,r,b in crops) > 6*image.width*image.height
+            or any(fast_layout.redacted(image, box) for box in crops)):
+        return
+    return {"cells": cells, "boxes": bounds, "_statement": True, "recovered": True,
+            "estimated": True, "fallback": False, "layoutWarning": True}

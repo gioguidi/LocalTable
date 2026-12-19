@@ -108,7 +108,10 @@ class PackagedInstallTests(unittest.TestCase):
 
         def offline(args, **kwargs):
             program = Path(args[0])
-            if not (program in (pane / "new_certificate.sh", Path("/usr/bin/openssl"))
+            reader_test = (list(args[:-1]) == [sys.executable, "-I", "-B", "-S",
+                                               str(self.reg.new / "third_reader.py"), "--self-test"]
+                           and Path(args[-1]).is_relative_to(self.reg.new))
+            if not (reader_test or program in (pane / "new_certificate.sh", Path("/usr/bin/openssl"))
                     or (program == Path(sys.executable) and args[-1] == "--self-test")
                     or (program == self.reg.root / "bin/LocalTableOCR" and args[1:] == ["convert"])):
                 raise AssertionError(f"Unexpected setup subprocess: {program.name}")
@@ -153,6 +156,13 @@ class PackagedInstallTests(unittest.TestCase):
         r = self.reg
         self.install()
         self.assert_registered()
+        bundled = (r.stage.parent / "third-assets").is_dir()
+        ready = r.root / "third-vendor/.ready"
+        self.assertEqual(ready.is_file(), bundled)
+        self.assertFalse((r.home / "Library/Application Support/Microsoft/DeveloperTools/.onnxruntime").exists())
+        self.assertFalse((r.root / "third-assets").exists())
+        if bundled:
+            ready.unlink()  # A deliberate disable must survive both rollback and upgrade.
         identity = {name: (r.root / name).read_bytes() for name in self.app.IDENTITY}
         other = r.wef.with_name("Unrelated.xml")
         other.write_text("other add-in")
@@ -184,6 +194,8 @@ class PackagedInstallTests(unittest.TestCase):
         self.assert_registered()
         self.assertEqual(self.mac.verified, 2)
         self.assertFalse(retired.exists())
+        self.assertFalse(ready.exists())
+        self.assertEqual((r.root / "third-vendor/.version").is_file(), bundled)
         self.assertEqual(fallback.read_text(), "preserved")
         for name, prior in identity.items():
             self.assertTrue((r.root / name).read_bytes() == prior, f"Upgrade replaced {name}")

@@ -29,6 +29,17 @@ mkdir -p "$out/public" "$out/bin"
 install -m 755 "$(xcrun swift build --show-bin-path)/LocalTableOCR" "$out/bin/LocalTableOCR"
 "$PYTHON" -I -B -S Pane/integrity.py modules "$out"
 ditto dist/pane/ocr-vendor "$out/ocr-vendor"
+# Homebrew supplies this signed-release asset. Lean builds keep native recovery.
+layout=.build/table-structure-fin-v1.1.onnx
+if [[ -e "$layout" || -L "$layout" ]]; then
+    license=Tests/StructureModel/LICENSE.txt
+    if [[ ! -f "$layout" || -L "$layout" || ! -f "$license" || -L "$license" ]]; then
+        echo "Expected regular files for the table structure model and its license." >&2
+        exit 1
+    fi
+    install -m 600 "$layout" "$out/"
+    install -m 644 "$license" "$out/ocr-vendor/licenses/TableTransformer-MIT.txt"
+fi
 "$PYTHON" -I -B -S "$out/second_reader.py" --self-test
 ditto Pane/public "$out/public"
 "$PYTHON" -I -B -S Pane/integrity.py pane > "$out/public/taskpane.html"

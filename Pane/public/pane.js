@@ -1,5 +1,5 @@
 import {selectedPages, readPages} from "/document.js";
-import {assessment as scanAssessment, sourceName, Corrections, decorate, material, needsReview, resolveReadings, warningCells} from "/policy.js";
+import {assessment as scanAssessment, sourceName, Corrections, decorate, joinedAmounts, material, needsReview, resolveReadings, warningCells} from "/policy.js";
 import {applyReports, validationWarning, warningKey} from "/validation.js";
 
 function assessment(t,beforeConversion=false) {
@@ -169,6 +169,9 @@ function prepareReview(table) {
   // Accepting the existing choice dismisses its flag, but does not erase
   // independent evidence for other amounts in the same column.
   table.readings = new Map(table.flags.map(f=>[f.key,f]));
+  // Edits can correct a value but cannot restore a missing row or column.
+  table.joined = joinedAmounts(table);
+  if (table.joined.length) table.layoutWarning = true;
   table.scanReport = table.arithmetic;
   if ($("learn").checked) corrections.capture(table);
   resolveReadings(table);
@@ -230,7 +233,7 @@ function updateReadings(sources,data,numbers) {
 function showTotals(table) {
   const report = table.arithmetic;
   const summary = $("totals");
-  const marked = warningCells(report);
+  const marked = warningCells(report,table.joined);
   for (const key of table.marked || []) {
     if (!marked.has(key)) displayedInputs.get(key)?.parentElement.classList.remove("numericWarning");
   }
@@ -246,10 +249,10 @@ function showTotals(table) {
     const where = report.issues.map(([r,c]) => columnName(c)+(r+1)).join(", ");
     parts.push(report.different + " outside rounding (" + where + ")");
   }
-  for (const [key,label] of [["scaleRisk","Check for a 1,000× error"],["mixedCurrency","Check currency units"],
+  for (const [key,label] of [["joined","Possible merged figures in the scan"],["scaleRisk","Check for a 1,000× error"],["mixedCurrency","Check currency units"],
        ["caution","Check close-up"],["ambiguous","Ambiguous separators"],
        ["unconverted","Kept as text"],["mixedPercent","Mixed percentage units"]]) {
-    const coordinates = report[key];
+    const coordinates = key==="joined" ? table.joined : report[key];
     if (coordinates?.length) parts.push(label + " (" +
       coordinates.slice(0,8).map(([r,c])=>columnName(c)+(r+1)).join(", ") +
       (coordinates.length>8 ? ", …" : "") + ")");
@@ -302,7 +305,7 @@ function showSummary(table) {
   const unchecked = table.source && table.source!=="pdf-ocr" ? 0 : total - table.checked - table.masks.size;
   const warnings = [];
   if (table.thirdReaderWarning) warnings.push(table.thirdReaderWarning);
-  if (table.layoutWarning) warnings.push("Compare each amount with its row and column headings. If they don’t line up, crop one table and retry.");
+  if (table.layoutWarning) warnings.push("Check row and column alignment, including unmarked cells. If values shifted, crop one table and retry.");
   if (table.fallback) warnings.push("Tesseract read the table without Apple Vision. Check for missing rows, digits, and separators, or retry when Vision is ready.");
   else if (!table.layoutWarning && table.estimated && !table.source) warnings.push("Estimated layout. Check column alignment.");
   if (unchecked > 0) warnings.push(!table.checked ?

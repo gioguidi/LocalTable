@@ -1,0 +1,303 @@
+{
+  "referenceSha256": "8ab229a7143156095426112079165a727222bd786ecf4380ac05f00886da2621",
+  "reports": {
+    "bostonandmaine1929": {
+      "url": "https://archive.org/download/bostonandmainerailroadannualreports/bostonandmaine1929.pdf",
+      "sha256": "3c8047758a1d2b94ea60da90d2d230c30de87d16214f03d2a551b9d9a5415eb8",
+      "index": 40
+    },
+    "carolinaclinchfieldohio1929": {
+      "url": "https://archive.org/download/carolinaclinchfieldohiorailroadannualreports/carolinaclinchfieldohio1929.pdf",
+      "sha256": "1e92309f40c8971506a7666c3fdfec8771c6db9462b0795c913db18ce014bb75",
+      "index": 44
+    }
+  },
+  "tables": {
+    "bostonandmaine1929-assets": {
+      "page": 12,
+      "crop": [
+        56,
+        60,
+        828,
+        258
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "CONDENSED GENERAL BALANCE SHEET — Assets",
+          "",
+          ""
+        ],
+        [
+          "",
+          "Dec. 31, 1929",
+          "Dec. 31, 1928"
+        ],
+        [
+          "Road and Equipment",
+          "",
+          ""
+        ],
+        [
+          "Investment in Road",
+          "$176,913,597.25",
+          "$169,654,389.13"
+        ],
+        [
+          "Investment in Equipment*",
+          "51,884,835.25",
+          "53,116,942.13"
+        ],
+        [
+          "Total",
+          "$228,798,432.50",
+          "$222,771,331.26"
+        ],
+        [
+          "Improvements on Leased Railway Property†",
+          "12,119,254.47",
+          "10,076,699.44"
+        ],
+        [
+          "Sinking Funds",
+          "3,527,270.92",
+          "3,353,490.84"
+        ]
+      ],
+      "pngSha256": "eb4788f0d9e659ef03f7e0fe5d37dfb5b6c541083767ca645f24c58168a58cac"
+    },
+    "bostonandmaine1929-liabilities": {
+      "page": 13,
+      "crop": [
+        46,
+        62,
+        844,
+        228
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "CONDENSED GENERAL BALANCE SHEET — Liabilities",
+          "",
+          ""
+        ],
+        [
+          "",
+          "Dec. 31, 1929",
+          "Dec. 31, 1928"
+        ],
+        [
+          "Capital Stock",
+          "",
+          ""
+        ],
+        [
+          "Common Stock — 395,051 Shares",
+          "$39,505,100.00",
+          "$39,505,100.00"
+        ],
+        [
+          "Preferred Stock — 31,498 Shares",
+          "3,149,800.00",
+          "3,149,800.00"
+        ],
+        [
+          "First Preferred Stock — 388,179 Shares",
+          "38,817,900.00",
+          "38,817,900.00"
+        ],
+        [
+          "Prior Preference Stock (Includes Negotiable Receipts)",
+          "13,000,000.00",
+          "10,854,644.35"
+        ],
+        [
+          "Total Capital Stock",
+          "$94,472,800.00",
+          "$92,327,444.35"
+        ]
+      ],
+      "pngSha256": "bef0d80f0bf1d23808642238fc470d8601f086f3c1dd857365cbc03ac159cc73"
+    },
+    "bostonandmaine1929-income": {
+      "page": 14,
+      "crop": [
+        74,
+        64,
+        840,
+        228
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "INCOME ACCOUNT",
+          "",
+          ""
+        ],
+        [
+          "",
+          "Year Ended Dec. 31, 1929",
+          "Increase or Decrease"
+        ],
+        [
+          "Transportation Revenue,",
+          "",
+          ""
+        ],
+        [
+          "Freight",
+          "$51,916,729.25",
+          "$1,519,748.53"
+        ],
+        [
+          "Passenger",
+          "16,235,041.69",
+          "598,571.28"
+        ],
+        [
+          "Excess Baggage",
+          "31,148.62",
+          "7,118.60"
+        ],
+        [
+          "Mail",
+          "1,493,411.62",
+          "164,739.40"
+        ],
+        [
+          "Express",
+          "2,621,927.65",
+          "22,617.09"
+        ]
+      ],
+      "pngSha256": "cbb8150447218bac0dd5d0008b89f589790bdc24b8d334659988bed3f38435f8"
+    },
+    "carolinaclinchfieldohio1929-assets": {
+      "page": 10,
+      "crop": [
+        196,
+        618,
+        842,
+        266
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Assets",
+          ""
+        ],
+        [
+          "Investment in road and equipment",
+          "$71,506,400.66"
+        ],
+        [
+          "Cash",
+          "1,978.00"
+        ],
+        [
+          "Rents receivable",
+          "250,000.00"
+        ],
+        [
+          "Working fund advances",
+          "76.66"
+        ],
+        [
+          "Other deferred assets",
+          "5,834,691.92"
+        ],
+        [
+          "Total",
+          "$77,593,147.24"
+        ]
+      ],
+      "pngSha256": "226bffc9fd736e89dcc2c1ce1bdc1bbbc4e731b343c32a642691bc17502b5305"
+    },
+    "carolinaclinchfieldohio1929-liabilities": {
+      "page": 10,
+      "crop": [
+        196,
+        898,
+        842,
+        176
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Liabilities",
+          ""
+        ],
+        [
+          "Capital stock",
+          "$25,000,000.00"
+        ],
+        [
+          "Funded debt unmatured",
+          "24,659,000.00"
+        ],
+        [
+          "Equipment trust obligations",
+          "3,109,000.00"
+        ],
+        [
+          "Unmatured dividends declared",
+          "250,000.00"
+        ],
+        [
+          "Other deferred liabilities",
+          "1,302,713.00"
+        ]
+      ],
+      "pngSha256": "0b2822e2f0f0e1463906b292ab816626c0251693fac33ea07440670330a9efef"
+    },
+    "carolinaclinchfieldohio1929-income": {
+      "page": 9,
+      "crop": [
+        154,
+        508,
+        860,
+        214
+      ],
+      "dpi": 160,
+      "headerRows": 0,
+      "cells": [
+        [
+          "Operating revenues",
+          "",
+          "$6,783,240.29"
+        ],
+        [
+          "Operating expenses",
+          "",
+          "4,333,573.93"
+        ],
+        [
+          "Net revenue from railway operations",
+          "",
+          "2,449,666.36"
+        ],
+        [
+          "Railway tax accruals",
+          "$800,000.00",
+          ""
+        ],
+        [
+          "Uncollectible railway revenues",
+          "406.16",
+          ""
+        ],
+        [
+          "",
+          "",
+          "800,406.16"
+        ]
+      ],
+      "pngSha256": "84a69e5338800e6c6ab7baa3d3be440d65c2910cf485c0e12c0a9bfae4255d23"
+    }
+  }
+}

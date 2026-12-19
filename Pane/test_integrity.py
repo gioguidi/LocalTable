@@ -1,9 +1,11 @@
 """Exercise the stage receipt and installed copy without reading a user profile."""
+import hashlib
 from pathlib import Path
 import shutil
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import integrity
 
@@ -37,6 +39,39 @@ class IntegrityTests(unittest.TestCase):
         self.assertNotIn(b"@VERSION@", page)
         staged = Path(__file__).resolve().parents[1] / "dist/pane/stage/public/taskpane.html"
         self.assertEqual(staged.read_bytes(), page)
+
+    def test_source_build_without_layout_model(self):
+        files = integrity.verify_runtime(self.stage)["files"]
+        self.assertNotIn(integrity.LAYOUT_NAME, files)
+        self.assertNotIn(integrity.LAYOUT_LICENSE, files)
+        integrity.verify_installed(self.installed, self.stage)
+
+    def test_layout_model_and_license_are_pinned_before_packaging_and_after_install(self):
+        model = self.stage / integrity.LAYOUT_NAME
+        license_file = self.stage / integrity.LAYOUT_LICENSE
+        license_file.parent.mkdir(parents=True, exist_ok=True)
+        (self.stage / integrity.MANIFEST).unlink()
+        model.write_bytes(b"offline model fixture")
+        with self.assertRaisesRegex(ValueError, "structure model"):
+            integrity.create_manifest(self.stage)
+        digest = hashlib.sha256(model.read_bytes()).hexdigest()
+        with patch.object(integrity, "LAYOUT_SHA256", digest):
+            with self.assertRaisesRegex(ValueError, "structure license"):
+                integrity.create_manifest(self.stage)
+            shutil.copyfile(Path(__file__).resolve().parents[1] / "Tests/StructureModel/LICENSE.txt", license_file)
+            integrity.create_manifest(self.stage)
+            shutil.copytree(self.stage, self.installed, dirs_exist_ok=True)
+            integrity.verify_installed(self.installed, self.stage)
+            (self.installed / integrity.LAYOUT_NAME).write_bytes(b"modified")
+            with self.assertRaisesRegex(ValueError, "structure model"):
+                integrity.verify_installed(self.installed, self.stage)
+            license_file.write_bytes(b"modified")
+            with self.assertRaisesRegex(ValueError, "structure license"):
+                integrity.verify_runtime(self.stage)
+            model.unlink()
+            model.symlink_to(self.installed / integrity.LAYOUT_NAME)
+            with self.assertRaisesRegex(ValueError, "link"):
+                integrity.verify_runtime(self.stage)
 
     def test_unknown_module_and_mismatch(self):
         (self.installed/"obsolete.py").touch()

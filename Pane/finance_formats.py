@@ -6,8 +6,8 @@ import re
 
 from finance_amounts import (
     AUTO, IDS, IT, MONEY, SIGNS, UNIT, US, label, parse, _ATTACHED_SUFFIX, _CURRENCY, _FX, _MONTH,
-    _NOT_AMOUNT, _RATE_LABEL, _STATEMENT, _SYMBOLS, _US_GROUPED, _VALUE_LABEL, _bare_group,
-    _numeric_text, _units,
+    _NOT_AMOUNT, _OTHER_METRIC, _RATE_LABEL, _STATEMENT, _SYMBOLS, _US_GROUPED, _VALUE_LABEL,
+    _bare_group, _numeric_text, _units,
 )
 from finance_relations import (
     balance, convention, relations, _ROLE, _YEAR, _evaluate, _header_index, _product_metric,
@@ -105,7 +105,7 @@ def _context(rows):
     currencies = [_units(h) for h in headers]
     money = {}
     risky, grouped, fragments = set(), {}, Counter()
-    labels, repeats = set(), Counter()
+    labels, repeated = set(), {}
     summary = False
     dollar = False
     year_heading = _year_heading(headers)
@@ -159,7 +159,7 @@ def _context(rows):
             if parse(text,mode):
                 grouped[r,c] = mode
                 if bare.count(sep) > 1:
-                    repeats[mode] += 1
+                    repeated[r,c] = mode
 
     distinct = {}
     for (_,c),units in money.items():
@@ -178,6 +178,15 @@ def _context(rows):
                 mixed.update(points)
     shared_currency = len(set().union(*distinct.values())) <= 1
     votes = Counter(m for p,m in grouped.items() if p not in mixed)
+    repeats = Counter(repeated.values())
+    # An isolated "1.234.567" in a series of "1,234,567" totals must
+    # not turn 12,345 in that column into a decimal on its own.
+    if shared_currency and repeats[US] and repeats[IT]:
+        for mode,other in ((US,IT),(IT,US)):
+            peers = {r for (r,_),m in repeated.items() if m == mode}
+            disputed = {c for (r,c),m in repeated.items() if m == other and r in peers}
+            risky.update(p for p,m in grouped.items()
+                         if m == mode and p[1] in disputed and p not in repeated)
     # Repeated groups in several monetary rows corroborate each other.
     # A list of three-place quotes, a year heading, or a single total
     # alone cannot establish a scale.
@@ -227,11 +236,58 @@ def _context(rows):
                     if _SPLIT.fullmatch(row[c].strip().translate(SIGNS)):
                         risky.add((r,c+1))
     hints = {p:m for p,m in grouped.items() if shared_currency and m == mode and p not in mixed and p not in risky}
-    if years and not (hints or risky or mixed or unit_columns or ids) and shared_currency:
-        hints, review = _annual_formats(rows,header)
-        if review:
-            risky.update(hints)
+    if not (hints or risky or mixed or unit_columns or ids) and shared_currency:
+        if years:
+            hints, review = _annual_formats(rows,header)
+            if review:
+                risky.update(hints)
+        if not hints and labels:
+            hints = _scaled_schedule(rows,header,grouped)
     return hints, risky, mixed
+
+
+def _scaled_schedule(rows, header, grouped):
+    """Infer grouping only for repeated amounts in a scaled annual report."""
+    title = rows[header][0]
+    if (len(grouped) < 6 or IT in grouped.values()
+            or not re.search(r"\b(?:thousands|millions|billions)\b",title,re.I)
+            or not _us_context(rows)):
+        return {}
+    # Require explicit dollar units or American month-day-year headings
+    # and financial labels. A year by itself does not determine a locale.
+    periods = {}
+    for c,text in enumerate(rows[header][1:],1):
+        s = label(text)
+        if year := _YEAR.fullmatch(s):
+            periods[c] = year[1]
+        elif _MONTH.match(s) and re.fullmatch(r"[a-z]+ \d{1,2}, (?:19|20)\d\d",s):
+            periods[c] = s[-4:]
+    if len(periods) < 2 or len(set(periods.values())) != len(periods):
+        return {}
+    if not (re.search(r"\b(?:dollars?|USD)\b|\$",title,re.I)
+            or all(_MONTH.match(rows[header][c]) for c in periods)):
+        return {}
+    whole = set()
+    for r,row in enumerate(rows[header:],header):
+        if (not row[0].strip() or IDS.fullmatch(label(row[0])) or _NOT_AMOUNT.search(row[0])
+                or _RATE_LABEL.search(row[0]) or _OTHER_METRIC.search(row[0]) or _FX.search(row[0])):
+            return {}
+        for c,raw in enumerate(row[1:],1):
+            text = raw.strip().translate(SIGNS)
+            if _units(text) - {"USD"} or "%" in text:
+                return {}
+            if r == header:
+                continue
+            if ("." in text or "," in text) and (r,c) not in grouped and parse(text,IT):
+                return {}
+            if c in periods and re.fullmatch(r"\(?[1-9]\d{1,2}\)?",text) and parse(text,US):
+                whole.add(r)
+    # Corroborate the scale with integer amounts on independent rows.
+    points = {p:m for p,m in grouped.items() if p[0] > header and p[1] in periods}
+    if (len(whole) < 2 or len(points) < 6 or len({r for r,c in points}) < 3
+            or len({c for r,c in points}) < 2):
+        return {}
+    return points
 
 
 def _annual_formats(rows, header):

@@ -134,6 +134,7 @@ def add_second_reading(root, result, raw, deadline=None):
     """Share only the strings and preview with Excel. Never discard the Vision draft."""
     image = result.pop("scanPNG", None)
     result.pop("lines", None)
+    result.pop("lineRects", None)
     result.pop("factor", None)
     tables = result.get("tables", [])
     for table in tables:

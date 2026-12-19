@@ -4,8 +4,8 @@ from decimal import Decimal
 import re
 
 from finance_amounts import (
-    AUTO, IDS, IT, MONEY, SIGNS, US, label, parse, _CODES, _ISO, _NOT_AMOUNT, _RATE_LABEL,
-    _STATEMENT, _SYMBOLS, _US_GROUPED, _VALUE_LABEL, _numeric_text, _units,
+    AUTO, IDS, IT, MONEY, SIGNS, US, label, parse, _CODES, _ISO, _NOT_AMOUNT, _OTHER_METRIC,
+    _RATE_LABEL, _STATEMENT, _SYMBOLS, _US_GROUPED, _VALUE_LABEL, _numeric_text, _units,
 )
 from finance_relations import (
     balance, convention, relations, _NON_AMOUNT, _ROLE, _YEAR, _evaluate, _header_index,
@@ -114,11 +114,6 @@ def _conversion_warnings(rows, values, percent, numbers, ids, header):
             mixed.update((r,c) for r in positions if not percent[r][c])
     warnings["mixedPercent"] = [list(point) for point in sorted(mixed)]
     return warnings
-
-
-_OTHER_METRIC = re.compile(
-    r"\b(?:id|codes?|identifiers?|sku|per|bps?|pct|employees?|headcount|shares outstanding|"
-    r"counts?|number of|production|orders?|customers?|basis points?)\b", re.I)
 
 
 def _grouped_amounts(rows, header, offset, inferred, values, percent, warnings):

@@ -1,0 +1,29 @@
+{
+  "dpi": 110,
+  "files": {
+    "images.json": "aaac890c013b97d24281038437edd4bfbe61ccbfcea3186c11c906358ec826cb",
+    "references.json": "9ec3f9c77f615e8d4dc4ba48330b8c716fa636a7de185be06fd461abf4f1886a"
+  },
+  "reports": {
+    "RY": {
+      "url": "https://www.rbc.com/investor-relations/_assets-custom/pdf/ar_2024_e.pdf",
+      "sha256": "c61ff9620a166aa8f3f3cb41efd87cc22e3161927dc7f09d0b6ce884dddd47a3"
+    },
+    "BAM": {
+      "url": "https://bam.brookfield.com/sites/brookfield-bam/files/BAM-IR-Master/Annual-Reports/2024/2024%20Q4%20BAM%20Ltd%2010-K%20-%20English.pdf",
+      "sha256": "7c1318639e0ab2664a0c2930af5069cf065492bd2737bd8eb4279cad615526c6"
+    }
+  },
+  "cases": [
+    {"issuer": "RY", "page": 28, "start": 2, "lineCount": 4, "joins": [], "crop": [159, 98, 599, 78], "gridSha256": "492fb3784ec3599d2cf01cf4517d15613c71f88365fc3de8bca3e781f0309292", "pngSha256": "0b5b9a9a9f61e14546ac48e9fbb1418068a1a1cf536765241935100f528e63bb"},
+    {"issuer": "RY", "page": 29, "start": 2, "lineCount": 9, "joins": [], "crop": [159, 96, 599, 164], "gridSha256": "56957c0463628725f37bd1d3208f99536d861759d668c43df3a11502ab7b658c", "pngSha256": "1f95be17695cd6c6e90287f0f95e5d38b20b5a370026c1ae3bee544d963db31d"},
+    {"issuer": "RY", "page": 31, "start": 27, "lineCount": 11, "joins": [], "crop": [49, 557, 819, 192], "gridSha256": "50f37eec20d924732b8cca16713baf3474258448cdac320b595f3750b033e4e3", "pngSha256": "c8a2b2f00f0f312878e96f7ea3722a1f5132f5352e431258de6cc1143885a7a1"},
+    {"issuer": "RY", "page": 60, "start": 46, "lineCount": 9, "joins": [], "crop": [49, 902, 819, 153], "gridSha256": "11ba88a690001ebcb82973e58e33eaa36b3f8bbd154b8996a742bc7cd9707f5b", "pngSha256": "7eec3ae3c97b6767ec13dfa846fefde9d91d28c8a88de5dab5f86a5c8c011030"},
+    {"issuer": "RY", "page": 84, "start": 6, "lineCount": 9, "joins": [], "crop": [159, 162, 604, 156], "gridSha256": "a9a4c33dd8977ee401f41e53e6281d30ed8b016fa01f4d9b21d609a56b8c3194", "pngSha256": "170ea080c5f72d0a38ca55d18880f866313d24fa450bfb6cc543c700751d7acb"},
+    {"issuer": "BAM", "page": 51, "start": 25, "lineCount": 5, "joins": [], "crop": [46, 635, 841, 98], "gridSha256": "66572d2d7f0f3584d5618b92bc404d237a3d225853cf527fabe5e51a5123ae85", "pngSha256": "51bb4677c7d0f99702743f4bca0881419e89ee2287f5e23f44ed41b0ea4c3924"},
+    {"issuer": "BAM", "page": 171, "start": 25, "lineCount": 10, "joins": [], "crop": [46, 589, 840, 244], "gridSha256": "856d12dd9436ce3acb72f4328abc571917c08855ef82dd818a8bf6e8e52abeb8", "pngSha256": "17709ab1fba8e6cb06f6c6720ed09f8d8762ac01966b28bf261fe647c6516a78"},
+    {"issuer": "BAM", "page": 172, "start": 2, "lineCount": 4, "joins": [], "crop": [46, 105, 843, 94], "gridSha256": "d6fef9beabb267e412b1e008fe835f037a0fa24b82ed83bcdfe8de6bc25ad12a", "pngSha256": "f4babfc5e0b771a2929763c45eae03ccd15ca39841af2e174255f4337a26b4c2"},
+    {"issuer": "BAM", "page": 173, "start": 4, "lineCount": 7, "joins": [], "crop": [46, 154, 843, 159], "gridSha256": "c4b4b211f53c3df64bde461bf319157fa6f42d07cd8134b3577e758932cbe05f", "pngSha256": "22bdce2585a5dc117fdaad740934fcbe7f9fdf328dd17e3447be82ea70b9feb4"},
+    {"issuer": "BAM", "page": 186, "start": 4, "lineCount": 8, "joins": [], "crop": [46, 156, 843, 180], "gridSha256": "d879dee3461df0d6d9bb7a913fbad997f3fc6c6fa96890080da7b5016a25dbed", "pngSha256": "a6c06775410524a21e7ce8527026963d930bbe30f23e0b8e714da8c7776142f5"}
+  ]
+}

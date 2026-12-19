@@ -140,6 +140,37 @@ class InstallerTests(unittest.TestCase):
         self.mac.running = True
         self.mac.events.clear()
 
+    def test_bundle_is_local_and_verified_before_install_or_upgrade(self):
+        r = self.reg
+        bundle = r.stage.parent / "third-assets"
+        bundle.mkdir()
+        (bundle / "fixture.bin").write_bytes(b"sample")
+        pin = hashlib.sha256(b"sample").hexdigest()
+        with (patch("setup_third_reader.ASSETS", (("fixture.bin", "", pin),)),
+              patch.object(self.mac, "migrate_reader") as migrate):
+            r.preflight()
+            migrate.assert_not_called()
+            self.install()
+            migrate.assert_called_once_with(r.root, r.new, bundle)
+            self.assertFalse((r.root / "third-assets").exists())
+            migrate.reset_mock()
+            self.install()  # A previous two-reader build has no vendor directory.
+            migrate.assert_called_once_with(r.root, r.new, bundle)
+            (bundle / "fixture.bin").write_bytes(b"changed")
+            self.mac.events.clear()
+            with self.assertRaisesRegex(app.Problem, "Checksum mismatch"):
+                self.install()
+            self.assertEqual(self.mac.events, [])
+            self.assertTrue(self.mac.running)
+
+    def test_linked_reader_bundle_does_not_start_setup(self):
+        r = self.reg
+        (r.stage.parent / "third-assets").symlink_to(r.source)
+        with self.assertRaisesRegex(app.Problem, "Unexpected link"):
+            self.install()
+        self.assertFalse(r.root.exists())
+        self.assertEqual(self.mac.events, [])
+
     def test_new_install_and_remove(self):
         r = self.reg
         self.install()

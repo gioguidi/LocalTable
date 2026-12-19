@@ -12,7 +12,72 @@ import finance
 import ocr_crops as crops
 import second_reader as reader
 from choose_reading import choose
+from statement_grid import single_period
 from PIL import Image
+
+
+class SinglePeriodTests(unittest.TestCase):
+    @staticmethod
+    def sample():
+        image = Image.new("L", (500,180), 245)
+        # A heading, two detail lines, one wrapped label, and two totals.
+        rows = [("ASSETS", ""), ("Cash", "$1,201.00"), ("Accounts", ""),
+                ("receivable", "800.00"), ("Total", "$2,001.00"), ("Equipment", "100.00")]
+        lines, boxes = [], []
+        for i, (label, amount) in enumerate(rows):
+            y = 15 + i*27
+            lines.append((label, 80, y))
+            boxes.append([20, y-8, 140, y+8])
+            if amount:
+                x = 300 if i < 4 else 440
+                lines.append((amount, x, y))
+                boxes.append([x-48, y-8, x+48, y+8])
+        return image, {"lines": lines, "lineRects": boxes, "tables": [{"cells": rows}]}
+
+    def test_detail_and_total_columns_keep_wrapped_label_and_review(self):
+        image, request = self.sample()
+        result = single_period(image, request, request["tables"])
+        self.assertEqual(result["cells"], [
+            ["ASSETS", "", ""], ["Cash", "$1,201.00", ""],
+            ["Accounts receivable", "800.00", ""], ["Total", "", "$2,001.00"],
+            ["Equipment", "", "100.00"]])
+        self.assertTrue(result["layoutWarning"] and result["recovered"])
+        self.assertIsNone(result["boxes"][2][2])
+        self.assertLess(result["boxes"][2][0][1], request["lineRects"][3][1])
+        self.assertIsNone(single_period(image, request, [result]))
+
+    def test_one_column_keeps_the_title_and_all_original_figures(self):
+        image, request = self.sample()
+        for i in (2, 5):
+            text, x, y = request["lines"][i]
+            request["lines"][i] = (text, 440, y)
+            request["lineRects"][i] = [392, y-8, 488, y+8]
+        self.assertIsNone(single_period(image, request, request["tables"]))
+        # When the existing grid has a spurious empty column, repair it.
+        request["tables"][0]["cells"] = [[label, "", amt] for label, amt in request["tables"][0]["cells"]]
+        result = single_period(image, request, request["tables"])
+        self.assertEqual(result["cells"][0], ["ASSETS", ""])
+        self.assertEqual(result["cells"][2], ["Accounts receivable", "800.00"])
+        self.assertEqual(result["cells"][-1], ["Equipment", "100.00"])
+
+    def test_ambiguous_or_incomplete_amounts_leave_native_grid_alone(self):
+        for bad in ("2025", "($1,201.00)", "−", "$1,201.00 8.90", "Cash $1,201.00", "1.201,00"):
+            image, request = self.sample()
+            request["lines"][0] = (bad, 80, 15)
+            self.assertIsNone(single_period(image, request, request["tables"]), bad)
+        image, request = self.sample()
+        for conflict in ("-$1,201.00", "$1,210.00", "$1,201.00%", "£1,201.00"):
+            self.assertIsNone(single_period(image, request, [{"cells": [["Cash", conflict]]}]), conflict)
+        self.assertIsNone(single_period(image, request, request["tables"]*2))
+        request["lineRects"].pop()
+        self.assertIsNone(single_period(image, request, request["tables"]))
+
+    def test_opaque_bars_in_prior_or_proposed_crops_block_layout_changes(self):
+        for rect in ([283, 37, 331, 46], [160, 20, 220, 40]):
+            image, request = self.sample()
+            image.paste(0, tuple(rect))
+            request["tables"][0]["boxes"] = [[[150, 15, 225, 44]]]
+            self.assertIsNone(single_period(image, request, request["tables"]), rect)
 
 
 class BalanceSheetTests(unittest.TestCase):

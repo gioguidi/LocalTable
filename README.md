@@ -16,7 +16,7 @@ Save your work, quit Excel with **⌘Q**, and run this in Terminal with [Homebre
 brew install gioguidi/tap/localtable && localtable install
 ```
 
-Setup downloads verified dependencies, including Python 3.13, and registers the sidebar for your account. If prompted, approve the LocalTable certificate for `localhost`. Reopen Excel. If the button is missing, choose **Home → Add-ins → Developer Add-ins → LocalTable** once.
+Setup installs Python 3.13 and the local recognition models. New Homebrew installations include both the financial layout model and the extra number reader. No separate model setup or account is needed. If prompted, approve the LocalTable certificate for `localhost`. Reopen Excel. If the button is missing, choose **Home → Add-ins → Developer Add-ins → LocalTable** once.
 
 <details>
 <summary>Update, check, or repair an installation</summary>
@@ -32,7 +32,7 @@ Reopen Excel and check the version below **Insert table**. Run `localtable docto
 
 </details>
 
-[Dependencies](docs/INSTALL.md#dependencies) · [Manual installation](docs/INSTALL.md#build-and-install) · [Optional third reader](docs/INSTALL.md#optional-third-reader) · [Remove](docs/INSTALL.md#remove)
+[Dependencies](docs/INSTALL.md#dependencies) · [Manual installation](docs/INSTALL.md#build-and-install) · [Local models and controls](docs/INSTALL.md#optional-third-reader) · [Remove](docs/INSTALL.md#remove)
 
 ## Your first import
 
@@ -65,9 +65,9 @@ Check headings, units, signs, and totals before using the result. **Review choic
 
 ## Accuracy and speed
 
-On 150 new filing excerpts, LocalTable placed **65% of amounts** correctly. On 38 paper scans it placed **30%** correctly. Only **32 of the 188 tables** matched completely. All required review. Median recognition took **1.65 seconds** on an M1 Pro with the optional reader enabled.
+On [150 fresh public tables](docs/VALIDATION.md), LocalTable 2.2 placed **68.6% of numbers correctly**, up from 62.8% in 2.1. Results varied from 90.9% on clean textbook tables to 23.3% on historical paper scans. The median scan took **2.06 seconds** on an M1 Pro after warm-up.
 
-On the 16 paper scans with negative figures, both the default and optional configurations placed just 16 of 91 negatives correctly. **Check the entire table, even cells without a warning.** [See sources, comparisons, and limitations](docs/VALIDATION.md)
+Only **23 of 150 tables** matched completely. **Check headings, signs, and column placement**, including cells without a warning. For the most reliable import, copy the table itself when you can.
 
 ## What stays local
 

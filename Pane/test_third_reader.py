@@ -59,6 +59,23 @@ class ThirdReaderTests(unittest.TestCase):
             for _ in range(2):
                 self.assertEqual(third_reader.confirm({"a": "eA=="}, time.monotonic()+5), {})
 
+    def test_bundle_refuses_linked_assets_and_incomplete_offline_sets(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(subprocess, "run") as fetch:
+            root = Path(tmp)
+            source = root / "files"
+            source.mkdir()
+            data = b"pinned"
+            digest = hashlib.sha256(data).hexdigest()
+            (source / "model").write_bytes(data)
+            (root / "link").symlink_to(source)
+            (source / "alias").symlink_to(source / "model")
+            for folder, name in [(source, "alias"), (root / "link", "model"), (source, "missing")]:
+                with self.subTest(name=name), self.assertRaisesRegex(ValueError, "offline asset"):
+                    setup_third_reader.read_asset(folder, name, digest)
+            with self.assertRaisesRegex(SystemExit, "offline asset"):
+                setup_third_reader.collect_assets(root / "output", source)
+            fetch.assert_not_called()
+
     def test_offline_setup_rejects_invalid_archive(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(subprocess, "run") as fetch:
             root = Path(tmp)
@@ -116,6 +133,48 @@ class VerificationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "pinned release"):
             third_reader._session(self.vendor)
         self.assertEqual(sys.path, before)
+
+    def test_layout_model_must_pass_its_own_pin_before_import(self):
+        stamp = third_integrity.verify_payload(self.vendor)
+        before = sys.path.copy()
+        model = self.root / third_integrity.LAYOUT_NAME
+        for case in ("missing", "altered", "linked"):
+            with self.subTest(case=case):
+                if case == "altered":
+                    model.write_bytes(b"tampered")
+                elif case == "linked":
+                    model.unlink()
+                    model.symlink_to(self.binary)
+                with self.assertRaisesRegex(ValueError, "recognition model"):
+                    third_reader.verified_session(self.vendor, stamp, model, third_integrity.LAYOUT_SHA256)
+                self.assertEqual(sys.path, before)
+
+    def test_telemetry_disabled_before_native_import(self):
+        original = __import__
+
+        def probe(name, *args, **kwargs):
+            if name == "onnxruntime":
+                self.assertEqual(os.environ.get("ORT_DISABLE_TELEMETRY"), "1")
+                raise ImportError("probe reached")
+            return original(name, *args, **kwargs)
+
+        pin = hashlib.sha256(self.binary.read_bytes()).hexdigest()
+        model = self.root / third_integrity.LAYOUT_NAME
+        model.write_bytes(b"layout model")
+        digest = hashlib.sha256(model.read_bytes()).hexdigest()
+        stamp = third_integrity.verify_payload(self.vendor)
+        for reader in ("ocr", "layout"):
+            with (self.subTest(reader=reader),
+                  patch.object(third_reader, "MODEL", self.binary),
+                  patch.object(third_reader, "MODEL_SHA256", pin),
+                  patch.object(sys, "path", sys.path.copy()),
+                  patch.dict(os.environ, ORT_DISABLE_TELEMETRY="0"),
+                  patch("builtins.__import__", probe),
+                  self.assertRaisesRegex(ImportError, "probe reached")):
+                if reader == "ocr":
+                    third_reader._session(self.vendor)
+                else:
+                    third_reader.verified_session(self.vendor, stamp, model, digest)
 
     def test_enable_never_smoke_tests_an_altered_package(self):
         (self.root / ".localtable-install").touch()

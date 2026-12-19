@@ -444,6 +444,50 @@ class StatementFormatTests(unittest.TestCase):
         return validate_converted(rows,values,[[False]*len(row) for row in rows],AUTO,
                                   inferred=hints(rows,None))[0]
 
+    def test_dollar_scale_needs_whole_amounts_and_distinct_periods(self):
+        rows = [["USD millions","FY 2025","FY 2024"],["Cash","4,876","3,876"],
+                ["Land","1,005","(1,500)"],["Inventory","2,109","2,304"],
+                ["Reserves","607","(31)"],["Goodwill","198","214"]]
+        for title in (rows[0],["In thousands","Oct 12, 2025","Oct 14, 2024"]):
+            modes = hints([title] + rows[1:],None)["rowModes"]
+            self.assertEqual(modes[1:4],[[AUTO,US,US]]*3)
+            self.assertEqual(modes[4:],[[AUTO]*3]*2)
+        for title in (["Millions","2025","2024"], ["USD","2025","2024"],
+                      ["USD millions","2024","2024"], ["EUR millions","2025","2024"],
+                      ["USD thousands","2025","ID"], ["USD millions","2025","2024 2023"]):
+            with self.subTest(title=title):
+                result = hints([title]+rows[1:],None)
+                self.assertEqual(result["columnModes"][1],AUTO)
+        # Uniform three-place numbers can still be decimal amounts.
+        self.assertEqual(hints(rows[:4],None)["columnModes"],[AUTO]*3)
+        self.assertEqual(hints(rows[:5],None)["columnModes"],[AUTO]*3)
+
+    def test_scale_cannot_hide_mixed_units_or_decimal_evidence(self):
+        rows = [["Dollars in millions","2025","2024"],["Assets","1,234","2,345"],
+                ["Software","3,450","3,518"],["Equipment","3,212","(4,803)"],
+                ["Insurance","81","67"],["Vehicles","930","948"]]
+        for extra in (["Invoice ID","1,234","3,890"], ["Net margin","1,234","3,890"],
+                      ["Quantity","5,512","5,445"], ["EUR/USD","1,228","1,290"],
+                      ["Holding","1,45",""], ["Department","EUR 63","61"],
+                      ["Tax","12%",""], ["","88",""]):
+            with self.subTest(extra=extra):
+                result = hints(rows+[extra],None)
+                self.assertEqual((result.get("columnModes") or result["rowModes"][1])[1],AUTO)
+
+    def test_inconsistent_thousands_groups_do_not_scale_ambiguous_peers(self):
+        for separator,mode in ((",",US),(".",IT)):
+            other = "." if separator == "," else ","
+            value = "12"+separator+"345"
+            total = "1"+separator+"234"+separator+"567"
+            rows = [["Portfolio","Jun 2023","Jun 2024","Jun 2025"],["North",value,value,value],
+                    ["South",value,value,""],["Balance",total,total.replace(separator,other),total]]
+            modes = hints(rows,None)["rowModes"]
+            self.assertEqual(modes[1][1:],[mode,"text",mode])
+            self.assertEqual(modes[2][2],"text")
+            self.assertEqual(modes[3][2],IT if mode == US else US)
+            report, = validate_converted(rows,rows,[[False]*4 for _ in rows],AUTO)
+            self.assertEqual(report["scaleRisk"],[[1,2],[2,2]])
+
     def test_supported_negative_group_keeps_rounding_and_scale_warning(self):
         for printed,mode in [("19,500",IT),("19,501",IT),("19,502","text"),("21,498","text")]:
             rows = [["Item","2022","2023"],["Cash","$ 21,400","$ 21,500"],

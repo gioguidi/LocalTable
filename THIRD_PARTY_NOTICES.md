@@ -27,9 +27,13 @@ This software is based in part on the work of the Independent JPEG Group. See th
 
 The [macro build script](Excel/build_addin.py) uses [pyOpenVBA 6.6.0](https://pypi.org/project/pyOpenVBA/6.6.0/) to create an Excel add-in from a template. Its [MIT license and copyright notice](Excel/build/pyOpenVBA-LICENSE.md) are included here. The [bootstrap script](Excel/build/bootstrap.sh) uses [uv 0.13.15](https://pypi.org/project/uv/0.13.15/) under the MIT or Apache 2.0 license. These tools are separate from the sidebar runtime.
 
+## Table structure
+
+[Microsoft Table Transformer v1.1 Fin](https://huggingface.co/microsoft/table-transformer-structure-recognition-v1.1-fin/tree/c8e8338b3aad32867e015e81a7a4fc48b4c955d1) is copyright Microsoft Corporation and licensed under the [MIT license](Tests/StructureModel/LICENSE.txt). LocalTable [exports the original weights to ONNX](Tests/StructureModel/README.md) without retraining. Homebrew and builds containing `table-structure-fin-v1.1.onnx` include the license in `dist/pane/stage/ocr-vendor/licenses/TableTransformer-MIT.txt`. The model shares the third reader’s ONNX Runtime.
+
 ## Optional third reader
 
-The [separate installer](Pane/setup_third_reader.py) verifies the model, license, and wheels against pinned SHA-256 hashes. Setup and upgrades of an existing optional reader can fetch these files or load them from a verified local folder. Scanning never downloads a dependency. They are absent from the source repository.
+The [separate installer](Pane/setup_third_reader.py) verifies the model, license, and wheels against pinned SHA-256 hashes. Homebrew bundles these files. For source builds and personal ZIPs, the reader setup and packaging commands can explicitly fetch them or load them from a local folder. The source repository omits these files. Registration and scanning use only local files.
 
 - [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) English PP-OCRv5 mobile text recognition model, ONNX export from [RapidOCR](https://rapidai.github.io/RapidOCRDocs/latest/en/model_licenses/), Apache 2.0. See the installed `PaddleOCR-LICENSE.txt`
 - [ONNX Runtime 1.32.0](https://pypi.org/project/onnxruntime/1.32.0/), MIT, Microsoft and contributors. The wheel includes its license and third-party notices

@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import platform
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -57,28 +58,65 @@ See onnxruntime/LICENSE and onnxruntime/ThirdPartyNotices.txt
 """
 
 
-def populate(vendor, offline, previous=None):
-    """Unpack only the exact, verified archives into a new private folder."""
+def bundled_assets(root):
+    """Locate the optional pinned archives outside the staged runtime."""
+    folder = root / "dist/pane/third-assets"
+    if any(path.is_symlink() for path in (root / "dist", folder.parent, folder)):
+        raise ValueError("Unexpected link in the reader package.")
+    if folder.exists():
+        if not folder.is_dir():
+            raise ValueError("Expected the reader assets directory.")
+        return folder
+
+
+def read_asset(folder, name, digest):
+    """Read bounded regular files only, never through a linked folder or entry."""
+    try:
+        directory = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+        finally:
+            os.close(directory)
+        with os.fdopen(fd, "rb") as stream:
+            info = os.fstat(fd)
+            if not stat.S_ISREG(info.st_mode) or info.st_size > 30_000_000:
+                raise ValueError("Invalid offline asset " + name)
+            data = stream.read(30_000_001)
+    except OSError as exc:
+        raise ValueError("Missing or invalid offline asset " + name) from exc
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError("Checksum mismatch for " + name)
+    return data
+
+
+def collect_assets(vendor, offline, previous=None):
+    """Only explicit setup or a requested package build may pass offline=None."""
     vendor.mkdir(mode=0o700)
     for name, url, digest in ASSETS:
         target = vendor / name
-        source = offline / name if offline is not None else None
-        if previous is not None and not name.endswith(".whl") and (source is None or not source.exists()):
-            old = previous / name
-            if (not old.is_symlink() and old.is_file() and old.stat().st_size <= 30_000_000
-                    and hashlib.sha256(old.read_bytes()).hexdigest() == digest):
-                source = old
+        source = offline
+        if (previous is not None and not name.endswith(".whl")
+                and (source is None or not (source / name).exists())):
+            source = previous
         if source is not None:
-            if not source.is_file() or source.is_symlink() or source.stat().st_size > 30_000_000:
-                raise SystemExit("Missing or invalid offline asset " + name)
-            shutil.copyfile(source, target)
+            try:
+                target.write_bytes(read_asset(source, name, digest))
+            except ValueError as exc:
+                raise SystemExit(str(exc)) from exc
         else:
             print("Fetching " + name, flush=True)
             subprocess.run(["/usr/bin/curl", "-q", "-fsSL", "--proto", "=https", "--proto-redir",
                             "=https", "--max-time", "120", "--max-filesize", "30000000",
                             "--output", str(target), url], check=True)
-        if hashlib.sha256(target.read_bytes()).hexdigest() != digest:
-            raise SystemExit("Checksum mismatch for " + name)
+            if hashlib.sha256(target.read_bytes()).hexdigest() != digest:
+                raise SystemExit("Checksum mismatch for " + name)
+
+
+def populate(vendor, offline, previous=None):
+    """Unpack only the exact, verified archives into a new private folder."""
+    collect_assets(vendor, offline, previous)
+    for name, _, _ in ASSETS:
+        target = vendor / name
         if name.endswith(".whl"):
             # No build scripts, entry points or package managers are invoked.
             with ZipFile(target) as archive:
@@ -197,10 +235,13 @@ def main():
     import installer
     try:
         with installer.setup_lock(Path.home()):
-            setup(SUPPORT, options.offline, options.disable)
+            assets = options.offline
+            if options.install and assets is None:
+                assets = asset_folder(None) or bundled_assets(Path(__file__).resolve().parents[1])
+            setup(SUPPORT, assets, options.disable)
     except installer.Problem as error:
         raise SystemExit(str(error)) from error
-    except (OSError, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
         raise SystemExit(f"Optional reader setup failed. {error}") from error
 
 

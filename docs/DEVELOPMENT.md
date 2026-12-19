@@ -10,6 +10,12 @@
 4. [Reading selection](../Pane/choose_reading.py) weighs the observed strings, close-ups, and surrounding formats. The optional [third reader](../Pane/third_reader.py) checks up to 24 disputed crops with a 1.4-second timeout within the recognition budget. It can support or contest an existing reading. The pipeline has no generative model
 5. [Financial checks](../Pane/finance.py) recognize common labeled relationships. [Import policy](../Pane/public/policy.js) determines which tables qualify for automatic insertion. The [Excel integration](../Pane/public/excel.js) checks the destination, writes typed cells, and retains a single in-memory undo record for the open pane
 
+### Financial table layout
+
+On a single accounting schedule, [statement recovery](../Pane/statement_grid.py) can group repeated right edges of printed amounts with cents. It keeps detail and total columns separate and carries wrapped labels to the next line. It declines ambiguous signs and overlapping crops.
+
+For some multi-year grids, [the layout step](../Pane/table_structure.py) can try [Table Transformer Fin](../Tests/StructureModel/README.md) once. The model receives the image in an isolated local process. It has at most 2.3 seconds and must leave at least two seconds for other checks. The worker verifies the model before loading it. Other readers supply every character. The model proposes boundaries, which the reader checks against Vision text rectangles, existing headings, and masked regions. A missing model, timeout, or rejected proposal leaves the prior draft available. The model may not change a single native grid solely to add or remove rows when the column count matches. The single-period rule also needs evidence of an incorrect column count. Both new recovery paths require review.
+
 ### Where to make changes
 
 - [Crop preparation](../Pane/ocr_crops.py) handles pixel operations. [Verification](../Pane/ocr_verification.py) controls bounded retries and which observations can support a reading. [The reader](../Pane/second_reader.py) owns the deadline, masking, and orchestration
@@ -96,6 +102,8 @@ To isolate a refactor, replay a prior benchmark directory containing the recorde
 python3.13 -IBS Tests/PublicFilings/replay_saved.py --root dist/pane/stage dist/filings
 ```
 
+For the 2.2 groups, rebuild the [filings](../Tests/PublicFilings/filings22/README.md), [paper scans](../Tests/PublicFilings/scans22/README.md), and [photos and exercises](../Tests/PublicFilings/photos22/README.md) in directories named for the groups. Use the same image and reference hashes for both readers. Keep development, held-out, and supplementary results separate. Once published, all three sets are regression data. Reserve new sources for future evaluation.
+
 ### Synthetic tables
 
 The [350-image international stress set](../Tests/FINANCIAL_BENCHMARK.md) tests 25 layouts at 14 settings each. The [120-image financial suite](../Tests/PublicFilings/README.md#synthetic-financial-suite) includes annual schedules, yield percentages, accounting signs, and rounded totals. Run it in addition to the public reports. Report the two groups separately. The smaller baseline below remains available for compatibility.
@@ -131,9 +139,9 @@ For an open code alert that already has a verified fix, review the underlying ch
 
 1. Update the manifest, installation instructions, and changelog. Staging generates the sidebar footer from the manifest version. Check it against the Excel registration with `localtable check`. Run the development checks from a clean copy and review the files being published. Exclude local identities, private installers, and personal samples
 2. Stage the reviewed files. On the signing Mac run `./script/sign_source.sh`, review both staged checksum files, commit, and run `./script/verify_source.sh` in a clean checkout. Signing uses the existing Keychain identity and the private installation of [ReleaseSigner](../script/ReleaseSigner.swift). If either is unavailable, stop and arrange a documented key rotation. Never silently replace a key or edit a published version tag
-3. Push main, confirm the macOS checks pass, and publish the version tag. Verify the downloaded source archive against the tag and the signature. Update the [tap formula](https://github.com/gioguidi/homebrew-tap/blob/main/Formula/localtable.rb) with the archive URL and SHA-256 checksum. Check dependency pins, helper files, and the public key against the previously trusted release key
+3. For a version with the optional grid model, reproduce the [model export](../Tests/StructureModel/README.md) and compare the digest with the source pin. Check both a lean build and one with the model. Push main, confirm the macOS checks pass, and publish the version tag. Verify the downloaded source archive against the tag and the signature. Publish the verified model and its MIT notice alongside the signed checksums before testing downloads from the tap. Update the [tap formula](https://github.com/gioguidi/homebrew-tap/blob/main/Formula/localtable.rb) with the archive URL and SHA-256 checksum. Check dependency pins, helper files, and the public key against the previously trusted release key
 4. Review and push the tap. Refresh the publishing Mac’s tap and run `brew upgrade gioguidi/tap/localtable`, `brew test gioguidi/tap/localtable`, and `brew audit --formula gioguidi/tap/localtable`. Confirm the version, tagged build, and public tap agree
-5. As part of **every release**, run `localtable install` on the publishing Mac. Verify `localtable --version` and `localtable check` against the release, including the registered sidebar, existing identity, and optional reader. Leave open Excel sessions alone and let the user reopen Excel when convenient. Publish the GitHub release with the signed checksums and confirm the release URL. No daily update job is needed
+5. As part of **every release**, run `localtable install` on the publishing Mac. Verify `localtable --version` and `localtable check` against the release, including the registered sidebar, existing identity, and optional reader. Leave open Excel sessions alone and let the user reopen Excel when convenient. Confirm the public release URL, checksums, and downloaded assets. No daily update job is needed
 
 ## Other targets
 
