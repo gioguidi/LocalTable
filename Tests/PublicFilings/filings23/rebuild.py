@@ -11,25 +11,30 @@ sys.path.insert(0, str(HERE.parent))
 from expansion import rebuild as annual
 
 
+def split_heading(words, lengths, columns):
+    if len(lengths) != columns or sum(lengths) != len(words) or any(n < 0 for n in lengths):
+        raise ValueError("Period heading differs from the manifest")
+    row = []
+    for count in lengths:
+        row.append(" ".join(words[:count]))
+        words = words[count:]
+    return row
+
+
 def grid(lines, spec):
     """Keep printed period and unit lines separate from the row of years."""
     cells = annual.grid(lines, spec)
     headers = 1
+    if "years" in spec:
+        # A footnote marker after a year belongs with that year.
+        cells[0] = split_heading(lines[spec["start"]], spec["years"], len(cells[0]))
     if "unit" in spec:
         # A unit legend below the years can span the amount columns.
         if spec["unit"] == 1:
             cells[1][1], cells[1][0] = cells[1][0], ""
         headers += 1
     if "before" in spec:
-        words = lines[spec["start"] - 1]
-        lengths = spec["before"]
-        if len(lengths) != len(cells[0]) or sum(lengths) != len(words):
-            raise ValueError("Period heading differs from the manifest")
-        row = []
-        for count in lengths:
-            row.append(" ".join(words[:count]))
-            words = words[count:]
-        cells.insert(0, row)
+        cells.insert(0, split_heading(lines[spec["start"] - 1], spec["before"], len(cells[0])))
         headers += 1
     return cells, headers
 

@@ -12,7 +12,7 @@ const failed = {exact:0,rounded:0,different:1,issues:[[3,1]]};
 test("each warning category and cell position binds manual confirmation to the current findings",async()=>{
   const {applyReports,warningKey,numericWarnings}=await validation;
   assert.deepEqual(numericWarnings,
-    ["issues","caution","ambiguous","unconverted","mixedPercent","mixedCurrency","scaleRisk"]);
+    ["issues","caution","ambiguous","unconverted","mixedPercent","mixedCurrency","scaleRisk","groupingReview"]);
   const keys=new Set();
   for (const kind of numericWarnings) {
     const draft={cells:[["A","B"],["3","4"]],edited:new Set()};
@@ -114,7 +114,7 @@ test("currency and scale findings are bound to cell positions and survive concur
   draft.edited.add("1:0");
   assert.equal(apply({scaleRisk:[[1,0]]}),true);
   assert.match(validationWarning(draft),/1,000×/);
-  for (const key of ["mixedCurrency","scaleRisk"])
+  for (const key of ["mixedCurrency","scaleRisk","groupingReview"])
     assert.throws(()=>apply({[key]:[[0,5]]}),/verify/);
   assert.equal(apply({scaleRisk:[],mixedCurrency:[]}),false);
   assert.equal(validationWarning(draft),"");

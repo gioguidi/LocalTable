@@ -11,11 +11,13 @@ HERE = Path(__file__).resolve().parent
 SCAN_SETS = ("paper-dev", "paper-held", "rail-dev", "rail-held", "signed-held", "paper-final")
 SCAN_SETS_23 = ("scans-dev", "scans-test")
 SCAN_SETS_24 = ("scans24-dev", "scans24-test", "scans24-reserve")
+SCAN_SETS_25 = ("scans25-dev", "scans25-test")
 MANIFESTS = {group: HERE.parent / directory / (group + ".json")
              for directory, groups in (("scans22", SCAN_SETS), ("scans23", SCAN_SETS_23))
              for group in groups}
-MANIFESTS.update({group: HERE.parent / "scans24" / (group.replace("scans24-", "scans-") + ".json")
-                  for group in SCAN_SETS_24})
+for directory, groups in (("scans24", SCAN_SETS_24), ("scans25", SCAN_SETS_25)):
+    MANIFESTS.update({group: HERE.parent / directory / (group.replace(directory, "scans") + ".json")
+                      for group in groups})
 sys.path.insert(0, str(HERE.parent / "independent"))
 try:
     from prepare import crop, digest, run

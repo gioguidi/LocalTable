@@ -296,6 +296,8 @@ def _decisions(table, checks, details, extra, short, sign_retries, heading_retri
         neighbors = [checks[r][i] for i in (c-1,c+1) if 0 <= i < len(checks[r])]
         decisions[key] = choose(first[r][c],checks[r][c],conf,rerun,retry_conf,extra.get(key),
                                 peers,neighbors,fallback,heading=first[0][0] if r and c else "")
+        verify.check_review_conflict(decisions[key], first[r][c], checks[r][c], extra.get(key),
+                                     rerun if retry_conf >= 85 else None)
         if r == 0 and c and table.get("_headerParts"):
             geometry.prefer_header(decisions[key], first[r][c], checks[r][c])
         if key in heading_retries and checks[0][0] == first[0][0] == heading_retries[key]:
@@ -472,6 +474,7 @@ def check(request):
                 pass  # Incomplete geometry cannot invalidate the transcription.
     if deadline-time.monotonic() >= .25:
         verify.corroborate(tables,results,deadline)
+        verify.review_grid_amounts(tables, results, deadline, verification)
     if recovered:
         return {"grids":[{"cells":table["cells"], "fallback":bool(table.get("fallback")),
                          "layoutWarning":bool(table.get("layoutWarning"))} for table in tables],

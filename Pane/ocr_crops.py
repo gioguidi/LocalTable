@@ -337,7 +337,8 @@ def _ruled_views(image, token):
     # The projections are ink coverage on a 0–255 scale. Only search
     # the outer fifth, so an interior separator cannot split two figures.
     left, right = edge(columns, 215), edge(columns[::-1], 215)
-    if (token.startswith("|") and not left) or (token.endswith("|") and not right):
+    if (not (left or right) or (token.startswith(("|", "[")) and not left)
+            or (token.endswith("|") and not right)):
         return []
     top, bottom = edge(rows, 135), edge(rows[::-1], 135)
     box = (left, top, w-right, h-bottom)

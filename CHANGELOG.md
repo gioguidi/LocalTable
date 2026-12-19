@@ -1,12 +1,22 @@
 # Release history
 
+## 2.5.0
+
+- Recover some financial statements where a missing year header, section title, or wrapped label shifted the amounts into the wrong rows. These layouts still require review
+- Recheck a small number of disputed cells when a table border interferes with the reading. Remove an orange mark only with matching evidence. Keep the table on manual review
+- Preview likely thousands separators in consistent series. Show a concrete conversion and ask for confirmation before inserting. Check printed row totals with a rounding allowance
+- Pause auto-insert when a fraction may have lost a space or a table border appears in a cell
+- Add [400 public examples](Tests/PublicFilings/README.md#version-25) and [compare both versions](docs/VALIDATION.md) on new and previously seen tables separately
+
+[Update Homebrew and the sidebar](docs/INSTALL.md#update), then reopen Excel and check for **LocalTable v2.5.0**.
+
 ## 2.4.0
 
 - Use printed years and the positions of amounts to recover some annual statements with extra columns, wrapped labels, or dates printed across two rows. Check repaired tables before inserting
 - Retry some missing numbers between gridlines when two local crops agree and Apple Vision confirms the reading. Keep previously blank cells marked for review and require manual insertion
 - Clear some unnecessary orange marks when a reader picks up a table border and the exact signed amount is confirmed. Show a dotted cue above columns with joined values or conflicting years
 - Explain when Apple Vision is still preparing, including on PDF pages. Skip unnecessary image enlargement during preparation
-- Add 300 public examples and [compare the two versions](docs/VALIDATION.md) on new tables and the previous 165 examples separately
+- Add 300 public examples and [compare the two versions](docs/VALIDATION-2.4.md) on new tables and the previous 165 examples separately
 
 [Update Homebrew and the sidebar](docs/INSTALL.md#update), then reopen Excel and check for **LocalTable v2.4.0**.
 
@@ -61,7 +71,7 @@ This intermediate tag is included in 2.0.2.
 - Compare uncertain figures and labels separately. Recheck small or disputed cells at different scales and contrast levels, with an eight-second limit per image or selected page
 - Retain more headings and blank positions, recognize additional currencies and regional number formats, and check more multilingual subtotal labels. Ambiguous signs and conflicting values still need review
 - Diagnose installation problems with `localtable doctor`. If suggested, use `localtable repair` to restore missing registration files or start a stopped helper
-- Test complete tables as well as individual amounts. The [validation report](docs/VALIDATION.md) covers new issuers, original paper scans, and separate generated tests. Keep Auto-insert off for complex reports
+- Test complete tables as well as individual amounts. The [validation report](docs/VALIDATION-2.4.md) covers new issuers, original paper scans, and separate generated tests. Keep Auto-insert off for complex reports
 
 [Update the package and the Excel sidebar](docs/INSTALL.md#update). Look for **LocalTable v2.0.0** below **Insert table** after reopening Excel.
 

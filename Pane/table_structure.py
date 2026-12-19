@@ -219,11 +219,120 @@ def _intact_figures(row):
     return figures
 
 
+_PERIOD_TITLE = re.compile(
+    r"(?:(?:as of */ *)?(?:for (?:the )?)?(?:fiscal )?years? ended|as of)(?: +(.+))?", re.I)
+
+
+def _printed_header(image, request, table, rows):
+    """Recover two printed header lines without re-projecting the body."""
+    old, boxes = table["cells"], table.get("boxes") or []
+    n = len(old[0]) - 1
+    if (not 2 <= n <= 6 or len(rows) < 5 or len(rows[1]) not in (n, n+1)
+            or len(boxes) != len(old) or len(old) < 3 or table.get("_headerParts")
+            or any(len(row) != n+1 or len(band) != n+1 for row, band in zip(old, boxes))):
+        return
+    upper, lower = rows[:2]
+    periods = lower[-n:]
+    full_dates = " " in periods[0][0]
+    years = []
+    for text, x, y in periods:
+        date, _, year = text.rpartition(" ")
+        if (not _YEAR.fullmatch(year) or bool(date) != full_dates
+                or (date and not statement_grid.MONTH_DAY.fullmatch(date.replace(". ", " ")))):
+            return
+        years.append((year, x, y))
+    anchors = _year_anchors([years], image.width)
+    if not anchors:
+        return
+    _, centers, pitch = anchors
+    cuts = [round((a+b)/2) for a, b in zip(centers, centers[1:])]
+    edges = [0, round(centers[0] - pitch/2), *cuts, image.width]
+    unit = lower[0][0] if len(lower) > n else ""
+    if unit and (lower[0][1] >= edges[1] or any(c.isdigit() for c in unit)
+                 or not any(c.isalpha() for c in unit)):
+        return
+    dates = [unit] + [s for s, _, _ in periods]
+    first = 1
+    if len(upper) == n:
+        # Stacked month/day and year. Require the same pairs in the native cells.
+        if (full_dates or unit or old[0] != [""] + [s + " " + year for (s, _, _), year in zip(upper, dates[1:])]
+                or any(not statement_grid.MONTH_DAY.fullmatch(day) or abs(x-cx) > .2*pitch
+                       for (day, x, _), cx in zip(upper, centers))):
+            return
+        title = [""] + [s for s, _, _ in upper]
+    elif len(upper) == 1:
+        text, x, _ = upper[0]
+        match = _PERIOD_TITLE.fullmatch(text)
+        if not match or (match[1] and not statement_grid.MONTH_DAY.fullmatch(match[1])):
+            return
+        if abs(x - (centers[0]+centers[-1])/2) <= .2*pitch:
+            col = 1
+        elif abs(x-centers[-1]) <= .2*pitch:
+            col = n
+        else:
+            return
+        title = [""]*(n+1)
+        title[col] = text
+        # The draft may contain only the dates, one concatenated cell, or
+        # neither line. In the latter case require both native lines too.
+        printed = [s for s in dates if s]
+        if old[0] != dates and [s for s in old[0] if s] != [" ".join([text, *printed])]:
+            native = request["tables"][0]["cells"]
+            if [[s for s in row if s] for row in native[:2]] != [[text], printed]:
+                return
+            first = 0
+    else:
+        return
+
+    # Confirm the date centers actually correspond to the existing amounts.
+    def aligned(row, band):
+        return all(b and b[0] <= x < b[2] and re.search(r"[0-9]", v)
+                   for b, x, v in zip(band[1:], centers, row[1:]))
+
+    if ((2+len(old)-first)*(n+1) > 500
+            or sum(aligned(row, band) for row, band in zip(old[first:], boxes[first:])) < 3):
+        return
+    end = min((b[1] for b in boxes[first] if b), default=0)
+    if end > image.height or not max(y for _, _, y in lower) < end <= min(y for _, _, y in rows[2]):
+        return
+    crops = _header_crops(image, rows, end, edges, title, dates)
+    if crops:
+        return statement_grid.reviewed_grid(image, request, table, [title, dates] + old[first:],
+                                            crops + boxes[first:])
+
+
+def _header_crops(image, rows, end, edges, title, dates):
+    """Require two distinct ink bands, with print in each expected position."""
+    region = [0, 0, image.width, end]
+    if fast_layout.redacted(image, region):
+        return
+    _, mask = fast_layout._text_mask(image.crop(tuple(region)))
+    ink = [(a, b) for a, b in fast_layout._runs(mask.getprojection()[1]) if b-a >= 3]
+    if len(ink) != 2 or any(not a <= y < b for row, (a, b) in zip(rows, ink) for _, _, y in row):
+        return
+    cut = (ink[0][1] + ink[1][0]) // 2
+    top = [[l, 0, r, cut] for l, r in zip(edges, edges[1:])]
+    bottom = [[l, cut, r, end] for l, r in zip(edges, edges[1:])]
+    if len(rows[0]) == 1:
+        col = title.index(rows[0][0][0])
+        # A spanning caption must be the only print across the entire band.
+        if mask.crop((0, 0, edges[col], cut)).getbbox():
+            return
+        top = [None] * len(title)
+        top[col] = [edges[col], 0, image.width, cut]
+    for row, band in ((title, top), (dates, bottom)):
+        for text, box in zip(row, band):
+            if box and bool(text) != bool(mask.crop(tuple(box)).getbbox()):
+                return
+    return [top, bottom]
+
+
 def aligned_periods(image, request, tables):
     """Compare the chosen grid to repeated year anchors and printed numeric rows.
 
-    Only split dates when the printed month and day sit above each year.
     Only remove extra columns when the body fits one value per year.
+    If full reconstruction fails, check for a missing or collapsed header
+    that can be restored independently of all body amounts.
     """
     lines, rects = request.get("lines", []), request.get("lineRects", [])
     if (len(tables) != 1 or len(request["tables"]) != 1 or request.get("factor", 1) != 1
@@ -234,6 +343,13 @@ def aligned_periods(image, request, tables):
     if not old or len(old) > 105 or not 2 <= len(old[0]) <= 13:
         return
     rows = _period_rows(lines, rects)
+    return (_realign(image, request, tables, rows)
+            or _printed_header(image, request, tables[0], rows))
+
+
+def _realign(image, request, tables, rows):
+    lines, rects = request["lines"], request["lineRects"]
+    old = tables[0]["cells"]
     anchors = _year_anchors(rows, image.width)
     if not anchors:
         return

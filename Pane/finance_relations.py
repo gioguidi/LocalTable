@@ -5,6 +5,7 @@ import re
 
 from finance_amounts import (
     IDS, IT, SIGNS, US, label, parse, _CURRENCY, _MONTH, _SYMBOLS, _numeric_text,
+    _FX, _NOT_AMOUNT, _RATE_LABEL, _units, _SCALE, _IDENTIFIER,
 )
 
 
@@ -271,6 +272,38 @@ def _statement(names, roles, years, columns):
             base = unique[growth]
             for prior,current in years:
                 yield ((base,current,1),(base,prior,1),(r,current,"growth"))
+
+
+def _unpadded(rows):
+    """Stacking grids in one Excel range can append empty columns on the right."""
+    width = len(rows[0])
+    while width > 1 and not any(row[width-1].strip() for row in rows):
+        width -= 1
+    return rows if width == len(rows[0]) else [row[:width] for row in rows]
+
+
+def row_totals(rows, header):
+    """Check explicitly labeled horizontal totals without assuming missing cells are zero."""
+    rows = _unpadded(rows)
+    heads = [label(s.strip("| ")) for s in rows[header]]
+    if not 4 <= len(heads) <= 12 or heads[-1] not in ("total", "row total", "totale"):
+        return
+    def unsuitable(s):
+        return (IDS.fullmatch(label(s)) or _IDENTIFIER.search(s) or _NOT_AMOUNT.search(s)
+                or _RATE_LABEL.search(s) or _FX.search(s) or _SCALE.search(s))
+
+    parts = heads[1:-1]
+    captions = [s for row in rows[:header+1] for s in row if s.strip()]
+    units = set().union(*(_units(s) for s in captions))
+    if (not all(parts) or len(set(parts)) != len(parts) or len(units) > 1
+            or any(unsuitable(s) for s in captions)
+            or any(_NON_AMOUNT.fullmatch(s) or re.search(r"\b(?:sub)?total(?:e)?\b", s) for s in parts)):
+        return
+    for r in range(header+1, len(rows)):
+        row = rows[r]
+        if (all(s.strip() for s in row) and not unsuitable(row[0])
+                and len(units.union(*(_units(s) for s in row))) <= 1):
+            yield tuple((r,c,1) for c in range(1,len(heads)-1)) + ((r,len(heads)-1,-1),)
 
 
 def relations(rows, masked_rows=()):

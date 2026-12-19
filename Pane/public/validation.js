@@ -62,6 +62,8 @@ export function validationWarning(t) {
     return "An amount could be off by 1,000×. Check " +
       (t.arithmetic?.mixedCurrency?.length ? "separators, digits, and currency units" : "separators and digits") +
       " against the source.";
+  if (t.arithmetic?.groupingReview?.length)
+    return "Check that commas separate thousands. Choose European under Numbers for decimal commas.";
   if (t.arithmetic?.mixedCurrency?.length)
     return "Mixed currencies. Check each amount’s currency before adding these values.";
   if (t.arithmetic?.mixedPercent?.length)

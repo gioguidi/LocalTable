@@ -458,6 +458,66 @@ test("a verified gridline retry can clear a mark but cannot insert a table",asyn
   }
 });
 
+test("a detached border and another Vision reading need a second row with the same edge",async()=>{
+  for (const [crop,peer,conflict,resolve] of [
+    ["| 80","| 8,104",false,true],["80 |","8,104 |",false,true],
+    ["80 |","| 8,104",false,false],["|80","| 8,104",false,false],
+    ["| 80","| 8,104",true,false],["| 80","| 8,105",false,false],
+    ["| 81","| 8,104",false,false],["| -80","| 8,104",false,false]
+  ]) {
+    const x=sample("80",crop,80);
+    Object.assign(x.decision,{corroborated:false,crossCheck:"80",reviewConflict:conflict});
+    x.table.checks[2][1]=peer;
+    x.table.decisions["2:1"]={...x.decision,value:"8,104",crossCheck:"8,104"};
+    const {$}=await exercise(x,false,crop);
+    assert.equal($("grid").tBodies[0].rows[1].cells[2].classList.contains("flag"),!resolve,crop);
+  }
+});
+
+test("repeated border-free crops stay inspectable, never authorize a write, and cannot override conflicting evidence",async()=>{
+  const retry=second=>{
+    const x=sample("80",second,80);
+    Object.assign(x.decision,{corroborated:false,reviewRepeat:"80"});
+    return x;
+  };
+  for (const crop of ["ja","| en","[ss","[80","| 80"]) {
+    const {$}=await exercise(retry(crop),false,crop);
+    assert.equal($("reviewChoices").hidden,true,crop);
+    $("resolvedChoices").onclick();
+    assert.equal($("tessText").textContent,crop);
+  }
+  for (const crop of ["","|","na |","nil","note","usd","kg/m","[%","80%","[81","[80]","-80","8o","(80)"]) {
+    const {$}=await exercise(retry(crop),false,crop);
+    assert.equal($("reviewChoices").hidden,false,crop);
+  }
+  for (const change of [
+    x=>{x.decision.reviewRepeat="81";},x=>{x.decision.reviewConflict=true;},
+    x=>{x.decision.previousCheck="18";},x=>{x.decision.targetedRetry=true;},
+    x=>{x.decision.contested=true;},x=>{x.table.layoutWarning=true;},
+    x=>{x.table.checkStatus="partial";},x=>{x.table.checks[1][2]="807";},
+    x=>{x.payload.values[1][2]="806";},x=>{x.table.recovered=true;},
+    x=>{x.report.scaleRisk=[[1,2]];},x=>{x.report.groupingReview=[[1,1]];},
+    x=>{x.payload.percent[1][1]=true;},x=>{x.payload.values[1][1]=-80;}
+  ]) {
+    const x=retry("ja");
+    change(x);
+    const {$}=await exercise(x,false,change);
+    assert.equal($("grid").tBodies[0].rows[1].cells[2].classList.contains("flag"),true,String(change));
+  }
+});
+
+test("a border retry can use a matching column header when the rest of the row is disputed",async()=>{
+  for (const [header,marked] of [["| 2025",false],["| 2026",true],["|2025",true]]) {
+    const x=sample("80","[80",80);
+    Object.assign(x.decision,{corroborated:false,reviewRepeat:"80"});
+    x.table.checks[0][1]=header;
+    x.table.checks[1][2]="807";
+    x.table.decisions["0:1"]={value:"2025",uncertain:true,reason:"Header differs.",passes:2};
+    const {$}=await exercise(x,false,header);
+    assert.equal($("grid").tBodies[0].rows[1].cells[2].classList.contains("flag"),marked,header);
+  }
+});
+
 test("a precise decimal beside a gridline needs an unambiguous scale and exact conversion",async()=>{
   for (const [amount,value,peer,typed,resolve] of [
     ["0.0064",.0064,"12",12,true],["12.345",12.345,"10.5",10.5,true],
@@ -645,5 +705,18 @@ test("disputed separators cannot serve as peer evidence for one another",async()
       for (let r=1;r<=disputed;r++)
         assert.equal($("grid").tBodies[0].rows[r].cells[2].classList.contains("flag"),true);
     }
+  }
+});
+
+test("matching OCR can still merge a fraction or include an edge rule",async()=>{
+  for (const [raw,allow] of [["12/7",false],["3 2⁄5",false],["| North",false],
+      ["Assets |",false],["10/25/2026",true],["Units / case",true],["A | B",true]]) {
+    const cells=[["Item","Units"],[raw,"3"]];
+    const table={cells,checks:structuredClone(cells),decisions:{},checkStatus:"complete"};
+    const values=[cells[0],[raw,3]];
+    const payload={values,percent:values.map(row=>row.map(()=>false)),
+      reports:[{exact:0,rounded:0,different:0,issues:[]}]};
+    const {$}=await exercise({table,payload},allow,raw);
+    if (!allow) assert.match($("confidence").textContent,/fraction|border/);
   }
 });

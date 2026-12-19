@@ -397,6 +397,8 @@ def verify_disputes(first, checks, decisions, readings, extra, confidence):
         ruled = extra.get("ruled/"+key)
         independent = extra.get("variant/"+key)
         item["passes"] += len(votes)+int(independent is not None or ruled is not None)
+        check_review_conflict(item, a, b, independent, ruled,
+                              *(text for text, score in votes if score >= 85))
         repeated = next((text for text,score in votes if text and score>=85
                         and sum(v==text and s>=75 for v,s in votes)>=2
                         and not any(v and v!=text and s>=85 for v,s in votes)),None)
@@ -529,6 +531,86 @@ def retry_fallback(results, pending, deadline):
         pass  # Optional work cannot invalidate the original OCR.
 
 
+def _review_pair(a, b):
+    if not b or not re.fullmatch(r"(?:[1-9]\d{0,7}|[1-9]\d{0,2}(?:,\d{3}){1,3})(?:\.\d{1,2})?", a, re.ASCII):
+        return False
+    if "|" in b and b.removeprefix("|").removesuffix("|").strip() == a:
+        return True
+    if b == "[" + a:
+        return len(a) >= 2 and a.isdigit()
+    return (bool(re.fullmatch(r"[A-Za-z|\[ ]{1,6}", b)) and any(ch.isalpha() for ch in b)
+            and not finance._units(b))
+
+
+def check_review_conflict(item, a, b, *readings):
+    """A disputed number must remain in review even if later crops agree."""
+    if _review_pair(a, b) and any(v and v != b and v.strip("| ") != a and
+                                 any(ch.isdigit() for ch in v) for v in readings):
+        item["reviewConflict"] = True
+
+
+def _grid_reviews(table, result, deadline):
+    """Only inspect original, fully checked grids. Keep both raw readings."""
+    if (not result or result.get("redacted") or any(table.get(flag) for flag in
+            ("estimated", "recovered", "fallback", "layoutWarning"))
+            or any(None in row for row in result["checks"])):
+        return
+    first = table["cells"]
+    for key, snippet in result["snippets"].items():
+        if time.monotonic() >= deadline:
+            return
+        item = result["decisions"].get(key)
+        r, c = map(int, key.split(":"))
+        if (not item or not r or not c or item.get("contested") or "previousCheck" in item
+                or item.get("reviewConflict") or item.get("targetedRetry")
+                or item.get("separatorRetry") or item.get("signRetry")):
+            continue
+        a, b = first[r][c], result["checks"][r][c]
+        if (item["value"] != a or not _review_pair(a, b)
+                or finance.IDS.fullmatch(finance.label(first[0][c]))
+                or finance.IDS.fullmatch(finance.label(first[r][0]))):
+            continue
+        if ("|" in b and a in b and (item.get("corroborated") or item.get("cropConfirmed")
+                                     or item.get("cropRepeat") == a)):
+            continue
+        views = crops.verification_views(snippet, ruled=b)
+        if len(views) == 2:
+            yield item, views
+
+
+def review_grid_amounts(tables, results, deadline, allowance):
+    """Spend only unused retry time. These repeats cannot choose or replace a value."""
+    start = time.monotonic()
+    until = min(deadline - .15, start + .30, start + allowance[1])
+    if len(tables) != 1 or len(results) != 1 or allowance[0] <= 0 or until - start < .10:
+        return
+    try:
+        jobs = list(islice(_grid_reviews(tables[0], results[0], until), min(12, allowance[0])))
+        if not jobs or time.monotonic() >= until:
+            return
+        attempts = []
+        with crops.line_reader() as api:
+            for item, views in jobs:
+                if time.monotonic() >= until:
+                    break
+                allowance[0] -= 1
+                votes = []
+                for view in views:
+                    if time.monotonic() >= until:
+                        break
+                    votes.append(crops.recognize(api, view))
+                attempts.append((item, votes))
+        for item, votes in attempts:
+            item["passes"] += len(votes)
+            if len(votes) == 2 and all(text == item["value"] and score >= 85 for text, score in votes):
+                # Separate from cropRepeat, which can affect automatic insertion.
+                item["reviewRepeat"] = item["value"]
+    except (OSError, RuntimeError, ValueError, IndexError, KeyError, TypeError):
+        return
+    finally:
+        allowance[1] -= time.monotonic() - start
+
+
 def corroborate(tables, results, deadline):
     """One optional local batch for the entire picture, never a third answer."""
     if not third_reader.available():
@@ -589,6 +671,7 @@ def corroborate(tables, results, deadline):
                 item.update(value=second, uncertain=True,
                             reason="An enlarged crop shows a minus sign. Verify the sign before inserting.")
             record_confirmation(item, first, second, reading)
+            check_review_conflict(item, first, second, reading)
             if item.get("targetedRetry"):
                 item["uncertain"] = True
             if item.get("corroborated") and item.get("cropRepeat")==reading:

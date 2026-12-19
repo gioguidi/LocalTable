@@ -99,6 +99,9 @@ _STATEMENT = re.compile(
     r"\b(?:assets?|liabilit(?:y|ies)|income|cash|receivables?|payables?|inventories|equity|"
     r"revenues?|sales|earnings|expenses?|amortization|depreciation|goodwill|securities|"
     r"attivo|passivo|ricavi|utile|spese|crediti|debiti)\b", re.I)
+_SCALE = re.compile(r"\b(?:thousands?|millions?|billions?|(?<![.,])000s?|[km] units|"
+                    r"(?:in\s+|units?\s*\()(?:k|m|mn|mm|bn))\b", re.I)
+_IDENTIFIER = re.compile(r"\b(?:codes?|identifiers?|ids?|serials?|invoices?|postal|skus?|zip)\b", re.I)
 _NOT_AMOUNT = re.compile(
     r"\b(?:per (?:share|unit)|eps|growth|margins?|ratios?|yields?|rates?|prices?|quotes?|"
     r"beta|dps|mw|mwh|kwh|volumes?|units?|quantit(?:y|ies|à)|qty|weights?|mass|length|distance|area|"

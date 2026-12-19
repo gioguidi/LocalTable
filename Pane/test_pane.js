@@ -356,7 +356,7 @@ test("a hidden stacked warning stays visible and needs a confirmation for the sa
 });
 
 test("all numeric warning categories pause Auto-insert on a hidden block",async()=>{
-  for (const key of ["ambiguous","mixedPercent","unconverted","mixedCurrency","scaleRisk"]) {
+  for (const key of ["ambiguous","mixedPercent","unconverted","mixedCurrency","scaleRisk","groupingReview"]) {
     const {$,state,writes,toggle,flush}=await pane();
     state.scan={tables:[grid(),grid()]};
     state.reports=[clean,{...clean,[key]:[[1,1]]}];
@@ -693,6 +693,26 @@ test("changing Numbers rechecks the stack without silently inserting it",async()
   $("insert").onclick();
   await flush();
   assert.equal(writes.length,1);
+});
+
+test("a proposed thousands separator requires an explicit second click",async()=>{
+  const {$,state,writes,toggle,flush}=await pane();
+  state.scan={tables:[grid("6,325")]};
+  state.reports=[{...clean,groupingReview:[[1,1]]}];
+  toggle("autoInsert");
+  $("paste").onclick();
+  await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("confidence").dataset.level,"review");
+  assert.match($("totals").textContent,/thousands in 1 cell .*B2.*6,325 → 6325/);
+  $("insert").onclick();
+  await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("insert").textContent,"Insert anyway");
+  $("insert").onclick();
+  await flush();
+  assert.equal(writes.length,1);
+  assert.match($("notice").textContent,/thousands separators/);
 });
 
 test("scale and currency warnings survive manual number selection and edits reset consent",async()=>{

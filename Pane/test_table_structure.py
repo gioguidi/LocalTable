@@ -197,5 +197,91 @@ class PeriodAlignmentTests(unittest.TestCase):
         self.assertIsNone(self.propose())
 
 
+class PrintedHeaderTests(unittest.TestCase):
+    @staticmethod
+    def sample(*, text="For the years ended", x=400, dates=("2025", "2024"), units="(in millions)"):
+        # Vision has kept the body but omitted the spanning period caption.
+        rows = [[units, *dates], ["Bonds", "$200", "$198"], ["Fees", "(8)", "(7)"], ["Growth", "7%", "5%"]]
+        image = Image.new("L", (500, 120), 255)
+        boxes, lines, rects = [], [], []
+
+        def printed(s, cx, cy):
+            lines.append([s, cx, cy])
+            rects.append([cx-15, cy-6, cx+15, cy+6])
+            image.paste(20, (cx-3, cy-5, cx+3, cy+5))
+
+        printed(text, x, 12)
+        for i, row in enumerate(rows, 1):
+            y = 24*i
+            boxes.append([[0, y, 300, y+24], [300, y, 400, y+24], [400, y, 500, y+24]])
+            for s, cx in zip(row, (60, 350, 450)):
+                if s:
+                    printed(s, cx, y+12)
+        table = dict(cells=rows, boxes=boxes)
+        return image, dict(tables=[table], lines=lines, lineRects=rects), [table]
+
+    def test_restore_only_the_missing_caption_and_require_review(self):
+        for heading, periods in (("As of / for the year ended May 31,", ("2025", "2024")),
+                                 ("Year ended", ("Dec. 30, 2025", "Dec. 31, 2024"))):
+            image, request, tables = self.sample(text=heading, dates=periods)
+            result = layout.aligned_periods(image, request, tables)
+            self.assertEqual(result["cells"], [["", heading, ""]] + tables[0]["cells"])
+            self.assertEqual(result["boxes"][0], [None, [300, 0, 500, 24], None])
+            self.assertEqual(result["boxes"][2:], tables[0]["boxes"][1:])
+            self.assertTrue(result["layoutWarning"] and result["recovered"])
+            self.assertIsNone(layout.aligned_periods(image, request, [result]))
+
+    def test_split_right_aligned_caption_concatenated_with_all_dates(self):
+        image, request, tables = self.sample(text="Fiscal year ended", x=450, units="",
+                                             dates=("April 30, 2025", "May 1, 2024"))
+        tables[0]["cells"][0] = ["Fiscal year ended April 30, 2025 May 1, 2024", "", ""]
+        tables[0]["boxes"][0] = [[0, 0, 500, 48], None, None]
+        result = layout.aligned_periods(image, request, tables)
+        self.assertEqual(result["cells"][:2], [["", "", "Fiscal year ended"],
+                                             ["", "April 30, 2025", "May 1, 2024"]])
+        self.assertEqual(result["cells"][2:], tables[0]["cells"][1:])
+        self.assertTrue(result["layoutWarning"])
+        tables[0]["cells"][0][0] += " 105"
+        self.assertIsNone(layout.aligned_periods(image, request, tables))
+
+    def test_both_lines_missing_needs_exact_native_and_printed_agreement(self):
+        image, request, tables = self.sample()
+        original = tables[0]
+        body = dict(cells=original["cells"][1:], boxes=original["boxes"][1:])
+        self.assertIsNone(layout.aligned_periods(image, request, [body]))
+        original["cells"].insert(0, ["", "", "For the years ended", ""])
+        result = layout.aligned_periods(image, request, [body])
+        self.assertEqual(result["cells"][1:], original["cells"][1:])
+        self.assertEqual(result["boxes"][2:], body["boxes"])
+        original["cells"][1][2] = "2023"
+        self.assertIsNone(layout.aligned_periods(image, request, [body]))
+
+    def test_stacked_dates_still_split_when_a_body_label_wraps(self):
+        image, request, tables = self.sample(text="Aug 31,", x=350, units="")
+        request["lines"].extend([["Aug 30,", 450, 12], ["Corporate", 60, 50]])
+        request["lineRects"].extend([[435, 6, 465, 18], [45, 48, 75, 52]])
+        image.paste(20, (447, 7, 453, 17))
+        table = tables[0]
+        table["cells"][0] = ["", "Aug 31, 2025", "Aug 30, 2024"]
+        table["cells"][1][0] = "Corporate Bonds"
+        result = layout.aligned_periods(image, request, tables)
+        self.assertEqual(result["cells"][:2], [["", "Aug 31,", "Aug 30,"], ["", "2025", "2024"]])
+        self.assertEqual(result["cells"][2:], table["cells"][1:])
+        self.assertEqual(result["boxes"][2:], table["boxes"][1:])
+        self.assertTrue(result["layoutWarning"])
+        table["cells"][0][1] = "Aug 30, 2025"
+        self.assertIsNone(layout.aligned_periods(image, request, tables))
+
+    def test_ambiguous_header_or_mask_keeps_the_prior_grid(self):
+        for variation in (dict(text="Trading income"), dict(x=220), dict(text="As of June 35"),
+                          dict(dates=("2025", "2020")), dict(dates=("March 1, 2025", "2024"))):
+            self.assertIsNone(layout.aligned_periods(*self.sample(**variation)), variation)
+        for color, box in ((255, (0, 0, 500, 24)), (255, (400, 24, 500, 48)),
+                           (0, (27, 9, 30, 16)), (0, (340, 5, 368, 15)), (0, (402, 58, 428, 68))):
+            image, request, tables = self.sample()
+            image.paste(color, box)
+            self.assertIsNone(layout.aligned_periods(image, request, tables), box)
+
+
 if __name__ == "__main__":
     unittest.main()

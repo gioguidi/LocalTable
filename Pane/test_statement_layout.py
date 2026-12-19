@@ -109,6 +109,58 @@ class AnnualStatementTests(unittest.TestCase):
         tables[0]["boxes"][0][0] = None
         self.assertIsNone(refine_periods(image, request, tables))
 
+    def test_only_connected_ink_from_previous_band_can_touch_a_wrap(self):
+        for y, bottom, width, allowed in ((46, 50, 3, True), (48, 49, 3, False),
+                                          (46, 52, 3, False), (46, 50, 9, False)):
+            image, request, tables = self.sample()
+            image.paste(0, (266, y, 266+width, bottom))
+            self.assertEqual(bool(refine_periods(image, request, tables)), allowed, (y, bottom, width))
+
+    def section(self):
+        image, request, tables = self.sample([["", "Calendar year", ""]], wrap=False)
+        table = tables[0]
+        table["boxes"][0][0][3] = 46
+        table["boxes"][1][0] = None  # Blank native corner spanning both headers.
+        table["cells"][2][0] = "Receipts: Sales"
+        lines = request["lines"] = [v for v in request["lines"] if v[2] != 59]
+        lines += [("Receipts:", 30, 53), ("Sales", 95, 64), ("$801", 250, 64), ("$704", 350, 64)]
+        request["lineRects"] = [[x-8, y-3, x+8, y+3] for _, x, y in lines]
+        image.paste(255, (0, 48, 400, 70))
+        for _, x, y in lines[-4:]:
+            image.paste(10, (x-2, y-3, x+2, y+3))
+        return image, request, tables
+
+    def test_indented_item_under_colon_heading_retains_amount_crops(self):
+        image, request, tables = self.section()
+        result = refine_periods(image, request, tables)
+        self.assertEqual(result["cells"][2:4], [["Receipts:", "", ""], ["Sales", "$801", "$704"]])
+        self.assertEqual(result["boxes"][3][1:], tables[0]["boxes"][2][1:])
+        self.assertEqual(result["boxes"][2][0][3], result["boxes"][3][0][1])
+        self.assertEqual(tables[0]["cells"][2][0], "Receipts: Sales")
+        self.assertEqual(tables[0]["boxes"][2][0][1], 48)
+        self.assertTrue(result["layoutWarning"] and result["recovered"])
+        self.assertIsNone(refine_periods(image, request, [result]))
+
+    def test_no_section_split_if_heading_or_amount_match_is_ambiguous(self):
+        for case in ("outdent", "above", "sign", "extra", "gap", "mask", "unknown"):
+            image, request, tables = self.section()
+            if case == "outdent":
+                request["lineRects"][-3][0] = 22
+            elif case == "above":
+                request["lines"][-1] = ("$704", 350, 53)
+            elif case == "sign":
+                request["lines"][-1] = ("($704)", 350, 64)
+            elif case == "extra":
+                request["lines"].append(("−", 322, 54))
+                request["lineRects"].append([320, 51, 324, 57])
+            elif case == "gap":
+                request["lineRects"][-4][3] = 62
+            elif case == "mask":
+                image.paste(0, (140, 50, 172, 59))
+            else:
+                image.paste(0, (321, 51, 323, 54))
+            self.assertIsNone(refine_periods(image, request, tables), case)
+
 
 class SinglePeriodTests(unittest.TestCase):
     @staticmethod

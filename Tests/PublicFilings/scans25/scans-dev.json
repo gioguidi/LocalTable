@@ -1,0 +1,1746 @@
+{
+  "referenceSha256": "02a59ba65cf1a7e0d4c987270e20675f74f02722ee50f25569c21f54df33c859",
+  "reports": {
+    "Mari2853_1977": {
+      "index": 0,
+      "url": "https://archive.org/download/Mari2853_1977/Mari2853_1977.pdf",
+      "issuer": "Maritime Telegraph and Telephone Company Ltd",
+      "sha256": "e11a9418d0b65f6832021616f83a1bb02f55f81b06b9eca538bf33423b7bd6be"
+    },
+    "Texa1306_1977": {
+      "index": 1,
+      "url": "https://archive.org/download/Texa1306_1977/Texa1306_1977.pdf",
+      "issuer": "Texaco Canada Inc",
+      "sha256": "b351a1e59554011c1e85cf1d3733a0e37bd54ba3a4022daa3317ebdd9560994f"
+    },
+    "Drum2756_1977": {
+      "index": 2,
+      "url": "https://archive.org/download/Drum2756_1977/Drum2756_1977.pdf",
+      "issuer": "Drummond McCall and Company Ltd",
+      "sha256": "bc7311148c94e3a2370619b47c818f36bb32116b6eabbd46ce3845dd9d4a4ce6"
+    },
+    "Page1628_1977": {
+      "index": 3,
+      "url": "https://archive.org/download/Page1628_1977/Page1628_1977.pdf",
+      "issuer": "Page Petroleum Ltd.",
+      "sha256": "157a10d669807dcbf316708d9cd4d4dde455d7da064b7730b01d9df4b5e0701e"
+    },
+    "West2202_1977": {
+      "index": 4,
+      "url": "https://archive.org/download/West2202_1977/West2202_1977.pdf",
+      "issuer": "Westburne International Industries Ltd.",
+      "sha256": "785c5e05a640aa2f3c4365ea61add6e570e8687540f54f0a027bca8176c2f4f7"
+    },
+    "Fede2310_1977": {
+      "index": 5,
+      "url": "https://archive.org/download/Fede2310_1977/Fede2310_1977.pdf",
+      "issuer": "Federal Pioneer Limited",
+      "sha256": "a68e90d7a6e1f9881471d25014be99e04037aa61e26d4228a1d89301530c309a"
+    },
+    "Guar1784_1977": {
+      "index": 6,
+      "url": "https://archive.org/download/Guar1784_1977/Guar1784_1977.pdf",
+      "issuer": "Guaranty Trust Company of Canada",
+      "sha256": "25820bcee6bfb7159bad0cabe297abeeb30acc65139bb1bfcd2e9ad3f54a671c"
+    },
+    "Plac1853_1977": {
+      "index": 7,
+      "url": "https://archive.org/download/Plac1853_1977/Plac1853_1977.pdf",
+      "issuer": "Placer Development Ltd",
+      "sha256": "05ffcafab324c13f2da3b1b308787862f9bbf72f97755cbb242acab2e29f21cb"
+    },
+    "Cana1631_1977": {
+      "index": 8,
+      "url": "https://archive.org/download/Cana1631_1977/Cana1631_1977.pdf",
+      "issuer": "Canadian Hydrocarbons Ltd",
+      "sha256": "d5bd98eae5935bbf49ec5665f49b0372594a4cb1b56c2f91b30ac69987042b3b"
+    },
+    "Witc0805_1977": {
+      "index": 9,
+      "url": "https://archive.org/download/Witc0805_1977/Witc0805_1977.pdf",
+      "issuer": "Witco Chemical Corp",
+      "sha256": "31bf7027a8dd7f0abf827ee238e235a135669c26b4a49d2e0f6d321a755b8406"
+    },
+    "Bank2740_1977": {
+      "index": 10,
+      "url": "https://archive.org/download/Bank2740_1977/Bank2740_1977.pdf",
+      "issuer": "Bankeno Mines Ltd",
+      "sha256": "a4266f82684a941133afdffa7a4b2bdaca77647764fb35ce8a67ffa4a416462c"
+    },
+    "Dove2291_1977": {
+      "index": 11,
+      "url": "https://archive.org/download/Dove2291_1977/Dove2291_1977.pdf",
+      "issuer": "Dover Industries Ltd",
+      "sha256": "1c42d3a97fd3e7d58f55d1a2f79c8481043ab2a6eac988106136dfa551dc92d7"
+    },
+    "Conu1507_1977": {
+      "index": 13,
+      "url": "https://archive.org/download/Conu1507_1977/Conu1507_1977.pdf",
+      "issuer": "Conuco Ltd",
+      "sha256": "0b49d46e50666cc7eee6978f93294725885f49fccdffe8585b75141c1aba0de4"
+    },
+    "Gens1809_1977": {
+      "index": 14,
+      "url": "https://archive.org/download/Gens1809_1977/Gens1809_1977.pdf",
+      "issuer": "Genstar Limited",
+      "sha256": "897c67fab243eee4de24760f1c8336ac665cc510625e2a4462dcef80ef4a356c"
+    },
+    "Camp2802_1977": {
+      "index": 15,
+      "url": "https://archive.org/download/Camp2802_1977/Camp2802_1977.pdf",
+      "issuer": "Campeau Corporation",
+      "sha256": "41d3bf15674a6a2b52542a3412fbed109504b396ded142a26c594be5fabcb27b"
+    }
+  },
+  "tables": {
+    "Mari2853_1977-income": {
+      "page": 14,
+      "crop": [
+        46,
+        264,
+        610,
+        216
+      ],
+      "dpi": 160,
+      "headerRows": 3,
+      "cells": [
+        [
+          "",
+          "Thousands of Dollars",
+          ""
+        ],
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "",
+          "$",
+          "$"
+        ],
+        [
+          "OPERATING REVENUES",
+          "",
+          ""
+        ],
+        [
+          "Local service",
+          "57,293",
+          "50,678"
+        ],
+        [
+          "Long distance service",
+          "68,882",
+          "58,376"
+        ],
+        [
+          "Other",
+          "4,498",
+          "3,560"
+        ],
+        [
+          "Uncollectible",
+          "1,018",
+          "919"
+        ],
+        [
+          "",
+          "129,655",
+          "111,695"
+        ]
+      ],
+      "pngSha256": "bcff8b3ea4a37596ea933dcaaecd99c00d03ccecd904b7f39ac2350444084df5"
+    },
+    "Mari2853_1977-funds": {
+      "page": 15,
+      "crop": [
+        640,
+        274,
+        608,
+        312
+      ],
+      "dpi": 160,
+      "headerRows": 3,
+      "cells": [
+        [
+          "",
+          "Thousands of Dollars",
+          ""
+        ],
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "",
+          "$",
+          "$"
+        ],
+        [
+          "SOURCE OF FUNDS:",
+          "",
+          ""
+        ],
+        [
+          "Internal —",
+          "",
+          ""
+        ],
+        [
+          "Operating revenues and other income",
+          "130,929",
+          "113,455"
+        ],
+        [
+          "Less charges requiring working capital (Note 11)",
+          "83,840",
+          "72,460"
+        ],
+        [
+          "Total internal",
+          "47,089",
+          "40,995"
+        ],
+        [
+          "External —",
+          "",
+          ""
+        ],
+        [
+          "Common stock",
+          "—",
+          "17,500"
+        ],
+        [
+          "First mortgage bonds",
+          "—",
+          "25,000"
+        ]
+      ],
+      "pngSha256": "93a7b3c3abda705078ab1ce2128bbe4941978740cdff381c56ec6f60e3df8627"
+    },
+    "Texa1306_1977-income": {
+      "page": 19,
+      "crop": [
+        86,
+        206,
+        968,
+        256
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "Gross Income",
+          "",
+          ""
+        ],
+        [
+          "Sales and services",
+          "$1,072,815",
+          "$989,308"
+        ],
+        [
+          "Income from investments (Note 1)",
+          "6,227",
+          "4,383"
+        ],
+        [
+          "Other income",
+          "3,765",
+          "3,692"
+        ],
+        [
+          "",
+          "$1,082,807",
+          "$997,383"
+        ],
+        [
+          "Deductions",
+          "",
+          ""
+        ],
+        [
+          "Costs and operating expenses",
+          "$781,871",
+          "$727,964"
+        ]
+      ],
+      "pngSha256": "862864f5c129d00bdfc4e1a14ffb99df04983ca486c51bb9b3e9f59f7bc0ff81"
+    },
+    "Texa1306_1977-funds": {
+      "page": 22,
+      "crop": [
+        190,
+        202,
+        936,
+        254
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "Source",
+          "",
+          ""
+        ],
+        [
+          "Net income",
+          "$36,663",
+          "$28,982"
+        ],
+        [
+          "Depreciation, depletion, and amortization",
+          "19,273",
+          "19,147"
+        ],
+        [
+          "Provision for income taxes — deferred",
+          "31,019",
+          "36,882"
+        ],
+        [
+          "Excess of equity in earnings of non-subsidiary companies over dividends (Note 1)",
+          "(1,592)",
+          "(575)"
+        ],
+        [
+          "Provided by operations",
+          "$85,363",
+          "$84,436"
+        ]
+      ],
+      "pngSha256": "15b1d8abba98826f9975222106b375bb8bb280e79e1819f2457b2a0a0d25098b"
+    },
+    "Drum2756_1977-income": {
+      "page": 11,
+      "crop": [
+        58,
+        120,
+        750,
+        206
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "Sales and Other Income",
+          "$102,384,799",
+          "$92,567,110"
+        ],
+        [
+          "Cost and Expenses",
+          "",
+          ""
+        ],
+        [
+          "Cost of sales and expenses, before the undernoted",
+          "95,316,766",
+          "86,540,891"
+        ],
+        [
+          "Depreciation",
+          "969,025",
+          "904,943"
+        ],
+        [
+          "Interest on long-term debt",
+          "978,618",
+          "985,852"
+        ],
+        [
+          "Other interest",
+          "272,283",
+          "134,376"
+        ],
+        [
+          "",
+          "97,536,692",
+          "88,566,062"
+        ]
+      ],
+      "pngSha256": "2bc60c4b8c0b6c6a0b712356e06e129480cc933c623e365711cbb844c32cae9d"
+    },
+    "Drum2756_1977-funds": {
+      "page": 13,
+      "crop": [
+        52,
+        126,
+        758,
+        134
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Source of Funds",
+          "1977",
+          "1976"
+        ],
+        [
+          "Net earnings",
+          "$3,033,654",
+          "$2,218,657"
+        ],
+        [
+          "Depreciation",
+          "969,025",
+          "904,943"
+        ],
+        [
+          "Amortization of debenture issue expense",
+          "8,186",
+          "8,185"
+        ],
+        [
+          "Deferred income taxes",
+          "33,702",
+          "357,528"
+        ],
+        [
+          "Funds from operations",
+          "4,044,567",
+          "3,489,313"
+        ]
+      ],
+      "pngSha256": "34f5145403e665613c10cf629d9b73d8b9c3fe22d670571c72067718daed3e42"
+    },
+    "Page1628_1977-income": {
+      "page": 14,
+      "crop": [
+        48,
+        344,
+        1194,
+        272
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "INCOME",
+          "",
+          ""
+        ],
+        [
+          "Oil and gas sales, net of royalties",
+          "$1,918,000",
+          "$709,000"
+        ],
+        [
+          "Drilling arrangements and other fees",
+          "86,000",
+          "—"
+        ],
+        [
+          "Investment and other income",
+          "13,000",
+          "11,000"
+        ],
+        [
+          "",
+          "2,017,000",
+          "720,000"
+        ],
+        [
+          "EXPENSES",
+          "",
+          ""
+        ],
+        [
+          "Production",
+          "469,000",
+          "132,000"
+        ]
+      ],
+      "pngSha256": "743c9512b3799d335f2636fd2bed6defe65f31bfd1943a566ea03a80e1a4b480"
+    },
+    "Page1628_1977-funds": {
+      "page": 15,
+      "crop": [
+        44,
+        342,
+        1192,
+        254
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "SOURCES OF FUNDS",
+          "",
+          ""
+        ],
+        [
+          "Net income",
+          "$318,000",
+          "$7,000"
+        ],
+        [
+          "Charges to income not involving funds:",
+          "",
+          ""
+        ],
+        [
+          "Depreciation, depletion and amortization",
+          "462,000",
+          "227,000"
+        ],
+        [
+          "Deferred income taxes",
+          "269,000",
+          "44,000"
+        ],
+        [
+          "Funds generated from operations",
+          "1,049,000",
+          "278,000"
+        ],
+        [
+          "Proceeds from issuance of common shares",
+          "1,463,000",
+          "4,000"
+        ]
+      ],
+      "pngSha256": "3b00818ddd7b5671daf000150e617ddfc65a8bb3d7c4094207d9eed841702a9c"
+    },
+    "West2202_1977-income": {
+      "page": 7,
+      "crop": [
+        62,
+        312,
+        1206,
+        272
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "OPERATING REVENUES",
+          "",
+          "(Restated)"
+        ],
+        [
+          "Cost of sales — merchandise",
+          "$333,764",
+          "$296,821"
+        ],
+        [
+          "Contract drilling",
+          "83,370",
+          "56,197"
+        ],
+        [
+          "Oil and gas production",
+          "5,361",
+          "4,928"
+        ],
+        [
+          "",
+          "422,495",
+          "357,946"
+        ],
+        [
+          "COSTS AND EXPENSES",
+          "",
+          ""
+        ],
+        [
+          "Cost of sales — merchandise",
+          "271,205",
+          "236,242"
+        ]
+      ],
+      "pngSha256": "ccf401db1787c545d7cc1a13675486a4ac5cb3552300b3df985646470b4c9bf6"
+    },
+    "West2202_1977-funds": {
+      "page": 11,
+      "crop": [
+        58,
+        306,
+        1208,
+        330
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "",
+          "",
+          "(Restated)"
+        ],
+        [
+          "WORKING CAPITAL — OPENING BALANCE",
+          "$30,371",
+          "$31,351"
+        ],
+        [
+          "SOURCE OF FUNDS",
+          "",
+          ""
+        ],
+        [
+          "Net earnings before extraordinary items and minority interest",
+          "9,612",
+          "7,746"
+        ],
+        [
+          "Depreciation and depletion",
+          "8,969",
+          "6,790"
+        ],
+        [
+          "Deferred income tax",
+          "785",
+          "2,438"
+        ],
+        [
+          "Other",
+          "1,975",
+          "1,121"
+        ],
+        [
+          "",
+          "21,341",
+          "18,095"
+        ]
+      ],
+      "pngSha256": "d96ef0470214578636483c540fbc7d9314caf63470322038aea6c48b13e3ec38"
+    },
+    "Fede2310_1977-income": {
+      "page": 10,
+      "crop": [
+        44,
+        244,
+        1336,
+        452
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "Year ended December 31",
+          ""
+        ],
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "Net sales",
+          "$112,195,355",
+          "$106,928,849"
+        ],
+        [
+          "Income before deducting the undernoted items",
+          "$15,293,553",
+          "$16,958,104"
+        ],
+        [
+          "Deduct:",
+          "",
+          ""
+        ],
+        [
+          "Depreciation",
+          "1,659,568",
+          "1,971,750"
+        ],
+        [
+          "Interest on long-term debt",
+          "306,484",
+          "318,876"
+        ],
+        [
+          "Other interest",
+          "167,494",
+          "299,911"
+        ],
+        [
+          "",
+          "2,133,546",
+          "2,590,537"
+        ]
+      ],
+      "pngSha256": "e2e45fc5d6e71ed2e3fb35f4a525e9ff9682055b20ecf6f242dc02f62291953f"
+    },
+    "Fede2310_1977-funds": {
+      "page": 14,
+      "crop": [
+        32,
+        258,
+        1340,
+        368
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "Year ended December 31",
+          ""
+        ],
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "Source of working capital:",
+          "",
+          ""
+        ],
+        [
+          "Net income for the year",
+          "$8,008,353",
+          "$8,204,332"
+        ],
+        [
+          "Items not requiring working capital —",
+          "",
+          ""
+        ],
+        [
+          "Depreciation",
+          "1,659,568",
+          "1,971,750"
+        ],
+        [
+          "Deferred income taxes",
+          "343,176",
+          "508,430"
+        ],
+        [
+          "Minority share of profits",
+          "13,955",
+          "11,873"
+        ],
+        [
+          "Working capital provided from operations",
+          "10,025,052",
+          "10,696,385"
+        ]
+      ],
+      "pngSha256": "6d6ad488d31a12275c16677400b633d338a966ab5d58435cd416a93078d2a733"
+    },
+    "Guar1784_1977-income": {
+      "page": 9,
+      "crop": [
+        10,
+        194,
+        1156,
+        224
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "Revenue",
+          "",
+          "Reclassified (Note 9)"
+        ],
+        [
+          "Interest from mortgages and other loans",
+          "$98,182,000",
+          "$83,210,000"
+        ],
+        [
+          "Interest and dividends from securities and bank deposit receipts",
+          "20,266,000",
+          "18,856,000"
+        ],
+        [
+          "Real estate fees and commissions",
+          "4,147,000",
+          "3,631,000"
+        ],
+        [
+          "Other fees and commissions",
+          "8,900,000",
+          "9,045,000"
+        ],
+        [
+          "",
+          "131,495,000",
+          "114,742,000"
+        ]
+      ],
+      "pngSha256": "593570a0108298b58b6d5b84a54cc322d5a154b2d380bdf072801f1eaa5f37ab"
+    },
+    "Guar1784_1977-funds": {
+      "page": 12,
+      "crop": [
+        120,
+        196,
+        1162,
+        232
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "Source of Funds",
+          "",
+          ""
+        ],
+        [
+          "Operations:",
+          "",
+          ""
+        ],
+        [
+          "Net profit",
+          "$4,354,000",
+          "$1,963,000"
+        ],
+        [
+          "Add non cash items:",
+          "",
+          ""
+        ],
+        [
+          "Depreciation and amortization",
+          "582,000",
+          "469,000"
+        ],
+        [
+          "Deferred income taxes",
+          "2,355,000",
+          "544,000"
+        ],
+        [
+          "",
+          "7,291,000",
+          "2,976,000"
+        ]
+      ],
+      "pngSha256": "c5845e9920f12394cbb859d54a9a558058a9dadc50602de7809a8ae9b6246679"
+    },
+    "Plac1853_1977-income": {
+      "page": 23,
+      "crop": [
+        50,
+        310,
+        1152,
+        376
+      ],
+      "dpi": 160,
+      "headerRows": 3,
+      "cells": [
+        [
+          "",
+          "Years ended December 31,",
+          ""
+        ],
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "",
+          "(in thousands)",
+          ""
+        ],
+        [
+          "REVENUES:",
+          "",
+          ""
+        ],
+        [
+          "Sales",
+          "$177,100",
+          "$114,875"
+        ],
+        [
+          "Interest and other income",
+          "7,691",
+          "6,073"
+        ],
+        [
+          "",
+          "184,791",
+          "120,948"
+        ],
+        [
+          "EXPENSES:",
+          "",
+          ""
+        ],
+        [
+          "Cost of sales",
+          "112,746",
+          "81,053"
+        ],
+        [
+          "Depreciation",
+          "9,511",
+          "8,252"
+        ]
+      ],
+      "pngSha256": "e52c4482c9f776ffda7220ec50d0250b535ef3d3999dd195a07ec740de8d2610"
+    },
+    "Plac1853_1977-funds": {
+      "page": 26,
+      "crop": [
+        68,
+        310,
+        1156,
+        338
+      ],
+      "dpi": 160,
+      "headerRows": 3,
+      "cells": [
+        [
+          "",
+          "Years ended December 31,",
+          ""
+        ],
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "",
+          "(in thousands)",
+          ""
+        ],
+        [
+          "FINANCIAL RESOURCES WERE PROVIDED BY:",
+          "",
+          ""
+        ],
+        [
+          "Net earnings",
+          "$20,753",
+          "$17,960"
+        ],
+        [
+          "Add (deduct) items not involving working capital —",
+          "",
+          ""
+        ],
+        [
+          "Depreciation and depletion",
+          "14,248",
+          "9,377"
+        ],
+        [
+          "Unproductive oil and gas properties expensed",
+          "1,647",
+          "—"
+        ],
+        [
+          "Deferred income and resource taxes",
+          "2,306",
+          "1,116"
+        ],
+        [
+          "Minority interests in (losses) earnings of subsidiaries",
+          "(40)",
+          "265"
+        ],
+        [
+          "Total from operations",
+          "38,914",
+          "28,718"
+        ]
+      ],
+      "pngSha256": "85877a5fd3550b4242e12925fe06f4c9ca466c3d959a26b7a29127af3a6f4bc6"
+    },
+    "Cana1631_1977-income": {
+      "page": 14,
+      "crop": [
+        86,
+        368,
+        1150,
+        228
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "Operating Revenue",
+          "",
+          ""
+        ],
+        [
+          "Sales",
+          "268,964",
+          "256,067"
+        ],
+        [
+          "Income from limited term oil and gas leases",
+          "592",
+          "2,770"
+        ],
+        [
+          "Interest and other income",
+          "3,389",
+          "3,819"
+        ],
+        [
+          "",
+          "272,945",
+          "262,656"
+        ]
+      ],
+      "pngSha256": "903da1d0deddd11d106d7139f52e512a4ba0676bf40048acbc1e4cb17694733e"
+    },
+    "Cana1631_1977-funds": {
+      "page": 15,
+      "crop": [
+        88,
+        382,
+        1134,
+        260
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "Source of Funds",
+          "",
+          ""
+        ],
+        [
+          "Provided from operations",
+          "13,962",
+          "15,736"
+        ],
+        [
+          "Disposal of fixed and other assets",
+          "7,449",
+          "1,493"
+        ],
+        [
+          "Additional long-term debt",
+          "283",
+          "6,395"
+        ],
+        [
+          "Contributions in aid of construction",
+          "1,156",
+          "1,864"
+        ],
+        [
+          "Other",
+          "632",
+          "—"
+        ],
+        [
+          "",
+          "23,482",
+          "25,488"
+        ]
+      ],
+      "pngSha256": "3b62fbc3d9cd3657fa0b3a2bbeeddbaa1ddecb8fe1a9503fb0c8bd765b275609"
+    },
+    "Witc0805_1977-income": {
+      "page": 16,
+      "crop": [
+        12,
+        188,
+        1408,
+        368
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "For the years ended December 31",
+          "1977",
+          "1976"
+        ],
+        [
+          "Net Sales and Other Income:",
+          "",
+          ""
+        ],
+        [
+          "Net sales",
+          "$632,412,000",
+          "$565,958,000"
+        ],
+        [
+          "Interest",
+          "1,484,000",
+          "1,400,000"
+        ],
+        [
+          "Miscellaneous—net",
+          "1,409,000",
+          "1,020,000"
+        ],
+        [
+          "Total",
+          "635,305,000",
+          "568,378,000"
+        ],
+        [
+          "Costs and Expenses:",
+          "",
+          ""
+        ],
+        [
+          "Cost of goods sold",
+          "513,646,000",
+          "456,845,000"
+        ]
+      ],
+      "pngSha256": "ec7527d9f7824624a236287a48dff69ebf4b88ca2abda2500630a67a555b7393"
+    },
+    "Witc0805_1977-funds": {
+      "page": 19,
+      "crop": [
+        8,
+        194,
+        1426,
+        250
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "For the years ended December 31",
+          "1977",
+          "1976"
+        ],
+        [
+          "Sources of Working Capital:",
+          "",
+          ""
+        ],
+        [
+          "Net income",
+          "$24,643,000",
+          "$23,062,000"
+        ],
+        [
+          "Depreciation, depletion and amortization",
+          "17,329,000",
+          "15,151,000"
+        ],
+        [
+          "Other items not affecting working capital",
+          "2,472,000",
+          "2,589,000"
+        ],
+        [
+          "Working Capital Provided from Operations",
+          "44,444,000",
+          "40,802,000"
+        ],
+        [
+          "Additional long-term debt",
+          "1,511,000",
+          "719,000"
+        ]
+      ],
+      "pngSha256": "10280f692d14e3b9b9dc1b21107a392c06a89b821c53f417127fcb95bd6f8998"
+    },
+    "Bank2740_1977-assets": {
+      "page": 4,
+      "crop": [
+        64,
+        338,
+        1106,
+        216
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "CURRENT:",
+          "",
+          ""
+        ],
+        [
+          "Cash",
+          "$3,987",
+          "$1,889"
+        ],
+        [
+          "Accounts receivable",
+          "",
+          "134,480"
+        ],
+        [
+          "",
+          "3,987",
+          "136,369"
+        ]
+      ],
+      "pngSha256": "2f1888c84b79a03b872497c9793f33c6c0cd321e7ad9bad3c321d1eee948fa79"
+    },
+    "Bank2740_1977-funds": {
+      "page": 7,
+      "crop": [
+        96,
+        356,
+        1062,
+        370
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "SOURCE OF FUNDS:",
+          "",
+          ""
+        ],
+        [
+          "Proceeds from sale of gas property (Note 6)",
+          "",
+          "$400,000"
+        ],
+        [
+          "APPLICATION OF FUNDS:",
+          "",
+          ""
+        ],
+        [
+          "Deferred exploration and development expenditures",
+          "",
+          "4,265"
+        ],
+        [
+          "Deferred administration expenditures",
+          "$228,375",
+          "242,990"
+        ],
+        [
+          "",
+          "228,375",
+          "247,255"
+        ],
+        [
+          "INCREASE (DECREASE) IN WORKING CAPITAL DEFICIENCY",
+          "228,375",
+          "(152,745)"
+        ]
+      ],
+      "pngSha256": "2f87e97deb5d26a0acee5cba9aaed61079595ab84e00e466d3eab1670398c0b2"
+    },
+    "Dove2291_1977-income": {
+      "page": 7,
+      "crop": [
+        46,
+        208,
+        1214,
+        286
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "Year Ended December 31",
+          ""
+        ],
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "Sales (Note 6)",
+          "$37,097,127",
+          "$36,042,559"
+        ],
+        [
+          "Cost of sales",
+          "31,165,285",
+          "30,270,454"
+        ],
+        [
+          "Gross margin",
+          "5,931,842",
+          "5,772,105"
+        ],
+        [
+          "Selling, general and administrative expenses",
+          "3,563,579",
+          "3,300,173"
+        ],
+        [
+          "Income before taxes",
+          "2,368,263",
+          "2,471,932"
+        ]
+      ],
+      "pngSha256": "b98137611341f760479afb2bcfce056fecf29513286ca8a7bc4b8acc7c8f54b4"
+    },
+    "Dove2291_1977-funds": {
+      "page": 8,
+      "crop": [
+        36,
+        262,
+        1216,
+        418
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "Year Ended December 31",
+          ""
+        ],
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "Financial resources were provided by:",
+          "",
+          ""
+        ],
+        [
+          "Net income for the year",
+          "$1,491,263",
+          "$1,428,932"
+        ],
+        [
+          "Charges not requiring a current outlay —",
+          "",
+          ""
+        ],
+        [
+          "Depreciation",
+          "589,470",
+          "567,920"
+        ],
+        [
+          "Deferred income taxes",
+          "—",
+          "83,000"
+        ],
+        [
+          "Amortization of excess of cost of investment in subsidiary over net assets acquired",
+          "6,989",
+          "6,989"
+        ],
+        [
+          "Provided by operations",
+          "2,087,722",
+          "2,086,841"
+        ]
+      ],
+      "pngSha256": "dbd6b5639f5678fb15e6dba774f9d295d23100ee2e22cd8d36d408c5e6422cfc"
+    },
+    "Conu1507_1977-income": {
+      "page": 6,
+      "crop": [
+        50,
+        260,
+        1160,
+        290
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "REVENUE",
+          "$3,651,998",
+          "$3,241,946"
+        ],
+        [
+          "COSTS AND EXPENSES",
+          "",
+          ""
+        ],
+        [
+          "Cost of sales and operating",
+          "2,350,001",
+          "2,032,311"
+        ],
+        [
+          "General and administrative",
+          "969,021",
+          "854,548"
+        ],
+        [
+          "Write-down and abandonment of properties",
+          "329,517",
+          "—"
+        ],
+        [
+          "Depreciation and depletion",
+          "159,030",
+          "109,824"
+        ]
+      ],
+      "pngSha256": "4a9cce67c4a9f58f25568de1581f85ca6174c05c0b80ae8086278aa3dc0c8f5b"
+    },
+    "Conu1507_1977-funds": {
+      "page": 7,
+      "crop": [
+        46,
+        778,
+        1164,
+        320
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "WORKING CAPITAL DERIVED FROM",
+          "",
+          ""
+        ],
+        [
+          "Operations",
+          "",
+          ""
+        ],
+        [
+          "Continuing operations",
+          "$290,987",
+          "$301,006"
+        ],
+        [
+          "Discontinued operations",
+          "(200,000)",
+          "(97,184)"
+        ],
+        [
+          "",
+          "90,987",
+          "203,822"
+        ],
+        [
+          "Gain on sale of marketable securities",
+          "475,000",
+          "—"
+        ],
+        [
+          "Proceeds on sale of fixed assets",
+          "18,028",
+          "530,108"
+        ]
+      ],
+      "pngSha256": "1711ef4ab215ab4e99cee971b287c39b83afc508d7d620c7d3b3a57141403e13"
+    },
+    "Gens1809_1977-income": {
+      "page": 37,
+      "crop": [
+        210,
+        196,
+        1064,
+        380
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "labelColumns": 2,
+      "cells": [
+        [
+          "",
+          "NOTE REFERENCE",
+          "1977",
+          "1976"
+        ],
+        [
+          "Revenues",
+          "",
+          "1,039,327",
+          "888,349"
+        ],
+        [
+          "Costs and Expenses",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Cost of sales and services",
+          "",
+          "735,190",
+          "631,087"
+        ],
+        [
+          "Selling, general and administrative",
+          "",
+          "98,986",
+          "81,922"
+        ],
+        [
+          "Depreciation, depletion and amortization",
+          "",
+          "34,701",
+          "32,328"
+        ],
+        [
+          "Interest on long-term debt",
+          "",
+          "30,711",
+          "27,549"
+        ]
+      ],
+      "pngSha256": "5aeae9abb6e0039c29957ffedf4ac6ea275f1c1ae740fe08cafc5501b4cbf99f"
+    },
+    "Gens1809_1977-funds": {
+      "page": 40,
+      "crop": [
+        220,
+        192,
+        1068,
+        330
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "labelColumns": 2,
+      "cells": [
+        [
+          "",
+          "NOTE REFERENCE",
+          "1977",
+          "1976"
+        ],
+        [
+          "",
+          "13",
+          "",
+          "(restated)"
+        ],
+        [
+          "Source of Funds",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Net income for the year",
+          "",
+          "64,430",
+          "55,701"
+        ],
+        [
+          "Items not affecting funds",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Depreciation, depletion and amortization",
+          "",
+          "34,701",
+          "32,328"
+        ],
+        [
+          "Deferred income taxes",
+          "11",
+          "10,900",
+          "10,200"
+        ],
+        [
+          "Other",
+          "",
+          "(1,436)",
+          "(4,398)"
+        ],
+        [
+          "Funds from operations",
+          "",
+          "108,595",
+          "93,831"
+        ]
+      ],
+      "pngSha256": "46ffb3fd8ccaad925f3a69669b11646d48b2c7465dd1b54a627f989009eec60c"
+    },
+    "Camp2802_1977-income": {
+      "page": 11,
+      "crop": [
+        354,
+        84,
+        906,
+        342
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "",
+          "(in thousands)",
+          ""
+        ],
+        [
+          "Revenue (note 2)",
+          "$170,917",
+          "173,601"
+        ],
+        [
+          "Expenses (note 2):",
+          "",
+          ""
+        ],
+        [
+          "Cost of sales",
+          "126,453",
+          "126,236"
+        ],
+        [
+          "Financing",
+          "24,891",
+          "23,216"
+        ],
+        [
+          "General and administrative",
+          "12,022",
+          "10,923"
+        ],
+        [
+          "Depreciation and amortization",
+          "5,315",
+          "5,063"
+        ],
+        [
+          "",
+          "168,681",
+          "165,438"
+        ]
+      ],
+      "pngSha256": "e18d4632903524c3154fa3304eb4663257cb528fd0efd638ecd884c3f7fa4eee"
+    },
+    "Camp2802_1977-funds": {
+      "page": 13,
+      "crop": [
+        354,
+        88,
+        910,
+        250
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "",
+          "(in thousands)",
+          ""
+        ],
+        [
+          "Financial resources provided by:",
+          "",
+          ""
+        ],
+        [
+          "Operations",
+          "$9,481",
+          "12,488"
+        ],
+        [
+          "Proceeds of issue of long-term debt",
+          "156,131",
+          "72,961"
+        ],
+        [
+          "Proceeds of project fund",
+          "20,719",
+          "—"
+        ],
+        [
+          "Proceeds of capital stock issued",
+          "8,171",
+          "—"
+        ],
+        [
+          "Decrease (increase) in inventories",
+          "7,040",
+          "(2,192)"
+        ]
+      ],
+      "pngSha256": "0914546edf1c81741d052b5f282aeb1e6d96db3183b8f72ca634519a39801219"
+    }
+  },
+  "lockSha256": "bced5bfcb47c493a650d75fc69af51c794ab837814f5948b6e4ee5a3b44245bb"
+}

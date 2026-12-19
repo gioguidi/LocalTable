@@ -8,7 +8,7 @@ from finance_amounts import (
     _RATE_LABEL, _STATEMENT, _SYMBOLS, _US_GROUPED, _VALUE_LABEL, _numeric_text, _units,
 )
 from finance_relations import (
-    balance, convention, relations, _NON_AMOUNT, _ROLE, _YEAR, _evaluate, _header_index,
+    balance, convention, relations, row_totals, _NON_AMOUNT, _ROLE, _YEAR, _evaluate, _header_index,
     _same_attribution, _year_heading,
 )
 from finance_formats import hints, infer, _context, _masked_blocks, _unit_layout, _us_context
@@ -184,6 +184,10 @@ def validate_converted(cells, values, percent, numbers, block_heights=None, reda
         cache = {}
         warnings = _conversion_warnings(rows,values[offset:offset+len(rows)],
                                         percent[offset:offset+len(rows)],numbers,ids,header)
+        if numbers == AUTO and inferred:
+            proposed = inferred.get("groupingReview",{}).get(offset)
+            if proposed:
+                warnings["groupingReview"] = proposed
         mixed = {tuple(point) for point in warnings["mixedCurrency"]}
 
         def reading(r,c):
@@ -213,8 +217,16 @@ def validate_converted(cells, values, percent, numbers, block_heights=None, reda
 
         equations = () if numbers == "text" else relations(rows,{r for r,c in masked})
         report = _report(equations,evaluate)
+        # Supplemental checks cannot change a reading, its scale, or
+        # supply evidence for an automatic write.
+        if numbers != "text" and not masked:
+            totals = _report(row_totals(rows,header), lambda eq: _evaluate(eq,reading))
+            for key in ("exact","rounded","different"):
+                report[key] += totals[key]
+            report["issues"] = (report["issues"] + totals["issues"])[:8]
         report.update(warnings)
-        if numbers == AUTO and inferred and not report["different"] and not mixed and not warnings["mixedPercent"]:
+        if (numbers == AUTO and inferred and not report["different"] and not mixed
+                and not warnings["mixedPercent"] and not warnings.get("groupingReview")):
             grouped = _grouped_amounts(rows,header,offset,inferred,values,percent,warnings)
             if grouped:
                 report["groupedUS"] = grouped

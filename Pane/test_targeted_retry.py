@@ -10,6 +10,7 @@ PANE = Path(__file__).resolve().parent
 sys.path[:0] = [str(PANE), str(PANE.parent / "dist/pane/stage/ocr-vendor")]
 import ocr_crops as crops
 import ocr_verification as verify
+import second_reader as reader
 from PIL import Image
 
 
@@ -259,6 +260,83 @@ class VerificationTests(unittest.TestCase):
                 noise.paste(20,region)
                 self.assertIsNone(crops.confirmed_dash(None,noise,box))
             ocr.assert_not_called()
+
+
+class GridReviewTests(unittest.TestCase):
+    def sample(self, secondary="Ja", side="left"):
+        pixels = Image.new("L", (80, 28), 245)
+        pixels.paste(50, (24, 6, 34, 21))
+        if side:
+            x = 2 if side == "left" else 76
+            pixels.paste(10, (x, 0, x+2, 28))
+        table = {"cells":[["Item", "Count"], ["A", "43"]]}
+        result = {"checks":[["Item", "Count"], ["A", secondary]], "decisions":{"1:1":decision("43")},
+                  "snippets":{"1:1":"data:image/png;base64," + crops.encode(pixels)}}
+        return table, result
+
+    def test_two_strong_votes_support_only_the_unchanged_reading(self):
+        for secondary in ("Ja", "| 43", "[43", "|43"):
+            table, result = self.sample(secondary)
+            expected = copy.deepcopy(result)
+            expected["decisions"]["1:1"].update(reviewRepeat="43", passes=3)
+            with patch.object(crops, "line_reader"), patch.object(
+                    crops, "recognize", side_effect=[("43", 85), ("43", 92)]) as ocr:
+                allowance = [1, .8]
+                verify.review_grid_amounts([table], [result], time.monotonic()+5, allowance)
+                self.assertEqual(result, expected)
+                self.assertEqual(allowance[0], 0)
+                self.assertNotEqual(*(call.args[1].size for call in ocr.call_args_list))
+        for votes in ([("43", 84), ("43", 99)], [("48", 99), ("43", 90)], [(None, 0), ("43", 90)]):
+            table, result = self.sample()
+            with patch.object(crops, "line_reader"), patch.object(crops, "recognize", side_effect=votes):
+                verify.review_grid_amounts([table], [result], time.monotonic()+5, [1, .8])
+                self.assertNotIn("reviewRepeat", result["decisions"]["1:1"])
+
+    def test_grid_reviews_require_physical_rules_and_no_conflicting_evidence(self):
+        for secondary, side in (("ja", None), ("[43", "right"), ("|43", "right"), ("43 |", "left")):
+            self.assertFalse(list(verify._grid_reviews(*self.sample(secondary, side), time.monotonic()+5)))
+        for a, b in [("43", ""), ("43", "|"), ("43", "USD"), ("43", "43%"), ("43", "|-43"),
+                     ("43", "|143"), ("043", "ja"), ("(43)", "ja"), ("4", "[4"), ("43", "[43]")]:
+            self.assertFalse(verify._review_pair(a, b))
+        for key in ("signRetry", "targetedRetry", "separatorRetry", "previousCheck", "contested"):
+            table, result = self.sample()
+            result["decisions"]["1:1"][key] = True
+            self.assertFalse(list(verify._grid_reviews(table, result, time.monotonic()+5)))
+        for votes, extra in [([("45", 85)], None), ([], "4.3")]:
+            item, _ = apply("43", "Ja", votes, extra)
+            self.assertTrue(item["reviewConflict"])
+
+    def test_prior_number_or_separator_disagreement_blocks_new_evidence(self):
+        for alternate, score, extra, blocked in [
+                ("4.3", 85, {}, True), ("48", 95, {}, True), ("| 43", 90, {}, False),
+                ("", 0, {"1:1":"−43"}, True), ("43", 88, {"1:1":"43"}, False)]:
+            table, result = self.sample()
+            result["decisions"] = reader._decisions(
+                table, result["checks"], [(1, 1, (48, alternate, score))], extra, set(), {}, {})
+            self.assertEqual(bool(result["decisions"]["1:1"].get("reviewConflict")), blocked)
+            self.assertEqual(bool(list(verify._grid_reviews(table, result, time.monotonic()+5))), not blocked)
+
+    def test_no_review_on_incomplete_or_recovered_tables_or_exhausted_budget(self):
+        table, result = self.sample()
+        later = time.monotonic()+5
+        with patch.object(crops, "line_reader") as reader:
+            for key in ("fallback", "estimated", "recovered", "layoutWarning"):
+                verify.review_grid_amounts([{**table, key:True}], [result], later, [1, .8])
+            verify.review_grid_amounts([table]*2, [result]*2, later, [1, .8])
+            verify.review_grid_amounts([table], [dict(result, redacted=["0:1"])], later, [1, .8])
+            for until, budget in [(0, [1, .8]), (later, [0, .8]), (later, [1, .01])]:
+                verify.review_grid_amounts([table], [result], until, budget)
+            result["checks"][0][1] = None
+            verify.review_grid_amounts([table], [result], later, [1, .8])
+            reader.assert_not_called()
+
+    def test_optional_review_failure_keeps_the_original_decision(self):
+        table, result = self.sample()
+        before = copy.deepcopy(result)
+        with patch.object(crops, "line_reader"), patch.object(crops, "recognize",
+                side_effect=[("43", 96), RuntimeError("no reader")]):
+            verify.review_grid_amounts([table], [result], time.monotonic()+5, [1, .8])
+        self.assertEqual(result, before)
 
 
 if __name__=="__main__":

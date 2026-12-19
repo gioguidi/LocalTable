@@ -180,7 +180,7 @@ def _trim_leaders(image,rows,bounds):
             bounds[i][0][2] = cut
 
 
-def _empty_value_region(image,previous,height,hyphen):
+def _empty_value_region(image, previous, height, hyphen, *, annual=False):
     """A missed digit on the preceding line must not disappear into a label."""
     _,top,left,bottom = previous[0]
     if fast_layout.redacted(image,[left,top,image.width,bottom]):
@@ -189,6 +189,13 @@ def _empty_value_region(image,previous,height,hyphen):
     rect = strip.getbbox()
     if not rect:
         return True
+    # A crop can start on the last pixel or two of the preceding line.
+    # Require every tiny fragment to continue directly from above. A
+    # separate dot, sign or horizontal rule still blocks the merge.
+    if annual and top >= 2 and rect[1] == 0 and rect[3] <= min(2, .1*height):
+        above = image.crop((left, top-2, image.width, top)).point(lambda p: int(p < 140))
+        return all(r-l < .25*height and all(above.crop((l, 0, r, 2)).getprojection()[1])
+                   for l, r in fast_layout._runs(strip.getprojection()[0]))
     # A wide dash in the label can extend a few pixels across the boundary.
     return (hyphen and rect[0]==0 and rect[2]<.45*height and rect[3]-rect[1] < .20*height
             and image.crop((left-1,top+rect[1],left,top+rect[3])).getextrema()[0]<140)
@@ -225,7 +232,7 @@ def _join_wrapped(image, rows, bounds, original, height, *, annual=False):
             else:
                 continues = b[:1].islower() and (hyphen or a.count("(") > a.count(")")
                                                  or any(joined == old[0] for old in original))
-            if (continues and _empty_value_region(image, boxes[-1], height, hyphen)
+            if (continues and _empty_value_region(image, boxes[-1], height, hyphen, annual=annual)
                     and not fast_layout.redacted(image, boxes[-1][0])
                     and not fast_layout.redacted(image, crops[0])):
                 row[0] = joined
@@ -444,8 +451,47 @@ def _shared_caption(rows, boxes, lines):
     return [unit, title] + [""] * rest, [[left, top, edge, bottom], [edge, top, right, bottom]] + [None] * rest
 
 
+def _split_sections(image, rows, boxes, start, request):
+    """A section ending in a colon can share a native cell with its first item."""
+    lines, rects = request["lines"], request.get("lineRects", [])
+    if len(lines) != len(rects):
+        return
+    for i in reversed(range(start, len(rows))):
+        row, band = rows[i], boxes[i]
+        if ": " not in row[0] or not all(band) or not all(re.search(r"[0-9]", s) for s in row[1:]):
+            continue
+        left, top, right, bottom = band[0]
+        parts = sorted((y, s, rect) for (s, x, y), rect in zip(lines, rects)
+                       if left <= x < right and top <= y < bottom)
+        if len(parts) != 2:
+            continue
+        (cy, title, a), (y, item, b) = parts
+        height = b[3] - b[1]
+        if (title + " " + item != row[0] or not title.endswith(":") or not title[:1].isupper()
+                or not item[:1].isupper() or a[3] >= b[1] or b[0]-a[0] < .5*height):
+            continue
+        cut = (a[3] + b[1]) // 2
+        # Every value belongs to the indented line. Keep those crops exactly
+        # as they were and give only the printed heading its own new cell.
+        heading = [left, top, right, cut]
+        if (not cy < cut < y or not _empty_value_region(image, [heading], height, False)
+                or image.crop(tuple(heading)).getextrema()[0] >= 140):
+            continue
+
+        def on_item_line(value, crop):
+            l, t, r, end = crop
+            hits = [(s, sy) for s, x, sy in lines if l <= x < r and t <= sy < end]
+            return len(hits) == 1 and hits[0][0] == value and abs(hits[0][1]-y) < .5*height
+
+        if not all(on_item_line(value, crop) for value, crop in zip(row[1:], band[1:])):
+            continue
+        row[0], band[0][1] = item, cut
+        rows.insert(i, [title] + [""]*(len(row)-1))
+        boxes.insert(i, [heading] + [None]*(len(row)-1))
+
+
 def refine_periods(image, request, tables):
-    """Join text only on a single annual statement with repeated populated columns."""
+    """Repair labels only on one annual statement with repeated populated columns."""
     lines = request.get("lines", [])
     if (len(tables) != 1 or len(request.get("tables", [])) > 1 or request.get("factor", 1) != 1
             or not 8 <= len(lines) <= 600 or tables[0].get("fallback") or tables[0].get("_headerParts")):
@@ -453,11 +499,15 @@ def refine_periods(image, request, tables):
     table = tables[0]
     rows, boxes = table["cells"], table.get("boxes", [])
     if (not 5 <= len(rows) <= 100 or not 3 <= len(rows[0]) <= 6 or not boxes or len(rows) != len(boxes)
-            or any(len(row) != len(rows[0]) or not band or not band[0] or len(band) != len(row)
+            or any(len(row) != len(rows[0]) or not band or len(band) != len(row)
                    for row, band in zip(rows, boxes))):
         return
     year = next((i for i, row in enumerate(rows[:3]) if all(_YEAR.fullmatch(s) for s in row[1:])), None)
-    if year is None or not all(boxes[year]):
+    if year is None or not all(boxes[year][1:]):
+        return
+    # A blank native corner may span both a caption row and its years.
+    if any(not band[0] and not (i == year == 1 and not rows[i][0] and boxes[0][0]
+                                and boxes[0][0][3] >= boxes[i][1][3]) for i, band in enumerate(boxes)):
         return
     years = [int(s[:4]) for s in rows[year][1:]]
     step = years[1] - years[0]
@@ -475,16 +525,24 @@ def refine_periods(image, request, tables):
     cells = [row[:] for row in rows]
     bounds = [[b[:] if b else None for b in row] for row in boxes]
     cells[start:], bounds[start:] = _join_wrapped(image, cells[start:], bounds[start:], [], height, annual=True)
+    _split_sections(image, cells, bounds, start, request)
     caption = _shared_caption(cells, bounds, lines) if year == 2 else None
     if caption:
         cells[:2], bounds[:2] = [caption[0]], [caption[1]]
     if len(cells) == len(rows):
         return
+    return reviewed_grid(image, request, table, cells, bounds)
+
+
+def reviewed_grid(image, request, table, cells, bounds):
+    """Verify that the replacement still accounts for every observation and mask."""
+    boxes, lines = table["boxes"], request["lines"]
     # No OCR line may disappear or move into two cells. Check the original
     # masks too, since a larger crop can join a censor bar to adjacent ink.
     grids = [boxes, bounds] + [t.get("boxes") or [] for t in request.get("tables", [])]
     areas = [b for grid in grids for row in grid for b in row if b]
-    if (not _covered(bounds, lines)
+    if (len(cells) > 100 or not _covered(bounds, lines)
+            or any(not (0 <= l < r <= image.width and 0 <= t < b <= image.height) for l, t, r, b in areas)
             or sum((r-l)*(b-t) for l, t, r, b in areas) > 6*image.width*image.height
             or any(fast_layout.redacted(image, b) for b in areas)):
         return

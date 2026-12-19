@@ -444,6 +444,82 @@ class StatementFormatTests(unittest.TestCase):
         return validate_converted(rows,values,[[False]*len(row) for row in rows],AUTO,
                                   inferred=hints(rows,None))[0]
 
+    def test_grouped_draft_is_block_local_and_never_corroboration(self):
+        pairs = [["Zone","Fee"],["A","6,325"],["B","5,470"],["C","4,615"],["D","3,710"]]
+        stacked = [["Item","Code"],["One","0123"],["",""]] + pairs
+        inferred = hints(stacked,[2,5])
+        points = [[r,1] for r in range(1,5)]
+        self.assertEqual(inferred["groupingReview"], {3:points})
+        self.assertEqual([line[1] for line in inferred["rowModes"][4:]], [US]*4)
+        converted = [row[:] for row in stacked]
+        for r,c in points:
+            converted[3+r][c] = int(pairs[r][c].replace(",",""))
+        for mode in (AUTO,IT,US,"text"):
+            a,b = validate_converted(stacked,converted,[[False]*2]*8,mode,[2,5],inferred=inferred)
+            self.assertFalse(a.get("groupingReview"))
+            self.assertEqual(b.get("groupingReview"),points if mode==AUTO else None)
+            self.assertFalse(b.get("balanced") or b.get("groupedUS"))
+        self.assertNotIn("groupingReview", hints(pairs+[["E",""]],None,[["5:1"]]))
+        self.assertNotIn("groupingReview",hints([["Group","Fees (USD millions)"]]+pairs[1:],None))
+        for raw in ("8,40","9.90","EUR 8,500","8,500%"):
+            self.assertNotIn("groupingReview", hints(pairs+[["E",raw]],None),raw)
+        self.assertNotIn([5,1],hints(pairs+[["E","| 9,745"]],None).get("groupingReview",{}).get(0,[]))
+
+    def test_annual_draft_needs_multiple_distinct_matching_rows(self):
+        body = [[letter,f"{i},240",f"{i},550"] for i,letter in enumerate("ABCDE",1)]
+        def reviewed(title,rows):
+            return hints([title]+rows,None).get("groupingReview",{}).get(0,[])
+        years = ["Region","2019","2020"]
+        self.assertEqual(len(reviewed(years,body)),10)
+        for other in ("Weight (kg)","Exchange rates","IDs","SKU","EUR","Yields","Price per unit"):
+            self.assertFalse(reviewed([other]+years[1:],body),other)
+        self.assertFalse(reviewed(["Zone","2019","2019"],body))
+        self.assertFalse(reviewed(years,body[:-1]))
+        self.assertFalse(reviewed(years,body[:-1]+[["E","8,551","4,280"]]))
+        self.assertFalse(reviewed(years,body[:-1]+[["EUR/USD","8,550","4,280"]]))
+
+    def test_suggested_amounts_cannot_resolve_a_margin(self):
+        rows = [["Region","2019","2020"],["A","1,240","1,550"],["B","2,240","2,550"],
+                ["C","3,240","3,550"],["Sales","6,220","7,230"],["Cost of sales","1,220","2,220"],
+                ["Gross margin","5,000","5,010"]]
+        inferred = hints(rows,None)
+        self.assertEqual(len(inferred["groupingReview"][0]),10)
+        self.assertEqual(inferred["rowModes"][-1],[AUTO]*3)
+
+    def test_horizontal_checks_keep_rounding_and_conflicts_separate(self):
+        rows = [["Region","West","East","Total"],["A",20,30,50],["B",30,20,51],
+                ["C",10,30,45],["D","",20,20]]
+        def check(values):
+            return self.report([list(map(str,row)) for row in values],values)
+        result = check(rows)
+        self.assertEqual([result[k] for k in ("exact","rounded","different")],[1,1,1])
+        self.assertEqual(result["issues"],[[3,3]])
+        self.assertEqual(check([row+[""] for row in rows])["issues"],[[3,3]])
+        self.assertFalse(check([rows[0]+[""]]+[row+[42] for row in rows[1:]])["issues"])
+        self.assertFalse(result.get("balanced"))
+        for name in ("Margin","Unit price","ID","Weight","West","Subtotal",""):
+            result = check([["Group","West",name,"Total"]]+rows[1:])
+            self.assertFalse(result["exact"] or result["rounded"] or result["different"],name)
+
+        for table in ([["Line","A (millions)","B (thousands)","Total"],["Ohio",2,3,5]],
+                      [["Line","A","B","Total"],["EUR/USD",2,3,5]],
+                      [["Weight (kg)","North","South","Total"],["Ohio",2,3,5]]):
+            self.assertFalse(check(table)["exact"])
+
+    def test_row_sum_alone_cannot_set_scale_or_waive_confirmation(self):
+        rows = [["Region","First","Second","Row Total"],["A","1,205","2,863","4,068"],
+                ["B","2,502","3,356","5,858"],["C","4,076","3,706","7,782"]]
+        self.assertNotIn("groupingReview",hints(rows[:3],None))
+        self.assertNotIn("groupingReview",hints(rows[:3]+[rows[1]],None))
+        values = [rows[0]]+[[name]+[int(s.replace(",","")) for s in fields]
+                             for name,*fields in rows[1:]]
+        result = self.report(rows,values)
+        self.assertEqual(result["exact"],3)
+        self.assertEqual(len(result["groupingReview"]),9)
+        conflict = [["Item","Fees","Tuition","Total"]] + rows[1:] + [["D","5,010","6,990","12"]]
+        self.assertNotIn("groupingReview",hints(conflict,None))
+        self.assertFalse(result.get("balanced") or result.get("groupedUS"))
+
     def test_dollar_scale_needs_whole_amounts_and_distinct_periods(self):
         rows = [["USD millions","FY 2025","FY 2024"],["Cash","4,876","3,876"],
                 ["Land","1,005","(1,500)"],["Inventory","2,109","2,304"],

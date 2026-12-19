@@ -13,6 +13,19 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Version 2.5
+
+We collected 400 new public examples. Use the rebuild instructions for each dataset and verify each generated directory with `shasum -a 256 -c LOCK.sha256`. Keep these images, labels, and outputs in a separate directory for each release.
+
+| Group | Development | Blind test |
+| --- | ---: | ---: |
+| [financial](filings25/README.md) | 40 | 80 |
+| [scans](scans25/README.md) | 30 | 70 |
+| [photos](photos25/README.md) | 30 | 60 |
+| [textbook](photos25/README.md) | 30 | 60 |
+
+Use the [paired comparison commands](#version-23) with tags `v2.4.0` and `v2.5.0`. Run the four `-dev` groups separately from the four `-test` groups. The test compares both readers on the same 270 images at the original cell coordinates. For the 150 regression tables, use the **2.4 test inputs** with the same readers. Exclude the 2.4 reserve. See [what changed and where the reader still fails](../../docs/VALIDATION.md).
+
 ## Version 2.4
 
 The [filings](filings24/README.md), [scans of printed reports](scans24/README.md), and [photographs and textbooks](photos24/README.md) have 300 public tables in total.
@@ -26,7 +39,7 @@ The [filings](filings24/README.md), [scans of printed reports](scans24/README.md
 
 Use each set’s rebuild instructions and verify its `LOCK.sha256` before running recognition. The group names combine the input with `-dev`, `-test`, or `-reserve`. Keep the 2.4 inputs in a separate directory from earlier releases with the same group names. Follow the [commands below](#version-23) with tags v2.3.0 and v2.4.0, using only the four test groups for the comparison on 150 new tables. Run the development groups separately. Leave the reserve out of both comparisons.
 
-To reproduce the 165-table regression check, use the **2.3** test inputs and the same two versions. Read the [results and limitations](../../docs/VALIDATION.md) before comparing across sources. Amounts from the same statement often move together when a row shifts. A test used to refine the reader becomes development data for future versions.
+To reproduce the 165-table regression check, use the **2.3** test inputs and the same two versions. Read the [results and limitations](../../docs/VALIDATION-2.4.md) before comparing across sources. Amounts from the same statement often move together when a row shifts. A test used to refine the reader becomes development data for future versions.
 
 ## Version 2.3
 

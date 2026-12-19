@@ -130,7 +130,7 @@ export function needsReview(f) {
 // Stable order for worksheet highlights and for the key that binds a
 // manual confirmation to the same warning categories and coordinates.
 export const numericWarnings = Object.freeze([
-  "issues","caution","ambiguous","unconverted","mixedPercent","mixedCurrency","scaleRisk"
+  "issues","caution","ambiguous","unconverted","mixedPercent","mixedCurrency","scaleRisk","groupingReview"
 ]);
 
 // A header like "2024 2023" or a pair like "4,071 2,653" can mean two
@@ -361,27 +361,58 @@ function gridlineAmount(raw,value,percent,grouped,decimalColumn) {
   return typedFigure(raw,value,grouped);
 }
 
+// Only an unreadable crop or the exact same digits after an opening stroke.
+// Never overrule a sign, unit, missing-value marker, or alternative number.
+function supportedCrop(t,{r,c,chosen,second},headers,excluded,values) {
+  const token=second.replace(/[|\[ ]/g,"");
+  const noise=/^[A-Za-z|\[ ]{1,6}$/.test(second) && token.length<=3 && /[a-z]/.test(token) &&
+    !unit(token) && !headingUnits(token) && !/^(?:na|nil|nan)$/i.test(token);
+  const bracket=second==="["+chosen && /^[1-9]\d{1,7}$/.test(chosen);
+  return (noise || bracket) && (headers.has(c) ||
+    t.cells[r].some((s,i)=>i && i!==c && Number.isFinite(values?.[i]) && s && t.checks[r][i]===s &&
+      !t.decisions[coordinate(r,i)] && !excluded.has(coordinate(r,i))));
+}
+
 // A stroke touching a digit could be a 1. Require a separate row with
 // a detached line on the same side of the same column. This establishes
 // the border only. Each amount needs its own independent confirmation.
 function resolveGridlines(t,data,offset,grouped,excluded) {
   if (t.estimated || t.recovered || t.layoutWarning || t.edited?.size || t.masks.size) return;
-  const lines=t.flags.filter(f=>f.second?.includes("|") && f.vision && f.chosen===f.vision &&
-    !f.numberWarning && unchangedReading(t,f,true) && t.decisions[f.key].previousCheck===undefined &&
-    f.second.replace(/^\| ?| ?\|$/g,"")===f.vision);
+  const candidates=t.flags.filter(f=>f.vision && f.second && !f.numberWarning && (!f.r || f.chosen===f.vision) &&
+    (f.second.includes("|") || t.decisions?.[f.key]?.reviewRepeat) &&
+    unchangedReading(t,f,true) && t.decisions[f.key].previousCheck===undefined);
+  const lines=new Set(candidates.filter(f=>f.second.replace(/^\| ?| ?\|$/g,"")===f.vision));
   const left=new Map(), right=new Map(), decimal=new Map();
-  for (const {c,second} of lines) {
+  const headers=new Set();
+  for (const {r,c,chosen,vision,second} of lines) {
+    if (!r && (second.startsWith("| ") || second.endsWith(" |"))) headers.add(c);
+    if (chosen!==vision) continue;
     if (second.startsWith("| ")) left.set(c,(left.get(c)||0)+1);
     if (second.endsWith(" |")) right.set(c,(right.get(c)||0)+1);
   }
-  for (const f of lines) {
+  for (const f of candidates) {
     if (!f.r || f.resolution) continue;
     const {r,c,key,chosen,second}=f, d=t.decisions[key];
-    if (!(d.corroborated===true || d.cropConfirmed===true || d.cropRepeat===chosen) ||
-        (d.crossCheck && d.crossCheck!==chosen) || (d.cropRepeat && d.cropRepeat!==chosen)) continue;
+    if ((d.crossCheck && d.crossCheck!==chosen) || (d.cropRepeat && d.cropRepeat!==chosen)) continue;
+    // Two new crops can support a printed amount only after removing a
+    // measured border. Never transfer this evidence to the insertion gate.
+    const eligible=!d.reviewConflict && !d.targetedRetry && t.checkStatus==="complete" &&
+      /^(?:[1-9]\d{0,7}|[1-9]\d{0,2}(?:,\d{3}){1,3})(?:\.\d{1,2})?$/.test(chosen);
+    const cleanCrop=eligible && d.reviewRepeat===chosen;
+    if (!lines.has(f)) {
+      if (!cleanCrop || !supportedCrop(t,f,headers,excluded,data.values?.[r+offset])) continue;
+    } else {
+      // A second Vision pass alone cannot resolve a disagreement. For
+      // detached rules, the other reader must show the same amount and
+      // the same edge must be visible in a separate row.
+      const repeatedEdge=eligible && d.crossCheck===chosen && !/^\d$/.test(chosen) &&
+        ((second==="| "+chosen && left.get(c)>=2) || (second===chosen+" |" && right.get(c)>=2));
+      if (!(d.corroborated===true || d.cropConfirmed===true || d.cropRepeat===chosen ||
+            (cleanCrop && !/^\d$/.test(chosen)) || repeatedEdge)) continue;
+    }
     // Retain isolated strokes, single-digit identifiers, and any retry
     // with a history of different printed digits, signs, or units.
-    if (d.targetedRetry || /^\|\S|\S\|$/.test(second)) {
+    if (lines.has(f) && (d.targetedRetry || /^\|\S|\S\|$/.test(second))) {
       if (t.checkStatus!=="complete" || /^\d$/.test(chosen) ||
           (second.startsWith("|") && (left.get(c)||0)<=Number(second.startsWith("| "))) ||
           (second.endsWith("|") && (right.get(c)||0)<=Number(second.endsWith(" |")))) continue;
@@ -393,7 +424,9 @@ function resolveGridlines(t,data,offset,grouped,excluded) {
     if (!gridlineAmount(chosen,data.values?.[r+offset]?.[c],data.percent?.[r+offset]?.[c],
         grouped.has(key),decimal.get(c))) continue;
     f.gridline=true;
-    f.resolution="Two readers confirm this amount. The crop differs only by a vertical line at the cell edge.";
+    f.resolution=lines.has(f) ?
+      "Two readers confirm this amount. The crop differs only by a vertical line at the cell edge." :
+      "Two enlarged crops match the original amount after excluding the table border.";
   }
 }
 
@@ -791,6 +824,17 @@ export function assessment(t,beforeConversion=false) {
     !(beforeConversion && (t.decisions?.[f.key]?.corroborated || repeatedReading(t,f))));
   if (conflicts.some(f=>!corroboratedMark(t,f))) return ["review","The readers disagree on a figure or unit."];
   if (t.flags.some(f=>f.gridline)) return ["review","Check column alignment near vertical lines before inserting."];
+  // Both readers can drop the space in a mixed fraction or read a rule
+  // as part of a heading. Keep the text as printed in the preview.
+  for (const [r,row] of t.cells.entries()) {
+    for (const raw of row) {
+      const value=raw.trim();
+      if (/^[+−-]?\d+(?:\s+\d+)?\s*[/⁄]\s*\d+$/.test(value))
+        return ["review","Check the fraction or short date in row "+(r+1)+". A space may be missing."];
+      if (value.startsWith("|") || value.endsWith("|"))
+        return ["review","Check row "+(r+1)+". A table border may have been read as text."];
+    }
+  }
   if (conflicts.length) return ["check","Compare the highlighted cells with the source."];
   if (t.reused?.size || t.flags.some(needsReview)) return ["check","Yellow marks cells to check in Excel."];
   if (t.estimated) return ["check","The table layout was reconstructed."];

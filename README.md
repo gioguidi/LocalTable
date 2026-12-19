@@ -65,11 +65,11 @@ Check headings, units, signs, and totals before using the result. **Review choic
 
 ## Accuracy and speed
 
-On [150 new public tables](docs/VALIDATION.md), LocalTable 2.4 put **68.0% of amounts in the right cells**, up from 63.8% in 2.3. Digital financial statements and textbook exercises improved. Photos and historical scans showed no gain. Only 24 of 150 tables matched completely.
+**Check the rows and columns even when there are no orange marks.** Two readers can agree on a number in the wrong row. Version 2.5 repairs some shifted annual statements and asks before applying a proposed thousands separator.
 
-The median scan took **1.93 seconds** on an M1 Pro after warm-up. The slowest took 4.41 seconds. First-time preparation can take longer.
+On [150 previously tested tables](docs/VALIDATION.md), correct placement rose from 68.0% to 78.2%. Only 12 tables improved. On 130 new development tables, placement rose from 73.8% to 74.0%. Both sets helped develop these changes. See the [release notes](https://github.com/gioguidi/LocalTable/releases) for independent comparisons on unseen tables.
 
-**Check row and column alignment**, including cells without a warning. On the 40 paper scans, 84.4% of amounts appeared somewhere in the table, but only 45.2% landed in the right cell. Copy the table as data when the source allows it.
+The median on the 150 earlier tables was **2.20 seconds** after warm-up on an M1 Pro. The slowest took 4.44 seconds. First-time preparation can take longer.
 
 ## What stays local
 

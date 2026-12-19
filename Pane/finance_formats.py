@@ -1,5 +1,5 @@
 """Infer numeric formats from independent evidence within each table block."""
-from collections import Counter
+from collections import Counter, defaultdict
 from decimal import Decimal
 from itertools import combinations
 import re
@@ -7,11 +7,11 @@ import re
 from finance_amounts import (
     AUTO, IDS, IT, MONEY, SIGNS, UNIT, US, label, parse, _ATTACHED_SUFFIX, _CURRENCY, _FX, _MONTH,
     _NOT_AMOUNT, _OTHER_METRIC, _RATE_LABEL, _STATEMENT, _SYMBOLS, _US_GROUPED, _VALUE_LABEL,
-    _bare_group, _numeric_text, _units,
+    _bare_group, _numeric_text, _units, _SCALE, _IDENTIFIER,
 )
 from finance_relations import (
-    balance, convention, relations, _ROLE, _YEAR, _evaluate, _header_index, _product_metric,
-    _rate_balance, _same_attribution, _year_heading,
+    balance, convention, relations, row_totals, _ROLE, _YEAR, _evaluate, _header_index, _product_metric,
+    _rate_balance, _same_attribution, _year_heading, _unpadded,
 )
 
 
@@ -21,8 +21,6 @@ _SPLIT = re.compile(r"\(?[-+]?\d{1,3}[.,]")
 _UNIT_HEADER = re.compile(r"\b(?:currency|ccy|valuta|units?|uom|unità|währung|devise|moneda|divisa|moeda|unité|einheit|unidad|unidade)\b", re.I)
 
 
-_SCALE = re.compile(r"\b(?:thousands?|millions?|billions?|(?<![.,])000s?|[km] units|"
-                    r"(?:in\s+|units?\s*\()(?:k|m|mn|mm|bn))\b", re.I)
 _COUNT_GROUP = re.compile(r"[1-9][0-9]{0,2},[0-9]{3}")
 
 
@@ -764,10 +762,92 @@ def _gross_amounts(rows, styles, start, previous):
             styles[gross][c] = US
 
 
+# These are draft suggestions, never evidence for an unattended insert.
+# Preserve the original tokens and require confirmation of the separator.
+_MONEY_HEADING = re.compile(r"\b(?:fares?|fees?|tuition|salar(?:y|ies)|dollars?|USD)\b|\$", re.I)
+
+
+def _series_groups(rows, header, modes):
+    """Propose whole amounts only within a consistent labeled series."""
+    rows = _unpadded(rows)
+    if not 4 <= len(rows) <= 150 or len(rows[0]) > 16 or not _us_context(rows):
+        return set()
+    heads = rows[header]
+    # A caption can occupy a separate line above the years.
+    if (header + 1 < len(rows) and not any(s.strip() for s in heads[1:])
+            and _year_heading(rows[header+1])):
+        header += 1
+        heads = rows[header]
+    years = [label(s) for s in heads[1:] if _YEAR.fullmatch(label(s))]
+    annual = (len(set(years)) >= 2 and len(years) == len(set(years)) == len(heads)-1)
+    labels = [s for row in rows[:header] for s in row] + [heads[0]]
+    if any(_NOT_AMOUNT.search(s) or _RATE_LABEL.search(s) or _SCALE.search(s) for s in labels):
+        return set()
+    if any(_IDENTIFIER.search(s) or _FX.search(s) or _units(s) - {"USD"} for s in labels + heads[1:]):
+        return set()
+    columns = defaultdict(list)
+    wholes = Counter()
+    for r in range(header+1, len(rows)):
+        row = rows[r]
+        if (not row[0].strip() or _IDENTIFIER.search(row[0]) or _NOT_AMOUNT.search(row[0])
+                or _RATE_LABEL.search(row[0]) or _FX.search(row[0]) or _SCALE.search(row[0])
+                or _units(row[0]) - {"USD"}):
+            continue
+        for c,raw in enumerate(row[1:],1):
+            if modes[c] != AUTO or not heads[c].strip() or not raw:
+                continue
+            if _units(raw) - {"USD"} or "%" in raw:
+                return set()
+            if _RATE_LABEL.search(heads[c]) or _NOT_AMOUNT.search(heads[c]) or _SCALE.search(heads[c]):
+                continue
+            if _COUNT_GROUP.fullmatch(_bare_group(raw)) and parse(raw,US):
+                columns[c].append((r,c))
+            elif re.fullmatch(r"\(?[1-9][0-9]{1,2}\)?",raw):
+                wholes[c] += 1
+            elif _COUNT_GROUP.fullmatch(raw.strip("| ").removesuffix(".")):
+                continue  # Never convert the damaged cell or use it as a vote.
+            elif any(ch.isdigit() for ch in raw) and ("." in raw or "," in raw):
+                # Conflicting decimal or damaged grouping evidence.
+                return set()
+    result = set()
+    for c,points in columns.items():
+        values = {_bare_group(rows[r][c]) for r,c in points}
+        if len(values) < 3:
+            continue
+        if _MONEY_HEADING.search(heads[c]) and (wholes[c] >= 2 or len(values) >= 4):
+            result.update(points)
+    points = {p for col in columns.values() for p in col}
+    if annual and len(columns) >= 2:
+        pairs = Counter(r for r,c in points)
+        # Two annual columns rounded to tens over many distinct categories
+        # suggest grouped counts. Measurements, quotes and IDs never qualify.
+        if (sum(n >= 2 for n in pairs.values()) >= 5
+                and len({rows[r][0] for r in pairs}) >= 5
+                and len({rows[r][c] for r,c in points}) >= 8
+                and all(_bare_group(rows[r][c]).endswith("0") for r,c in points)):
+            result.update(points)
+    # A total can also work at a scale 1,000 times smaller. Even a
+    # consistent series needs explicit review of the proposed grouping.
+    if points:
+        checks = set()
+        support = set()
+        for eq in row_totals(rows,header):
+            state = _evaluate(eq, lambda r,c: parse(rows[r][c],US))
+            if state == "different" and _evaluate(eq, lambda r,c: parse(rows[r][c],IT)) in ("exact", "rounded"):
+                return set()  # Another convention fits a conflicting total.
+            if state == "exact":
+                checks.add(tuple(rows[r][c] for r,c,_ in eq))
+                support.update((r,c) for r,c,_ in eq)
+        if len(columns) >= 2 and len(checks) >= 3 and len(points & support) >= 4:
+            result.update(points & support)
+    return result
+
+
 def hints(cells, sizes, redacted=None):
     """Keep separate grids independent when a single Excel range stacks several."""
     width = len(cells[0])
     row_modes = []
+    suggestions = {}
     previous = None
     for offset,block,masked in _masked_blocks(cells,sizes,redacted):
         equations = list(relations(block,{r for r,c in masked}))
@@ -780,6 +860,7 @@ def hints(cells, sizes, redacted=None):
         attribution = set() if (unit_columns or measure_rows or risky or mixed or masked) else _attribution_groups(block,modes)
         checked = {} if unit_columns or mixed or masked else _checked_groups(
             block,equations,modes,risky,measure_rows)
+        proposed = set() if (masked or unit_columns or mixed or risky) else _series_groups(block,header,modes)
         if row_modes:
             row_modes.append([AUTO]*width)
         for r,row in enumerate(block):
@@ -803,17 +884,22 @@ def hints(cells, sizes, redacted=None):
                     hint = AUTO
                 elif point in evidence and modes[c] == AUTO:
                     hint = evidence[point]
+                elif point in proposed:
+                    hint = US
+                    suggestions.setdefault(offset, []).append([r,c])
                 else:
                     continue
                 if line is modes:
                     line = modes[:]
                 line[c] = hint
             row_modes.append(line)
-        if masked or risky or mixed or unit_columns or not _us_context(block):
+        if masked or risky or mixed or unit_columns or offset in suggestions or not _us_context(block):
             previous = None
         else:
             _gross_amounts(cells,row_modes,offset,previous)
             previous = offset
     if sizes is None and all(m is row_modes[0] for m in row_modes):
         return {"columnModes":row_modes[0]}
+    if suggestions:
+        return {"rowModes":row_modes, "groupingReview":suggestions}
     return {"rowModes":row_modes}

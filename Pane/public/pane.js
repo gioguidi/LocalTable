@@ -6,7 +6,7 @@ function assessment(t,beforeConversion=false) {
   const [level,message] = scanAssessment(t,beforeConversion);
   const warning = validationWarning(t);
   if (level === "review" && warning && !t.checking && !t.validationError &&
-      (t.arithmetic?.scaleRisk?.length || t.arithmetic?.mixedCurrency?.length))
+      (t.arithmetic?.scaleRisk?.length || t.arithmetic?.groupingReview?.length || t.arithmetic?.mixedCurrency?.length))
     return ["review",message+" "+warning];
   return level === "review" || !warning ? [level,message] : ["review",warning];
 }
@@ -236,6 +236,7 @@ function markColumns(table) {
   const headers = $("grid").tHead?.rows[0];
   if (!headers) return;
   const columns = new Set(table.joined.map(([,c])=>c));
+  for (const [,c] of table.arithmetic?.groupingReview || []) columns.add(c);
   const year = /^(?:19|20)\d{2}$/;
   const periods = table.cells.slice(0,3).map(row=>row.filter((s,c)=>c && year.test(s)).length);
   for (const f of table.flags) {
@@ -265,6 +266,12 @@ function showTotals(table) {
   summary.textContent = "";
   if (summary.hidden) return;
   const parts = [];
+  if (report.groupingReview?.length) {
+    const [r,c] = report.groupingReview[0], raw=table.cells[r][c];
+    parts.push("Check thousands in "+report.groupingReview.length+
+      (report.groupingReview.length===1 ? " cell (" : " cells (")+
+      columnName(c)+(r+1)+"  "+raw+" → "+raw.replaceAll(",","")+")");
+  }
   if (report.exact) parts.push(report.exact + (report.exact === 1 ? " check matches" : " checks match"));
   if (report.rounded) parts.push(report.rounded + " within rounding");
   if (report.different) {
@@ -919,6 +926,7 @@ function showInserted(range,sources,ambiguous) {
   const has = key => sources.some(t=>t.arithmetic?.[key]?.length);
   const weak = sources.reduce((sum,t)=>sum+uncertainCount(t),0);
   if (sources.some(t=>t.layoutWarning)) notes.push("Verify row and column alignment.");
+  if (has("groupingReview")) notes.push("Commas were read as thousands separators.");
   if (has("scaleRisk")) notes.push("Check for a 1,000× error.");
   if (has("mixedCurrency")) notes.push("Check currency units.");
   if (sources.some(t=>t.arithmetic?.different)) notes.push("Check differences outside rounding tolerance.");
@@ -951,7 +959,7 @@ async function insertTable(expected, numbers, auto) {
       // A background validation of a hidden table is not an acknowledgement.
       // A second click must still refer to the same draft, findings and selection.
       const risky = warnings.some(t=>t.skippedPages?.length || t.fallback || t.layoutWarning || t.arithmetic?.scaleRisk?.length ||
-        t.arithmetic?.mixedCurrency?.length || t.edited.size);
+        t.arithmetic?.groupingReview?.length || t.arithmetic?.mixedCurrency?.length || t.edited.size);
       if (newWarning || resolved.some(needsReview) || risky || (sources.length>1 && warnings.length)) {
         const key=JSON.stringify([expected,selectionRevision,numbers,
           sources.map(t=>[assessment(t),warningKey(t.arithmetic)])]);

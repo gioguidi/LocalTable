@@ -405,7 +405,7 @@ def execute(root, command, body, timeout, *, page=None):
             request.pop("columnModes",None)
             if request.get("numbers") == "automatic":
                 inferred = finance.hints(rows, sizes, redacted)
-                request.update(inferred)
+                request.update({k:v for k,v in inferred.items() if k in ("rowModes","columnModes")})
             body = json.dumps(request,ensure_ascii=False).encode()
         converted = decode(run("convert",body))
         if not isinstance(converted.get("values"), list):
