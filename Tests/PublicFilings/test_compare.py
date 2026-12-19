@@ -64,11 +64,18 @@ class CompareTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing or surplus"):
             self.report()
 
+    def test_only_pinned_reports_share_the_issuer(self):
+        for url in compare.ATT_REPORTS:
+            self.assertEqual(compare.cluster(url, "", False), ("AT&T", ""))
+            for other in ("https://example.org/?ref=" + url, url + ".bak", url + "?download"):
+                self.assertEqual(compare.cluster(other, "photo", False), (other, "photo"))
+                self.assertEqual(compare.cluster(other, "photo", True), (other, ""))
+
     def test_group_by_document_and_repeat_by_collection(self):
         def pair(source, file, gained):
             return source, file, (Counter(amounts=2), Counter(typed=gained))
-        pairs = [pair("https://investors.att.com/report", "", 1),
-                 pair("https://archive.org/americantelephoneandtelegraphannualreports/report", "", 0),
+        pairs = [pair(compare.ATT_REPORTS[0], "", 1),
+                 pair(compare.ATT_REPORTS[1], "", 0),
                  pair("collection", "a", 1), pair("collection", "b", 1)]
         with redirect_stdout(StringIO()) as output:
             compare.paired("Documents", pairs)

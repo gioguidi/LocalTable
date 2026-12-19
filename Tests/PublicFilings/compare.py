@@ -14,6 +14,12 @@ import independent
 DRAWS = 10_000
 SEED = 220
 
+# Only these two pinned reports in the source manifests share this issuer.
+ATT_REPORTS = (
+    "https://investors.att.com/~/media/Files/A/ATT-IR-V2/financial-reports/t-2024-12-31-10k-final.pdf",
+    "https://archive.org/download/americantelephoneandtelegraphannualreports/att1929.pdf",
+)
+
 
 def read(path):
     return json.loads(path.read_bytes())
@@ -75,7 +81,7 @@ def summary(label, pairs, side):
 
 def cluster(source, file, source_only):
     # AT&T appears under both the issuer's site and a historical archive.
-    if "investors.att.com/" in source or "americantelephoneandtelegraphannualreports/" in source:
+    if source in ATT_REPORTS:
         return ("AT&T", "")
     return (source, "" if source_only else file)
 
