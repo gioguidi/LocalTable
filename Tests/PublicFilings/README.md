@@ -13,6 +13,21 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Version 2.4
+
+The [filings](filings24/README.md), [scans of printed reports](scans24/README.md), and [photographs and textbooks](photos24/README.md) have 300 public tables in total.
+
+| Input | Development | Test | Reserve |
+| --- | ---: | ---: | ---: |
+| financial | 35 | 50 | 15 |
+| scans | 26 | 40 | 14 |
+| photos | 20 | 30 | 10 |
+| textbook | 19 | 30 | 11 |
+
+Use each set’s rebuild instructions and verify its `LOCK.sha256` before running recognition. The group names combine the input with `-dev`, `-test`, or `-reserve`. Keep the 2.4 inputs in a separate directory from earlier releases with the same group names. Follow the [commands below](#version-23) with tags v2.3.0 and v2.4.0, using only the four test groups for the comparison on 150 new tables. Run the development groups separately. Leave the reserve out of both comparisons.
+
+To reproduce the 165-table regression check, use the **2.3** test inputs and the same two versions. Read the [results and limitations](../../docs/VALIDATION.md) before comparing across sources. Amounts from the same statement often move together when a row shifts. A test used to refine the reader becomes development data for future versions.
+
 ## Version 2.3
 
 The 310 new public crops include [140 filing tables](filings23/README.md), [60 scans of printed annual reports](scans23/README.md), and [50 photographs and 60 textbook tables](photos23/README.md). Rebuild each group using its own pinned inputs. The development and initial test sets contain 95 and 165 tables respectively. One filing in the first test prompted a correction. Treat that set as a regression check for the revised reader. We tested the revision separately on 50 additional filings from ten new companies. Use new sources for subsequent independent evaluations.

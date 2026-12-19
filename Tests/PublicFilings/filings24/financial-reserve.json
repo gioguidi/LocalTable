@@ -1,0 +1,42 @@
+{
+  "dpi": 110,
+  "files": {
+    "images.json": "1b3ddb8bea88ce367c0e4bc3dc8ee9525a6baabddef72e1647f86c081b3a4dca",
+    "references.json": "ba42a801cf14b392d366a9802795a97b94ba1b2b3e72e64506a1bdad6bb443c1"
+  },
+  "reports": {
+    "EBAY": {
+      "url": "https://ebay.q4cdn.com/610426115/files/doc_financials/2024/q4/eBay-10-K-2024.pdf",
+      "sha256": "10530b8314c4dc49f9737b938f28ead7a70212885c35919fb361d145401f37fb"
+    },
+    "PPL": {
+      "url": "https://filecache.investorroom.com/mr5ir_pplweb2/1207/PPL_2024_Annual_Report.pdf",
+      "sha256": "e53f907f63696889d370590bf3f86c133f7ae44c56771ff2fde8c899694995a6"
+    },
+    "EQT": {
+      "url": "https://s205.q4cdn.com/630272887/files/doc_financials/2024/ar/10K-2024.pdf",
+      "sha256": "d766eb4cd09d2e15796ff3d9f4006af2e0ab4e48131dc76fa798ab9da8940e60"
+    },
+    "WDC": {
+      "url": "https://d5bp8bijhhba2.cloudfront.net/pdf/1281a898487f85b1b1fc9a9a3fae5e911e0949135b2259a915553933d5695f78.pdf",
+      "sha256": "3e3d699d90745b002f3a7cad23cbe78e369e40048a608945722edb31a0150e6c"
+    }
+  },
+  "cases": [
+    {"issuer": "EBAY", "page": 49, "start": 4, "lineCount": 10, "joins": [8], "before": [0, 4, 0, 0], "unit": 1, "crop": [73, 121, 792, 224], "gridSha256": "1a1dc66789cf4a6a052e62aa97920a75e4782536426129cd69e0333ff503b698", "pngSha256": "1f4128072b0b4280997ad395e0915fb8d6cc61d6a6e4a2d4008c291c2b48d36f"},
+    {"issuer": "EBAY", "page": 65, "start": 4, "lineCount": 13, "joins": [], "before": [0, 4, 0, 0], "unit": 1, "crop": [73, 120, 784, 315], "gridSha256": "5c82d0690624d61eb654164f5fe4278ce21b349c6a3dd633e14bdfbc28b110dc", "pngSha256": "78ce7dcb6cda9527226fb0f92651bb5f915b4d78eccf68b48c83858dc244077c"},
+    {"issuer": "EBAY", "page": 66, "start": 4, "lineCount": 12, "joins": [9], "before": [0, 4, 0, 0], "unit": 1, "crop": [73, 120, 792, 279], "gridSha256": "f25310255e692cce7f4d743ac36859292ecade7df2138441cf1e05380bf42d22", "pngSha256": "75dd0be71e5571d880f09e526da5c75bdcaf881f64b188a0ec33d92648fa607e"},
+    {"issuer": "EBAY", "page": 67, "start": 4, "lineCount": 15, "joins": [11], "before": [0, 4, 0, 0], "unit": 1, "crop": [73, 116, 792, 346], "gridSha256": "331ed523c9c8a5fedc51d777bcb8127d445cb15be14edd1b2efa7e3ba1658d43", "pngSha256": "5d97201397c0ecdeed8696d220e052762481a27ecc5db82cb724aa65951e11b0"},
+    {"issuer": "PPL", "page": 79, "start": 5, "lineCount": 7, "joins": [], "before": [0, 4, 0], "crop": [60, 154, 787, 149], "gridSha256": "b06ecf389c68c2ce01da45ed421763f2e70d02127632dc5a7b4d73cc7f8b40fd", "pngSha256": "017cfb4863b3c3f3ef24d45e212be9ca7a81035042113c2504f2054a7b18d509"},
+    {"issuer": "PPL", "page": 59, "start": 5, "lineCount": 13, "joins": [], "crop": [60, 192, 786, 318], "gridSha256": "7d75f7237d37726b9575d95900bdfdfc7becb6e244c8a51b4059d2d62a2eabfc", "pngSha256": "9f0aeebd937fbb1e9aa7ca27bfa218913f043901acee8b8ba44df9a7995633e2"},
+    {"issuer": "PPL", "page": 5, "start": 3, "lineCount": 10, "joins": [], "crop": [117, 199, 701, 271], "gridSha256": "845384378a0de0488ac1ba6c8bc128f81cccce86c5d74bbe94b23674a5618615", "pngSha256": "8d5ea5420503e82446beaaac685b977bc3f40f57ccdf3f9410784850654e1189"},
+    {"issuer": "PPL", "page": 49, "start": 8, "lineCount": 5, "joins": [], "crop": [60, 229, 788, 96], "gridSha256": "7084acc4162301ca109e63b91d3bf29f91f182fa96de814e485a14f80612c0a8", "pngSha256": "33f0485b4f9050caba2fe243238bca614f85f867e147774a63945a4158ded03c"},
+    {"issuer": "EQT", "page": 13, "start": 5, "lineCount": 9, "joins": [], "before": [0, 4, 0, 0], "unit": 1, "crop": [23, 147, 885, 187], "gridSha256": "97f168c17feb76ea59a2d6934ac676737476204aec577968a480e920da23fe85", "pngSha256": "22ef18e57d5b39bef63c12c9c42100603d59216d7f67764e5526fd460d6d7118"},
+    {"issuer": "EQT", "page": 76, "start": 22, "lineCount": 13, "joins": [], "before": [0, 4, 0], "unit": 1, "crop": [23, 542, 885, 263], "gridSha256": "2691846f11e522d561c814bd253d86d5f85a3b37463c7aa952ff3944c26ce3bc", "pngSha256": "036ed6f6ac431300fab27e782cf38c5da63a6ce031427c1cc2deb007f3cf97c6"},
+    {"issuer": "EQT", "page": 16, "start": 21, "lineCount": 14, "joins": [], "before": [0, 4, 0, 0], "crop": [23, 494, 883, 276], "gridSha256": "1aadafbfc48dc758a2c1b2ecb091eafb4cd1d9966e8f6eab9208551fdf7279b5", "pngSha256": "d4eb592ce3a129e592b801dadccb4c1316d4d36b141cb3fe18314304327fbe34"},
+    {"issuer": "WDC", "page": 38, "start": 2, "lineCount": 15, "joins": [], "unit": 1, "crop": [42, 102, 820, 199], "gridSha256": "7becbae61933fc1f626e9e3ded32ec28d5af97e66067a2d5731f7513ed94ef36", "pngSha256": "56388e01ac3fc83ecd0c01a84a11a90b2bf061ad9b6f987fffd4116212b05e98"},
+    {"issuer": "WDC", "page": 95, "start": 11, "lineCount": 4, "joins": [], "crop": [56, 256, 775, 53], "gridSha256": "8990e8271ed3c3d9d392093de7ddca9089ff024c328b39d09399b81276da5541", "pngSha256": "364c0af6855bc472007f94dae88857ffe1273e5c5894d7814d6a811d3ee42c50"},
+    {"issuer": "WDC", "page": 42, "start": 3, "lineCount": 8, "joins": [], "unit": 1, "crop": [56, 113, 803, 107], "gridSha256": "483e63240e6df9b6696fb7913a38202e517b7e7e7a9bacf36a7cd18df013fb20", "pngSha256": "5612ff98c0b6587824d03bd478d9d44f36bd6c5c210190c0bcfea43d050d5172"},
+    {"issuer": "WDC", "page": 54, "start": 5, "lineCount": 13, "joins": [], "before": [0, 2, 2], "crop": [42, 122, 820, 184], "gridSha256": "a0d39a69c28511382fe3669386272a209a8b45354aaf8c86bee68bb956b6001d", "pngSha256": "910d9a671084a6e068c438d2885b3f0ce6b64f5827137c30fc7a7626d7109002"}
+  ]
+}

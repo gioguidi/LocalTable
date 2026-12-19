@@ -107,5 +107,95 @@ class FinancialGridTests(unittest.TestCase):
         run.assert_not_called()
 
 
+class PeriodAlignmentTests(unittest.TestCase):
+    def setUp(self):
+        self.image = Image.new("L", (500, 125), 255)
+        self.current = {"cells": [
+            ["", "Jun 30, 2025", "Jun 29, 2024"],
+            ["Assets", "1,231", "325"],
+            ["Debt", "(42)", "35"],
+            ["Fees", "6%", "7%"]]}
+        self.request = dict(tables=[self.current], lines=[], lineRects=[])
+        for i, row in enumerate([["", "Jun 30,", "Jun 29,"], ["", "2025", "2024"]] +
+                                self.current["cells"][1:]):
+            for j, value in enumerate(row):
+                if value:
+                    x = (50, 350, 450)[j]
+                    self.add(value, x, 12 + 25*i)
+
+    def add(self, value, x, y):
+        self.request["lines"].append([value, x, y])
+        self.request["lineRects"].append([x-15, y-6, x+15, y+6])
+
+    def propose(self):
+        return layout.aligned_periods(self.image, self.request, [self.current])
+
+    def test_preserves_each_printed_date_line_and_signed_value(self):
+        result = self.propose()
+        self.assertEqual(result["cells"], [["", "Jun 30,", "Jun 29,"], ["", "2025", "2024"]] +
+                         self.current["cells"][1:])
+        self.assertTrue(result["layoutWarning"] and result["estimated"] and result["recovered"])
+        self.assertEqual(len(result["boxes"]), len(result["cells"]))
+
+    def test_merge_detached_currency_columns_with_only_one_amount_under_each_year(self):
+        self.request["lines"][:2] = []
+        self.request["lineRects"][:2] = []
+        self.add("$", 315, 62)
+        self.add("$", 415, 62)
+        self.current["cells"] = [["", "2025", "", "2024", ""],
+                                 ["Assets", "$", "1,231", "$", "325"],
+                                 ["Debt", "", "(42)", "", "35"], ["Fees", "", "6%", "", "7%"]]
+        result = self.propose()
+        self.assertEqual(result["cells"][1], ["Assets", "$ 1,231", "$ 325"])
+        self.assertTrue(result["layoutWarning"])
+        self.add("9", 330, 87)
+        self.assertIsNone(self.propose())
+
+    def test_no_repair_on_sign_loss_moved_value_or_separate_table(self):
+        self.request["lines"][8][0] = "42"
+        self.assertIsNone(self.propose())
+        self.request["lines"][8][0] = "(42)"
+        self.current["cells"][1], self.current["cells"][2] = self.current["cells"][2], self.current["cells"][1]
+        self.assertIsNone(self.propose())
+        self.request["tables"].append(self.current)
+        self.assertIsNone(self.propose())
+
+    def test_no_repair_when_the_first_cut_would_attach_a_sign_to_the_label(self):
+        self.add("−", 289, 62)
+        for mark in ("−", "-", "+", "(", "$", "%"):
+            with self.subTest(mark=mark):
+                self.request["lines"][-1][0] = mark
+                self.assertIsNone(self.propose())
+
+    def test_no_repair_on_conflicting_years_or_swapped_days(self):
+        for header in (["", "Jun 30, 2024", "Jun 29, 2023"],
+                       ["", "Jun 29, 2025", "Jun 30, 2024"]):
+            self.current["cells"][0] = header
+            self.assertIsNone(self.propose())
+        self.request["lines"][:2] = []
+        self.request["lineRects"][:2] = []
+        self.current["cells"][0] = ["", "2024", "", "2025"]
+        self.assertIsNone(self.propose())
+
+    def test_no_repair_on_incomplete_date_or_unrelated_caption(self):
+        for s in ("Jun", "Sample 30,", "Q2", "2025"):
+            self.request["lines"][0][0] = s
+            self.assertIsNone(self.propose())
+        self.request["lines"][0][0] = "Jun 30,"
+        self.request["lines"][3][0] = "2021"
+        self.assertIsNone(self.propose())
+
+    def test_no_repair_on_redaction_or_ambiguous_geometry(self):
+        self.image.paste(0, (315, 60, 360, 70))
+        self.assertIsNone(self.propose())
+        self.image.paste(255, (315, 60, 360, 70))
+        self.request["lineRects"].pop()
+        self.assertIsNone(self.propose())
+
+    def test_already_separate_dates_are_unchanged(self):
+        self.current["cells"] = self.propose()["cells"]
+        self.assertIsNone(self.propose())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,9 @@
+# Selection before transcription
+
+Use the [candidate list](order.txt) of public Internet Archive identifiers. Start with the 45 commercial collections and use the last seven only if needed. Each block is ordered by ascending SHA-256 of the case-sensitive identifier. Exclude collections already used in the earlier paper benchmarks. Require a different reporting company for each pair. Assign the first 13 eligible issuers to development, the next 20 to test, and the last seven to a reserve. Stop at 40. Do not consult any reader output.
+
+Choose the original annual report PDF closest to the archive year 1977, earlier year first, then shorter name and lexical order. Prefer named years from 1930 through 1999. If no original PDF is available, allow an archive PDF of an original scan. Skip files above 55 MB and text or monochrome derivatives. If a source is unavailable, corrupt, or lacks two qualifying separate pages, try up to two nearby editions before moving on.
+
+Require legible printed schedules on two different, upright scanned pages. Prefer income, then cash flows, changes in financial position, or sources and uses. If necessary, use assets, liabilities, retained earnings, or another financial schedule, in that order. Favor comparable years when a choice exists. Do not stitch across pages. Use the first five rows with figures, including intervening labels and table headers where present. Include a sixth for a subtotal and allow three or four if a section ends early. Keep all comparative columns. Skip page titles detached from the grid.
+
+Render at 160 dpi without enhancement. For unusual page sizes, use the nearest integer dpi giving a page width near 1,360 pixels if the default width falls outside 950–2,500 pixels. Record each crop, PDF and PNG hashes, and the transcription before scoring each group. The reserve stays separate.

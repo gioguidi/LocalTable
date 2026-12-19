@@ -354,7 +354,8 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None,
                 budget[1] -= len(queries[key])
     variants = {}
     if verification is not None and not fallback:
-        variants = verify.read_variants(first,checks,snippets,queries,budget,verification,deadline)
+        variants = verify.read_variants(first, checks, snippets, queries, budget, verification, deadline,
+                                        ruled=not (recovered or table.get("estimated") or table.get("layoutWarning")))
     extra = check_crops(queries, deadline)
     decisions = _decisions(table, checks, details, extra, short, sign_retries, heading_retries)
 
@@ -445,6 +446,17 @@ def check(request):
             candidate = table_structure.propose(image, request, tables, deadline)
         if candidate:
             recovered = [candidate]
+        # Only refine a supported draft. Each refinement keeps a review
+        # requirement and can fail independently without losing the grid.
+        for refine in (table_structure.aligned_periods, statement_grid.refine_periods):
+            if time.monotonic() + 1 >= deadline:
+                break
+            try:
+                adjusted = refine(image, request, recovered or tables)
+            except (ValueError, TypeError, IndexError, KeyError, ArithmeticError):
+                continue
+            if adjusted:
+                recovered = [adjusted]
     tables = recovered or request["tables"]
     budget = [2_000_000, 5_000_000, 12, .35]
     retry_budget = [verify.SEPARATOR_LIMIT, verify.SEPARATOR_SECONDS]

@@ -35,6 +35,54 @@ def apply(a,b,votes,extra=None,*,chosen=None,confidence=16):
 
 
 class VerificationTests(unittest.TestCase):
+    def test_ruled_views_need_a_separate_full_height_line_at_the_correct_edge(self):
+        cell = Image.new("L", (80, 28), 245)
+        cell.paste(50, (23, 6, 32, 21))
+        def views(token):
+            return crops.verification_views("data:image/png;base64," + crops.encode(cell), ruled=token)
+        self.assertFalse(views("|8"))
+        cell.paste(30, (2, 0, 4, 28))
+        self.assertEqual(len(views("|8")), 2)
+        first = [["Count"], ["3"], [""], ["5"]]
+        snippet = "data:image/png;base64," + crops.encode(cell)
+        with patch.object(crops, "line_reader"), patch.object(crops, "recognize", return_value=("8", 90)):
+            for enabled in (False, True):
+                queries = {}
+                verify.read_variants(first, [["Count"], ["3"], ["|8"], ["5"]], {"2:0":snippet},
+                                     queries, [0, 10000], [1, 1], time.monotonic()+5, ruled=enabled)
+                self.assertEqual("ruled/2:0" in queries, enabled)
+        self.assertFalse(views("8 |"))
+        self.assertFalse(views("| 8 |"))
+        self.assertFalse(views("| 0"))  # Solid ink isn't a zero.
+        cell.paste(40, (76, 0, 78, 28))
+        self.assertEqual(len(views("| 8 |")), 2)
+        cell.paste(30, (4, 10, 12, 11))
+        self.assertFalse(views("|8"))
+
+    def test_ruled_retry_uses_original_digits_and_requires_independent_agreement(self):
+        def retry(a, b, answer, *, votes=None, header="Amount", peers=("13", "28")):
+            first = [["Item", header], ["A", peers[0]], ["B", peers[1]], ["C", a]]
+            checks = copy.deepcopy(first)
+            checks[3][1] = b
+            item = decision(b)
+            verify.verify_disputes(first, checks, {"3:1":item},
+                                   {"3:1":votes or [(answer, 91), (answer, 89)]},
+                                   {"ruled/3:1":answer}, {})
+            return item, checks[3][1]
+
+        for a, b, amount in [("29", "|29", "29"), ("$83.00", "| $83.00 |", "$83.00"), ("", "7 |", "7")]:
+            item, check = retry(a, b, amount)
+            self.assertEqual((item["value"], check), (amount, b if a else amount))
+            self.assertTrue(item["targetedRetry"] and item["uncertain"])
+            if not a:
+                self.assertEqual(item["previousCheck"], b)
+        for a, b, answer in [("29", "|29", "28"), ("", "|37", "37"), ("29", "2|9", "29"),
+                             ("29", "|-29", "-29"), ("$29", "|29", "29"), ("", "|7", "1")]:
+            self.assertNotIn("targetedRetry", retry(a, b, answer)[0])
+        for options in ({"votes":[("7", 94)]}, {"votes":[("1", 94)]*2},
+                        {"peers":("1", "")}, {"header":"SKU"}):
+            self.assertNotIn("targetedRetry", retry("", "| 7", "7", **options)[0])
+
     def test_detached_currency_needs_a_full_match_in_two_crops(self):
         readings = [("$ 7,950",89),("$ 7,950",85)]
         for alternate in ["$ 7.950","S 7,950","S$ 7,950"]:

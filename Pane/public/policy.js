@@ -162,12 +162,12 @@ export function warningCells(report,joined=[]) {
 const groupedInteger = /^(?:\$ ?)?(?:[1-9]\d{0,2}(?:,\d{3}){1,4}|\([1-9]\d{0,2}(?:,\d{3}){1,4}\))$/;
 const signedAmount = raw => Number(raw.replace(/^\$ ?/,"").replaceAll(",","").replace(/^\((.+)\)$/,"-$1"));
 
-function unchangedReading(t,f) {
+function unchangedReading(t,f,allowGridlineRetry=false) {
   const {r,c,key,vision,second,chosen} = f, decision = t.decisions?.[key];
   return f.decided && c>0 && key===coordinate(r,c) && !t.source && !t.fallback &&
     !t.thirdReaderWarning && (t.checkStatus==="complete" || t.checkStatus==="partial") &&
     !t.edited?.has(key) && !t.masks.has(key) && !f.contested && !decision?.contested &&
-    !decision?.separatorRetry && !decision?.targetedRetry && !decision?.signRetry &&
+    !decision?.separatorRetry && (allowGridlineRetry || !decision?.targetedRetry) && !decision?.signRetry &&
     decision?.value===chosen && (chosen===vision || chosen===second) &&
     chosen===t.cells[r]?.[c] && second===t.checks?.[r]?.[c];
 }
@@ -349,21 +349,52 @@ function typedPercent(raw,value) {
     value===Number(raw.replace(",",".").replace(/ ?%$/,"e-2"));
 }
 
-// Require PP-OCRv5 or a separate Tesseract crop to match Vision.
-// Keep attached strokes (possibly a 1), retries, edits, and every
-// change of sign, digits, or units in review.
-function detachedGridline(t,f,value,percent,grouped) {
-  const {chosen,second}=f, d=t.decisions?.[f.key];
-  if (!f.r || !unchangedReading(t,f) || chosen!==f.vision ||
-      !(d.corroborated===true || d.cropConfirmed===true || d.cropRepeat===chosen) ||
-      t.estimated || t.recovered || t.layoutWarning || t.edited?.size || t.masks.size ||
-      d.previousCheck!==undefined || (d.crossCheck && d.crossCheck!==chosen) ||
-      (d.cropRepeat && d.cropRepeat!==chosen) || !Number.isFinite(value) ||
-      (second!=="| "+chosen && second!==chosen+" |" && second!=="| "+chosen+" |")) return false;
-  if (percent===true) return typedPercent(chosen,value);
+// A single dot before three digits might separate thousands. Require
+// a leading zero or an undisputed decimal typed in the same column.
+function gridlineAmount(raw,value,percent,grouped,decimalColumn) {
+  if (!Number.isFinite(value)) return false;
+  if (percent===true) return typedPercent(raw,value);
   if (percent!==false) return false;
-  if (/^[−-]\d/.test(chosen)) return value<0 && typedFigure(chosen.slice(1),-value,grouped);
-  return typedFigure(chosen,value,grouped);
+  if (/^[−-]\d/.test(raw)) return value<0 && typedFigure(raw.slice(1),-value,grouped);
+  if (/^(?:0|[1-9]\d{0,7})\.\d{3,6}$/.test(raw))
+    return !grouped && (raw.startsWith("0.") || decimalColumn) && Number(raw)===value;
+  return typedFigure(raw,value,grouped);
+}
+
+// A stroke touching a digit could be a 1. Require a separate row with
+// a detached line on the same side of the same column. This establishes
+// the border only. Each amount needs its own independent confirmation.
+function resolveGridlines(t,data,offset,grouped,excluded) {
+  if (t.estimated || t.recovered || t.layoutWarning || t.edited?.size || t.masks.size) return;
+  const lines=t.flags.filter(f=>f.second?.includes("|") && f.vision && f.chosen===f.vision &&
+    !f.numberWarning && unchangedReading(t,f,true) && t.decisions[f.key].previousCheck===undefined &&
+    f.second.replace(/^\| ?| ?\|$/g,"")===f.vision);
+  const left=new Map(), right=new Map(), decimal=new Map();
+  for (const {c,second} of lines) {
+    if (second.startsWith("| ")) left.set(c,(left.get(c)||0)+1);
+    if (second.endsWith(" |")) right.set(c,(right.get(c)||0)+1);
+  }
+  for (const f of lines) {
+    if (!f.r || f.resolution) continue;
+    const {r,c,key,chosen,second}=f, d=t.decisions[key];
+    if (!(d.corroborated===true || d.cropConfirmed===true || d.cropRepeat===chosen) ||
+        (d.crossCheck && d.crossCheck!==chosen) || (d.cropRepeat && d.cropRepeat!==chosen)) continue;
+    // Retain isolated strokes, single-digit identifiers, and any retry
+    // with a history of different printed digits, signs, or units.
+    if (d.targetedRetry || /^\|\S|\S\|$/.test(second)) {
+      if (t.checkStatus!=="complete" || /^\d$/.test(chosen) ||
+          (second.startsWith("|") && (left.get(c)||0)<=Number(second.startsWith("| "))) ||
+          (second.endsWith("|") && (right.get(c)||0)<=Number(second.endsWith(" |")))) continue;
+    }
+    if (/^[1-9]\d*\.\d{3,6}$/.test(chosen) && !decimal.has(c))
+      decimal.set(c,t.cells.some((row,i)=>i && /^\d+\.\d{1,2}$/.test(row[c]) &&
+        t.checks[i]?.[c]===row[c] && !t.decisions[coordinate(i,c)] && !excluded.has(coordinate(i,c)) &&
+        data.percent?.[i+offset]?.[c]===false && data.values?.[i+offset]?.[c]===Number(row[c])));
+    if (!gridlineAmount(chosen,data.values?.[r+offset]?.[c],data.percent?.[r+offset]?.[c],
+        grouped.has(key),decimal.get(c))) continue;
+    f.gridline=true;
+    f.resolution="Two readers confirm this amount. The crop differs only by a vertical line at the cell edge.";
+  }
 }
 
 function equivalentAmount(t,f,value,percent) {
@@ -614,12 +645,7 @@ export function resolveReadings(t,data,offset=0) {
   }
   // Resolve only the cell highlight. This evidence cannot certify a peer
   // or authorize an automatic write that previously needed review.
-  for (const f of t.flags) {
-    if (f.numberWarning || f.resolution || !detachedGridline(t,f,data.values?.[f.r+offset]?.[f.c],
-        data.percent?.[f.r+offset]?.[f.c],grouped.has(f.key))) continue;
-    f.gridline=true;
-    f.resolution="Two readers confirm this amount. The crop differs only by a detached vertical line.";
-  }
+  resolveGridlines(t,data,offset,grouped,excluded);
 }
 
 const year = /^(?:19|20)\d{2}$/;

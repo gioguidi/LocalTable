@@ -13,6 +13,13 @@ import fast_layout
 
 _YEAR = re.compile(r"(?:19|20)[0-9]{2}[*†]?")
 _SCALE = re.compile(r"\(?(?:in )?(?:thousands?|millions?|billions?)\b[^()]*\)?", re.I)
+MONTH_DAY = re.compile(
+    r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|"
+    r"sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|gennaio|febbraio|marzo|aprile|"
+    r"maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre) +(?:0?[1-9]|[12][0-9]|3[01])[.,]?",
+    re.IGNORECASE | re.ASCII,
+)
+LOOSE_MARKS = ("-", "−", "–", "—", "+", "(", "$", "€", "£", "¥", "%")
 _CURRENCY_ROW = re.compile(r"[$€£¥] *[0-9][0-9,.]*")
 
 
@@ -187,27 +194,50 @@ def _empty_value_region(image,previous,height,hyphen):
             and image.crop((left-1,top+rect[1],left,top+rect[3])).getextrema()[0]<140)
 
 
-def _join_wrapped(image, rows, bounds, original, height):
+def _continuation(first, second, has_amount):
+    """A lower-case line alone is not evidence of a wrapped label."""
+    unclosed = first.count("(") - first.count(")")
+    if unclosed > 0 and second.count(")") - second.count("(") == unclosed:
+        return True
+    # A long sentence broken after an article or preposition can resume
+    # with a capitalized noun. Keep headings and class designations apart.
+    if (has_amount and len(first.split()) >= 5 and not first.isupper()
+            and first.endswith((" a", " an", " the", " of", " in", " including", " Including", " for", " to"))
+            and second[:1].isalpha() and not second.isupper() and not second.endswith(":")):
+        return True
+    return (len(first.split()) >= 4 and not first.isupper() and not first.endswith((".", ":"))
+            and second.lstrip("(")[:1].islower()
+            and (first.endswith((",", "-", "—", "–")) or second.endswith(":")
+                 or second.startswith(("of ", "and ", "for ", "to ", "in ", "by "))))
+
+
+def _join_wrapped(image, rows, bounds, original, height, *, annual=False):
     """Merge a hanging continuation only with textual and spatial evidence."""
-    result,boxes = [],[]
-    for row,crops in zip(rows,bounds):
-        if (result and result[-1][0] and row[0][:1].islower() and not any(result[-1][1:])
-                and crops[0][1]-boxes[-1][0][3] < height):
-            a,b = result[-1][0],row[0]
+    result, boxes = [], []
+    for row, crops in zip(rows, bounds):
+        if (result and result[-1][0] and row[0] and not any(result[-1][1:])
+                and crops[0][1] - boxes[-1][0][3] < height):
+            a, b = result[-1][0], row[0]
             hyphen = a.endswith(("-", "—", "–"))
             joined = a+b if hyphen else a+" "+b
-            if ((hyphen or a.count("(")>a.count(")") or any(joined == old[0] for old in original))
-                    and _empty_value_region(image,boxes[-1],height,hyphen)
-                    and not fast_layout.redacted(image,boxes[-1][0])
-                    and not fast_layout.redacted(image,crops[0])):
+            if annual:
+                continues = _continuation(a, b, any(re.search(r"[0-9]", s) for s in row[1:]))
+            else:
+                continues = b[:1].islower() and (hyphen or a.count("(") > a.count(")")
+                                                 or any(joined == old[0] for old in original))
+            if (continues and _empty_value_region(image, boxes[-1], height, hyphen)
+                    and not fast_layout.redacted(image, boxes[-1][0])
+                    and not fast_layout.redacted(image, crops[0])):
                 row[0] = joined
                 result.pop()
                 previous = boxes.pop()
+                if annual:
+                    crops[0][0] = min(crops[0][0], previous[0][0])
                 crops[0][1] = previous[0][1]
-                crops[0][2] = max(crops[0][2],previous[0][2])
+                crops[0][2] = max(crops[0][2], previous[0][2])
         result.append(row)
         boxes.append(crops)
-    return result,boxes
+    return result, boxes
 
 
 def _project(bounds,lines,bands):
@@ -386,3 +416,77 @@ def single_period(image, request, tables):
         return
     return {"cells": cells, "boxes": bounds, "_statement": True, "recovered": True,
             "estimated": True, "fallback": False, "layoutWarning": True}
+
+
+def _shared_caption(rows, boxes, lines):
+    """Reunite a single spanning period caption above an aligned row of years."""
+    first, second = ([s for s in row if s] for row in rows[:2])
+    if len(first) != 1 or len(second) != 1:
+        return
+    a, b = first[0], second[0]
+    if re.fullmatch(r"(?:for (?:the )?)?(?:fiscal )?years? ended", a, re.I) and MONTH_DAY.fullmatch(b):
+        unit, title = "", a + " " + b
+    elif (not any(c.isdigit() for c in a)
+          and _SCALE.fullmatch(re.sub(r"^dollars +", "", a, flags=re.I))
+          and (date := re.fullmatch(r"(?:fiscal )?years? ended +(.+)", b, re.I))
+          and MONTH_DAY.fullmatch(date[1])):
+        unit, title = a, b
+    else:
+        return
+    top = min(box[1] for box in boxes[0] if box)
+    bottom = max(box[3] for box in boxes[1] if box)
+    left, _, edge, _ = boxes[2][0]
+    right = boxes[2][-1][2]
+    seen = sorted((y, s, x) for s, x, y in lines if top <= y < bottom)
+    if [(s, x < edge) for y, s, x in seen] != [(a, bool(unit)), (b, False)]:
+        return
+    rest = len(rows[0]) - 2
+    return [unit, title] + [""] * rest, [[left, top, edge, bottom], [edge, top, right, bottom]] + [None] * rest
+
+
+def refine_periods(image, request, tables):
+    """Join text only on a single annual statement with repeated populated columns."""
+    lines = request.get("lines", [])
+    if (len(tables) != 1 or len(request.get("tables", [])) > 1 or request.get("factor", 1) != 1
+            or not 8 <= len(lines) <= 600 or tables[0].get("fallback") or tables[0].get("_headerParts")):
+        return
+    table = tables[0]
+    rows, boxes = table["cells"], table.get("boxes", [])
+    if (not 5 <= len(rows) <= 100 or not 3 <= len(rows[0]) <= 6 or not boxes or len(rows) != len(boxes)
+            or any(len(row) != len(rows[0]) or not band or not band[0] or len(band) != len(row)
+                   for row, band in zip(rows, boxes))):
+        return
+    year = next((i for i, row in enumerate(rows[:3]) if all(_YEAR.fullmatch(s) for s in row[1:])), None)
+    if year is None or not all(boxes[year]):
+        return
+    years = [int(s[:4]) for s in rows[year][1:]]
+    step = years[1] - years[0]
+    if abs(step) != 1 or any(b - a != step for a, b in zip(years, years[1:])):
+        return
+
+    # A month and day over each year are distinct column headers.
+    start = year + 1
+    if year and all(any(c.isdigit() for c in v) for v in rows[year-1][1:]):
+        return
+    if sum(all(re.search(r"[0-9]", v) and not re.search(r"[A-Za-z]", v)
+               for v in row[1:]) for row in rows[start:]) < 3:
+        return
+    height = median(row[0][3] - row[0][1] for row in boxes[start:])
+    cells = [row[:] for row in rows]
+    bounds = [[b[:] if b else None for b in row] for row in boxes]
+    cells[start:], bounds[start:] = _join_wrapped(image, cells[start:], bounds[start:], [], height, annual=True)
+    caption = _shared_caption(cells, bounds, lines) if year == 2 else None
+    if caption:
+        cells[:2], bounds[:2] = [caption[0]], [caption[1]]
+    if len(cells) == len(rows):
+        return
+    # No OCR line may disappear or move into two cells. Check the original
+    # masks too, since a larger crop can join a censor bar to adjacent ink.
+    grids = [boxes, bounds] + [t.get("boxes") or [] for t in request.get("tables", [])]
+    areas = [b for grid in grids for row in grid for b in row if b]
+    if (not _covered(bounds, lines)
+            or sum((r-l)*(b-t) for l, t, r, b in areas) > 6*image.width*image.height
+            or any(fast_layout.redacted(image, b) for b in areas)):
+        return
+    return dict(table, cells=cells, boxes=bounds, recovered=True, estimated=True,
+                layoutWarning=True, _statement=True)

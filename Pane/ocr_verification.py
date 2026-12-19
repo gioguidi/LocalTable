@@ -253,7 +253,29 @@ def detached_mark(first, second):
     return prefix in ("$", "S", "S$") and amount in (first, first.replace(",", "."))
 
 
-def read_variants(first, checks, snippets, queries, budget, allowance, deadline):
+def _ruled_amount(first, r, c, crop):
+    """Only retry a single amount that is already visible between possible rules."""
+    if ("|" not in crop or not r or finance.IDS.fullmatch(finance.label(first[0][c]))
+            or finance.IDS.fullmatch(finance.label(first[r][0]))):
+        return None
+    original = first[r][c]
+    amount = crop.removeprefix("|").removesuffix("|").strip()
+    if original:
+        # The ordinary detached-gridline case is already handled by prefer_grid_amount.
+        if (amount != original or crop in ("| " + original, original + " |")
+                or not re.fullmatch(r"[$€£¥]?[0-9][0-9.,]*", amount)
+                or not (finance.parse(amount, finance.US) or finance.parse(amount, finance.IT))):
+            return None
+    elif not re.fullmatch("[0-9]", amount):
+        return None
+    peers = [row[c] for i, row in enumerate(first[1:81], 1) if i != r and row[c]]
+    if len(peers) >= (1 if original else 2) and all(
+            finance.parse(p, finance.US) or finance.parse(p, finance.IT) for p in peers):
+        return amount
+    return None
+
+
+def read_variants(first, checks, snippets, queries, budget, allowance, deadline, *, ruled=False):
     """Add alternate OCR only for bounded, disputed amount cells."""
     start = time.monotonic()
     until = min(deadline-.15,start+allowance[1])
@@ -265,10 +287,11 @@ def read_variants(first, checks, snippets, queries, budget, allowance, deadline)
             if len(jobs)>=allowance[0] or time.monotonic()>=until:
                 break
             r,c = map(int,key.split(":"))
-            if not r or not c:
-                continue
             a,b = first[r][c], checks[r][c]
             if max(len(a),len(b)) > 48 or a.strip() == b.strip():
+                continue
+            grid = ruled and _ruled_amount(first, r, c, b)
+            if not r or (not c and not grid):
                 continue
             isolated = not a and (b=="0" or re.fullmatch(r"\([IiLl]{1,3}\)",b))
             if not isolated and (not any(ch.isdigit() for ch in a+b)
@@ -278,7 +301,12 @@ def read_variants(first, checks, snippets, queries, budget, allowance, deadline)
                     not any(finance.parse(s,finance.US) for s in first[r][1:16])
                     or sum(bool(finance.parse(row[c],finance.US)) for row in first[:80])<3):
                 continue
-            views = crops.verification_views(snippet,isolated,zero=b=="0",detached=detached_mark(a,b))
+            views = crops.verification_views(snippet, ruled=b) if grid else []
+            if not views:
+                if not c:
+                    continue
+                grid = False
+                views = crops.verification_views(snippet,isolated,zero=b=="0",detached=detached_mark(a,b))
             if len(views)<2:
                 continue
             if a.count("$")==2 and " $ " in a:
@@ -289,7 +317,7 @@ def read_variants(first, checks, snippets, queries, budget, allowance, deadline)
                 # batch and byte budget, preserving the initial queries.
                 png = crops.encode(views[1 if isolated else 0])
                 if len(png)<=budget[1]:
-                    queries["variant/"+key] = png
+                    queries[("ruled/" if grid else "variant/")+key] = png
                     budget[1] -= len(png)
         if not jobs or time.monotonic()>=until:
             return {}
@@ -366,13 +394,20 @@ def verify_disputes(first, checks, decisions, readings, extra, confidence):
         if item.get("signRetry"):
             continue
         a,b = first[r][c],checks[r][c]
+        ruled = extra.get("ruled/"+key)
         independent = extra.get("variant/"+key)
-        item["passes"] += len(votes)+int(independent is not None)
+        item["passes"] += len(votes)+int(independent is not None or ruled is not None)
         repeated = next((text for text,score in votes if text and score>=85
                         and sum(v==text and s>=75 for v,s in votes)>=2
                         and not any(v and v!=text and s>=85 for v,s in votes)),None)
         if repeated and "previousCheck" not in item:
-            if (a == repeated+" $" and b == repeated and
+            if ruled == repeated == _ruled_amount(first, r, c, b):
+                reason = "Two readers agree inside the gridlines. Check the amount against the picture."
+                if not a:
+                    replace_check(checks, decisions, r, c, repeated, reason)
+                elif item["value"] != a:
+                    item.update(value=a, uncertain=True, targetedRetry=True, reason=reason)
+            elif (a == repeated+" $" and b == repeated and
                     re.fullmatch(r"\$ ?[1-9][0-9]{0,2}(?:,[0-9]{3}){1,4}",b)):
                 item.update(value=b,uncertain=True,targetedRetry=True,
                             reason="The crop shows a single dollar mark. Check the neighboring column.")

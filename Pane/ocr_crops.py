@@ -321,13 +321,49 @@ def hollow_glyph(glyph):
         (0,y-1,x,y+2), (x+1,y-1,w,y+2), (x-1,0,x+2,y), (x-1,y+1,x+2,h))))
 
 
-def verification_views(snippet, isolated=False, *, zero=False, detached=False):
+def _ruled_views(image, token):
+    """Require a near-full-height rule and clear space on every side of the ink."""
+    w, h = image.size
+    median = _median(image)
+    if w < 20 or h < 15 or median < 130:
+        return []
+    mask = image.point(lambda p: 255 if p < .75 * median else 0)
+    columns = mask.resize((w, 1), Image.Resampling.BOX).tobytes()
+    rows = mask.resize((1, h), Image.Resampling.BOX).tobytes()
+
+    def edge(profile, limit):
+        return max((i+1 for i, p in enumerate(profile[:len(profile)//5]) if p >= limit), default=0)
+
+    # The projections are ink coverage on a 0–255 scale. Only search
+    # the outer fifth, so an interior separator cannot split two figures.
+    left, right = edge(columns, 215), edge(columns[::-1], 215)
+    if (token.startswith("|") and not left) or (token.endswith("|") and not right):
+        return []
+    top, bottom = edge(rows, 135), edge(rows[::-1], 135)
+    box = (left, top, w-right, h-bottom)
+    bounds = mask.crop(box).getbbox()
+    if not bounds:
+        return []
+    x, y, end, base = bounds
+    if min(x, y, w-left-right-end, h-top-bottom-base) < 1 or not 7 <= base-y <= .85*h:
+        return []
+    ink = image.crop((left+x-1, top+y-1, left+end+1, top+base+1))
+    if ink.width > 20 * ink.height or (token.strip("| ") == "0" and not hollow_glyph(ink)):
+        return []
+    ink = ImageOps.autocontrast(ink)
+    return [ImageOps.expand(ink.resize((round(ink.width*size/ink.height), size),
+                                       Image.Resampling.LANCZOS), 10, 255) for size in (32, 42)]
+
+
+def verification_views(snippet, isolated=False, *, zero=False, detached=False, ruled=""):
     """Generate up to three alternate views without hints about the answer."""
     png = base64.b64decode(snippet.split(",",1)[1], validate=True)
     with Image.open(BytesIO(png), formats=["PNG"]) as source:
         if not (10 <= source.width <= 384 and 10 <= source.height <= 96):
             return []
         image = source.convert("L")
+    if ruled:
+        return _ruled_views(image, ruled)
     cell = image.crop((2,2,image.width-2,image.height-2))
     median = _median(cell)
     if median < 130:

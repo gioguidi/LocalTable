@@ -12,8 +12,102 @@ import finance
 import ocr_crops as crops
 import second_reader as reader
 from choose_reading import choose
-from statement_grid import single_period
+from statement_grid import refine_periods, single_period
 from PIL import Image
+
+
+class AnnualStatementTests(unittest.TestCase):
+    @staticmethod
+    def sample(extra=(), *, wrap=True):
+        rows = [list(r) for r in extra] + [["", "2025", "2024"], ["Sales", "$801", "$704"]]
+        if wrap:
+            rows.extend([["Depreciation and amortization of assets", "", ""],
+                         ["of overseas subsidiaries", "(240)", "(120)"]])
+        rows.extend([["Travel", "15", "20"], ["Other", "20", "25"], ["Fees", "11", "18"]])
+        image = Image.new("L", (400, 24 * len(rows)), 255)
+        lines, boxes = [], []
+        for i, row in enumerate(rows):
+            y = i * 24
+            boxes.append([[0, y, 200, y+22], [200, y, 300, y+22], [300, y, 400, y+22]])
+            for text, x in zip(row, (95, 250, 350)):
+                if text:
+                    lines.append((text, x, y+11))
+                    image.paste(20, (x, y+6, x+4, y+16))
+        tables = [{"cells": rows, "boxes": boxes}]
+        return image, {"lines": lines, "tables": tables}, tables
+
+    def test_wrap_keeps_all_amounts_and_original_crops_intact(self):
+        image, request, tables = self.sample()
+        result = refine_periods(image, request, tables)
+        self.assertEqual(result["cells"][2],
+                         ["Depreciation and amortization of assets of overseas subsidiaries", "(240)", "(120)"])
+        self.assertEqual(result["boxes"][2][0], [0, 48, 200, 94])
+        self.assertEqual(result["boxes"][2][1:], tables[0]["boxes"][3][1:])
+        self.assertEqual(result["cells"][3:], tables[0]["cells"][4:])
+        self.assertEqual(tables[0]["boxes"][3][0], [0, 72, 200, 94])
+        self.assertEqual(tables[0]["cells"][3][0], "of overseas subsidiaries")
+        self.assertTrue(result["layoutWarning"] and result["recovered"])
+        self.assertIsNone(refine_periods(image, request, [result]))
+
+    def test_incomplete_phrase_requires_a_numeric_continuation(self):
+        for first, second, amount, join in (
+                ("Cost to acquire an interest in a", "foreign company", True, True),
+                ("Balance as of the beginning of", "Quarter", True, True),
+                ("Balance as of the beginning of", "Quarter", False, False),
+                ("Shares of preferred stock class A", "Temporary investments", True, False),
+                ("Change in fair market value of", "OTHER ASSETS", True, False),
+                ("Change in fair market value of", "Operating expenses:", True, False)):
+            with self.subTest(first=first, second=second, amount=amount):
+                image, request, tables = self.sample()
+                rows = tables[0]["cells"]
+                rows[2][0], rows[3][0] = first, second
+                if not amount:
+                    rows[3][1:] = ["", ""]
+                result = refine_periods(image, request, tables)
+                self.assertEqual(bool(result), join)
+                if result:
+                    self.assertEqual(result["cells"][2], [first + " " + second, "(240)", "(120)"])
+                    self.assertTrue(result["layoutWarning"])
+
+    def test_do_not_move_disconnected_labels_or_unrecognized_amounts(self):
+        for case in ("unrelated", "heading", "missed digit", "outside", "masked", "nonconsecutive"):
+            image, request, tables = self.sample()
+            cells = tables[0]["cells"]
+            if case == "unrelated":
+                cells[3][0] = "maintenance expense"
+            elif case == "heading":
+                cells[2][0] = "EXPENSES OF THE COMPANY"
+            elif case == "missed digit":
+                image.paste(0, (320, 52, 324, 65))
+            elif case == "outside":
+                request["lines"].append(("27", 278, 71))
+            elif case == "masked":
+                image.paste(0, (208, 105, 243, 115))
+            else:
+                cells[0][2] = "2022"
+            self.assertIsNone(refine_periods(image, request, tables), case)
+
+    def test_shared_period_caption_and_distinct_per_column_dates(self):
+        for upper, lower, expected in (
+                (["", "For the years ended", ""], ["", "May 31,", ""], ["", "For the years ended May 31,", ""]),
+                (["Dollars in thousands", "", ""], ["", "Year ended May 31", ""],
+                 ["Dollars in thousands", "Year ended May 31", ""])):
+            image, request, tables = self.sample([upper, lower], wrap=False)
+            result = refine_periods(image, request, tables)
+            self.assertEqual(result["cells"][0], expected)
+            self.assertEqual(result["cells"][1:], tables[0]["cells"][2:])
+            self.assertEqual(result["boxes"][0][1], [200, 0, 400, 46])
+            self.assertTrue(result["layoutWarning"])
+        for headings in ([["", "May 30", "May 31"]], [["", "Year ended", ""], ["", "31", ""]]):
+            image, request, tables = self.sample(headings, wrap=False)
+            self.assertIsNone(refine_periods(image, request, tables))
+
+    def test_keep_stacked_tables_and_damaged_geometry(self):
+        image, request, tables = self.sample()
+        self.assertIsNone(refine_periods(image, request, tables*2))
+        self.assertIsNone(refine_periods(image, dict(request, factor=3), tables))
+        tables[0]["boxes"][0][0] = None
+        self.assertIsNone(refine_periods(image, request, tables))
 
 
 class SinglePeriodTests(unittest.TestCase):

@@ -219,7 +219,7 @@ def _split_annual_grid(image, table, lines):
         elif any(fields[1:]):
             # An isolated minus just left of a cut could belong to the
             # first amount. Never move it into the label or lose its sign.
-            if (fields[0].rstrip().endswith(("-", "−", "–", "—", "+", "(", "$", "€", "£", "¥", "%"))
+            if (fields[0].rstrip().endswith(statement_grid.LOOSE_MARKS)
                     or not all(_FIGURE.fullmatch(s) for s in fields[1:])):
                 return
             full += 1
@@ -366,12 +366,6 @@ def recover(image, request):
              "recovered":True,"layoutWarning":True,"_image":clean,"_textured":textured}]
 
 
-_MONTH_DAY = re.compile(
-    r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|"
-    r"sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|gennaio|febbraio|marzo|aprile|"
-    r"maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre) +(?:0?[1-9]|[12][0-9]|3[01])[.,]?",
-    re.IGNORECASE | re.ASCII,
-)
 _YEAR = re.compile(r"(?:19|20)[0-9]{2}")
 
 
@@ -382,7 +376,7 @@ def _split_dates(row, bounds, lines):
     dates, years = [], []
     for existing,(left,top,right,bottom) in zip(row[1:], bounds[1:]):
         pair = sorted((y,s) for s,x,y in lines if left <= x < right and top <= y < bottom)
-        if (len(pair) != 2 or not _MONTH_DAY.fullmatch(pair[0][1])
+        if (len(pair) != 2 or not statement_grid.MONTH_DAY.fullmatch(pair[0][1])
                 or not _YEAR.fullmatch(pair[1][1])):
             return
         date, year = pair[0][1], pair[1][1]
@@ -571,7 +565,7 @@ def prefer_header(decision, first, second):
     if not first or not second or first == second:
         return
     month_day,_,year = second.rpartition(" ")
-    if not _YEAR.fullmatch(year) or not _MONTH_DAY.fullmatch(month_day):
+    if not _YEAR.fullmatch(year) or not statement_grid.MONTH_DAY.fullmatch(month_day):
         return
     # Permit damage within the month word, not a different date, a note
     # marker, an account code, or an ambiguous printed numeric value.

@@ -422,8 +422,10 @@ def execute(root, command, body, timeout, *, page=None):
     if command != "read":
         return {"error":"Choose a supported input method."}
 
+    # Only Vision consumes an enlargement. Skip it during background preparation.
+    fallback = _preparing.locked()
     enlarged = b""
-    if (len(body)>24 and body.startswith(b"\x89PNG\r\n\x1a\n")
+    if (not fallback and len(body)>24 and body.startswith(b"\x89PNG\r\n\x1a\n")
             and max(struct.unpack(">II",body[16:24]))<=800):
         try:
             enlarged = subprocess.run([sys.executable,"-I","-B","-S",str(root/"fast_layout.py"),"--enlarge"],
@@ -431,7 +433,7 @@ def execute(root, command, body, timeout, *, page=None):
         except (OSError,subprocess.SubprocessError):
             pass
     try:
-        if _preparing.locked():
+        if fallback or _preparing.locked():
             raise subprocess.TimeoutExpired("read", timeout)
         raw = run("read", enlarged or body)
         result = decode(raw)
@@ -448,10 +450,23 @@ def execute(root, command, body, timeout, *, page=None):
     except subprocess.TimeoutExpired:
         if not (root/"second_reader.py").is_file():
             raise
-        prepare_vision(root)
+        if not fallback:
+            prepare_vision(root)
+            fallback = True
         result = snapshot if snapshot and "tables" in snapshot and "preview" in snapshot else decode(run("normalize",body))
         raw = json.dumps(result).encode()
     add_second_reading(root, result, raw, deadline)
+    # Report preparation only if it still overlaps the fallback response.
+    # An unlocked worker does not prove that Vision started successfully.
+    if fallback and _preparing.locked():
+        if result.get("tables") == []:
+            message = "Apple Vision was still preparing on this Mac. No table was found. Try again in a few minutes."
+            if page is not None and snapshot:
+                return dict(skipped_page(snapshot, message), visionPreparing=True)
+            return {"error": message}
+        for table in result.get("tables", []):
+            if table.get("fallback"):
+                table["visionPreparing"] = True
     if snapshot and snapshot.get("pageCount"):
         # OCR returns only the rendered crop. Recover its source page from the
         # trusted snapshot so that page numbers survive both reader fallbacks.

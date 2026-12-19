@@ -230,7 +230,29 @@ function updateReadings(sources,data,numbers) {
     }
   }
 }
+// Keep a location cue visible when the conflicting cells scroll out of
+// view. This cannot dismiss a choice or make the grid safe to insert.
+function markColumns(table) {
+  const headers = $("grid").tHead?.rows[0];
+  if (!headers) return;
+  const columns = new Set(table.joined.map(([,c])=>c));
+  const year = /^(?:19|20)\d{2}$/;
+  const periods = table.cells.slice(0,3).map(row=>row.filter((s,c)=>c && year.test(s)).length);
+  for (const f of table.flags) {
+    if (periods[f.r]>1 && f.c && needsReview(f) && year.test(f.vision) && year.test(f.second))
+      columns.add(f.c);
+  }
+  for (let c=0; c<table.cells[0].length; c++) {
+    const th = headers.cells[c+1];
+    th.classList.toggle("checkColumn",columns.has(c));
+    th.title = columns.has(c) ? "Compare the heading and values in column "+columnName(c)+" with the picture." : "";
+    if (th.title) th.setAttribute("aria-label",th.title);
+    else th.removeAttribute("aria-label");
+  }
+}
+
 function showTotals(table) {
+  markColumns(table);
   const report = table.arithmetic;
   const summary = $("totals");
   const marked = warningCells(report,table.joined);
@@ -306,7 +328,9 @@ function showSummary(table) {
   const warnings = [];
   if (table.thirdReaderWarning) warnings.push(table.thirdReaderWarning);
   if (table.layoutWarning) warnings.push("Check row and column alignment, including unmarked cells. If values shifted, crop one table and retry.");
-  if (table.fallback) warnings.push("Tesseract read the table without Apple Vision. Check for missing rows, digits, and separators, or retry when Vision is ready.");
+  if (table.fallback) warnings.push(table.visionPreparing === true ?
+    "Apple Vision was still preparing on this Mac. Check the Tesseract result for missing rows, digits, and separators, or try again in a few minutes." :
+    "Tesseract read the table without Apple Vision. Check for missing rows, digits, and separators, or retry when Vision is ready.");
   else if (!table.layoutWarning && table.estimated && !table.source) warnings.push("Estimated layout. Check column alignment.");
   if (unchecked > 0) warnings.push(!table.checked ?
     "Second reading unavailable." : unchecked + " cells lack a second reading. Look for dotted lines.");

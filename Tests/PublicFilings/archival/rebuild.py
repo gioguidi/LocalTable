@@ -10,9 +10,12 @@ from tempfile import TemporaryDirectory
 HERE = Path(__file__).resolve().parent
 SCAN_SETS = ("paper-dev", "paper-held", "rail-dev", "rail-held", "signed-held", "paper-final")
 SCAN_SETS_23 = ("scans-dev", "scans-test")
+SCAN_SETS_24 = ("scans24-dev", "scans24-test", "scans24-reserve")
 MANIFESTS = {group: HERE.parent / directory / (group + ".json")
              for directory, groups in (("scans22", SCAN_SETS), ("scans23", SCAN_SETS_23))
              for group in groups}
+MANIFESTS.update({group: HERE.parent / "scans24" / (group.replace("scans24-", "scans-") + ".json")
+                  for group in SCAN_SETS_24})
 sys.path.insert(0, str(HERE.parent / "independent"))
 try:
     from prepare import crop, digest, run
@@ -61,6 +64,12 @@ def prepare(sources, work, *, field=False, group=None):
                 raise ValueError(f"Image mismatch for {name}. Check the Poppler and sips versions.")
         for filename, obj in [("images.json", hashes), ("references.json", refs)]:
             (staged / filename).write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n")
+        if "lockSha256" in data:
+            files = ["images.json", "references.json"] + ["images/" + name for name in sorted(hashes)]
+            lock = staged / "LOCK.sha256"
+            lock.write_text("".join(f"{digest(staged / name)}  {name}\n" for name in files))
+            if digest(lock) != data["lockSha256"]:
+                raise ValueError("Prepared dataset differs from the locked scan set.")
         staged.rename(work)
     return hashes
 
@@ -71,7 +80,7 @@ def main():
     parser.add_argument("--work", type=Path, required=True, help="New directory for the images and references")
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--field", action="store_true", help="Use the later income and cash flow scans")
-    selection.add_argument("--set", dest="group", choices=MANIFESTS, help="Use a paper scan set from 2.2 or 2.3")
+    selection.add_argument("--set", dest="group", choices=MANIFESTS, help="Use a named paper scan set")
     parser.add_argument("--run", action="store_true", help="Run the local reader and fixed-grid scorer")
     parser.add_argument("--root", type=Path, default=HERE.parents[2] / "dist/pane/stage")
     args = parser.parse_args()

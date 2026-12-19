@@ -45,7 +45,7 @@ function element() {
     removeAttribute(name) { delete this[name]; },
     addEventListener(name,fn) { this["on"+name]=fn; },
     querySelector(selector) { return selector==="span" ? element() : null; },
-    createTHead() { return element(); },
+    createTHead() { return this.tHead=element(); },
     createTBody() { this.tBodies=[element()]; return this.tBodies[0]; },
     insertRow() { return this.appendChild(element()); },
     insertCell() { return this.appendChild(element()); }
@@ -737,6 +737,10 @@ test("matching OCR readings cannot clear a combined heading and a space-grouped 
   assert.match($("notice").textContent,/layout/);
   assert.match($("checked").textContent,/unmarked cells/);
   assert.match($("totals").textContent,/merged figures.*B1, B2/);
+  const headings=$("grid").tHead.rows[0].cells;
+  assert.ok(headings[2].classList.contains("checkColumn"));
+  assert.match(headings[2]["aria-label"],/column B/);
+  assert.ok(!headings[3].classList.contains("checkColumn"));
   const row=$("grid").tBodies[0].rows[1];
   assert.ok(row.cells[2].classList.contains("numericWarning"));
   assert.ok(!row.cells[3].classList.contains("numericWarning"));
@@ -781,6 +785,22 @@ test("a partially repaired layout requires manual review even when values agree"
   await flush();
   assert.equal(writes.length,0);
   assert.equal($("insert").textContent,"Insert anyway");
+});
+
+test("preparation explains the current fallback without polling, rereading, or writing",async()=>{
+  const {$,state,writes,calls,toggle,flush}=await pane();
+  const cells=grid().cells;
+  state.scan={tables:[{cells,checks:cells,checkStatus:"complete",fallback:true,visionPreparing:true}]};
+  toggle("autoInsert");
+  $("paste").onclick();
+  await flush(); await flush();
+  assert.match($("checked").textContent,/Vision was still preparing.*Tesseract.*try again/);
+  assert.deepEqual(calls.map(c=>c.route),["/api/clipboard","/api/convert"]);
+  assert.equal(writes.length,0);
+  state.scan={tables:[grid()]};
+  toggle("autoInsert",false);
+  $("paste").onclick(); await flush();
+  assert.doesNotMatch($("checked").textContent,/preparing/);
 });
 
 test("matching Tesseract passes still require a deliberate insert without Vision",async()=>{
@@ -933,6 +953,21 @@ test("opening a long PDF waits for page selection, previews joined sources and w
   assert.equal($("insert").textContent,"Insert anyway");
 });
 
+test("all skipped PDF pages retain the preparation reason without retrying",async()=>{
+  const {$,state,paste,writes,flush,calls}=await pane();
+  const reason="Apple Vision was still preparing. Try again in a few minutes.";
+  state.pageCount=2;
+  state.pages={
+    1:{page:1,pageCount:2,tables:[],skippedPages:[1],skipReason:"Blank page."},
+    2:{page:2,pageCount:2,tables:[],skippedPages:[2],skipReason:reason,visionPreparing:true}
+  };
+  paste([{type:"application/pdf"}]); await flush();
+  $("readPages").onclick(); await flush();
+  assert.equal($("notice").textContent,reason);
+  assert.deepEqual(calls.map(c=>c.route),["/api/pdf","/api/page","/api/page"]);
+  assert.equal(writes.length,0);
+});
+
 test("cancel stops page requests and a late PDF page cannot replace another import",async()=>{
   const {$,state,paste,writes,flush,calls}=await pane();
   const delay=deferred();
@@ -1050,4 +1085,19 @@ test("dropping multiple tables lets you revisit the same disputed cell without w
   assert.match($("difference").textContent,/B2 .*1 of 2/);
   assert.equal(writes.length,0);
   assert.deepEqual(calls.filter(c=>c.route!=="/api/convert"),[{route:"/api/read",body:image}]);
+});
+
+test("column cues identify conflicting header years without flagging adjacent amounts",async()=>{
+  const {$,state,flush,toggle,writes}=await pane();
+  const cells=[["Year","2025","2024"],["Income","118","115"],["Costs","92","90"]];
+  const checks=structuredClone(cells);
+  checks[0][2]="2021";
+  state.scan={tables:[{cells,checks,checkStatus:"complete"}]};
+  toggle("autoInsert");
+  $("paste").onclick();
+  await flush();
+  const headings=$("grid").tHead.rows[0].cells;
+  assert.ok(headings[3].classList.contains("checkColumn"));
+  assert.ok(!headings[2].classList.contains("checkColumn"));
+  assert.equal(writes.length,0);
 });

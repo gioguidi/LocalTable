@@ -1,0 +1,2341 @@
+{
+  "referenceSha256": "e6aa4f149d291da93d0ac286eeff1ed40100aec71be1f969e40b6349c910706b",
+  "reports": {
+    "korvette1965": {
+      "url": "https://archive.org/download/ejkorvetteannualreports/korvette1965.pdf",
+      "sha256": "9ad3697471113dc6f539486e97f5edf4c47a70181a57b5d224917d9e10eb8a8f",
+      "index": 14
+    },
+    "sooline1960": {
+      "url": "https://archive.org/download/soolinerailwayannualreports/sooline1960.pdf",
+      "sha256": "38a43528e831320f1fea5e2ed79dca11e4d4b86dc39206268475da8e96e80a38",
+      "index": 15
+    },
+    "cromptonandknowles1977": {
+      "url": "https://archive.org/download/cromptonandknowlescorporationannualreports/cromptonandknowles1977.pdf",
+      "sha256": "84a1e4799f1be39ceadb41f0a3e8a04e2684e2c29d1e85085eeed4c3c72383c7",
+      "index": 16
+    },
+    "centranbancshares1977": {
+      "url": "https://archive.org/download/centralnationalbankcentranbancsharesannualreports/centranbancshares1977.pdf",
+      "sha256": "d8e374eb96fe3bc67676be99f1907a557b4acd0c7270ed8f489ee666242badb2",
+      "index": 17
+    },
+    "redowl1970": {
+      "url": "https://archive.org/download/redowlstoresannualreports/redowl1970.pdf",
+      "sha256": "60a702adb97afc1cceb8a9f427a895a6c92802c91ce753627d4b99930186cb24",
+      "index": 18
+    },
+    "monongahelarailway1968": {
+      "url": "https://archive.org/download/monongahelarailwaycompanyannualreports/monongahelarailway1968.pdf",
+      "sha256": "1777f7c8004f22ab96a2c0fe56cb8454fce04bd797fdf92c82a9d55c73356b84",
+      "index": 19
+    },
+    "anchorsteelandconveyorannualreport1966": {
+      "url": "https://archive.org/download/AnchorSteelAndConveyorAnnualReport1966/AnchorSteelAndConveyorAnnualReport1966.pdf",
+      "sha256": "cb4fb7766fd02a4e1625c2438feb2fc7af3908b5fae57a792fab27028c10eef3",
+      "index": 20
+    },
+    "apiinstruments1968": {
+      "url": "https://archive.org/download/apiinstrumentsannualreports/apiinstruments1968.pdf",
+      "sha256": "364971fb1dd509e01b710b4e61f6c55400ea64d911c1779c79d98e437c083a6e",
+      "index": 21
+    },
+    "elmorestores1961": {
+      "url": "https://archive.org/download/vjelmorestoresannualreports/elmorestores1961.pdf",
+      "sha256": "74ad134817a23e8c6a209f29f780175d0c0473b7dfe502962651457ae2163829",
+      "index": 22
+    },
+    "1977teledyneincannualreport": {
+      "url": "https://archive.org/download/1969-teledyne-inc.-annual-report/1977-Teledyne-Inc.-Annual-Report.pdf",
+      "sha256": "db101c1b566175af3ec788ab660371c97c6de834f58500207f6428f519a2639d",
+      "index": 23
+    },
+    "baltimoreandohio1943": {
+      "url": "https://archive.org/download/baltimoreandohiorailroadannualreports/baltimoreandohio1943.pdf",
+      "sha256": "d89c34a359b14875d170e9d019d74946c9232f0c8d2354162023faaa52fd9266",
+      "index": 24
+    },
+    "atlantawestpoint1977": {
+      "url": "https://archive.org/download/atlantawestpointrailroadcompanyannualreports/atlantawestpoint1977.pdf",
+      "sha256": "54bfea59231b96c4fb9d7653ebf6abf935b770457a612dd28e5bdc843830a26c",
+      "index": 26
+    },
+    "rhodeswestern1968": {
+      "url": "https://archive.org/download/rhodeswesterndepartmentstoresannualreports/rhodeswestern1968.pdf",
+      "sha256": "17a83d1503c37bae4d09a0d5d438851fe8091aaae007ba922308dbf42930834b",
+      "index": 27
+    },
+    "zales1977": {
+      "url": "https://archive.org/download/zalesjewelersannualreports/zales1977.pdf",
+      "sha256": "4f655ef890f4cb1123419d9d933d456f418688a72eda970cec9c7801fb00f8fb",
+      "index": 28
+    },
+    "delawarelackawanna1957": {
+      "url": "https://archive.org/download/delawarelackawannawesternrailroadannualreports/delawarelackawanna1957.pdf",
+      "sha256": "ab32dd12b34c4a604bfb44212e740010e26d9837e82e90839bdc5de8bfa2b287",
+      "index": 29
+    },
+    "centralrailroadnj1966": {
+      "url": "https://archive.org/download/centralrailroadcompanyofnewjerseyannualreports/centralrailroadnj1966.pdf",
+      "sha256": "f4d57be5d31f8e520f317ad66c02109d5a9af53638c6196bc9324488c9306bda",
+      "index": 30
+    },
+    "perfectfilm1968": {
+      "url": "https://archive.org/download/unitedcigarwhelanperfectfilmannualreports/perfectfilm1968.pdf",
+      "sha256": "e3540a1f2689521a2abdf5247643e5a436cc051d7e84232ba69d082b0cb7c18e",
+      "index": 31
+    },
+    "genesco1977": {
+      "url": "https://archive.org/download/shkressgeneralshoegenescoannualreports/genesco1977.pdf",
+      "sha256": "d501badf0eda72e1ad9f6780a72a3a3baeb5da00ff6f4dde8227a9dd9a84d576",
+      "index": 32
+    },
+    "philadelphiaelectric1976a": {
+      "url": "https://archive.org/download/philadelphiaelectriccompanyannualreports/philadelphiaelectric1976a.pdf",
+      "sha256": "7e931854d5f44f8c66d3a267c2fac1836d4df2b8ceaf0d7b8b032deef2c9e851",
+      "index": 33
+    },
+    "acmecleveland1977": {
+      "url": "https://archive.org/download/acmeclevelandannualreports/acmecleveland1977.pdf",
+      "sha256": "8f816aafae3a7652eafaa722e44271b560144ba905927a3affe7f1346d42066a",
+      "index": 34
+    }
+  },
+  "tables": {
+    "korvette1965-income": {
+      "page": 14,
+      "crop": [
+        122,
+        520,
+        1122,
+        320
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "Consolidated Statement of Operations and Retained Earnings",
+          "E. J. KORVETTE, INC. AND SUBSIDIARIES",
+          ""
+        ],
+        [
+          "",
+          "Fiscal Year Ended August 1, 1965 (52 Weeks)",
+          "Fiscal Year Ended August 2, 1964 (53 Weeks)"
+        ],
+        [
+          "Net sales",
+          "$719,941,168",
+          "$621,623,744"
+        ],
+        [
+          "Finance and service charge income",
+          "2,780,167",
+          "2,483,215"
+        ],
+        [
+          "Income from licensed and leased departments",
+          "2,139,347",
+          "2,577,812"
+        ],
+        [
+          "Anticipation and interest income",
+          "975,005",
+          "820,328"
+        ],
+        [
+          "Other income",
+          "275,761",
+          "290,916"
+        ],
+        [
+          "Total",
+          "$726,111,448",
+          "$627,796,015"
+        ]
+      ],
+      "pngSha256": "98a1d740b9f98465e3efa55ac94568d94ccad5370d5166d1de7ced7e6deb4a9a"
+    },
+    "korvette1965-assets": {
+      "page": 12,
+      "crop": [
+        120,
+        628,
+        1114,
+        432
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "August 1, 1965",
+          "August 2, 1964"
+        ],
+        [
+          "Current assets:",
+          "",
+          ""
+        ],
+        [
+          "Cash",
+          "$9,828,507",
+          "$11,448,194"
+        ],
+        [
+          "U. S. Government obligations and short-term commercial paper (at cost)",
+          "",
+          "3,984,325"
+        ],
+        [
+          "Receivables (less estimated doubtful accounts and unearned discounts of $446,152 in 1965 and $315,531 in 1964) (Note E)",
+          "10,415,452",
+          "8,340,059"
+        ],
+        [
+          "Inventories (at lower of cost or market)",
+          "86,991,849",
+          "65,002,801"
+        ],
+        [
+          "Due from vendors, licensed departments and others",
+          "5,027,003",
+          "2,946,712"
+        ]
+      ],
+      "pngSha256": "29700d907cd693c3ee9559fb2d349758bcf51ddcc5ff95620c4e41650b6fe81a"
+    },
+    "sooline1960-income": {
+      "page": 8,
+      "crop": [
+        98,
+        182,
+        1122,
+        238
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "D.S.S.&A.",
+          "Wisconsin Central",
+          "M.St.P.&S.S.M."
+        ],
+        [
+          "INCOME RECEIVED",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Operating revenues:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Freight",
+          "$6,155,682",
+          "$29,588,313",
+          "$37,885,356"
+        ],
+        [
+          "Passenger",
+          "28,057",
+          "291,760",
+          "572,677"
+        ],
+        [
+          "Mail",
+          "189,368",
+          "1,033,052",
+          "888,872"
+        ],
+        [
+          "All other",
+          "198,805",
+          "1,448,606",
+          "1,109,214"
+        ],
+        [
+          "Total",
+          "6,571,912",
+          "32,361,731",
+          "40,456,119"
+        ]
+      ],
+      "pngSha256": "bbcb856f7a1b48350427903eaaf5a7ac38bd5b59c4f308c2160db375d03d8720"
+    },
+    "sooline1960-assets": {
+      "page": 12,
+      "crop": [
+        96,
+        222,
+        1124,
+        244
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "CURRENT ASSETS:",
+          "D.S.S.&A.",
+          "Wisconsin Central",
+          "M.St.P.&S.S.M."
+        ],
+        [
+          "Cash",
+          "$569,211",
+          "$651,269",
+          "$1,655,746"
+        ],
+        [
+          "U. S. Government securities",
+          "198,799",
+          "1,096,518",
+          "1,993,263"
+        ],
+        [
+          "Special Deposits:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "For interest and other obligations",
+          "180,849",
+          "371,651",
+          "153,320"
+        ],
+        [
+          "Employees’ U. S. Savings Bonds",
+          "8,900",
+          "",
+          "144,910"
+        ],
+        [
+          "For distribution to holders of Mortgage Bonds of Predecessor Companies of D.S.S.&A., Wisconsin Central and M.St.P.&S.S.M. Railroad Companies",
+          "1,004",
+          "1,300",
+          "3,278"
+        ]
+      ],
+      "pngSha256": "1f4b9a946f115bcb49dc23c8b09e5dc826003c3a5d6758a6d76ab2fd2b34f50e"
+    },
+    "cromptonandknowles1977-income": {
+      "page": 12,
+      "crop": [
+        278,
+        592,
+        1010,
+        186
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "Net sales",
+          "$192,729,000",
+          "$154,377,000"
+        ],
+        [
+          "Royalties, commissions and other income",
+          "1,493,000",
+          "1,648,000"
+        ],
+        [
+          "Total revenue",
+          "194,222,000",
+          "156,025,000"
+        ]
+      ],
+      "pngSha256": "bfe967df49ace5f2169bed3de609a11a8908654da911873d8c009e1cf813037d"
+    },
+    "cromptonandknowles1977-funds": {
+      "page": 14,
+      "crop": [
+        264,
+        192,
+        998,
+        260
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "Net earnings",
+          "$5,408,000",
+          "$4,709,000"
+        ],
+        [
+          "Charges to earnings not requiring funds, principally depreciation, amortization and certain exchange adjustments relating to long-term debt — net",
+          "2,601,000",
+          "2,471,000"
+        ],
+        [
+          "Funds derived from operations",
+          "8,009,000",
+          "7,180,000"
+        ],
+        [
+          "Preferred stock issued pursuant to the acquisition of Southern Mill Creek Products Co., Inc. (note 11)",
+          "2,104,000",
+          "—"
+        ],
+        [
+          "Preferred stock issued pursuant to the acquisition of Kem Manufacturing Corporation (note 11)",
+          "600,000",
+          "8,000,000"
+        ]
+      ],
+      "pngSha256": "48f3da08785bdd01ebf3dfc83acb97db31cbde3fc0ff31e934f2c5bee3ae10a7"
+    },
+    "centranbancshares1977-income": {
+      "page": 14,
+      "crop": [
+        62,
+        140,
+        966,
+        262
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "In Thousands of Dollars",
+          "",
+          ""
+        ],
+        [
+          "Interest Income:",
+          "",
+          ""
+        ],
+        [
+          "Commercial Loans",
+          "$42,613",
+          "$43,215"
+        ],
+        [
+          "Installment Loans",
+          "34,190",
+          "31,944"
+        ],
+        [
+          "Portfolio Mortgage Loans",
+          "18,598",
+          "18,074"
+        ],
+        [
+          "Federal Funds Sold and Securities Purchased Under Agreements to Resell",
+          "4,031",
+          "5,190"
+        ],
+        [
+          "Due from Banks—Time",
+          "11,878",
+          "9,399"
+        ]
+      ],
+      "pngSha256": "baeb534f421a437466b3fb67cda16e3918762e22b4acb75a13e6fdd5a0780039"
+    },
+    "centranbancshares1977-funds": {
+      "page": 16,
+      "crop": [
+        60,
+        148,
+        966,
+        296
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "Source of Funds",
+          "1977",
+          "1976"
+        ],
+        [
+          "In Thousands of Dollars",
+          "",
+          ""
+        ],
+        [
+          "From Operations:",
+          "",
+          ""
+        ],
+        [
+          "Net Income",
+          "$15,656",
+          "$16,452"
+        ],
+        [
+          "Items Not Requiring Funds:",
+          "",
+          ""
+        ],
+        [
+          "Provision for Depreciation and Amortization",
+          "2,153",
+          "1,882"
+        ],
+        [
+          "Provision for Loan Losses",
+          "4,044",
+          "7,611"
+        ],
+        [
+          "Deferred Taxes",
+          "(563)",
+          "(823)"
+        ],
+        [
+          "Other",
+          "1,828",
+          "1,817"
+        ],
+        [
+          "Total from Operations",
+          "23,118",
+          "26,939"
+        ]
+      ],
+      "pngSha256": "26122a7707243833bb3406490bc13c34f1f6e31cfe330f202f3040efbe96e219"
+    },
+    "redowl1970-income": {
+      "page": 8,
+      "crop": [
+        144,
+        392,
+        1124,
+        450
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "52 weeks ended Jan. 30, 1971",
+          "53 weeks ended Jan. 31, 1970"
+        ],
+        [
+          "Net sales and operating revenues",
+          "$487,932,473",
+          "$457,048,526"
+        ],
+        [
+          "Costs and operating expenses:",
+          "",
+          ""
+        ],
+        [
+          "Cost of goods sold, including warehousing and transportation expenses",
+          "401,477,155",
+          "375,623,304"
+        ],
+        [
+          "Selling, general and administrative and other operating expenses",
+          "77,670,011",
+          "72,631,004"
+        ],
+        [
+          "Total costs and operating expenses",
+          "479,147,166",
+          "448,254,308"
+        ],
+        [
+          "Operating earnings",
+          "8,785,307",
+          "8,794,218"
+        ]
+      ],
+      "pngSha256": "773ed56178f46616c4d25f6abe2f4ba552ae0bf25afd70f8c9c4f8e537b1cb55"
+    },
+    "redowl1970-funds": {
+      "page": 10,
+      "crop": [
+        136,
+        554,
+        1134,
+        344
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "52 weeks ended Jan. 30, 1971",
+          "53 weeks ended Jan. 31, 1970"
+        ],
+        [
+          "Funds provided from:",
+          "",
+          ""
+        ],
+        [
+          "Net earnings",
+          "$3,528,077",
+          "$3,674,478"
+        ],
+        [
+          "Depreciation and amortization of property",
+          "3,558,889",
+          "3,231,924"
+        ],
+        [
+          "Income taxes deferred—net",
+          "144,312",
+          "(13,209)"
+        ],
+        [
+          "Other non-fund charges",
+          "543,570",
+          "495,049"
+        ],
+        [
+          "Total from operations",
+          "7,774,848",
+          "7,388,242"
+        ]
+      ],
+      "pngSha256": "2c879a6899ccc3f62302f789b2cfaf3418fe15a8bbd73f804d00a0557992b674"
+    },
+    "monongahelarailway1968-income": {
+      "page": 2,
+      "crop": [
+        90,
+        198,
+        1150,
+        284
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "Year ended December 31",
+          ""
+        ],
+        [
+          "",
+          "1968",
+          "1967"
+        ],
+        [
+          "OPERATING REVENUES:",
+          "",
+          ""
+        ],
+        [
+          "Freight",
+          "$6,543,171",
+          "$6,520,618"
+        ],
+        [
+          "Rents of buildings and other property",
+          "31,750",
+          "34,216"
+        ],
+        [
+          "All other",
+          "9,641",
+          "17,710"
+        ],
+        [
+          "Total",
+          "6,584,562",
+          "6,572,544"
+        ],
+        [
+          "OPERATING EXPENSES:",
+          "",
+          ""
+        ],
+        [
+          "Maintenance of way and structures",
+          "1,815,094",
+          "1,006,525"
+        ]
+      ],
+      "pngSha256": "a170a765aa900d5dfe50267f32d8d67966b7b84e9a444ec122db6124adeb17d3"
+    },
+    "monongahelarailway1968-assets": {
+      "page": 3,
+      "crop": [
+        86,
+        186,
+        1152,
+        236
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "December 31",
+          ""
+        ],
+        [
+          "",
+          "1968",
+          "1967"
+        ],
+        [
+          "CURRENT ASSETS:",
+          "",
+          ""
+        ],
+        [
+          "Cash and temporary cash investments",
+          "$2,397,130",
+          "$412,086"
+        ],
+        [
+          "Accounts receivable",
+          "1,851,431",
+          "2,475,455"
+        ],
+        [
+          "Material and supplies",
+          "159,998",
+          "146,373"
+        ],
+        [
+          "Miscellaneous",
+          "44,644",
+          "21,492"
+        ],
+        [
+          "Total Current Assets",
+          "4,453,203",
+          "3,055,406"
+        ]
+      ],
+      "pngSha256": "fb9e77941633bcb30127df0181ecdad230f05dc09cd80ca858ec0e1d2f283e01"
+    },
+    "anchorsteelandconveyorannualreport1966-income": {
+      "page": 12,
+      "crop": [
+        130,
+        338,
+        1146,
+        626
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Years ended December 31",
+          "1966",
+          "1965"
+        ],
+        [
+          "Billings on contracts completed during the year and sales of service parts — Note A",
+          "$13,685,948",
+          "$10,426,123"
+        ],
+        [
+          "Other income",
+          "20,387",
+          "4,216"
+        ],
+        [
+          "",
+          "13,706,335",
+          "10,430,339"
+        ],
+        [
+          "Costs and expenses, including provision for depreciation of $65,123 in 1966 and $51,156 in 1965:",
+          "",
+          ""
+        ],
+        [
+          "Cost of completed contracts and service parts sold",
+          "10,722,413",
+          "8,501,917"
+        ],
+        [
+          "Selling and administrative expenses",
+          "1,075,257",
+          "872,770"
+        ]
+      ],
+      "pngSha256": "251b91e89e1e342d53b0ec0fba708a6e2c8d4d873194d97114dc9c0b1e86c63b"
+    },
+    "anchorsteelandconveyorannualreport1966-assets": {
+      "page": 10,
+      "crop": [
+        136,
+        360,
+        1134,
+        592
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "December 31,",
+          "1966",
+          "1965"
+        ],
+        [
+          "CURRENT ASSETS",
+          "",
+          ""
+        ],
+        [
+          "Cash (including certificates of deposit of $1,000,000 in 1966)",
+          "$1,246,865",
+          "$648,817"
+        ],
+        [
+          "Short-term investment",
+          "98,515",
+          "—0—"
+        ],
+        [
+          "Accounts receivable, less allowance of $5,000",
+          "1,038,598",
+          "694,298"
+        ],
+        [
+          "Cost of work performed on uncompleted contracts, less billings of $167,190 in 1966 and $19,800 in 1965 — Note A",
+          "308,231",
+          "361,416"
+        ],
+        [
+          "Inventory of materials and purchased parts — at lower of first-in, first out cost or market",
+          "490,694",
+          "389,879"
+        ]
+      ],
+      "pngSha256": "abdc07322b10a85c436195d8343e80fdead1bd3cf09093406bec343b02c8fb09"
+    },
+    "apiinstruments1968-income": {
+      "page": 10,
+      "crop": [
+        62,
+        256,
+        1062,
+        280
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "CONSOLIDATED STATEMENT OF EARNINGS",
+          "Year Ended December 31,",
+          ""
+        ],
+        [
+          "",
+          "1968",
+          "1967"
+        ],
+        [
+          "NET SALES",
+          "$9,367,294",
+          "$9,169,990"
+        ],
+        [
+          "COSTS AND EXPENSES:",
+          "",
+          ""
+        ],
+        [
+          "Cost of products sold, exclusive of depreciation, amortization and taxes",
+          "$6,664,902",
+          "$6,421,801"
+        ],
+        [
+          "Selling, administrative and general expenses",
+          "1,527,668",
+          "1,471,861"
+        ],
+        [
+          "Depreciation",
+          "184,982",
+          "194,337"
+        ],
+        [
+          "Taxes, other than federal taxes on income",
+          "291,522",
+          "283,925"
+        ]
+      ],
+      "pngSha256": "5b78af28aea276c9d7affff500fd8e4a5547d84a740db1bc40c3f825e01ef927"
+    },
+    "apiinstruments1968-assets": {
+      "page": 8,
+      "crop": [
+        74,
+        252,
+        1086,
+        380
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "December 31,",
+          ""
+        ],
+        [
+          "ASSETS",
+          "1968",
+          "1967"
+        ],
+        [
+          "CURRENT ASSETS:",
+          "",
+          ""
+        ],
+        [
+          "Cash",
+          "$213,384",
+          "$212,540"
+        ],
+        [
+          "Accounts receivable, less allowance for doubtful accounts of $35,000 in 1968 and $14,800 in 1967.",
+          "1,607,641",
+          "1,403,449"
+        ],
+        [
+          "Inventories, at the lower of cost (first-in, first-out) or market",
+          "1,925,971",
+          "1,828,796"
+        ],
+        [
+          "Prepaid expenses",
+          "55,335",
+          "40,626"
+        ],
+        [
+          "TOTAL CURRENT ASSETS",
+          "$3,802,331",
+          "$3,485,411"
+        ]
+      ],
+      "pngSha256": "bf2c34c30430e057dbc4623d12be29fa48647ec92f93b7fba7932ce0ca5f6ac7"
+    },
+    "elmorestores1961-income": {
+      "page": 10,
+      "crop": [
+        68,
+        204,
+        1216,
+        248
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "Fiscal Year Ended",
+          "",
+          "Increase"
+        ],
+        [
+          "",
+          "Jan. 27, 1962",
+          "Jan. 28, 1961",
+          "Decrease*"
+        ],
+        [
+          "Net sales",
+          "$10,083,659",
+          "$9,875,031",
+          "$208,628"
+        ],
+        [
+          "Cost of goods sold",
+          "6,142,561",
+          "6,012,422",
+          "130,139"
+        ],
+        [
+          "",
+          "$3,941,098",
+          "$3,862,609",
+          "$78,489"
+        ],
+        [
+          "Selling and administrative expenses",
+          "3,085,867",
+          "3,001,125",
+          "84,742"
+        ],
+        [
+          "",
+          "$855,231",
+          "$861,484",
+          "$6,253*"
+        ]
+      ],
+      "pngSha256": "6c681a965965f5eab959225a2bb57598b617a4eb4a560b4350e40f5e3f9d315d"
+    },
+    "elmorestores1961-assets": {
+      "page": 5,
+      "crop": [
+        78,
+        340,
+        1226,
+        430
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "JANUARY 27, 1962",
+          "",
+          "JANUARY 28, 1961",
+          ""
+        ],
+        [
+          "CURRENT ASSETS",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Cash",
+          "",
+          "$933,975",
+          "",
+          "$1,128,028"
+        ],
+        [
+          "Marketable securities—at cost plus interest accrued:",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "United States Government securities",
+          "$1,043,254",
+          "",
+          "$445,309",
+          ""
+        ],
+        [
+          "Municipal obligations",
+          "-0-",
+          "1,043,254",
+          "454,775",
+          "900,084"
+        ],
+        [
+          "Merchandise inventories:",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "At stores—at cost as determined by the retail inventory method",
+          "$1,764,480",
+          "",
+          "$1,624,736",
+          ""
+        ],
+        [
+          "In warehouse—at cost (first-in, first-out basis) which is not in excess of market",
+          "377,771",
+          "",
+          "343,325",
+          ""
+        ]
+      ],
+      "pngSha256": "b0084283ab19bfd251744799570889c345f525dbf14b048498526ff8d87b1f54"
+    },
+    "1977teledyneincannualreport-income": {
+      "page": 17,
+      "crop": [
+        178,
+        266,
+        1118,
+        302
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "Consolidated Sales",
+          "$2,209,731,000",
+          "$1,937,556,000"
+        ],
+        [
+          "Consolidated Costs and Expenses:",
+          "",
+          ""
+        ],
+        [
+          "Cost of sales",
+          "1,624,913,000",
+          "1,437,169,000"
+        ],
+        [
+          "Selling and administrative expenses",
+          "266,968,000",
+          "254,606,000"
+        ],
+        [
+          "Interest expense (Notes 4 and 10)",
+          "16,990,000",
+          "18,756,000"
+        ],
+        [
+          "Interest income",
+          "(10,777,000)",
+          "(9,230,000)"
+        ]
+      ],
+      "pngSha256": "3c7aea593c2163ad2ac9372ca207bb53bb32aaa42a97cefcdc658f971f9f9b76"
+    },
+    "1977teledyneincannualreport-funds": {
+      "page": 20,
+      "crop": [
+        192,
+        258,
+        1116,
+        264
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "Working Capital was Provided by:",
+          "",
+          ""
+        ],
+        [
+          "Net income",
+          "$194,082,000",
+          "$136,799,000"
+        ],
+        [
+          "Equity in net income of unconsolidated subsidiaries before allocated interest expense and income tax items (Note 10)",
+          "(31,673,000)",
+          "(10,319,000)"
+        ],
+        [
+          "Depreciation and amortization of property and equipment",
+          "48,239,000",
+          "47,282,000"
+        ],
+        [
+          "Other amortization and charges not affecting working capital",
+          "2,532,000",
+          "6,128,000"
+        ],
+        [
+          "Change in deferred income taxes",
+          "(7,800,000)",
+          "10,200,000"
+        ],
+        [
+          "Working capital provided from operations",
+          "205,380,000",
+          "190,090,000"
+        ]
+      ],
+      "pngSha256": "b1ae7ac25ef1389be3e4a52543a906569b6231d79f3929c93611d815732109f4"
+    },
+    "baltimoreandohio1943-income": {
+      "page": 20,
+      "crop": [
+        132,
+        302,
+        1114,
+        208
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1943.",
+          "1942.",
+          "Increase or Decrease."
+        ],
+        [
+          "Average Miles Operated",
+          "6,148.78",
+          "6,246.47",
+          "97.69"
+        ],
+        [
+          "Railway Operating Revenues:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Freight",
+          "$299,636,856.06",
+          "$264,566,740.16",
+          "$35,070,115.90"
+        ],
+        [
+          "Passenger",
+          "39,755,439.59",
+          "26,795,735.08",
+          "12,959,704.51"
+        ],
+        [
+          "Mail",
+          "3,904,816.40",
+          "3,631,401.32",
+          "273,415.08"
+        ],
+        [
+          "Express",
+          "3,092,128.80",
+          "2,429,459.37",
+          "662,669.43"
+        ]
+      ],
+      "pngSha256": "d0de2746183cabd822394e9163bdcfd878782ea34c14555a7e3261316ea402f4"
+    },
+    "baltimoreandohio1943-assets": {
+      "page": 22,
+      "crop": [
+        82,
+        266,
+        1220,
+        288
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Assets.",
+          "",
+          "",
+          "Increase or Decrease Compared with Dec. 31, 1942."
+        ],
+        [
+          "Investment in Property used in Transportation Service:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Investment in property directly owned:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Road",
+          "$316,509,471.98",
+          "",
+          ""
+        ],
+        [
+          "Equipment",
+          "278,787,817.54",
+          "$595,297,289.52",
+          ""
+        ],
+        [
+          "Donations and Grants",
+          "",
+          "6,760,009.11",
+          ""
+        ],
+        [
+          "Investment in subsidiary companies operated as constituent parts of the company",
+          "",
+          "393,907,105.44",
+          ""
+        ],
+        [
+          "Investment in miscellaneous physical property held for transportation purposes",
+          "",
+          "7,467,816.99",
+          ""
+        ]
+      ],
+      "pngSha256": "12fb7055873167121c57ede6c592545cb27e3279824cf704e0a395ddc1a0cf5b"
+    },
+    "atlantawestpoint1977-income": {
+      "page": 8,
+      "crop": [
+        44,
+        128,
+        1246,
+        272
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "TRANSPORTATION REVENUES:",
+          "",
+          ""
+        ],
+        [
+          "Freight",
+          "$9,208,331",
+          "$8,163,754"
+        ],
+        [
+          "Other",
+          "257,312",
+          "144,805"
+        ],
+        [
+          "Total transportation revenues",
+          "9,465,643",
+          "8,308,559"
+        ],
+        [
+          "TRANSPORTATION EXPENSES:",
+          "",
+          ""
+        ],
+        [
+          "Maintenance of way and structures",
+          "1,127,055",
+          "1,123,393"
+        ],
+        [
+          "Maintenance of equipment",
+          "1,156,843",
+          "1,069,674"
+        ]
+      ],
+      "pngSha256": "5f233104ed73f70a695f6074a7e85f1bc758cab317a28438edf1f1e52206f358"
+    },
+    "atlantawestpoint1977-funds": {
+      "page": 9,
+      "crop": [
+        46,
+        152,
+        1242,
+        302
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "SOURCE OF FUNDS:",
+          "",
+          ""
+        ],
+        [
+          "Net income",
+          "$286,531",
+          "$363,467"
+        ],
+        [
+          "Add (deduct) items not requiring (or providing) a current outlay of working capital:",
+          "",
+          ""
+        ],
+        [
+          "Depreciation",
+          "419,745",
+          "454,615"
+        ],
+        [
+          "Deferred income taxes",
+          "(15,188)",
+          "91,963"
+        ],
+        [
+          "Decrease in casualty and other reserves",
+          "",
+          "(36,240)"
+        ],
+        [
+          "Retirements of nondepreciable property",
+          "13,189",
+          "7,344"
+        ],
+        [
+          "Working capital provided from operations",
+          "704,277",
+          "881,149"
+        ]
+      ],
+      "pngSha256": "e670d4e9384fab9e1c15ef3206b47208cd99bc2eb3aa335229cfa6a5a485e421"
+    },
+    "rhodeswestern1968-income": {
+      "page": 6,
+      "crop": [
+        132,
+        642,
+        1168,
+        330
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "Year ended January 31 1969",
+          "Year ended January 31 1968"
+        ],
+        [
+          "Net sales including leased departments",
+          "$72,427,826",
+          "$69,639,283"
+        ],
+        [
+          "Cost of sales",
+          "$47,077,730",
+          "$45,441,058"
+        ],
+        [
+          "Selling, operating and administrative expenses, less credit service charges",
+          "21,908,381",
+          "20,626,624"
+        ],
+        [
+          "Depreciation and amortization",
+          "551,690",
+          "627,155"
+        ],
+        [
+          "Contributions under employee benefit plans",
+          "455,915",
+          "454,495"
+        ]
+      ],
+      "pngSha256": "aa32f4e85d48ae7e7ad7b4e565f3a18d5cba5a42dc184a3eda79e21ab08deebc"
+    },
+    "rhodeswestern1968-assets": {
+      "page": 4,
+      "crop": [
+        138,
+        650,
+        1162,
+        424
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "ASSETS",
+          "January 31 1969",
+          "January 31 1968"
+        ],
+        [
+          "CURRENT ASSETS:",
+          "",
+          ""
+        ],
+        [
+          "Cash and short-term securities",
+          "$1,357,879",
+          "$1,210,348"
+        ],
+        [
+          "Accounts receivable, less allowance for doubtful accounts—1968, $472,000; 1967, $487,000",
+          "14,448,436",
+          "14,973,382"
+        ],
+        [
+          "Merchandise inventories—at lower of cost or market as determined by the retail inventory method",
+          "15,364,855",
+          "15,534,767"
+        ],
+        [
+          "Total current assets",
+          "$31,171,170",
+          "$31,718,497"
+        ]
+      ],
+      "pngSha256": "73d02b96d564da5274a175a69c247a8f249c70f4a44f50f20266e10ba0461417"
+    },
+    "zales1977-income": {
+      "page": 25,
+      "crop": [
+        2,
+        172,
+        1274,
+        380
+      ],
+      "dpi": 160,
+      "headerRows": 3,
+      "cells": [
+        [
+          "",
+          "Year ended March 31",
+          ""
+        ],
+        [
+          "",
+          "1978",
+          "1977"
+        ],
+        [
+          "",
+          "(Note 1)",
+          ""
+        ],
+        [
+          "SALES",
+          "$790,556,000",
+          "$677,827,000"
+        ],
+        [
+          "COSTS AND EXPENSES:",
+          "",
+          ""
+        ],
+        [
+          "Cost of goods sold (including buying and occupancy expenses)",
+          "527,939,000",
+          "434,712,000"
+        ],
+        [
+          "Administrative, publicity and selling",
+          "200,283,000",
+          "174,657,000"
+        ],
+        [
+          "Interest",
+          "7,173,000",
+          "5,747,000"
+        ],
+        [
+          "",
+          "735,395,000",
+          "615,116,000"
+        ],
+        [
+          "EARNINGS FROM CONTINUING OPERATIONS BEFORE INCOME TAXES",
+          "55,161,000",
+          "62,711,000"
+        ]
+      ],
+      "pngSha256": "605efee0be32c90ec4e69c9c0a9f890c2890dbc8eed34b286afd4cc904dbae45"
+    },
+    "zales1977-funds": {
+      "page": 28,
+      "crop": [
+        94,
+        168,
+        1260,
+        256
+      ],
+      "dpi": 160,
+      "headerRows": 3,
+      "cells": [
+        [
+          "",
+          "Year ended March 31",
+          ""
+        ],
+        [
+          "",
+          "1978",
+          "1977"
+        ],
+        [
+          "",
+          "(Note 1)",
+          ""
+        ],
+        [
+          "SOURCES OF WORKING CAPITAL",
+          "",
+          ""
+        ],
+        [
+          "Net earnings from continuing operations",
+          "$28,353,000",
+          "$33,193,000"
+        ],
+        [
+          "Equity in earnings of unconsolidated subsidiaries",
+          "(1,259,000)",
+          "(2,217,000)"
+        ],
+        [
+          "Amortization and depreciation",
+          "12,541,000",
+          "11,727,000"
+        ],
+        [
+          "From continuing operations",
+          "39,635,000",
+          "42,703,000"
+        ],
+        [
+          "Discontinued operations",
+          "1,300,000",
+          "13,128,000"
+        ]
+      ],
+      "pngSha256": "87cdc8efe497abf40ab572e03e82f2df668540f535f0885cd1d0e9afef161529"
+    },
+    "delawarelackawanna1957-income": {
+      "page": 18,
+      "crop": [
+        164,
+        162,
+        1196,
+        210
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "",
+          "",
+          "Increase or Decrease",
+          ""
+        ],
+        [
+          "Revenues:",
+          "1957",
+          "1956",
+          "Amount",
+          "Per Cent"
+        ],
+        [
+          "Transportation of Anthracite Coal",
+          "$5,101,605.27",
+          "$6,439,423.08",
+          "$1,337,817.81*",
+          "20.78"
+        ],
+        [
+          "Transportation of Bituminous Coal",
+          "4,718,838.49",
+          "5,289,603.93",
+          "570,765.44*",
+          "10.79"
+        ],
+        [
+          "Transportation of Merchandise",
+          "57,873,649.43",
+          "59,043,793.56",
+          "1,170,144.13*",
+          "1.98"
+        ],
+        [
+          "Transportation of Passengers",
+          "9,639,340.88",
+          "9,726,176.02",
+          "86,835.14*",
+          ".89"
+        ],
+        [
+          "Transportation of Mail",
+          "3,043,679.13",
+          "3,067,454.10",
+          "23,774.97*",
+          ".78"
+        ]
+      ],
+      "pngSha256": "27127304e866a0a791250762c043b38a748e33f05f205738d04ea5fca8818a9d"
+    },
+    "delawarelackawanna1957-assets": {
+      "page": 16,
+      "crop": [
+        122,
+        164,
+        1280,
+        216
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Assets",
+          "1957",
+          "1956",
+          "Increase",
+          "Decrease"
+        ],
+        [
+          "Current Assets:",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Cash",
+          "$2,315,745.05",
+          "$2,832,800.80",
+          "—",
+          "$517,055.75"
+        ],
+        [
+          "Special Deposits",
+          "1,858,670.26*",
+          "4,188,197.00",
+          "—",
+          "2,329,526.74"
+        ],
+        [
+          "Loans and Notes Receivable",
+          "4,250.00",
+          "7,250.00",
+          "—",
+          "3,000.00"
+        ],
+        [
+          "Net Balances Receivable from Agents and Conductors",
+          "2,404,498.56",
+          "2,504,763.72",
+          "—",
+          "100,265.16"
+        ],
+        [
+          "Miscellaneous Accounts Receivable",
+          "1,644,989.59",
+          "1,490,747.19",
+          "$154,242.40",
+          "—"
+        ]
+      ],
+      "pngSha256": "c078f62e036e6648d5b7db887c30096a0ecf00a488ddc556fc7dd3a2cef9996e"
+    },
+    "centralrailroadnj1966-income": {
+      "page": 19,
+      "crop": [
+        98,
+        396,
+        1110,
+        230
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "Railway Operating Revenues:",
+          "Year ended Dec. 31",
+          ""
+        ],
+        [
+          "",
+          "1966",
+          "1965"
+        ],
+        [
+          "Freight:",
+          "",
+          ""
+        ],
+        [
+          "Merchandise",
+          "$34,127,311",
+          "$33,472,954"
+        ],
+        [
+          "Anthracite",
+          "2,674,800",
+          "3,119,300"
+        ],
+        [
+          "Bituminous",
+          "5,658,475",
+          "5,969,205"
+        ],
+        [
+          "",
+          "$42,460,586",
+          "$42,561,459"
+        ],
+        [
+          "Passenger, mail, express, state aid and other",
+          "13,112,116",
+          "11,249,365"
+        ],
+        [
+          "Total",
+          "$55,572,702",
+          "$53,810,824"
+        ]
+      ],
+      "pngSha256": "db76193fcca86c7a12f147549f1db3a851aa8f8ecb2df490a8fd10603acb80a9"
+    },
+    "centralrailroadnj1966-assets": {
+      "page": 20,
+      "crop": [
+        124,
+        402,
+        1110,
+        182
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "December 31",
+          ""
+        ],
+        [
+          "Current Assets:",
+          "1966",
+          "1965"
+        ],
+        [
+          "Cash and temporary cash investments",
+          "$3,782,455",
+          "$2,174,881"
+        ],
+        [
+          "Accounts receivable and unbilled revenue",
+          "5,774,765",
+          "5,607,978"
+        ],
+        [
+          "Materials and supplies",
+          "2,423,875",
+          "2,096,040"
+        ],
+        [
+          "Prepayments and working fund advances",
+          "47,811",
+          "507,885"
+        ],
+        [
+          "Estimated salvage recoverable on retirements within one year",
+          "78,183",
+          "1,515,712"
+        ],
+        [
+          "",
+          "$12,107,089",
+          "$11,902,496"
+        ]
+      ],
+      "pngSha256": "4ac1d21c87e74d88b1dab07a0f63a29e9e9839fa89c9464075dd768d7efd76eb"
+    },
+    "perfectfilm1968-income": {
+      "page": 25,
+      "crop": [
+        66,
+        416,
+        1064,
+        226
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Year ended December 31,",
+          "1968",
+          "1967"
+        ],
+        [
+          "Sales and revenues",
+          "$102,179,587",
+          "$48,697,146"
+        ],
+        [
+          "Cost of sales, excluding depreciation",
+          "59,820,314",
+          "30,137,487"
+        ],
+        [
+          "",
+          "$42,359,273",
+          "$18,559,659"
+        ],
+        [
+          "Selling, general and administrative expenses, excluding depreciation",
+          "$29,881,065",
+          "$13,478,364"
+        ],
+        [
+          "Depreciation, straight line method",
+          "1,745,549",
+          "1,274,610"
+        ]
+      ],
+      "pngSha256": "02fbbea79108f8e78c44c60e9af4196c42d03dd91ad2334dee23d83a32f6b29f"
+    },
+    "perfectfilm1968-funds": {
+      "page": 28,
+      "crop": [
+        62,
+        406,
+        1060,
+        252
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "Year ended December 31, 1968"
+        ],
+        [
+          "Source",
+          ""
+        ],
+        [
+          "Net income",
+          "$4,047,833"
+        ],
+        [
+          "Depreciation",
+          "1,745,549"
+        ],
+        [
+          "Sale of 5% convertible subordinated notes",
+          "51,250,000"
+        ],
+        [
+          "Sale of convertible notes by Plume & Atwood",
+          "15,000,000"
+        ],
+        [
+          "Increase in other long-term debt",
+          "4,465,693"
+        ]
+      ],
+      "pngSha256": "22ce73aa484d4d9140ff82a581345a8dddcbd886baf8ac9b15ac195a46755121"
+    },
+    "genesco1977-income": {
+      "page": 9,
+      "crop": [
+        328,
+        288,
+        816,
+        176
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Year ended July 31",
+          "1977",
+          "1976"
+        ],
+        [
+          "Net sales",
+          "$1,014,787,000",
+          "$1,061,390,000"
+        ],
+        [
+          "Cost of sales",
+          "693,085,000",
+          "686,394,000"
+        ],
+        [
+          "Gross margin",
+          "321,702,000",
+          "374,996,000"
+        ],
+        [
+          "Selling, general and administrative expense",
+          "304,500,000",
+          "316,132,000"
+        ],
+        [
+          "Interest expense",
+          "18,646,000",
+          "17,787,000"
+        ]
+      ],
+      "pngSha256": "2d5e97925e7d8c2071bc2ae272907eda3793a8d3e6205672e1151ca6271ee588"
+    },
+    "genesco1977-funds": {
+      "page": 12,
+      "crop": [
+        326,
+        290,
+        824,
+        212
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Year ended July 31",
+          "1977",
+          "1976"
+        ],
+        [
+          "Sources of Working Capital",
+          "",
+          ""
+        ],
+        [
+          "Earnings (loss) before discontinued operations",
+          "$(80,590,000)",
+          "$19,555,000"
+        ],
+        [
+          "Utilization of future tax benefits",
+          "—0—",
+          "15,663,000"
+        ],
+        [
+          "Depreciation and amortization",
+          "15,577,000",
+          "16,084,000"
+        ],
+        [
+          "Equity in nonconsolidated companies",
+          "(2,060,000)",
+          "(649,000)"
+        ],
+        [
+          "Write-off of noncurrent future tax benefits",
+          "25,645,000",
+          "—0—"
+        ]
+      ],
+      "pngSha256": "f2aa76de8c02ebbe703e4585325258d69461e5894163522636dc39e29105e7e8"
+    },
+    "philadelphiaelectric1976a-income": {
+      "page": 14,
+      "crop": [
+        116,
+        338,
+        1072,
+        212
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "Calendar Year",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "1972",
+          "1973",
+          "1974",
+          "1975",
+          "1976"
+        ],
+        [
+          "Operating Revenue (Note 1):",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Electric",
+          "$574,431",
+          "$646,758",
+          "$873,474",
+          "$978,368",
+          "$1,024,814"
+        ],
+        [
+          "Gas",
+          "93,286",
+          "100,508",
+          "108,929",
+          "117,989",
+          "158,865"
+        ],
+        [
+          "Steam",
+          "17,321",
+          "19,392",
+          "29,323",
+          "38,453",
+          "40,462"
+        ],
+        [
+          "Total Operating Revenue",
+          "685,038",
+          "766,658",
+          "1,011,726",
+          "1,134,810",
+          "1,224,141"
+        ],
+        [
+          "Operating Expenses (Note 1):",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Fuel and energy interchange",
+          "211,972",
+          "260,294",
+          "439,231",
+          "457,783",
+          "480,663"
+        ]
+      ],
+      "pngSha256": "0d0e9e4e18315609fc61648a6d9d77198d2e8537ddfcaf8701ae20d5b7f0e8d8"
+    },
+    "philadelphiaelectric1976a-funds": {
+      "page": 23,
+      "crop": [
+        86,
+        258,
+        1104,
+        284
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "Calendar Year",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "1972",
+          "1973",
+          "1974",
+          "1975",
+          "1976"
+        ],
+        [
+          "Source of Funds:",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Net Income",
+          "$107,974",
+          "$122,867",
+          "$129,097",
+          "$143,925",
+          "$164,618"
+        ],
+        [
+          "Charges (Credits) Not Affecting Funds (Note 1):",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Depreciation",
+          "60,515",
+          "64,271",
+          "77,802",
+          "91,221",
+          "97,980"
+        ],
+        [
+          "Deferred Income Taxes, Net",
+          "7,306",
+          "9,601",
+          "28,313",
+          "24,472",
+          "28,882"
+        ],
+        [
+          "Investment Tax Credits, Net",
+          "1,870",
+          "3,596",
+          "20,691",
+          "8,353",
+          "52,668"
+        ],
+        [
+          "Allowance for Funds Used During Construction",
+          "(42,450)",
+          "(58,743)",
+          "(70,841)",
+          "(66,874)",
+          "(77,641)"
+        ],
+        [
+          "Total from Operations",
+          "135,215",
+          "141,592",
+          "185,062",
+          "201,097",
+          "266,507"
+        ]
+      ],
+      "pngSha256": "b592ea5bd02e838863becec25beb943b2f116cf5130dd27111593e04ea57952f"
+    },
+    "acmecleveland1977-income": {
+      "page": 30,
+      "crop": [
+        68,
+        346,
+        1224,
+        360
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "YEAR ENDED SEPTEMBER 30",
+          ""
+        ],
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "Revenues:",
+          "",
+          ""
+        ],
+        [
+          "Net sales",
+          "$218,191,699",
+          "$194,088,642"
+        ],
+        [
+          "Other income",
+          "1,512,630",
+          "2,330,387"
+        ],
+        [
+          "",
+          "219,704,329",
+          "196,419,029"
+        ],
+        [
+          "Cost and expenses:",
+          "",
+          ""
+        ],
+        [
+          "Cost of products sold",
+          "160,159,308",
+          "143,008,384"
+        ],
+        [
+          "Selling, administrative, and general expense",
+          "38,000,538",
+          "38,886,030"
+        ]
+      ],
+      "pngSha256": "77280f39fd4218e3cafd2288ccd62063c449956dcceda2c80f6876cc5e011e3e"
+    },
+    "acmecleveland1977-funds": {
+      "page": 31,
+      "crop": [
+        54,
+        344,
+        1222,
+        388
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "YEAR ENDED SEPTEMBER 30",
+          ""
+        ],
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "Source of Funds",
+          "",
+          ""
+        ],
+        [
+          "From operations:",
+          "",
+          ""
+        ],
+        [
+          "Net earnings",
+          "$4,838,201",
+          "$2,911,716"
+        ],
+        [
+          "Items not requiring outlay of working capital:",
+          "",
+          ""
+        ],
+        [
+          "Depreciation",
+          "4,817,117",
+          "4,925,867"
+        ],
+        [
+          "Deferred income taxes",
+          "466,889",
+          "437,280"
+        ],
+        [
+          "Total From Operations",
+          "10,122,207",
+          "8,274,863"
+        ],
+        [
+          "Disposals of property, plant, and equipment",
+          "202,457",
+          "382,616"
+        ]
+      ],
+      "pngSha256": "ad4d8697bc905245b0e04e9795ab618ca9fbf5f8b95fecec4d6da03510754daa"
+    }
+  },
+  "lockSha256": "adf5688d57504578ddbb0d56247f8e23cbf49ce69b96737d61599ec44802c149"
+}

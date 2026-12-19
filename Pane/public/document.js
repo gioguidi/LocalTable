@@ -100,7 +100,10 @@ export function collectPages(results, join) {
       }
     }
   }
-  if (!tables.length) throw new Error("No tables found on the selected pages. Try a closer crop.");
+  if (!tables.length) {
+    const preparing = results.find(page=>page.visionPreparing===true);
+    throw new Error(preparing?.skipReason || "No tables found on the selected pages. Try a closer crop.");
+  }
   for (const t of tables) t.skippedPages=skippedPages;
   return {tables,skippedPages,pagePreviews};
 }

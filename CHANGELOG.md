@@ -1,11 +1,21 @@
 # Release history
 
+## 2.4.0
+
+- Use printed years and the positions of amounts to recover some annual statements with extra columns, wrapped labels, or dates printed across two rows. Check repaired tables before inserting
+- Retry some missing numbers between gridlines when two local crops agree and Apple Vision confirms the reading. Keep previously blank cells marked for review and require manual insertion
+- Clear some unnecessary orange marks when a reader picks up a table border and the exact signed amount is confirmed. Show a dotted cue above columns with joined values or conflicting years
+- Explain when Apple Vision is still preparing, including on PDF pages. Skip unnecessary image enlargement during preparation
+- Add 300 public examples and [compare the two versions](docs/VALIDATION.md) on new tables and the previous 165 examples separately
+
+[Update Homebrew and the sidebar](docs/INSTALL.md#update), then reopen Excel and check for **LocalTable v2.4.0**.
+
 ## 2.3.0
 
 - Keep a section heading that extends past the label column when the text ends in a colon and the indentation supports it. Recognize some accounting columns where a detached currency sign and the amount sit on opposite sides of a centered year
 - Separate combined annual columns when the original labels, printed years, row boundaries, and amounts agree. Repaired tables still require review
 - Reduce unnecessary orange marks when a verified number differs only by a detached table border. If a crop introduces a bar that would turn an amount into text, keep the supported original reading highlighted for review
-- Add 310 public tables and [measure recognition and review burden](docs/VALIDATION.md). Report results on 50 previously unseen filings separately. Compare signed amounts found anywhere in the table body with those placed in the right cells
+- Add 310 public tables and [measure recognition and review burden](docs/VALIDATION-2.3.md). Report results on 50 previously unseen filings separately. Compare signed amounts found anywhere in the table body with those placed in the right cells
 
 [Update Homebrew and the sidebar](docs/INSTALL.md#update), then reopen Excel and check for **LocalTable v2.3.0**.
 

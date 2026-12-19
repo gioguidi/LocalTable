@@ -1,6 +1,7 @@
 """Propose a single financial grid from pixels. Only Vision supplies its text."""
 import base64
 from bisect import bisect_right
+from collections import Counter
 import json
 import os
 import re
@@ -10,6 +11,7 @@ import sys
 import time
 
 import fast_layout
+import statement_grid
 import third_integrity
 import third_reader
 
@@ -177,3 +179,139 @@ def propose(image, request, tables, deadline):
     except (OSError, subprocess.SubprocessError, ArithmeticError, ValueError, TypeError,
             KeyError, IndexError, RecursionError):
         return
+
+
+def _period_rows(lines, rects):
+    """Group text baselines independently of Vision's table cells."""
+    height = median(b - t for _, t, _, b in rects)
+    rows = []
+    for text, x, y in sorted(lines, key=lambda entry: entry[2]):
+        if not rows or y - rows[-1][0][2] > .5 * height:
+            rows.append([])
+        rows[-1].append((text, x, y))
+    return [sorted(row, key=lambda v: v[1]) for row in rows]
+
+
+def _year_anchors(rows, width):
+    for index, row in enumerate(rows[:3]):
+        years = [(int(s), x) for s, x, _ in row if _YEAR.fullmatch(s)]
+        if not 2 <= len(years) <= 6:
+            continue
+        if {b - a for (a, _), (b, _) in zip(years, years[1:])} not in ({1}, {-1}):
+            return
+        centers = [x for _, x in years]
+        pitch = median(b - a for a, b in zip(centers, centers[1:]))
+        if (pitch < 30 or centers[0] - pitch / 2 < .2 * width
+                or not .1 * pitch < width - centers[-1] < .8 * pitch
+                or any(abs(b - a - pitch) > .12 * pitch for a, b in zip(centers, centers[1:]))):
+            return
+        return index, centers, pitch
+
+
+def _intact_figures(row):
+    # Compare signed digits and scale without making a currency decision.
+    # Only the comparison ignores a detached S. Keep the actual OCR text.
+    figures = Counter()
+    for s in row[1:]:
+        text = s.removeprefix("S ").removesuffix(" $")
+        if _AMOUNT.fullmatch(text):
+            figures[text.replace(" ", "").strip("$£€¥")] += 1
+    return figures
+
+
+def aligned_periods(image, request, tables):
+    """Compare the chosen grid to repeated year anchors and printed numeric rows.
+
+    Only split dates when the printed month and day sit above each year.
+    Only remove extra columns when the body fits one value per year.
+    """
+    lines, rects = request.get("lines", []), request.get("lineRects", [])
+    if (len(tables) != 1 or len(request["tables"]) != 1 or request.get("factor", 1) != 1
+            or not 8 <= len(lines) <= 500 or len(lines) != len(rects)
+            or image.width * image.height > 4_000_000 or tables[0].get("fallback")):
+        return
+    old = tables[0]["cells"]
+    if not old or len(old) > 105 or not 2 <= len(old[0]) <= 13:
+        return
+    rows = _period_rows(lines, rects)
+    anchors = _year_anchors(rows, image.width)
+    if not anchors:
+        return
+    index, centers, pitch = anchors
+    count = len(centers)
+    if not 3 <= len(rows) - index - 1 <= 100 or len(rows) * (count+1) > 500:
+        return
+    dates = (index == 1 and len(rows[0]) == count and all(
+        statement_grid.MONTH_DAY.fullmatch(s) and abs(x - center) < .22 * pitch
+        for (s, x, _), center in zip(rows[0], centers)))
+    if len(rows) != len(old) + int(dates):
+        return
+    if not dates and not count + 1 < len(old[0]) <= 2 * count + 1:
+        return
+    # A repair can change boundaries, never the sequence of periods or
+    # the association between a printed day and its year.
+    years = [s for s, _, _ in rows[index] if _YEAR.fullmatch(s)]
+    header = " ".join(" ".join(old[index - int(dates)]).split())
+    if _YEAR.findall(header) != years:
+        return
+    if dates and any(day + " " + year not in header for (day, _, _), year in zip(rows[0], years)):
+        return
+
+    xcuts = [round(centers[0] - pitch / 2)] + [round((a+b)/2) for a,b in zip(centers,centers[1:])]
+    # Right-aligned years can put the midpoint inside the next accounting
+    # column. Use the repeated amount edges to keep the currency with its value.
+    end = [[] for _ in centers]
+    header_bottom = max(t[2] for t in rows[index])
+    for (text, x, y), (left, _, right, _) in zip(lines, rects):
+        c = bisect_right(xcuts, x)
+        if c and y > header_bottom and _AMOUNT.fullmatch(text):
+            if left < xcuts[c-1] - pitch * .12 or right > centers[c-1] + .65 * pitch:
+                return
+            end[c-1].append(right)
+    if any(len(v) < 2 for v in end):
+        return
+    for i in range(1, count):
+        edge = max(end[i-1])
+        if edge < xcuts[i] - .15 * pitch:
+            xcuts[i] = round(edge + .06 * pitch)
+    levels = [median(y for _, _, y in row) for row in rows]
+    ycuts = [round((a+b)/2) for a,b in zip(levels,levels[1:])]
+    cells = []
+    scale = re.compile(r"\(?(?:in )?(?:millions|thousands)\)?", re.I)
+    for r, row in enumerate(rows):
+        fields = [[] for _ in range(count+1)]
+        for s, x, y in row:
+            if not 0 <= x < image.width or not 0 <= y < image.height or bisect_right(ycuts,y) != r:
+                return
+            c = bisect_right(xcuts, x)
+            # A single spanning period or unit label starts in the first value column.
+            if len(row) == 1 and c and (r < index or scale.fullmatch(s)):
+                c = 1
+            fields[c].append(s)
+        values = [" ".join(f) for f in fields]
+        if r > index:
+            if (_AMOUNT.fullmatch(values[0])
+                    or (any(values[1:]) and values[0].rstrip().endswith(statement_grid.LOOSE_MARKS))):
+                return
+            figures = _intact_figures(values)
+            expected = sum(s not in ("", "-", "—", "–") and not (len(row) == 1 and scale.fullmatch(s))
+                           for s in values[1:])
+            if sum(figures.values()) != expected:
+                return
+            # Preserve each intact value in its original body row. A higher
+            # total cannot compensate for losing a sign or shifting a row.
+            prior = old[r - int(dates)]
+            if any(v.strip() in ("−", "+", "(", ")", "%") for v in prior[1:]):
+                return
+            if _intact_figures(prior) - figures:
+                return
+        cells.append(values)
+    xs, ys = [0, *xcuts, image.width], [0, *ycuts, image.height]
+    bounds = [[[l, t, r, b] for l, r in zip(xs, xs[1:])] for t, b in zip(ys, ys[1:])]
+    for grid in (tables[0].get("boxes") or [], request["tables"][0].get("boxes") or [], bounds):
+        boxes = [box for row in grid for box in row if box]
+        if (len(boxes) > 500 or sum((r-l)*(b-t) for l,t,r,b in boxes) > 2*image.width*image.height
+                or any(fast_layout.redacted(image, box) for box in boxes)):
+            return
+    return dict(cells=cells, boxes=bounds, estimated=True, recovered=True, fallback=False,
+                layoutWarning=True, _statement=True)

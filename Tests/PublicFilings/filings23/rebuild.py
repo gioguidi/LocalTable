@@ -34,8 +34,8 @@ def grid(lines, spec):
     return cells, headers
 
 
-def rebuild(group, sources, work):
-    data = json.loads((HERE / (group + ".json")).read_text())
+def rebuild(group, sources, work, *, manifests=HERE):
+    data = json.loads((manifests / (group + ".json")).read_text())
     if work.exists() or work.is_symlink():
         raise ValueError("Choose a fresh output folder")
     for key, report in data["reports"].items():
@@ -71,11 +71,15 @@ def rebuild(group, sources, work):
     return len(hashes)
 
 
-if __name__ == "__main__":
+def main(*, manifests=HERE):
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--set", choices=GROUPS, required=True)
     cli.add_argument("--sources", type=Path, required=True)
     cli.add_argument("--work", type=Path, required=True)
     args = cli.parse_args()
-    count = rebuild(args.set, args.sources, args.work)
+    count = rebuild(args.set, args.sources, args.work, manifests=manifests)
     print(f"Verified {count} {args.set} images and reference grids.")
+
+
+if __name__ == "__main__":
+    main()

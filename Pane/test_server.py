@@ -366,9 +366,36 @@ class DeadlineTests(unittest.TestCase):
                     patch.object(server.time, "clock_gettime", return_value=100.), \
                     patch.object(server.subprocess, "run", side_effect=native), \
                     patch.object(server, "_run_secondary", side_effect=secondary), \
-                    patch.object(server, "prepare_vision"):
+                    patch.object(server, "prepare_vision") as warm:
                 result = server.execute(root, "clipboard", b"", 180)
+        warm.assert_called_once_with(root)
         self.assertTrue(result["tables"][0]["fallback"])
+        self.assertNotIn("visionPreparing", result["tables"][0])
+
+    def test_preparing_skips_enlargement_and_returns_only_the_current_fallback(self):
+        png = b"\x89PNG\r\n\x1a\n" + bytes(20)
+        snapshot = dict(scanPNG=base64.b64encode(png).decode(), tables=[], preview="thumb")
+        fallback = {"grids":[{"cells":[["2"]], "fallback":True}], "readings":[{"checks":[["2"]]}]}
+        with tempfile.TemporaryDirectory() as temp, server._preparing, \
+                patch.object(server.subprocess, "run") as worker, patch.object(server, "prepare_vision") as warm, \
+                patch.object(server, "_run_secondary", return_value=json.dumps(fallback).encode()) as secondary:
+            root = Path(temp)
+            (root / "second_reader.py").touch()
+            worker.return_value.stdout = json.dumps(snapshot).encode()
+            result = server.execute(root, "clipboard", b"", 8)
+            self.assertTrue(result["tables"][0]["visionPreparing"])
+            self.assertNotIn("scanPNG", result)
+            secondary.return_value = b"[]"
+            error = server.execute(root, "read", png, 8)
+            self.assertEqual(set(error), {"error"})
+            self.assertIn("Vision was still preparing", error["error"])
+            worker.return_value.stdout = json.dumps(dict(snapshot, page=2, pageCount=3, skippedPages=[])).encode()
+            page = server.execute(root, "page", b"%PDF-1.4", 8, page=2)
+            self.assertTrue(page["visionPreparing"])
+            self.assertEqual((page["skippedPages"], page["skipReason"]), ([2], error["error"]))
+            self.assertNotIn("preview", page)
+            self.assertEqual([call.args[0][-1] for call in worker.call_args_list], ["snapshot", "normalize", "page"])
+            warm.assert_not_called()
 
     def test_stalled_recheck_does_not_hold_open_secondary_pipes(self):
         code = "import subprocess, sys; subprocess.run([sys.executable, '-I', '-c', 'import time; time.sleep(4)'])"

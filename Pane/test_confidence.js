@@ -418,6 +418,61 @@ test("gridline checks preserve ambiguous strokes, numeric warnings and contrary 
   }
 });
 
+test("an attached line or gridline retry needs a detached edge in another row, plus its own reader",async()=>{
+  for (const [amount,crop,peer,resolve,retry=false,value=Number(amount)] of [
+    ["80","|80","| 8,104",true],["80","80|","8,104 |",true],
+    ["80","|80|","| 8,104 |",true],["80","| 80","| 8,104",true,true],
+    ["80","|80|","| 8,104",false],["80","|80","8,104 |",false],
+    ["80","|80","|8,104",false],["80","|80","| 8,105",false],
+    ["80","| 80","8,104 |",false,true],["1","1|","8,104 |",false],
+    ["80","|180","| 8,104",false],["80","|-80","| 8,104",false],
+    ["-80","|-80","| 8,104",true],["-80","|-80","| 8,104",false,false,80],
+    ["(80)","(80)|","8,104 |",true,false,-80],["80%","|80%","| 8,104",true,false,.8],
+    ["80%","|80%","| 8,104",false,false,80],["80%","|80","| 8,104",false,false,.8]
+  ]) {
+    const x=sample(amount,crop,value);
+    x.payload.percent[1][1]=amount.endsWith("%");
+    x.decision.targetedRetry=retry;
+    x.table.checks[2][1]=peer;
+    x.table.decisions["2:1"]={...x.decision,value:"8,104",targetedRetry:false};
+    const {$}=await exercise(x,false,crop);
+    assert.equal($("grid").tBodies[0].rows[1].cells[2].classList.contains("flag"),!resolve,crop);
+    if (!resolve) continue;
+    for (const decision of [{corroborated:false},{previousCheck:"180"}]) {
+      const changed=structuredClone(x);
+      Object.assign(changed.decision,decision);
+      const blocked=await exercise(changed,false,crop);
+      assert.equal(blocked.$("grid").tBodies[0].rows[1].cells[2].classList.contains("flag"),true,crop);
+    }
+  }
+});
+
+test("a verified gridline retry can clear a mark but cannot insert a table",async()=>{
+  for (const previousCheck of [undefined,"180"]) {
+    const x=sample("80","|80",80);
+    Object.assign(x.decision,{corroborated:false,targetedRetry:true,cropRepeat:"80",previousCheck});
+    x.table.checks[2][1]="| 8,104";
+    x.table.decisions["2:1"]={value:"8,104",corroborated:true,uncertain:true,passes:3,reason:"Crop differs."};
+    const {$}=await exercise(x,false,"retry");
+    assert.equal($("grid").tBodies[0].rows[1].cells[2].classList.contains("flag"),previousCheck!==undefined);
+  }
+});
+
+test("a precise decimal beside a gridline needs an unambiguous scale and exact conversion",async()=>{
+  for (const [amount,value,peer,typed,resolve] of [
+    ["0.0064",.0064,"12",12,true],["12.345",12.345,"10.5",10.5,true],
+    ["12.345",12.345,"10",10,false],["12.345",12.345,"10.5","10.5",false],
+    ["12.345",12345,"10.5",10.5,false],["0.0064",.064,"10.5",10.5,false]
+  ]) {
+    const x=sample(amount,"| "+amount,value);
+    x.table.cells[2][1]=x.table.checks[2][1]=peer;
+    x.payload.values[2][1]=typed;
+    x.report.groupedUS=[];
+    const {$}=await exercise(x,false,amount);
+    assert.equal($("reviewChoices").hidden,resolve,amount);
+  }
+});
+
 test("a separate crop can confirm a gridline amount only for the current conversion",async()=>{
   for (const evidence of [{cropConfirmed:true},{cropRepeat:"180"}]) {
     const x=sample("180","| 180",180);

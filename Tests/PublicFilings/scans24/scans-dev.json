@@ -1,0 +1,1575 @@
+{
+  "referenceSha256": "dd17390879730a6a8f0842aefcff63ca50ac1f13e34bd826723bbd98f3cd47fc",
+  "reports": {
+    "kayjewelry1973": {
+      "url": "https://archive.org/download/kayjewelerscorpannualreports/kayjewelry1973.pdf",
+      "sha256": "53428b1669f6e79862adb7b9d12bbb577db9af78766d09e983abcd8d30f30f90",
+      "index": 0
+    },
+    "missouripacific1977": {
+      "url": "https://archive.org/download/missouripacificrailroadannualreports/missouripacific1977.pdf",
+      "sha256": "60094903c4870d8562beda19cfb8f136e8743d7da9e62e392e5a21c7a913c1c1",
+      "index": 1
+    },
+    "bakerraulang1953": {
+      "url": "https://archive.org/download/bakerraulangcompanyannualreports/bakerraulang1953.pdf",
+      "sha256": "5a477a8faba20aee6ab54b88f588b162b9f1afb2d6e95c52c2e4b20e16606adc",
+      "index": 2
+    },
+    "1989networkgeneralannualreport": {
+      "url": "https://archive.org/download/1993-network-general-annual-report/1989_NetworkGeneral_Annual_Report.pdf",
+      "sha256": "a78544ea5104a2fdd7013e3c452d80954b1ad89fb5a9879e9121cafecc7b10f0",
+      "index": 3
+    },
+    "richs1973": {
+      "url": "https://archive.org/download/richsincorporatedannualreports/richs1973.pdf",
+      "sha256": "45fa8dae0e59bc6813f3729a021e285114fe0d33b8834ffdd5d3b55be3229402",
+      "index": 4
+    },
+    "newyorker1974": {
+      "url": "https://archive.org/download/newyorkermagazineannualreports/newyorker1974.pdf",
+      "sha256": "f960f9e69fbf6524fadbf23c54941af68336261d5cc3baa7b4d4c991484ac019",
+      "index": 6
+    },
+    "baldwinlimahamilton1964": {
+      "url": "https://archive.org/download/baldwinlimahamiltoncorpannualreports/baldwinlimahamilton1964.pdf",
+      "sha256": "324878ab0f3644d35a0f61805db3a433f982e4e6e3fb8b4497bf24885b141755",
+      "index": 7
+    },
+    "mangelstores1971": {
+      "url": "https://archive.org/download/mangelstorescorporationannualreport/mangelstores1971.pdf",
+      "sha256": "86147e4110e7647eb398d2885f16642fd481616173f1755f8476049914461acd",
+      "index": 8
+    },
+    "nationaltool1958": {
+      "url": "https://archive.org/download/nationaltoolcompanyannualreports/nationaltool1958.pdf",
+      "sha256": "d56fa7800fd44db3afd8c8fe5fadbfb4c56ed600333bc6f0c0456331480dbbeb",
+      "index": 9
+    },
+    "foodfair1977": {
+      "url": "https://archive.org/download/unionpremierfoodfairpantryprideannualreports/foodfair1977.pdf",
+      "sha256": "6b259750a870aa580f36fa9d8ea2063703ab5c86b9cf0acfd081e8a3b7bd57ad",
+      "index": 10
+    },
+    "vornado1969": {
+      "url": "https://archive.org/download/vornadofoodgiantannualreports/vornado1969.pdf",
+      "sha256": "f3c7ef5b233244a8086641783afc58244f79c28d52d2ab48484421ffb92adda3",
+      "index": 11
+    },
+    "bluecrossneohio1979": {
+      "url": "https://archive.org/download/bluecrossnortheastohioannualreports/bluecrossneohio1979.pdf",
+      "sha256": "d76913efb27efab3df6d2a338f25884ae41089d83ec7462b1cce85ab004e3ad6",
+      "index": 12
+    },
+    "bethlehem1975": {
+      "url": "https://archive.org/download/bethlehemcorpannualreports/bethlehem1975.pdf",
+      "sha256": "3495dfacd8547e92fcb499d32eff89326fa5b1339362cc2fcbf1d093dcaf71d6",
+      "index": 13
+    }
+  },
+  "tables": {
+    "kayjewelry1973-income": {
+      "page": 18,
+      "crop": [
+        336,
+        540,
+        1048,
+        344
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "Year ended December 31",
+          ""
+        ],
+        [
+          "",
+          "1973",
+          "1972"
+        ],
+        [
+          "Revenues:",
+          "",
+          ""
+        ],
+        [
+          "Net sales",
+          "$218,527,000",
+          "$134,797,000"
+        ],
+        [
+          "Commissions, fees, interest and other income",
+          "8,045,000",
+          "2,384,000"
+        ],
+        [
+          "",
+          "226,572,000",
+          "137,181,000"
+        ],
+        [
+          "Costs and expenses (less interest allocated to unconsolidated affiliate):",
+          "",
+          ""
+        ],
+        [
+          "Cost of sales",
+          "194,289,000",
+          "122,708,000"
+        ],
+        [
+          "Selling, general and administrative",
+          "25,122,000",
+          "9,518,000"
+        ]
+      ],
+      "pngSha256": "c8e354eaf67d90ca686acf2dfa5e73c9f2eac50bbf56e34c50aec287685222f5"
+    },
+    "kayjewelry1973-funds": {
+      "page": 20,
+      "crop": [
+        336,
+        396,
+        1052,
+        352
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "Year ended December 31",
+          ""
+        ],
+        [
+          "",
+          "1973",
+          "1972"
+        ],
+        [
+          "Source of funds:",
+          "",
+          ""
+        ],
+        [
+          "Operations:",
+          "",
+          ""
+        ],
+        [
+          "Net income",
+          "$3,226,000",
+          "$1,758,000"
+        ],
+        [
+          "Add (deduct) items not requiring (providing) funds:",
+          "",
+          ""
+        ],
+        [
+          "Depreciation (calculated on a straight-line basis)",
+          "744,000",
+          "348,000"
+        ],
+        [
+          "Goodwill amortization",
+          "100,000",
+          "31,000"
+        ],
+        [
+          "Equity in undistributed earnings of unconsolidated affiliates (Note 3)",
+          "(1,545,000)",
+          ""
+        ],
+        [
+          "Compensation relating to stock options (Note 10)",
+          "21,000",
+          "42,000"
+        ],
+        [
+          "Funds provided from operations",
+          "2,546,000",
+          "2,179,000"
+        ]
+      ],
+      "pngSha256": "356335250fe2cf3cfe913965b1138d1ee2935ace7a2489bc433454ce18172333"
+    },
+    "missouripacific1977-income": {
+      "page": 11,
+      "crop": [
+        54,
+        98,
+        934,
+        286
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "Year Ended December 31,",
+          ""
+        ],
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "Operating Revenues:",
+          "",
+          ""
+        ],
+        [
+          "Freight",
+          "$1,091,586",
+          "$981,005"
+        ],
+        [
+          "Switching and Other",
+          "35,569",
+          "32,663"
+        ],
+        [
+          "Total Operating Revenues",
+          "1,127,155",
+          "1,013,668"
+        ],
+        [
+          "Operating Expenses: (Notes 1 and 2)",
+          "",
+          ""
+        ],
+        [
+          "Maintenance of Way and Structures",
+          "162,673",
+          "140,098"
+        ],
+        [
+          "Maintenance of Equipment",
+          "176,929",
+          "159,338"
+        ]
+      ],
+      "pngSha256": "5ed043927d0c0dd3f46e2c20f701e8abee572bad3295209434f9231b86f148f3"
+    },
+    "missouripacific1977-funds": {
+      "page": 15,
+      "crop": [
+        62,
+        156,
+        936,
+        312
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "Year Ended December 31,",
+          ""
+        ],
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "Financial Resources Were Provided By:",
+          "",
+          ""
+        ],
+        [
+          "Net Income",
+          "$108,882",
+          "$68,696"
+        ],
+        [
+          "Add — Charges (Credits) Against Income Not Requiring Working Capital —",
+          "",
+          ""
+        ],
+        [
+          "Depreciation and Retirements",
+          "51,696",
+          "45,964"
+        ],
+        [
+          "Increase (Decrease) in Long Term Casualty and Other Reserves",
+          "(2,066)",
+          "8,755"
+        ],
+        [
+          "Deferred Federal Income Taxes",
+          "12,566",
+          "15,401"
+        ],
+        [
+          "Income Applicable to Minority Interests",
+          "",
+          "2,967"
+        ]
+      ],
+      "pngSha256": "b15600a956eb1e56cd3e6bf7e3016f2645befeee9e0c687483e6f04ca1b6ec54"
+    },
+    "bakerraulang1953-income": {
+      "page": 14,
+      "crop": [
+        136,
+        366,
+        640,
+        224
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "PROFIT AND LOSS",
+          ""
+        ],
+        [
+          "Net sales",
+          "$12,050,571.76"
+        ],
+        [
+          "Other income",
+          "97,409.93"
+        ],
+        [
+          "",
+          "$12,147,981.69"
+        ],
+        [
+          "Less:",
+          ""
+        ],
+        [
+          "Cost of goods sold",
+          "$9,488,081.32"
+        ],
+        [
+          "Expenses:",
+          ""
+        ],
+        [
+          "Selling and service",
+          "1,819,673.88"
+        ]
+      ],
+      "pngSha256": "28bf406b07c8e70b4550dc8e77c45fa09ca6b1a1c78916665e73ae8c1b6f1683"
+    },
+    "bakerraulang1953-assets": {
+      "page": 12,
+      "crop": [
+        604,
+        454,
+        1034,
+        240
+      ],
+      "dpi": 160,
+      "headerRows": 0,
+      "cells": [
+        [
+          "CURRENT ASSETS",
+          "",
+          ""
+        ],
+        [
+          "Cash",
+          "",
+          "$354,974.46"
+        ],
+        [
+          "Trade accounts receivable (including $531,091.37 receivable from the U. S. Government) less allowances of $16,000.00—Note C",
+          "",
+          "1,321,489.37"
+        ],
+        [
+          "Refundable federal taxes on income—estimated",
+          "",
+          "78,000.00"
+        ],
+        [
+          "Inventories—at lower of cost (first-in, first-out basis) or market—Note A:",
+          "",
+          ""
+        ],
+        [
+          "Finished products",
+          "$333,159.12",
+          ""
+        ],
+        [
+          "Service parts",
+          "587,151.69",
+          ""
+        ]
+      ],
+      "pngSha256": "31bcb27f9865010b3dabdd5643c30aa6f032c2c281115d37714db45c89d43032"
+    },
+    "1989networkgeneralannualreport-income": {
+      "page": 17,
+      "crop": [
+        292,
+        354,
+        1000,
+        320
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "(Dollars in thousands, except per share amounts)",
+          "Year Ended March 31, 1989",
+          "Year Ended March 31, 1988",
+          "Inception (May 15, 1986) to March 31, 1987"
+        ],
+        [
+          "REVENUES",
+          "$12,864",
+          "$4,911",
+          "$556"
+        ],
+        [
+          "COST OF REVENUES",
+          "3,084",
+          "1,128",
+          "160"
+        ],
+        [
+          "Gross profit",
+          "9,780",
+          "3,783",
+          "396"
+        ],
+        [
+          "OPERATING EXPENSES:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Marketing and sales",
+          "3,910",
+          "1,302",
+          "66"
+        ],
+        [
+          "Research and development",
+          "907",
+          "365",
+          "158"
+        ]
+      ],
+      "pngSha256": "a59db718642a51262b963f27dea70850c7dbcb8b3dd4f4b5894426860de38c93"
+    },
+    "1989networkgeneralannualreport-cash": {
+      "page": 19,
+      "crop": [
+        290,
+        290,
+        1002,
+        364
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "For the years ended March 31, 1989 and 1988 and for the period from inception (May 15, 1986) to March 31, 1987 (In thousands)",
+          "Year Ended March 31, 1989",
+          "Year Ended March 31, 1988",
+          "Inception (May 15, 1986) to March 31, 1987"
+        ],
+        [
+          "CASH FLOWS FROM OPERATING ACTIVITIES:",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Net income",
+          "$2,563",
+          "$832",
+          "$-"
+        ],
+        [
+          "Adjustments to reconcile net income to net cash provided by operating activities-",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Depreciation and amortization",
+          "285",
+          "56",
+          "7"
+        ],
+        [
+          "Provision for doubtful accounts",
+          "70",
+          "38",
+          "-"
+        ],
+        [
+          "(Increase) decrease in assets-",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Accounts receivable",
+          "(1,160)",
+          "(863)",
+          "(212)"
+        ],
+        [
+          "Inventories",
+          "(495)",
+          "(203)",
+          "(20)"
+        ]
+      ],
+      "pngSha256": "bc8a50f89f8c30f029c9f6c9a267a112762d4e5e514a90c8c2eda486c54a05aa"
+    },
+    "richs1973-income": {
+      "page": 24,
+      "crop": [
+        46,
+        36,
+        1182,
+        382
+      ],
+      "dpi": 160,
+      "headerRows": 3,
+      "cells": [
+        [
+          "",
+          "Fiscal Year Ended",
+          ""
+        ],
+        [
+          "",
+          "February 2, 1974",
+          "February 3, 1973"
+        ],
+        [
+          "statement of earnings",
+          "(Fifty-two Week Period)",
+          "(Fifty-three Week Period)"
+        ],
+        [
+          "NET SALES, including leased departments",
+          "$284,065,000",
+          "$260,670,000"
+        ],
+        [
+          "COSTS AND EXPENSES:",
+          "",
+          ""
+        ],
+        [
+          "Cost of sales, including buying and occupancy costs",
+          "192,013,000",
+          "176,009,000"
+        ],
+        [
+          "Selling, general and administrative expenses",
+          "68,564,000",
+          "59,808,000"
+        ],
+        [
+          "Interest",
+          "1,917,000",
+          "1,996,000"
+        ],
+        [
+          "",
+          "262,494,000",
+          "237,813,000"
+        ],
+        [
+          "EARNINGS BEFORE INCOME TAXES",
+          "21,571,000",
+          "22,857,000"
+        ]
+      ],
+      "pngSha256": "cb1d93c86c0d81512a6e52b92e1eeb6589aa4c940c4c5e76f7ca77bfc552c049"
+    },
+    "richs1973-funds": {
+      "page": 25,
+      "crop": [
+        38,
+        30,
+        1174,
+        354
+      ],
+      "dpi": 160,
+      "headerRows": 3,
+      "cells": [
+        [
+          "",
+          "Fiscal Year Ended",
+          ""
+        ],
+        [
+          "",
+          "February 2, 1974",
+          "February 3, 1973"
+        ],
+        [
+          "statement of changes in financial position",
+          "(Fifty-two Week Period)",
+          "(Fifty-three Week Period)"
+        ],
+        [
+          "FINANCIAL RESOURCES WERE PROVIDED BY:",
+          "",
+          ""
+        ],
+        [
+          "Operations—",
+          "",
+          ""
+        ],
+        [
+          "Net earnings",
+          "$11,022,000",
+          "$11,398,000"
+        ],
+        [
+          "Items not requiring outlay of financial resources in the current period—",
+          "",
+          ""
+        ],
+        [
+          "Depreciation and amortization (Note 1)",
+          "4,959,000",
+          "4,364,000"
+        ],
+        [
+          "Increase in deferred income taxes (Note 1)",
+          "994,000",
+          "1,675,000"
+        ],
+        [
+          "Financial resources provided from operations",
+          "16,975,000",
+          "17,437,000"
+        ],
+        [
+          "Increase in current liabilities",
+          "876,000",
+          "738,000"
+        ]
+      ],
+      "pngSha256": "013a776f9c77a04f85fd7c126c41540ca17cb89983231f1f1727c7f2b31436ab"
+    },
+    "newyorker1974-income": {
+      "page": 7,
+      "crop": [
+        108,
+        296,
+        1122,
+        392
+      ],
+      "dpi": 230,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Income:",
+          "1974",
+          "1973"
+        ],
+        [
+          "Gross revenue from magazine advertising and circulation, sales, etc.",
+          "$27,919,325",
+          "$25,177,101"
+        ],
+        [
+          "Interest income",
+          "475,655",
+          "447,724"
+        ],
+        [
+          "",
+          "$28,394,980",
+          "$25,624,825"
+        ],
+        [
+          "Expenses:",
+          "",
+          ""
+        ],
+        [
+          "Cost of production and distribution",
+          "22,991,886",
+          "20,311,581"
+        ],
+        [
+          "General and administrative",
+          "3,002,215",
+          "2,876,221"
+        ],
+        [
+          "Total (including depreciation and amortization of $78,487 and $83,753)",
+          "25,994,101",
+          "23,187,802"
+        ]
+      ],
+      "pngSha256": "36ff7aa37a48f8aad4b0e05cb46c8f4c54189dba47e2fa3e4e1e91cd8971bf93"
+    },
+    "newyorker1974-funds": {
+      "page": 8,
+      "crop": [
+        132,
+        286,
+        1116,
+        348
+      ],
+      "dpi": 230,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1974",
+          "1973"
+        ],
+        [
+          "Working Capital Provided From",
+          "",
+          ""
+        ],
+        [
+          "Net income",
+          "$1,364,459",
+          "$1,296,296"
+        ],
+        [
+          "Depreciation and amortization",
+          "78,487",
+          "83,753"
+        ],
+        [
+          "Working capital provided from operations",
+          "1,442,946",
+          "1,380,049"
+        ],
+        [
+          "Decrease in other assets",
+          "40,334",
+          "61,955"
+        ],
+        [
+          "Increase in liability for unearned portion of subscription payments received in advance",
+          "383,359",
+          "804,434"
+        ],
+        [
+          "Total Working Capital Provided",
+          "1,866,639",
+          "2,246,438"
+        ]
+      ],
+      "pngSha256": "9e26aaf83b85746e23db8877b3beeec53949be067afb9c40ffada0c5e7cd747f"
+    },
+    "baldwinlimahamilton1964-income": {
+      "page": 14,
+      "crop": [
+        300,
+        206,
+        830,
+        220
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Income:",
+          "1964",
+          "1963"
+        ],
+        [
+          "Net sales",
+          "$136,952,289",
+          "$124,775,854"
+        ],
+        [
+          "Royalties",
+          "902,675",
+          "769,348"
+        ],
+        [
+          "Interest earned",
+          "1,162,160",
+          "1,018,610"
+        ],
+        [
+          "Net profit (loss) on sale of property",
+          "24,846",
+          "(1,956)"
+        ],
+        [
+          "Miscellaneous",
+          "259,811",
+          "153,996"
+        ],
+        [
+          "Total",
+          "$139,301,781",
+          "$126,715,852"
+        ]
+      ],
+      "pngSha256": "c2e554d1de2848e567b6e5a43c4c011471bab71f76354e98caadeff6e6b7d395"
+    },
+    "baldwinlimahamilton1964-assets": {
+      "page": 12,
+      "crop": [
+        280,
+        436,
+        822,
+        312
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Current Assets:",
+          "1964",
+          "1963"
+        ],
+        [
+          "Cash",
+          "$5,243,868",
+          "$6,106,541"
+        ],
+        [
+          "U. S. Treasury and other marketable securities at cost, which approximates market",
+          "8,093,818",
+          "9,540,417"
+        ],
+        [
+          "Trade receivables, less reserve, $929,000 and $960,000, respectively",
+          "33,791,821",
+          "29,130,200"
+        ],
+        [
+          "Inventories at lower of cost or market, less reserve, $516,000 and $420,000, respectively",
+          "47,406,152",
+          "46,950,106"
+        ],
+        [
+          "Prepaid expenses",
+          "337,313",
+          "164,129"
+        ],
+        [
+          "Total Current Assets",
+          "$94,872,972",
+          "$91,891,393"
+        ]
+      ],
+      "pngSha256": "0fe193db6d8171018c2b4ea5f9236fb672fbc07f4d534d6edfa77cf2f78c954e"
+    },
+    "mangelstores1971-income": {
+      "page": 20,
+      "crop": [
+        232,
+        322,
+        1496,
+        384
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "Fiscal Year Ended",
+          ""
+        ],
+        [
+          "",
+          "January 29, 1972",
+          "January 30, 1971"
+        ],
+        [
+          "Net sales and rental income from licensed departments—Note E-a",
+          "$123,019,149",
+          "$124,972,822"
+        ],
+        [
+          "Deduct:",
+          "",
+          ""
+        ],
+        [
+          "Cost of sales, including occupancy expenses",
+          "88,912,849",
+          "91,525,700"
+        ],
+        [
+          "General, administrative and selling expenses, less service charges on customers’ accounts—Note E-b",
+          "30,903,631",
+          "31,149,745"
+        ],
+        [
+          "Depreciation and amortization (computed generally on straight line method)",
+          "1,648,047",
+          "1,653,107"
+        ],
+        [
+          "",
+          "121,464,527",
+          "124,328,552"
+        ],
+        [
+          "",
+          "1,554,622",
+          "644,270"
+        ]
+      ],
+      "pngSha256": "12502852c502644b352a09d9968097cd4b9cef558062148679bcdf9f53cbecea"
+    },
+    "mangelstores1971-funds": {
+      "page": 21,
+      "crop": [
+        48,
+        322,
+        1472,
+        308
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "Fiscal Year Ended",
+          ""
+        ],
+        [
+          "",
+          "January 29, 1972",
+          "January 30, 1971"
+        ],
+        [
+          "Sources of working capital:",
+          "",
+          ""
+        ],
+        [
+          "Income before extraordinary credit",
+          "$768,367",
+          "$89,697"
+        ],
+        [
+          "Items not currently requiring the use of working capital:",
+          "",
+          ""
+        ],
+        [
+          "Depreciation and amortization",
+          "1,648,047",
+          "1,653,107"
+        ],
+        [
+          "Other—net, principally decrease in deferred charges",
+          "94,440",
+          "165,388"
+        ],
+        [
+          "Working capital provided from operations, exclusive of extraordinary credit",
+          "2,510,854",
+          "1,908,192"
+        ],
+        [
+          "Extraordinary credit",
+          "45,000",
+          "24,000"
+        ],
+        [
+          "",
+          "2,555,854",
+          "1,932,192"
+        ]
+      ],
+      "pngSha256": "feda31777d2dfb11043bb88b05e2ed2a8e3c07ebbefbeb11b26b6fa40052e615"
+    },
+    "nationaltool1958-income": {
+      "page": 7,
+      "crop": [
+        244,
+        308,
+        1170,
+        356
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "YEAR ENDED DECEMBER 31",
+          ""
+        ],
+        [
+          "",
+          "1958",
+          "1957"
+        ],
+        [
+          "SALES AND OTHER INCOME:",
+          "",
+          ""
+        ],
+        [
+          "Net sales",
+          "$3,032,819",
+          "$3,452,241"
+        ],
+        [
+          "Other income",
+          "2,209",
+          "1,005"
+        ],
+        [
+          "Total",
+          "3,035,028",
+          "3,453,246"
+        ],
+        [
+          "LESS:",
+          "",
+          ""
+        ],
+        [
+          "Cost of goods sold (including depreciation and amortization of $125,818 in 1958 and $110,994 in 1957)",
+          "2,463,473",
+          "2,740,914"
+        ],
+        [
+          "Selling, general, and administrative expenses",
+          "606,619",
+          "612,909"
+        ]
+      ],
+      "pngSha256": "ad0c9cdddeef0a18f1b519b8866da16a29ca10644a34b740e8184ec13afc270c"
+    },
+    "nationaltool1958-assets": {
+      "page": 8,
+      "crop": [
+        352,
+        282,
+        1176,
+        344
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "DECEMBER 31",
+          ""
+        ],
+        [
+          "",
+          "1958",
+          "1957"
+        ],
+        [
+          "CURRENT ASSETS:",
+          "",
+          ""
+        ],
+        [
+          "Cash",
+          "$141,011",
+          "$286,410"
+        ],
+        [
+          "Notes and accounts receivable:",
+          "",
+          ""
+        ],
+        [
+          "Trade (less allowance of $12,288 for doubtful accounts)",
+          "566,558",
+          "344,785"
+        ],
+        [
+          "Refund of Federal income taxes",
+          "36,100",
+          "—0—"
+        ],
+        [
+          "Other",
+          "5,721",
+          "2,376"
+        ],
+        [
+          "Inventories—at lower of cost (on the first-in first-out basis) or market:",
+          "",
+          ""
+        ],
+        [
+          "Finished and in-process products",
+          "457,029",
+          "439,091"
+        ]
+      ],
+      "pngSha256": "9bc09e7b44fc83e19b422448b8b3d17322b46c42dd7b6a95b31fbac543987955"
+    },
+    "foodfair1977-income": {
+      "page": 19,
+      "crop": [
+        76,
+        116,
+        962,
+        212
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "Income:",
+          "",
+          ""
+        ],
+        [
+          "Sales",
+          "$2,436,702,000",
+          "$2,507,040,000"
+        ],
+        [
+          "Equity in earnings of unconsolidated subsidiaries",
+          "911,000",
+          "671,000"
+        ],
+        [
+          "Gain on debentures purchased for sinking fund",
+          "129,000",
+          "697,000"
+        ],
+        [
+          "Other",
+          "1,109,000",
+          "3,729,000"
+        ],
+        [
+          "",
+          "2,438,851,000",
+          "2,512,137,000"
+        ]
+      ],
+      "pngSha256": "04e0f0d98b1a26889887b3ea4845c66e207b67c4417e7bc2447c1edc5326331d"
+    },
+    "foodfair1977-funds": {
+      "page": 22,
+      "crop": [
+        52,
+        110,
+        1058,
+        258
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "1977",
+          "1976"
+        ],
+        [
+          "",
+          "",
+          "(Restated, Note 2)"
+        ],
+        [
+          "Source of funds:",
+          "",
+          ""
+        ],
+        [
+          "Net income for the year",
+          "$7,421,000",
+          "$3,828,000"
+        ],
+        [
+          "Items not affecting working capital:",
+          "",
+          ""
+        ],
+        [
+          "Depreciation",
+          "17,252,000",
+          "17,379,000"
+        ],
+        [
+          "Amortization",
+          "299,000",
+          "316,000"
+        ],
+        [
+          "Deferred income (Note 9)",
+          "(239,000)",
+          "(2,852,000)"
+        ],
+        [
+          "Deferred income tax",
+          "(853,000)",
+          ""
+        ]
+      ],
+      "pngSha256": "927b290b6568597ab68a687091cbd1045cda7d1385d83b036d23751fa0de7a21"
+    },
+    "vornado1969-income": {
+      "page": 11,
+      "crop": [
+        122,
+        362,
+        1114,
+        514
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "Year Ended",
+          ""
+        ],
+        [
+          "",
+          "January 25, 1970",
+          "January 26, 1969"
+        ],
+        [
+          "SALES AND OTHER REVENUES:",
+          "",
+          ""
+        ],
+        [
+          "Net sales, including leased departments",
+          "$788,536,288",
+          "$788,788,549"
+        ],
+        [
+          "Less sales of leased departments",
+          "28,749,389",
+          "28,335,738"
+        ],
+        [
+          "Net sales, excluding leased departments",
+          "759,786,899",
+          "760,452,811"
+        ],
+        [
+          "Other revenues, net",
+          "6,920,743",
+          "7,407,017"
+        ],
+        [
+          "Total sales and other revenues",
+          "766,707,642",
+          "767,859,828"
+        ]
+      ],
+      "pngSha256": "3d84c894dbe56ea86f3714a6c2ab74d50513f379667e3d3fbba14e7bc369376a"
+    },
+    "vornado1969-funds": {
+      "page": 14,
+      "crop": [
+        156,
+        598,
+        1078,
+        312
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "",
+          "Year Ended",
+          ""
+        ],
+        [
+          "",
+          "January 25, 1970",
+          "January 26, 1969"
+        ],
+        [
+          "SOURCE OF FUNDS:",
+          "",
+          ""
+        ],
+        [
+          "Net earnings",
+          "$9,160,966",
+          "$10,491,128"
+        ],
+        [
+          "Charges to earnings not requiring funds:",
+          "",
+          ""
+        ],
+        [
+          "Depreciation and amortization",
+          "8,978,684",
+          "7,873,143"
+        ],
+        [
+          "Other",
+          "290,545",
+          "453,872"
+        ],
+        [
+          "Long-term borrowings",
+          "18,069,348",
+          "24,253,632"
+        ],
+        [
+          "Sale of common stock on exercise of options",
+          "801,958",
+          "—"
+        ],
+        [
+          "",
+          "$37,301,501",
+          "$43,071,775"
+        ]
+      ],
+      "pngSha256": "10a36a6e54306f6e79731d198d63daecdc3250b16d4e61e59f42790cea796b82"
+    },
+    "bluecrossneohio1979-operations": {
+      "page": 23,
+      "crop": [
+        152,
+        286,
+        1074,
+        216
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "",
+          "1979",
+          "1978"
+        ],
+        [
+          "Earned Premiums from Subscribers",
+          "$395,641,700",
+          "$363,408,321"
+        ],
+        [
+          "Claims Incurred",
+          "345,677,795",
+          "343,665,694"
+        ],
+        [
+          "Administrative Expenses (Note 6)",
+          "17,618,189",
+          "16,897,383"
+        ],
+        [
+          "",
+          "363,295,984",
+          "360,563,077"
+        ],
+        [
+          "Excess of Subscriber Revenues over Expenditures",
+          "32,345,716",
+          "2,845,244"
+        ]
+      ],
+      "pngSha256": "cdb92d78e55cf4718edaab556fc677c26971008b841ac4a0a9849854d8cb48a2"
+    },
+    "bluecrossneohio1979-funds": {
+      "page": 24,
+      "crop": [
+        152,
+        294,
+        1068,
+        312
+      ],
+      "dpi": 160,
+      "headerRows": 1,
+      "cells": [
+        [
+          "Cash Was Provided by:",
+          "1979",
+          "1978"
+        ],
+        [
+          "Operations:",
+          "",
+          ""
+        ],
+        [
+          "Excess of Revenues over Expenditures",
+          "$47,823,359",
+          "$9,632,821"
+        ],
+        [
+          "Less, Investment Income",
+          "(9,527,948)",
+          "(6,337,856)"
+        ],
+        [
+          "Transactions Not Requiring Cash:",
+          "",
+          ""
+        ],
+        [
+          "Depreciation Expense",
+          "761,010",
+          "873,628"
+        ],
+        [
+          "Increase (Decrease) in:",
+          "",
+          ""
+        ],
+        [
+          "Incomplete, Undischarged and Unreported Cases",
+          "778,848",
+          "13,700,378"
+        ],
+        [
+          "Estimated Claims Expense Pending Settlement",
+          "(4,188,722)",
+          "2,742,206"
+        ]
+      ],
+      "pngSha256": "13a5f4352b70761d52babcd14fa38868c1b5f6fc07920624b4707c4f37b1d69e"
+    },
+    "bethlehem1975-income": {
+      "page": 7,
+      "crop": [
+        88,
+        152,
+        1216,
+        296
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "Year ended December 31",
+          "",
+          ""
+        ],
+        [
+          "",
+          "1975",
+          "1974"
+        ],
+        [
+          "Net sales",
+          "$12,682,290",
+          "$13,188,738"
+        ],
+        [
+          "Cost of goods sold",
+          "10,461,555",
+          "11,058,794"
+        ],
+        [
+          "Gross profit",
+          "2,220,735",
+          "2,129,944"
+        ],
+        [
+          "Selling and administrative expenses",
+          "",
+          ""
+        ],
+        [
+          "Selling",
+          "662,006",
+          "603,195"
+        ],
+        [
+          "Administrative",
+          "1,012,702",
+          "889,397"
+        ],
+        [
+          "",
+          "1,674,708",
+          "1,492,592"
+        ]
+      ],
+      "pngSha256": "370514821042efa4c9db3ad8826f55d0402f93a7342270a7c21c82122d94878c"
+    },
+    "bethlehem1975-funds": {
+      "page": 8,
+      "crop": [
+        72,
+        218,
+        1210,
+        312
+      ],
+      "dpi": 160,
+      "headerRows": 2,
+      "cells": [
+        [
+          "Year ended December 31",
+          "",
+          ""
+        ],
+        [
+          "",
+          "1975",
+          "1974"
+        ],
+        [
+          "Sources of working capital",
+          "",
+          ""
+        ],
+        [
+          "From operations",
+          "",
+          ""
+        ],
+        [
+          "Net earnings for the year",
+          "$372,992",
+          "$320,900"
+        ],
+        [
+          "Charges (credit) against earnings which did not require an expenditure of working capital",
+          "",
+          ""
+        ],
+        [
+          "Depreciation and amortization (Note A-2)",
+          "247,038",
+          "304,418"
+        ],
+        [
+          "Deferred income taxes (Notes A-2 and A-3)",
+          "8,000",
+          "(3,300)"
+        ],
+        [
+          "Working capital provided from operations",
+          "628,030",
+          "622,018"
+        ],
+        [
+          "Disposition of fixed assets",
+          "38,744",
+          "253,539"
+        ]
+      ],
+      "pngSha256": "389b720af7163ed7ead7c0af7e1023cf60bcfeecad9eb1518e9432fd036dc83b"
+    }
+  },
+  "lockSha256": "8d2e4a9b98532e1654fc66027100b9a9951c8970b1344d4f5b8de5427d87ed89"
+}
