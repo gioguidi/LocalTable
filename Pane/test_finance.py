@@ -494,7 +494,11 @@ class StatementFormatTests(unittest.TestCase):
                 ["4","15,000","2,750","12,250","4,550%"]]
         expected = [[r,c] for r in range(1,5) for c in (1,2,3)]
         self.assertEqual(hints(rows,None)["groupingReview"][0],expected)
+        for gap in (" ", "  ", "\t\u00a0  ", " " * 180):
+            title = [*rows[0][:2],"Tax" + gap + "@ 6.25% rate",*rows[0][3:]]
+            self.assertEqual(hints([title]+rows[1:],None)["groupingReview"][0],expected)
         for head in ("Tax rate","Tax code","Tax per unit","Tax @ 6% per unit","Cash, closing",
+                     "Tax" + " " * 180 + "@ 6.25% per unit", "Tax@ 6.25% rate",
                      "Tax (in thousands)","Tax in EUR","Exchange rate"):
             with self.subTest(head=head):
                 title = [*rows[0][:2],head,*rows[0][3:]]

@@ -785,8 +785,11 @@ def _schedule_groups(rows, header, modes):
     for c,head in enumerate(rows[header][1:],1):
         # A qualifier such as "interest income @ 4%" describes a cash
         # amount. A rate or a per-unit quotation is never a payment.
-        term, *qualifier = re.split(r"\s+@\s*\d+(?:\.\d+)?%", head, maxsplit=1)
+        # Match only the space immediately before @. Trim earlier padding
+        # once, so the search never rescans a run of spaces at each offset.
+        term, *qualifier = re.split(r"\s@\s*\d+(?:\.\d+)?%", head, maxsplit=1)
         if qualifier:
+            term = term.rstrip()
             suffix = re.sub(r"\brates?\b","",qualifier[0],flags=re.I)
             if _NOT_AMOUNT.search(suffix) or _RATE_LABEL.search(suffix):
                 continue

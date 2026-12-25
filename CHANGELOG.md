@@ -6,6 +6,7 @@
 - Repair some split annual statements and collapsed date or section headings. Compare the rebuilt rows with the source before inserting
 - Propose thousands separators for some trial balances, annual totals, and payment schedules. Check the scale even when the totals agree
 - Use spare recognition time to recheck a small number of figures near blurred table borders
+- Avoid repeated scans of spaces before interest rates in payment schedule headings
 - Remove the [Pillow ImageMath modules](SECURITY.md#maintainer-checks-before-signing) from the packaged reader and check their absence before distribution
 - Add [410 public examples](Tests/PublicFilings/README.md#version-26) and measure [accuracy and unnecessary warnings](docs/VALIDATION.md) separately on new and previously seen tables
 

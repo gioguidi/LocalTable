@@ -73,4 +73,6 @@ We tested two smaller layout models on 270 older tables. SLANet_plus matched 140
 - The benchmark sends only image pixels to the reader and simulates the Excel host. Recognition times on an Apple M1 Pro with macOS 27.3.1 exclude initial preparation, conversion, and workbook writes
 - In Excel 16.118.1, a separate disposable workbook passed tests for numeric types, leading zeros, literal formula-like text, accounting and percentage formats, overwrite protection, Undo, and preservation of edits. We opened the fixture after Excel finished starting and ran the test in the background. The adapter simulates Office.js selection and does not verify the ribbon visually
 
+The timed image runs used [the frozen candidate](https://github.com/gioguidi/LocalTable/commit/8de5c732608a978a55a0f469b5c1d6fd04059660). A subsequent CodeQL check prompted a change to how the payment-schedule parser skips whitespace before a rate. The release check compares both number modes on all saved candidate outputs, including the repeat. This checks conversion and review decisions separately from OCR timing.
+
 See the [2.5 validation](VALIDATION-2.5.md) and [2.5 independent comparison](https://github.com/gioguidi/LocalTable/releases/tag/v2.5.0).
