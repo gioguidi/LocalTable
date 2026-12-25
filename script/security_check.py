@@ -1,5 +1,6 @@
 """Read-only GitHub review for the maintainer. Never imported by the sidebar."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -79,6 +80,29 @@ def items(path, **params):
     return data
 
 
+REVIEWED_PIL_SUBSET = {
+    "prepare.py": "b16993dce832d7f1ae24276704df8d159b2c910f22e82fc4ac1afa3d912cead4",
+    "check.py": "de2a4e38e50ea5578c53b91fc15ba6e35348d117d1e0d5c9a474f4bb1e0461f7",
+}
+
+
+def excluded_pillow_module(root, pin, advisory):
+    """The pinned wheel is a source archive. Only its explicit subset ships."""
+    if pin != ("pip", "pillow", "13.0.0") or advisory.get("severity") != "medium":
+        return False
+    if advisory.get("ghsa_id") == "GHSA-fmhg-jj2c-g77v":
+        # The duplicate must remain withdrawn upstream.
+        if not advisory.get("withdrawn_at"):
+            return False
+    elif (advisory.get("ghsa_id") != "GHSA-rr9w-vmjp-9cg9"
+          or advisory.get("cve_id") != "CVE-2026-137940"):
+        return False
+    # Fail closed if the reviewed extraction or its distribution check changes.
+    vendor = root / "Pane/ocr_vendor"
+    return all(hashlib.sha256((vendor / name).read_bytes()).hexdigest() == digest
+               for name, digest in REVIEWED_PIL_SUBSET.items())
+
+
 def audit(root, reviewed):
     blocked = False
     for alert in items(REPO + "/code-scanning/alerts", state="open"):
@@ -105,6 +129,9 @@ def audit(root, reviewed):
         affected = items("advisories", type="reviewed", ecosystem=ecosystem, affects=target)
         print(ecosystem, target, len(affected), "reviewed advisories")
         for advisory in affected:
+            if excluded_pillow_module(root, (ecosystem, name, version), advisory):
+                print(advisory["ghsa_id"], advisory["severity"], "ImageMath excluded from the runtime")
+                continue
             print(advisory["ghsa_id"], advisory["severity"])
             blocked = True
     return blocked

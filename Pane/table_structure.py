@@ -227,11 +227,37 @@ def _printed_header(image, request, table, rows):
     """Recover two printed header lines without re-projecting the body."""
     old, boxes = table["cells"], table.get("boxes") or []
     n = len(old[0]) - 1
-    if (not 2 <= n <= 6 or len(rows) < 5 or len(rows[1]) not in (n, n+1)
-            or len(boxes) != len(old) or len(old) < 3 or table.get("_headerParts")
+    if (not 2 <= n <= 6 or len(rows) < 5 or len(boxes) != len(old)
+            or len(old) < 3 or table.get("_headerParts")
             or any(len(row) != n+1 or len(band) != n+1 for row, band in zip(old, boxes))):
         return
     upper, lower = rows[:2]
+    # A section title printed *below* adjacent years can be absorbed into the
+    # empty upper-left corner. Require exact agreement on every word and year.
+    if len(upper) == n and len(lower) == 1:
+        label, x, _ = lower[0]
+        if (len(label) <= 3 or not label[:1].isupper() or any(ch.isdigit() for ch in label)
+                or re.search(r"\b(?:thousands?|millions?|billions?|dollars?|euros?|pounds?)\b", label, re.I)
+                or _PERIOD_TITLE.fullmatch(label)
+                or old[0] != [label] + [s for s, _, _ in upper]
+                or not any(re.search(r"[0-9]", v) for v in old[1][1:])):
+            return
+        anchors = _year_anchors([upper], image.width)
+        if not anchors or len(anchors[1]) != n or x >= anchors[1][0] - anchors[2]/2:
+            return
+        # Require a visible section break, either indentation or a change
+        # from a capitalized heading to mixed-case detail labels.
+        rects = {tuple(line): box for line, box in zip(request["lines"], request["lineRects"])}
+        l, top, _, bottom = rects[lower[0]]
+        item = rows[2][0]
+        heading = label.isupper() and any(c.islower() for c in item[0])
+        if (item[0] != old[1][0] or (not heading and rects[item][0] - l < .5*(bottom-top))
+                or max(rects[t][3] for t in upper) >= top or rects[item][1] <= bottom):
+            return
+        title = [""] + old[0][1:]
+        return _restore_header(image, request, table, rows, title, [label] + [""]*n, anchors, 1)
+    if len(lower) not in (n, n+1):
+        return
     periods = lower[-n:]
     full_dates = " " in periods[0][0]
     years = []
@@ -245,21 +271,23 @@ def _printed_header(image, request, table, rows):
     if not anchors:
         return
     _, centers, pitch = anchors
-    cuts = [round((a+b)/2) for a, b in zip(centers, centers[1:])]
-    edges = [0, round(centers[0] - pitch/2), *cuts, image.width]
     unit = lower[0][0] if len(lower) > n else ""
-    if unit and (lower[0][1] >= edges[1] or any(c.isdigit() for c in unit)
+    if unit and (lower[0][1] >= centers[0] - pitch/2 or any(c.isdigit() for c in unit)
                  or not any(c.isalpha() for c in unit)):
         return
     dates = [unit] + [s for s, _, _ in periods]
     first = 1
     if len(upper) == n:
-        # Stacked month/day and year. Require the same pairs in the native cells.
-        if (full_dates or unit or old[0] != [""] + [s + " " + year for (s, _, _), year in zip(upper, dates[1:])]
+        # Month/day and year can be grouped by column, or all headings
+        # can be collapsed into one spanning cell with an optional unit.
+        days = [s for s, _, _ in upper]
+        stacked = [unit] + [s+" "+year for s, year in zip(days, dates[1:])]
+        spanning = [" ".join(s for s in [unit, *days, *dates[1:]] if s)] + [""]*n
+        if (full_dates or old[0] not in (stacked, spanning)
                 or any(not statement_grid.MONTH_DAY.fullmatch(day) or abs(x-cx) > .2*pitch
                        for (day, x, _), cx in zip(upper, centers))):
             return
-        title = [""] + [s for s, _, _ in upper]
+        title = [""] + days
     elif len(upper) == 1:
         text, x, _ = upper[0]
         match = _PERIOD_TITLE.fullmatch(text)
@@ -284,6 +312,15 @@ def _printed_header(image, request, table, rows):
     else:
         return
 
+    return _restore_header(image, request, table, rows, title, dates, anchors, first)
+
+
+def _restore_header(image, request, table, rows, title, dates, anchors, first):
+    old, boxes = table["cells"], table["boxes"]
+    _, centers, pitch = anchors
+    n = len(centers)
+    cuts = [round((a+b)/2) for a, b in zip(centers, centers[1:])]
+    edges = [0, round(centers[0] - pitch/2), *cuts, image.width]
     # Confirm the date centers actually correspond to the existing amounts.
     def aligned(row, band):
         return all(b and b[0] <= x < b[2] and re.search(r"[0-9]", v)
@@ -293,7 +330,7 @@ def _printed_header(image, request, table, rows):
             or sum(aligned(row, band) for row, band in zip(old[first:], boxes[first:])) < 3):
         return
     end = min((b[1] for b in boxes[first] if b), default=0)
-    if end > image.height or not max(y for _, _, y in lower) < end <= min(y for _, _, y in rows[2]):
+    if end > image.height or not max(y for _, _, y in rows[1]) < end <= min(y for _, _, y in rows[2]):
         return
     crops = _header_crops(image, rows, end, edges, title, dates)
     if crops:

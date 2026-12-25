@@ -581,6 +581,23 @@ function annualPeers(t,f,verified) {
   return amounts.size>=3;
 }
 
+// An unconfirmed number supplied only by the secondary crop may be part
+// of a neighboring cell. Prioritize it alongside conflicting figures.
+const figureToken = new RegExp("^"+iso+"?[+()\\p{Sc}\\p{Nd}.,'%‰-]+(?:"+iso+"|"+scale+")?$","iu");
+const numeric = s => digits(s) && figureToken.test(s);
+function markConflicts(t) {
+  const high = new Set([...(t.arithmetic?.issues || []), ...(t.arithmetic?.scaleRisk || [])]
+    .map(([r,c])=>coordinate(r,c)));
+  for (const f of t.flags) {
+    const d=t.decisions?.[f.key];
+    const a=compact(f.vision), b=compact(f.second);
+    const cropOnly=!a && numeric(b) && f.chosen===f.second &&
+      !d?.corroborated && !d?.cropConfirmed && d?.cropRepeat!==f.chosen;
+    f.critical=needsReview(f) && (cropOnly || high.has(f.key) || d?.reviewConflict===true ||
+      (numeric(a) && numeric(b) && a!==b && material(f)));
+  }
+}
+
 export function resolveReadings(t,data,offset=0) {
   const report=t.arithmetic, excluded=warningCells(report,t.joined);
   for (const f of t.flags) {
@@ -604,7 +621,7 @@ export function resolveReadings(t,data,offset=0) {
   // peers never count toward the three independent amounts below.
   if (!data || !report || t.fallback || t.thirdReaderWarning ||
       !["complete","partial"].includes(t.checkStatus) || t.reused?.size || report.different || report.caution?.length ||
-      report.mixedCurrency?.length || report.mixedPercent?.length) return;
+      report.mixedCurrency?.length || report.mixedPercent?.length) return markConflicts(t);
   // An exact equation is additional evidence only for cells that actually
   // participated. Edits, rounded totals and unrelated equations don't count.
   const balanced=report.exact>0 && report.balanced?.length>=3 && !t.edited?.size && !t.masks.size &&
@@ -679,6 +696,7 @@ export function resolveReadings(t,data,offset=0) {
   // Resolve only the cell highlight. This evidence cannot certify a peer
   // or authorize an automatic write that previously needed review.
   resolveGridlines(t,data,offset,grouped,excluded);
+  markConflicts(t);
 }
 
 const year = /^(?:19|20)\d{2}$/;
@@ -811,7 +829,12 @@ export function assessment(t,beforeConversion=false) {
       t.flags.some(f=>!f.decided)) return ["review","Some cells could not be checked. Verify row and column alignment, including unmarked cells."];
   if (Object.values(t.decisions || {}).some(d=>d?.targetedRetry))
     return ["review","Compare the recovered amount with the picture before inserting."];
-  if (t.flags.some(f=>f.labelWarning))
+  // Conversion may resolve a numeric disagreement. When spelling already
+  // blocks insertion, prioritize the conflicting amount in both summaries.
+  const spelling=t.flags.some(f=>f.labelWarning);
+  if ((!beforeConversion || spelling) && t.flags.some(f=>f.critical))
+    return ["review","Check each figure or unit marked in red against the picture."];
+  if (spelling)
     return ["review","Check the highlighted spelling against the picture before inserting."];
   // A crop at another magnification is still the same reader. The two
   // displayed choices may now look equivalent despite the earlier conflict.
@@ -867,6 +890,7 @@ export function decorate(data,sources,formatting,fit) {
   for (const table of sources) {
     const marked = warningCells(table.arithmetic,table.joined);
     for (const f of table.flags) if (needsReview(f)) marked.add(f.key);
+    for (const key of table.unverified || []) marked.add(key);
     for (const key of table.reused || []) marked.add(key);
     const mapped = new Map((table.styles||[]).map(s=>[coordinate(s.r,s.c),s]));
     const head = table.cells.length>1 && table.cells[0].every((v,c)=>

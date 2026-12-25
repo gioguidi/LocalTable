@@ -1121,3 +1121,70 @@ test("column cues identify conflicting header years without flagging adjacent am
   assert.ok(!headings[2].classList.contains("checkColumn"));
   assert.equal(writes.length,0);
 });
+
+test("conflicting figures come first and both kinds of warning stay reachable",async()=>{
+  const {$,state,writes,flush,toggle}=await pane();
+  const cells=[["Product","Amount"],["Tools","350"]];
+  state.scan={tables:[{cells,checks:[["Product","Amount"],["Toois","850"]],
+    checkStatus:"complete",decisions:{
+      "1:0":{value:"Tools",uncertain:true,reason:"Readings differ.",passes:2},
+      "1:1":{value:"350",uncertain:true,reason:"Different digits.",passes:2}
+    }}]};
+  toggle("autoInsert");
+  $("paste").onclick();
+  await flush();await flush();
+  const [,label,figure]=$("grid").tBodies[0].rows[1].cells;
+  assert.equal(writes.length,0);
+  assert.ok(label.classList.contains("flag") && !label.classList.contains("critical"));
+  assert.ok(figure.classList.contains("flag") && figure.classList.contains("critical"));
+  assert.match($("hint").textContent,/red figures first.*Orange/);
+  $("reviewChoices").onclick();
+  assert.match($("difference").textContent,/B2 .*1 of 2/);
+  assert.match($("decisionReason").textContent,/Check first/);
+  $("next").onclick();
+  assert.match($("difference").textContent,/A2 .*2 of 2/);
+  assert.equal($("difference").classList.contains("critical"),false);
+  $("previous").onclick();
+  $("useVision").onclick();
+  await flush();
+  assert.ok(!figure.classList.contains("critical") && !figure.classList.contains("flag"));
+  assert.match($("difference").textContent,/A2 .*1 of 1/);
+  assert.equal(writes.length,0);
+});
+
+test("a missing second pass keeps figures marked through a confirmed insert", async()=>{
+  for (const status of ["unavailable","estimated"]) {
+    const {$,state,writes,toggle,flush}=await pane();
+    state.scan={tables:[{cells:[["Item","Due"],["Cash","(17)"],["Land","100"]],
+      checkStatus:status,redacted:["2:1"]}]};
+    toggle("autoInsert");
+    $("paste").onclick();
+    await flush(); await flush();
+    assert.equal(writes.length,0);
+    const rows=$("grid").tBodies[0].rows;
+    assert.ok(rows[1].cells[2].classList.contains("flag"));
+    assert.ok(!rows[1].cells[1].classList.contains("flag"));
+    assert.ok(!rows[2].cells[2].classList.contains("flag"));
+    assert.match($("checked").textContent,/Second reading unavailable/);
+    assert.ok($("choicesBar").hidden);
+    $("insert").onclick(); await flush();
+    assert.equal(writes.length,0);
+    assert.equal($("insert").textContent,"Insert anyway");
+    $("insert").onclick(); await flush();
+    assert.deepEqual(Array.from(writes[0].highlights,h=>[h.r,h.c]),[[1,1]]);
+  }
+});
+
+test("editing an unverified figure clears only its own flag", async()=>{
+  const {$,state,flush}=await pane();
+  state.scan={tables:[{cells:[["Item","Due"],["Cash","200"],["Land","100"]],checkStatus:"unavailable"}]};
+  $("paste").onclick();
+  await flush(); await flush();
+  const rows=$("grid").tBodies[0].rows;
+  const cell=rows[1].cells[2];
+  cell.firstChild.value="220";
+  cell.firstChild.oninput();
+  await flush();
+  assert.ok(!cell.classList.contains("flag"));
+  assert.ok(rows[2].cells[2].classList.contains("flag"));
+});

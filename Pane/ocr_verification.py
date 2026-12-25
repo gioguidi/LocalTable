@@ -555,6 +555,7 @@ def _grid_reviews(table, result, deadline):
             ("estimated", "recovered", "fallback", "layoutWarning"))
             or any(None in row for row in result["checks"])):
         return
+    shadows = []
     first = table["cells"]
     for key, snippet in result["snippets"].items():
         if time.monotonic() >= deadline:
@@ -574,6 +575,18 @@ def _grid_reviews(table, result, deadline):
                                      or item.get("cropRepeat") == a)):
             continue
         views = crops.verification_views(snippet, ruled=b)
+        if len(views) == 2:
+            yield item, views
+        elif (len(shadows) < 12 and not any(ch.isdigit() for ch in b)
+              and (item.get("corroborated") or item.get("cropConfirmed"))):
+            shadows.append((item, snippet, b))
+
+    # Blurred borders may use spare checks only. Never displace a standard
+    # retry or reconsider a competing number with stronger preprocessing.
+    for item, snippet, token in shadows:
+        if time.monotonic() >= deadline:
+            return
+        views = crops.verification_views(snippet, ruled=token, shadow=True)
         if len(views) == 2:
             yield item, views
 

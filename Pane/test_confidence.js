@@ -720,3 +720,55 @@ test("matching OCR can still merge a fraction or include an edge rule",async()=>
     if (!allow) assert.match($("confidence").textContent,/fraction|border/);
   }
 });
+
+test("priority keeps numerical and sign conflicts in review without promoting noisy text",async()=>{
+  for (const [other,priority] of [
+    ["43",true],["-34",true],["(34)",true],["34%",true],["3.4",true],["ja",false]
+  ]) {
+    const x=sample("34",other,34);
+    const {$}=await exercise(x,false,other);
+    const cell=$("grid").tBodies[0].rows[1].cells[2];
+    assert.ok(cell.classList.contains("flag"),other);
+    assert.equal(cell.classList.contains("critical"),priority,other);
+  }
+  for (const change of [
+    x=>{x.decision.reviewConflict=true;},
+    x=>{x.report.scaleRisk=[[1,1]];},
+    x=>{x.report.issues=[[1,1]]; x.report.different=1;}
+  ]) {
+    const x=sample("34","ja",34);
+    change(x);
+    const {$}=await exercise(x,false,change);
+    const cell=$("grid").tBodies[0].rows[1].cells[2];
+    assert.ok(cell.classList.contains("flag") && cell.classList.contains("critical"),String(change));
+  }
+});
+
+test("the summary prioritizes figures over spelling and keeps layout warnings first",async()=>{
+  for (const [a,b] of [["34","43"],["34 CHF","34 CAD"],["34","34%"]]) {
+    const x=sample(a,b,34);
+    x.table.checks[1][0]="Net incame";
+    x.table.decisions["1:0"]={...x.decision,value:"Net income",corroborated:false};
+    for (const layoutWarning of [false,true]) {
+      const current=structuredClone(x);
+      current.table.layoutWarning=layoutWarning;
+      const {$}=await exercise(current,false,b);
+      const message=layoutWarning ? /layout/ : /figure or unit marked in red/;
+      assert.match($("confidence").textContent,message);
+      assert.match($("notice").textContent,message);
+    }
+  }
+});
+
+test("an unconfirmed number supplied only by a crop is a priority",async()=>{
+  for (const [second,evidence,priority,allow=false] of [
+    ["17",{},true],["-17",{},true],["ia",{},false],
+    ["17",{cropConfirmed:true},false,true],["17",{cropRepeat:"17"},false]
+  ]) {
+    const x=sample("",second,Number(second)||second);
+    Object.assign(x.decision,{value:second,corroborated:false},evidence);
+    const {$}=await exercise(x,allow,JSON.stringify([second,evidence]));
+    const cell=$("grid").tBodies[0].rows[1].cells[2];
+    assert.equal(cell.classList.contains("critical"),priority,second);
+  }
+});

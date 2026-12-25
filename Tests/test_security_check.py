@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -24,6 +25,18 @@ class SecurityReviewTests(unittest.TestCase):
                 redirect_stdout(io.StringIO()) as output:
             result = check.audit(check.ROOT, reviewed)
         return result, output.getvalue()
+
+    def test_rejects_excluded_modules_before_vendor_import(self):
+        guard = check.ROOT / "Pane/ocr_vendor/check.py"
+        for name in ("ImageMath.py", "_imagingmath.cpython-313-darwin.so"):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as directory:
+                package = Path(directory) / "PIL"
+                package.mkdir()
+                (package / name).touch()
+                result = subprocess.run([sys.executable, "-IBS", str(guard), directory],
+                                        capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Unexpected Pillow math module", result.stderr)
 
     def test_coverage_and_unavailable_quality(self):
         blocked, report = self.run_review()
@@ -56,6 +69,20 @@ class SecurityReviewTests(unittest.TestCase):
                 self.responses[path] = {"sha": "different"}
         with self.assertRaises(ValueError):
             self.run_review()
+
+    def test_only_the_reviewed_pillow_subset_gets_the_imagemath_disposition(self):
+        item = {"ghsa_id":"GHSA-rr9w-vmjp-9cg9", "cve_id":"CVE-2026-137940", "severity":"medium"}
+        duplicate = {"ghsa_id":"GHSA-fmhg-jj2c-g77v", "withdrawn_at":"2026-12-22", "severity":"medium"}
+        pin = ("pip","pillow","13.0.0")
+        for record in (item,duplicate):
+            self.assertTrue(check.excluded_pillow_module(check.ROOT, pin, record))
+            for other in (("pip","pillow","13.0.1"), ("pip","other","13.0.0")):
+                self.assertFalse(check.excluded_pillow_module(check.ROOT, other, record))
+        for change in (dict(item, severity="high"), dict(item, cve_id="other"),
+                       dict(item, ghsa_id="other"), dict(duplicate, withdrawn_at=None)):
+            self.assertFalse(check.excluded_pillow_module(check.ROOT, pin, change))
+        with patch.object(Path, "read_bytes", return_value=b"changed extraction"):
+            self.assertFalse(check.excluded_pillow_module(check.ROOT, pin, item))
 
     def test_read_only_and_pagination(self):
         pages = [[{"number": 1}], [{"number": 2}]]

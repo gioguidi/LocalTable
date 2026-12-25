@@ -1,12 +1,23 @@
 # Release history
 
+## 2.6.0
+
+- Show conflicting and unconfirmed figures first in **Review choices** with a red exclamation mark. Mark numbers when the second reading is unavailable and ask for confirmation before writing
+- Repair some split annual statements and collapsed date or section headings. Compare the rebuilt rows with the source before inserting
+- Propose thousands separators for some trial balances, annual totals, and payment schedules. Check the scale even when the totals agree
+- Use spare recognition time to recheck a small number of figures near blurred table borders
+- Remove the [Pillow ImageMath modules](SECURITY.md#maintainer-checks-before-signing) from the packaged reader and check their absence before distribution
+- Add [410 public examples](Tests/PublicFilings/README.md#version-26) and measure [accuracy and unnecessary warnings](docs/VALIDATION.md) separately on new and previously seen tables
+
+[Update Homebrew and the sidebar](docs/INSTALL.md#update), then reopen Excel and check for **LocalTable v2.6.0**.
+
 ## 2.5.0
 
 - Recover some financial statements where a missing year header, section title, or wrapped label shifted the amounts into the wrong rows. These layouts still require review
 - Recheck a small number of disputed cells when a table border interferes with the reading. Remove an orange mark only with matching evidence. Keep the table on manual review
 - Preview likely thousands separators in consistent series. Show a concrete conversion and ask for confirmation before inserting. Check printed row totals with a rounding allowance
 - Pause auto-insert when a fraction may have lost a space or a table border appears in a cell
-- Add [400 public examples](Tests/PublicFilings/README.md#version-25) and [compare both versions](docs/VALIDATION.md) on new and previously seen tables separately
+- Add [400 public examples](Tests/PublicFilings/README.md#version-25) and [compare both versions](docs/VALIDATION-2.5.md) on new and previously seen tables separately
 
 [Update Homebrew and the sidebar](docs/INSTALL.md#update), then reopen Excel and check for **LocalTable v2.5.0**.
 

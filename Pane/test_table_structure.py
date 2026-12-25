@@ -272,6 +272,50 @@ class PrintedHeaderTests(unittest.TestCase):
         table["cells"][0][1] = "Aug 30, 2025"
         self.assertIsNone(layout.aligned_periods(image, request, tables))
 
+    def test_spanning_cell_with_unit_and_two_printed_dates(self):
+        image, req, tables = self.sample(text="June 30,", x=350)
+        req["lines"].append(["June 30,", 450, 12])
+        req["lineRects"].append([435, 6, 465, 18])
+        image.paste(20, (447, 7, 453, 17))
+        title = "(in millions) June 30, June 30, 2025 2024"
+        table = tables[0]
+        table["cells"][0] = [title, "", ""]
+        table["boxes"][0] = [[0,0,500,48], None, None]
+        result = layout.aligned_periods(image, req, tables)
+        self.assertEqual(result["cells"][:2], [["", "June 30,", "June 30,"], ["(in millions)", "2025", "2024"]])
+        self.assertEqual(result["boxes"][2:], table["boxes"][1:])
+        self.assertTrue(result["layoutWarning"])
+        for mismatch in (title+" 23", title.replace("2024","2023"), title.replace("June","July")):
+            table["cells"][0][0] = mismatch
+            self.assertIsNone(layout.aligned_periods(image, req, tables))
+
+    def test_section_label_physically_below_years_requires_two_bands(self):
+        for label, x, split in (("Expenses", 25, True), ("EQUITY", 60, True),
+                                ("Expenses", 60, False), ("USD", 25, False), ("Millions", 25, False),
+                                ("Dollars in thousands", 25, False)):
+            image, req, tables = self.sample(text="2025", x=350, units=label)
+            # Replace the duplicate date on the lower line with its printed upper location.
+            req["lines"][2:] = [line for line in req["lines"][2:] if line[2] != 36]
+            req["lineRects"][2:4] = []
+            req["lines"].append(["2024", 450, 12])
+            req["lineRects"].append([435, 6, 465, 18])
+            req["lines"][1][1] = x
+            req["lineRects"][1] = [x-15, 30, x+15, 42]
+            image.paste(255, (0,24,500,48))
+            image.paste(20, (x-3,31,x+3,41))
+            image.paste(20, (447,7,453,17))
+            table = tables[0]
+            table["boxes"][0] = [[0,0,300,48], [300,0,400,48], [400,0,500,48]]
+            result = layout.aligned_periods(image, req, tables)
+            self.assertEqual(bool(result), split, label)
+            if split:
+                self.assertEqual(result["cells"][:2], [["", "2025", "2024"], [label, "", ""]])
+                self.assertEqual(result["boxes"][2:], table["boxes"][1:])
+                self.assertTrue(result["layoutWarning"])
+                self.assertIsNone(layout.aligned_periods(image, req, [result]))
+                image.paste(0, (321,26,365,45))
+                self.assertIsNone(layout.aligned_periods(image, req, tables))
+
     def test_ambiguous_header_or_mask_keeps_the_prior_grid(self):
         for variation in (dict(text="Trading income"), dict(x=220), dict(text="As of June 35"),
                           dict(dates=("2025", "2020")), dict(dates=("March 1, 2025", "2024"))):

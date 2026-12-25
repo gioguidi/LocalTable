@@ -2,13 +2,15 @@
   color-scheme: light dark;
   --bg:#fff; --ink:#222b28; --sub:#666e6a; --line:#dce1de;
   --light:#f6f8f7; --brand:#107345; --accent:#107345; --on:#fff;
+  --urgent:#a42331; --urgentbg:#fff0f1;
   --faint:#ebf6ef; --warn:#945311; --warnbg:#fff6e4;
   font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--ink); background:var(--bg);
 }
 @media(prefers-color-scheme:dark) {
   :root {--bg:#242625;--ink:#f3f4f3;--sub:#c1c7c4;--line:#484d49;--light:#2f3331;
-    --brand:#147745;--accent:#77d8a6;--faint:#1e3c30;--warn:#ffd590;--warnbg:#453719}
+    --brand:#147745;--accent:#77d8a6;--faint:#1e3c30;--warn:#ffd590;--warnbg:#453719;
+    --urgent:#ffafb4;--urgentbg:#49232a}
 }
 * {box-sizing:border-box}
 [hidden] {display:none!important}
@@ -169,6 +171,11 @@ td.remembered input {color:var(--warn)}
 #missingPage {font-size:12px;color:var(--sub)}
 td.numericWarning {background:var(--warnbg)}
 td.numericWarning input {color:var(--warn);border-bottom:2px dotted var(--warn)}
+td.flag.critical {background:var(--urgentbg)}
+td.flag.critical input {padding-right:13px;color:var(--urgent);box-shadow:inset 0 0 0 1px var(--urgent)}
+td.flag.critical::after {content:"!";border:0;top:1px;right:3px;color:var(--urgent);font-weight:750;font-size:12px}
+td.flag.critical.current input {box-shadow:inset 0 0 0 2px var(--urgent);background:var(--urgentbg)}
+#difference.critical {color:var(--urgent)}
 @media(max-width:310px){.options {gap:0 9px}.options label {font-size:12px}}
 @media(max-height:630px){#notice {max-height:16vh;overflow:auto}header {padding-top:9px}.actions{margin-top:8px}}
 

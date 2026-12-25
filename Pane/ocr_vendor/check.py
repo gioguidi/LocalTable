@@ -4,6 +4,10 @@ import sys
 from pathlib import Path
 
 root = Path(sys.argv[1]).resolve()
+# Neither implementation of Pillow ImageMath is needed for OCR. Check the
+# extracted tree before importing any staged extension (CVE-2026-137940).
+if any(p.name.casefold().split(".")[0] in {"imagemath", "_imagingmath"} for p in root.rglob("*")):
+    raise SystemExit("Unexpected Pillow math module in OCR runtime")
 sys.path.insert(0, str(root))
 import tesserocr
 from PIL import Image, ImageOps

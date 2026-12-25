@@ -12,10 +12,11 @@ SCAN_SETS = ("paper-dev", "paper-held", "rail-dev", "rail-held", "signed-held", 
 SCAN_SETS_23 = ("scans-dev", "scans-test")
 SCAN_SETS_24 = ("scans24-dev", "scans24-test", "scans24-reserve")
 SCAN_SETS_25 = ("scans25-dev", "scans25-test")
+SCAN_SETS_26 = ("scans26-dev", "scans26-test")
 MANIFESTS = {group: HERE.parent / directory / (group + ".json")
              for directory, groups in (("scans22", SCAN_SETS), ("scans23", SCAN_SETS_23))
              for group in groups}
-for directory, groups in (("scans24", SCAN_SETS_24), ("scans25", SCAN_SETS_25)):
+for directory, groups in (("scans24", SCAN_SETS_24), ("scans25", SCAN_SETS_25), ("scans26", SCAN_SETS_26)):
     MANIFESTS.update({group: HERE.parent / directory / (group.replace(directory, "scans") + ".json")
                       for group in groups})
 sys.path.insert(0, str(HERE.parent / "independent"))

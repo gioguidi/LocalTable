@@ -1,0 +1,9 @@
+# Selection protocol for public 1980s scans
+
+Use the [University of Alberta Library annual reports](https://archive.org/details/larc) on the Internet Archive. The catalogue query was `collection:larc AND year:[1980 TO 1988]`, requesting identifier and title. Keep identifiers matching `[A-Za-z0-9]+_198[0-8]` in full, with titles ending in the matching parenthesized year. Exclude titles matching `interim|quarter|supplement|semi.annual|prospectus`, ignoring case. Sort by increasing SHA-256 of the case-sensitive identifier. Skip issuer identifiers used in earlier scan groups and keep the first report per identifier prefix. The [frozen candidate order](order.txt) records the first 110 entries.
+
+Keep one annual report per issuer, excluding known overlaps with prior datasets and affiliates within this selection. Exclude files unavailable within the download window, damaged material, non-English schedules and reports without two readable comparative financial tables on separate pages. Assign both pages from each of the first 15 eligible issuers to development, and the next 35 to test. Record any skipped entries with reasons.
+
+Prefer income, earnings, loss or operations and cash flow, funds or changes in financial position. Where needed use assets, equity, retained earnings or another financial schedule. Select an upright excerpt with three to six numeric rows, preferring the first section through a printed subtotal. Include all year columns, intervening labels, and column headings. Use embedded text for page discovery, then transcribe visible figures from images. Keep signs, dashes and blanks distinct, join wrapped labels, and omit decorative leaders.
+
+Render the unmodified page at 160 dpi unless unusually sized, with crop boxes measured on the PDF. Verify crops and lock references and hashes before the reader is run. No recognition results inform eligibility, transcription or splitting.

@@ -225,8 +225,11 @@ def validate_converted(cells, values, percent, numbers, block_heights=None, reda
                 report[key] += totals[key]
             report["issues"] = (report["issues"] + totals["issues"])[:8]
         report.update(warnings)
+        # A proposed separator cannot confirm itself or another reading.
+        # _grouped_amounts excludes every warning coordinate. Keep its
+        # independent evidence for unrelated cells in the same grid.
         if (numbers == AUTO and inferred and not report["different"] and not mixed
-                and not warnings["mixedPercent"] and not warnings.get("groupingReview")):
+                and not warnings["mixedPercent"]):
             grouped = _grouped_amounts(rows,header,offset,inferred,values,percent,warnings)
             if grouped:
                 report["groupedUS"] = grouped

@@ -140,6 +140,11 @@ function prepareReview(table) {
   table.cursor = 0;
   table.reviewing = false;
   table.checked = 0;
+  // A timed-out reader leaves no competing value to show in Review choices.
+  // Keep the figures visible as unverified, without offering a fictitious blank.
+  table.unverified = new Set();
+  const singlePass = (!table.source || table.source === "pdf-ocr") &&
+    ["unavailable","estimated"].includes(table.checkStatus);
   table.masks = new Set(table.redacted || []);
   table.labels = table.fallback ? ["First pass", "Second pass"] : ["Apple Vision", "Tesseract"];
   table.cells.forEach((row, r) => row.forEach((vision, c) => {
@@ -149,7 +154,10 @@ function prepareReview(table) {
       return;
     }
     const second = table.checks?.[r]?.[c];
-    if (typeof second !== "string") return;
+    if (typeof second !== "string") {
+      if (singlePass && /\p{Nd}/u.test(vision)) table.unverified.add(key);
+      return;
+    }
     table.checked++;
     if (vision === second) return;
     const result = table.decisions?.[key];
@@ -183,6 +191,8 @@ function uncertainCount(table) {
 function choices(table) {
   const uncertain=table.reviewing==="uncertain";
   const items=table.flags.filter(f=>needsReview(f)===uncertain);
+  // Keep the original reading order within each priority and for exports.
+  if (uncertain) items.sort((a,b)=>Number(!!b.critical)-Number(!!a.critical));
   if (!uncertain || table.filter==="All") return items;
   const filtered=items.filter(f=>category(f)===table.filter);
   if (filtered.length) return filtered;
@@ -200,15 +210,19 @@ function visibleContext(table,item) {
   return labels.length ? labels.join(" · ") : (category(item)==="Figures" ? "Check amount or unit" : "Check label");
 }
 function explanation(f) {
+  if (f.critical && needsReview(f) && !f.vision.trim()) return "Confirm the figure against the picture. The first reading was blank.";
+  if (f.critical && needsReview(f) && f.reason && !f.numberWarning) return f.reason;
   if (f.numberWarning) return "Check the number warning for this cell. " + f.reason;
   if (f.labelWarning) return "Check the spelling against the picture. " + f.reason;
   return f.resolution || (material(f) ? "Conflicting figures. " :
     f.uncertain ? "Uncertain. " : "") + f.reason;
 }
 function updateChoice(table,item,input) {
-  input.parentElement.classList.toggle("flag",needsReview(item));
+  const flagged = needsReview(item);
+  input.parentElement.classList.toggle("flag",flagged);
+  input.parentElement.classList.toggle("critical",flagged && !!item.critical);
   input.setAttribute("aria-describedby","summary");
-  input.title = table.labels[0] + " · " + (item.vision || "Blank") +
+  input.title = (flagged && item.critical ? "Check first. " : "") + table.labels[0] + " · " + (item.vision || "Blank") +
     "\n" + table.labels[1] + " · " + (item.second || "Blank") + "\n" + explanation(item);
   input.setAttribute("aria-description", input.title);
 }
@@ -236,7 +250,9 @@ function markColumns(table) {
   const headers = $("grid").tHead?.rows[0];
   if (!headers) return;
   const columns = new Set(table.joined.map(([,c])=>c));
-  for (const [,c] of table.arithmetic?.groupingReview || []) columns.add(c);
+  const report=table.arithmetic;
+  for (const key of ["groupingReview","scaleRisk","mixedCurrency","mixedPercent"])
+    for (const [,c] of report?.[key] || []) columns.add(c);
   const year = /^(?:19|20)\d{2}$/;
   const periods = table.cells.slice(0,3).map(row=>row.filter((s,c)=>c && year.test(s)).length);
   for (const f of table.flags) {
@@ -340,7 +356,8 @@ function showSummary(table) {
     "Tesseract read the table without Apple Vision. Check for missing rows, digits, and separators, or retry when Vision is ready.");
   else if (!table.layoutWarning && table.estimated && !table.source) warnings.push("Estimated layout. Check column alignment.");
   if (unchecked > 0) warnings.push(!table.checked ?
-    "Second reading unavailable." : unchecked + " cells lack a second reading. Look for dotted lines.");
+    (table.unverified.size ? "Second reading unavailable. Check the orange figures against the picture." :
+      "Second reading unavailable.") : unchecked + " cells lack a second reading. Look for dotted lines.");
   if (table.masks.size) warnings.push(table.masks.size === 1 ?
     "One redacted cell left blank." : table.masks.size + " redacted cells left blank.");
   $("checked").classList.toggle("warn", !!warnings.length);
@@ -349,7 +366,10 @@ function showSummary(table) {
     table.readings.size ? "All choices reviewed." : "Both readers agreed on all " + total + " cells.";
   $("choicesBar").hidden = !count;
   const weak = uncertainCount(table);
-  $("hint").textContent = weak ? "Orange marks readings to check." : "Click to edit. Press Esc to leave the grid.";
+  const priority = table.flags.filter(f=>f.critical && needsReview(f)).length;
+  $("hint").textContent = priority ?
+    "Check red figures first ("+priority+")." + (weak>priority ? " Orange marks other readings to review." : "") :
+    weak ? "Orange marks readings to check." : "Click to edit. Press Esc to leave the grid.";
   $("summary").textContent = weak ? weak + " uncertain" : "";
   if (!count) {
     table.reviewing = false;
@@ -405,7 +425,9 @@ function showDifference(reveal) {
     !!item.numberWarning || !!item.contested || !item.chosen;
   $("acceptChoice").textContent=$("acceptChoice").hidden ? "" : "Keep "+item.chosen;
   $("difference").textContent = columnName(item.c) + (item.r + 1) + " · " + (table.cursor + 1) + " of " + count;
-  $("decisionReason").textContent = explanation(item);
+  const priority = !!item.critical && needsReview(item);
+  $("difference").classList.toggle("critical",priority);
+  $("decisionReason").textContent = (priority ? "Check first. " : "") + explanation(item);
   for (const [i,id] of ["useVision","useTesseract"].entries()) {
     $(id).querySelector("span").textContent = table.labels[i];
     $(id).setAttribute("aria-pressed", table.cells[item.r][item.c] === (i ? item.second : item.vision));
@@ -414,7 +436,7 @@ function showDifference(reveal) {
   // Bulk acceptance covers only non-numeric labels. Require an individual
   // choice for signs, units and any conflict the readers still contest.
   $("keepRemaining").hidden = table.reviewing!=="uncertain" || count<2 ||
-    items.some(f=>category(f)!=="Labels" || f.contested || material(f));
+    items.some(f=>category(f)!=="Labels" || f.critical || f.contested || material(f));
   $("keepRemaining").textContent="Keep "+count+" labels as shown";
   const snippet = table.snippets?.[item.key];
   $("crop").hidden = !snippet;
@@ -444,7 +466,7 @@ function showDifference(reveal) {
 }
 function unflag(item) {
   const input = cellInput(item);
-  input.parentElement.classList.remove("flag","current");
+  input.parentElement.classList.remove("flag","critical","current");
   input.removeAttribute("aria-describedby");
   input.removeAttribute("aria-description");
   input.title = input.value;
@@ -555,12 +577,16 @@ function renderTable() {
       }
       if (item) {
         updateChoice(table,item,input);
+      } else if (table.unverified.has(key)) {
+        input.parentElement.classList.add("flag");
+        input.title = "Only one reading available. Check against the picture.";
       } else if (table.checked && typeof table.checks?.[r]?.[c] !== "string") {
         input.parentElement.classList.add("unchecked");
         input.title = "Only one reading available.";
       }
       input.addEventListener("input", () => {
         table.edited.add(key);
+        if (table.unverified.delete(key)) input.parentElement.classList.remove("flag");
         table.reused?.delete(key);
         input.parentElement.classList.remove("remembered");
         input.title = row[c] = input.value;
@@ -958,7 +984,7 @@ async function insertTable(expected, numbers, auto) {
       const warnings = sources.filter(t=>assessment(t)[0]==="review");
       // A background validation of a hidden table is not an acknowledgement.
       // A second click must still refer to the same draft, findings and selection.
-      const risky = warnings.some(t=>t.skippedPages?.length || t.fallback || t.layoutWarning || t.arithmetic?.scaleRisk?.length ||
+      const risky = warnings.some(t=>t.skippedPages?.length || t.fallback || t.unverified.size || t.layoutWarning || t.arithmetic?.scaleRisk?.length ||
         t.arithmetic?.groupingReview?.length || t.arithmetic?.mixedCurrency?.length || t.edited.size);
       if (newWarning || resolved.some(needsReview) || risky || (sources.length>1 && warnings.length)) {
         const key=JSON.stringify([expected,selectionRevision,numbers,
@@ -972,6 +998,7 @@ async function insertTable(expected, numbers, auto) {
             "Check "+(indices.length===1 ? "table " : "tables ")+indices.join(", ")+". " :
             first?.skippedPages?.length ? "Some PDF pages were skipped. " :
             first?.layoutWarning ? "Check the table layout. " :
+            first?.unverified.size ? "Check the figures from the single reading. " :
             first?.fallback ? "Check the fallback result. " : "Check the number warnings. ";
           return notice(where+"Choose Insert anyway to keep these values.",true);
         }

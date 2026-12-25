@@ -1,0 +1,110 @@
+GHIM1825_1980 GHI Mortgage Investors
+Queb1974_1980 Quebecor Inc
+GMRe2158_1980 GM Resources Ltd
+Pere0310_1983 Peregrine Petroleum Ltd
+Trap0296_1986 Trapper Resources Lyd
+Gene1816_1986 General Motors of Canada Ltd
+Gens1808_1984 Genstar Corporation
+Merc2314_1982 Mercantile Bank of Canada
+Cana2045_1982 Canadian Pacific Ltd
+Tomb1259_1981 Tombill Mines Ltd
+Slat1148_1981 Slater Steel Industries Ltd
+Nort0993_1980 Northern Telecom Ltd
+Tran0446_1983 TransAlta Utilities Corporation
+Chur2277_1980 Church's Fried Chicken Inc
+BASF2741_1981 BASF Aktiengesellschaft
+Peop3350_1985 Peoples Oil Ltd
+Skla1149_1980 Sklar Manufacturing Ltd
+Brit1186_1986 British Columbia Telephone Company
+Popu1431_1980 Popular Industries Ltd
+Exte4498_1981 Extendicare Ltd.
+Graf2152_1980 Grafton Group Ltd
+Dofa2048_1980 Dofasco Inc.
+Mols0529_1981 Molson Companies Ltd
+Onta1577_1980 Ontario Energy Corporation
+Phoe1432_1980 Phoenix Canada Oil Company
+Norm0986_1980 Normick Perron Inc
+Imas1454_1987 Imasco Limited
+Bene1647_1986 Beneficial Corporation
+Knee0266_1987 Knee Hill Energy Canada Ltd
+Gene1800_1980 General Motors Corporation
+Petr3352_1988 Petromines Ltd
+Tels3245_1983 Telstar Resources Ltd
+Dyle2771_1980 Dylex Ltd
+Mass2860_1983 Massey-Ferguson Ltd
+Edmo0240_1984 Edmonton Northlands
+Cana2817_1983 Canada Development Corporation
+Domi2255_1980 Dominion Stores Ltd
+Sobe1131_1980 Sobeys Stores Ltd
+Cana2081_1983 Canadian Pacific Enterprises Ltd
+Dome1986_1980 Dome Mines Ltd
+Stan1077_1982 Standard Life
+Camp2808_1984 Campbell Soup Company Ltd
+DowC2760_1980 Dow Chemical Canada Inc
+Sava3306_1985 Savanna Resources Ltd
+Gold2137_1981 Goldlund Mines Ltd
+Czar2454_1980 Czar Resources Ltd
+Bras1519_1984 Brascan Ltd
+Nora1006_1986 Noranda Mines, Ltd.
+Hali0019_1980 Halifax Developments Ltd
+Gold3954_1984 Goldmark Minerals Ltd.
+Poly1427_1982 Polysar Ltd
+Unit0118_1981 United Siscoe Mines Limited
+Midv0540_1981 Midvale Petroleums Ltd
+Eldo4477_1981 Eldorado Nuclear Ltd
+Fede0248_1985 Federal Kirkland Mines Ltd
+Bato0110_1981 Baton Broadcasting Inc
+Scin2696_1980 Scintrex Ltd
+NOVA0928_1986 NOVA, AN ALBERTA CORPORATION
+Edmo0243_1984 Edmonton International Industries Ltd
+DuPo2792_1980 Du Pont Canada Inc
+Unic1788_1980 Unicorp Financial Corporation
+Cana1498_1981 Canadian Imperial Bank of Commerce
+Dono2281_1980 Donohue Inc
+Nort0278_1987 North Continental Energy Ltd
+Scur2710_1980 Scurry-Rainbow Oil Ltd
+Glen2166_1985 Glenayre Electronics Ltd.
+Venc0206_1987 Vencap
+Gene1361_1987 General Electric Company
+Inte0918_1985 Interprovincial Pipe Line Ltd.
+Trim1763_1987 Trimac Limited
+West2216_1983 Westcoast Transmission Co. Ltd
+Pall1610_1981 Palliser Resources Inc
+Agas0194_1980 Agassiz Resources Ltd
+West2204_1980 Westmin Resources Limited
+AirC0077_1981 Air Canada
+Huds0756_1980 Hudson Bay Mining and Smelting Co., Limited
+Coch0215_1985 Cochrane Oil and Gas Ltd
+Ment2856_1981 Mentor Exploration and Development Company Ltd
+Aqui2632_1980 Aquitaine Company of Canada Ltd
+Newc0625_1980 Newco Financial Corporation
+Canr1023_1980 Canron Inc
+Inde0257_1988 Independent Factors Ltd
+Cons2510_1980 Consoltex Canada Inc
+Blue1653_1981 Bluesky Oil and Gas Ltd
+Cana2021_1985 Canadian Utilities Limited
+West2209_1980 Westfair Foods Ltd.
+Wood5326_1984 Woodward Stores Ltd
+Prec1844_1981 Precambrian Shield Resources Ltd
+Lond1273_1980 London Life Insurance Company
+Trad0452_1984 Traders Group Ltd
+ICGU0599_1986 ICG Utilities (Ontario) Ltd
+Brit1530_1980 British American Bank Note Company Ltd
+Reic2429_1981 Reichhold Ltd
+Brin1510_1980 Brinco Ltd
+Soqu1110_1980 Soquip (Societe Quebeciose d'Initiatives Petrolieres)
+Stee1066_1981 Steego Corporation
+Vers0122_1981 Versatile Corporation
+Tele1297_1980 Teleglobe Canada
+Jenn0262_1983 Jennifer Petroleums Ltd
+Cana4527_1984 Canada Trustco Mortgage Company
+Terr1292_1980 Terra Mining and Exploration Limited
+Bell0111_1988 Bell Canada Enterprises Inc
+BBCR2729_1980 BBC Realty Investors
+Harv0005_1981 Harvey Woods Ltd
+Grea1773_1980 Great West Steel Industries Ltd
+Bani0942_1984 Banister Continental Ltd.
+Insp0831_1983 Inspiration Resources Corporation
+Sydn1206_1981 Sydney Development Corporation
+Tele1296_1981 Telesat Canada
+Domi2268_1981 Dominion Citrus and Drugs Ltd

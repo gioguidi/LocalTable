@@ -31,11 +31,13 @@ The version printed below **Insert table** identifies the sidebar loaded in this
 <table>
 <tr><th>Compare two readings</th><th>Choose how much to automate</th></tr>
 <tr>
-<td width="50%" valign="top" align="center"><a href="images/compare.png"><img src="images/compare.png" width="320" alt="A close-up confirms zero where Vision saw a blank and Tesseract read 0"></a></td>
+<td width="50%" valign="top" align="center"><a href="images/compare.png"><img src="images/compare.png" width="320" alt="The sidebar prioritizes a red cell where Vision read 350 and Tesseract read 850"></a></td>
 <td width="50%" valign="top" align="center"><a href="images/preferences.png"><img src="images/preferences.png" width="320" alt="Dark-mode sidebar with Auto-insert, Keep formatting, Stack all tables, and Import preferences"></a></td>
 </tr>
-<tr><td>Here the crop shows a zero. Choose either reading, type a correction, or move to the next difference.</td><td>These screenshots illustrate an earlier version with optional settings enabled. Open <b>Import preferences</b> to control yellow highlights and label memory.</td></tr>
+<tr><td>In this example, the readers disagree on the first digit. Check the original before choosing 350 or 850.</td><td>Even with Auto-insert enabled, the conflict pauses the write. Open <b>Import preferences</b> to control highlights and saved corrections.</td></tr>
 </table>
+
+These examples show the 2.6 sidebar with simulated readings. Auto-insert starts off.
 
 | Status | With Auto-insert enabled | What to check |
 | --- | --- | --- |
@@ -43,9 +45,9 @@ The version printed below **Insert table** identifies the sidebar loaded in this
 | 🟡 **Check** | Can insert | Inspect yellow cells, headings, and column alignment |
 | 🔴 **Review needed** | Waits for you | Inspect conflicting figures, failed checks, and incomplete scans. Opened PDFs always pause for manual review |
 
-**Check the year above each column.** LocalTable can rebuild rows around wrapped labels or split a combined column of figures. It asks you to review these repairs even when individual readings agree. A number can have the right digits and still sit in the wrong year. A dotted mark on a column heading points to a possible joined value or a disagreement about a year. Compare the entire column with the original. If much of the grid is shifted, capture a smaller section with its headings.
+**Check the year above each column.** LocalTable can rebuild rows around wrapped labels or split a combined column of figures. It asks you to review these repairs even when individual readings agree. A number can have the right digits and still sit in the wrong year. A dotted mark on a column heading points to a possible joined value or a disagreement about a year, currency, percentage, or scale. Compare the entire column with the original. If much of the grid is shifted, capture a smaller section with its headings.
 
-Orange cells in the draft need a second look. **Review choices** shows the available crop and alternate readings. Use **Figures** or **Labels** to focus on one kind of uncertainty when both occur. Accept a suggestion only after checking it against the original. **View resolved** lets you inspect or change readings that LocalTable settled automatically. Yellow highlights in Excel mark unresolved readings and number warnings by default. A green result cannot rule out an error shared by multiple readers.
+**Start with the red ! cells.** They can indicate conflicting numbers, a failed check, or a figure that only the second reader saw. Orange cells also need a second look. If a second reading is unavailable, the pane marks figures from the single pass and asks you to confirm before writing. There is no alternate reading to choose in that case. **Review choices** shows the available crop and alternate readings. Use **Figures** or **Labels** to focus on one kind of uncertainty when both occur. Accept a suggestion only after checking it against the original. **View resolved** lets you inspect or change readings that LocalTable settled automatically. Yellow highlights in Excel mark unresolved readings and number warnings by default. A green result cannot rule out an error shared by multiple readers.
 
 For example, one reader might see `6,341` and another `6.341`. In **Automatic** mode, LocalTable can resolve that difference when Apple Vision and [PP-OCRv5](INSTALL.md#optional-third-reader) agree on the comma, other amounts in the column support it, and conversion confirms the exact signed integer. A disagreement about the digits or sign still needs review.
 
@@ -58,6 +60,7 @@ A wrapped date or a caption split across columns can move every amount into the 
 ## Numbers, formatting, and corrections
 
 - **Numbers → Automatic** interprets separators within each table and separates evidence by currency and unit. A lone `1,234` can remain text. Choose **US** for `1,234.56`, **European** for `1.234,56`, or **Keep as text** for identifiers. You can choose before or after scanning. The choice applies to all tables in the pane until you change it or close the sidebar
+- **Thousands separators** can be ambiguous even when the totals agree. For example, both `1,250 + 2,500 = 3,750` and `1.25 + 2.5 = 3.75` balance. For some annual statements, debit and credit tables, and payment schedules, LocalTable proposes grouped amounts and asks you to check the scale. It never creates a missing figure from the total
 - **Quantities and hours** can use the thousands separator in a product comparison when several products show grouped unit counts and consistent dollar prices. Per-unit measurements and rates stay separate. For an ambiguous entry, check the source before choosing a convention
 - **Keep formatting** approximates headers, fills, rules, indentation, and number formats. With this option off, numbers in General cells still retain printed grouping, decimal places, and parentheses for negatives. Compatible number templates keep their own formatting. Recognized currencies and percentages keep their units in either mode. **Fit widths** resizes entire worksheet columns and may affect data outside the inserted range
 - **Remember corrected labels** reuses an edited label after a manual insert when the original label, heading, and column match. It excludes numbers and recognized currency and scale labels. Click **Forget corrections**, turn the option off, or close the pane to forget the edits

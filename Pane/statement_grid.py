@@ -208,14 +208,17 @@ def _continuation(first, second, has_amount):
         return True
     # A long sentence broken after an article or preposition can resume
     # with a capitalized noun. Keep headings and class designations apart.
-    if (has_amount and len(first.split()) >= 5 and not first.isupper()
+    words = len(first.split())
+    if (has_amount and words >= 4 and not first.isupper()
             and first.endswith((" a", " an", " the", " of", " in", " including", " Including", " for", " to"))
-            and second[:1].isalpha() and not second.isupper() and not second.endswith(":")):
+            and second[:1].isalpha() and not second.isupper() and not second.endswith(":")
+            and (words >= 5 or second[:1].islower())):
         return True
-    return (len(first.split()) >= 4 and not first.isupper() and not first.endswith((".", ":"))
+    return (words >= 4 and not first.isupper() and not first.endswith((".", ":"))
             and second.lstrip("(")[:1].islower()
             and (first.endswith((",", "-", "—", "–")) or second.endswith(":")
-                 or second.startswith(("of ", "and ", "for ", "to ", "in ", "by "))))
+                 or second.startswith(("of ", "and ", "for ", "to ", "in ", "by "))
+                 or (has_amount and second.startswith("into "))))
 
 
 def _join_wrapped(image, rows, bounds, original, height, *, annual=False):
@@ -541,10 +544,93 @@ def reviewed_grid(image, request, table, cells, bounds):
     # masks too, since a larger crop can join a censor bar to adjacent ink.
     grids = [boxes, bounds] + [t.get("boxes") or [] for t in request.get("tables", [])]
     areas = [b for grid in grids for row in grid for b in row if b]
+
+    # A bar that touches a rule can evade the rectangular mask detector.
+    # Also abstain on crops whose pixels are predominantly black.
+    def masked(box):
+        l, t, r, b = box
+        return (fast_layout.redacted(image, box)
+                or sum(image.crop(tuple(box)).histogram()[:35]) >= .7*(r-l)*(b-t))
+
     if (len(cells) > 100 or not _covered(bounds, lines)
             or any(not (0 <= l < r <= image.width and 0 <= t < b <= image.height) for l, t, r, b in areas)
             or sum((r-l)*(b-t) for l, t, r, b in areas) > 6*image.width*image.height
-            or any(fast_layout.redacted(image, b) for b in areas)):
+            or any(masked(b) for b in areas)):
         return
     return dict(table, cells=cells, boxes=bounds, recovered=True, estimated=True,
                 layoutWarning=True, _statement=True)
+
+
+def _aligned_amounts(image, rows, boxes, symbol, height):
+    """Require at least three populated rows with a stable right edge per column."""
+    edges = [[] for _ in rows[0][1:]]
+    for row, band in zip(rows, boxes):
+        if not any(row[1:]) and row[0]:
+            continue
+        for s, box, col in zip(row[1:], band[1:], edges):
+            value = s.removeprefix(symbol).strip()
+            if (value.startswith("(") != value.endswith(")") or _YEAR.fullmatch(value)
+                    or not re.fullmatch(r"[-(]?[0-9]+(?:[.,][0-9]+)*[)]?", value)):
+                return
+            ink = image.crop(tuple(box)).point(lambda p: int(p < 145)).getbbox()
+            if not ink:
+                return
+            col.append(box[0] + ink[2])
+    if all(len(col) >= 3 and max(col)-min(col) <= .25*height for col in edges):
+        return [median(col) for col in edges]
+
+
+def align_rows(image, request, tables):
+    """Reconnect balance-sheet sections split at a gap after a printed total.
+
+    Require one annual header, repeated distinct closing amounts and matching
+    printed edges. Keep every observed cell and pixel box, including totals.
+    """
+    factor = request.get("factor", 1)
+    lines = request.get("lines", [])
+    if (len(tables) != 2 or factor not in (1, 3) or len(request.get("tables", [])) > 1
+            or not 8 <= len(lines) <= 500 or image.width * image.height > 4_000_000):
+        return
+    for table in tables:
+        if (not table.get("recovered") or not table.get("layoutWarning")
+                or not table.get("estimated") or "_image" in table
+                or table.get("fallback") or len(table["cells"]) < 4
+                or len(table["cells"]) != len(table.get("boxes") or [])):
+            return
+    first, second = tables
+    rows = first["cells"] + second["cells"]
+    boxes = first["boxes"] + second["boxes"]
+    width = len(rows[0])
+    if (not 3 <= width <= 6 or len(rows) > 100 or any(len(row) != width or len(band) != width
+            or not all(band) for row, band in zip(rows, boxes))):
+        return
+    years = rows[0][1:]
+    if (rows[0][0] or not all(_YEAR.fullmatch(s) for s in years)
+            or {int(b[:4])-int(a[:4]) for a, b in zip(years, years[1:])} not in ({1}, {-1})):
+        return
+    totals = rows[-1][1:]
+    if (totals != first["cells"][-1][1:]
+            or len({re.sub(r"[^0-9]", "", s) for s in totals}) != len(totals)
+            or not all(re.fullmatch(r"[$€£¥] *[1-9][0-9,.]*", s) for s in totals)
+            or len({s[0] for s in totals}) != 1 or first["cells"][1:] == second["cells"]):
+        return
+
+    if factor != 1:
+        # Multi-grid recovery cuts original pixels after Vision reads an enlargement.
+        request = dict(request, lines=[(s, round(x/factor), round(y/factor)) for s, x, y in lines])
+    candidate = reviewed_grid(image, request, first, rows, boxes)
+    if not candidate:
+        return
+    height = median(row[0][3]-row[0][1] for row in boxes)
+    top, bottom = first["boxes"][-1][0][3], second["boxes"][0][0][1]
+    if not 0 < bottom-top <= 2*height:
+        return
+    # Thin accounting rules can occupy the gap. A missed line or bar cannot.
+    gap = image.crop((0, top, image.width, bottom)).point(lambda p: int(p < 145))
+    if any(b-a > .15*height for a, b in fast_layout._runs(gap.getprojection()[1])):
+        return
+    symbol = totals[0][0]
+    upper = _aligned_amounts(image, first["cells"][1:], first["boxes"][1:], symbol, height)
+    lower = _aligned_amounts(image, second["cells"], second["boxes"], symbol, height)
+    if upper and lower and all(abs(x-y) <= .25*height for x, y in zip(upper, lower)):
+        return candidate

@@ -450,7 +450,7 @@ def check(request):
             recovered = [candidate]
         # Only refine a supported draft. Each refinement keeps a review
         # requirement and can fail independently without losing the grid.
-        for refine in (table_structure.aligned_periods, statement_grid.refine_periods):
+        for refine in (table_structure.aligned_periods, statement_grid.refine_periods, statement_grid.align_rows):
             if time.monotonic() + 1 >= deadline:
                 break
             try:

@@ -12,7 +12,7 @@ import finance
 import ocr_crops as crops
 import second_reader as reader
 from choose_reading import choose
-from statement_grid import refine_periods, single_period
+from statement_grid import align_rows, refine_periods, single_period
 from PIL import Image
 
 
@@ -51,6 +51,10 @@ class AnnualStatementTests(unittest.TestCase):
 
     def test_incomplete_phrase_requires_a_numeric_continuation(self):
         for first, second, amount, join in (
+                ("Increase in provision for", "contract disputes", True, True),
+                ("Increase in provision for", "New Contracts", True, False),
+                ("Income before charges taken", "into consideration", True, True),
+                ("Income before charges taken", "into consideration", False, False),
                 ("Cost to acquire an interest in a", "foreign company", True, True),
                 ("Balance as of the beginning of", "Quarter", True, True),
                 ("Balance as of the beginning of", "Quarter", False, False),
@@ -160,6 +164,75 @@ class AnnualStatementTests(unittest.TestCase):
             else:
                 image.paste(0, (321, 51, 323, 54))
             self.assertIsNone(refine_periods(image, request, tables), case)
+
+
+class AnnualSectionsTests(unittest.TestCase):
+    @staticmethod
+    def sample(factor=1):
+        parts = [
+            [["", "2024", "2023"], ["Cash", "$70", "$50"], ["Bonds", "80", "10"],
+             ["Total assets", "$150", "$60"]],
+            [["Liabilities", "", ""], ["Loans", "$80", "$20"], ["Equity", "70", "40"],
+             ["Total liabilities and equity", "$150", "$60"]]
+        ]
+        image = Image.new("L", (400, 220), 255)
+        tables, lines = [], []
+        for i, cells in enumerate(parts):
+            boxes = []
+            for j, row in enumerate(cells):
+                y = 116*i + 24*j
+                boxes.append([[0,y,200,y+22], [200,y,300,y+22], [300,y,400,y+22]])
+                for text, x in zip(row, (90, 275, 375)):
+                    if text:
+                        image.paste(20, (x, y+6, x+4, y+16))
+                        lines.append([text, (x+2)*factor, (y+11)*factor])
+            tables.append(dict(cells=cells, boxes=boxes, estimated=True, layoutWarning=True, recovered=True))
+        return image, dict(tables=[], lines=lines, factor=factor), tables
+
+    def test_only_the_separator_disappears_and_review_is_mandatory(self):
+        for factor in (1, 3):
+            image, req, tables = self.sample(factor)
+            image.paste(20, (210, 98, 395, 99))  # thin subtotal rule
+            result = align_rows(image, req, tables)
+            for field in ("cells", "boxes"):
+                self.assertEqual(result[field], tables[0][field] + tables[1][field])
+            self.assertTrue(result["estimated"] and result["recovered"] and result["layoutWarning"])
+            self.assertIsNone(align_rows(image, req, [result]))
+            self.assertEqual([len(t["cells"]) for t in tables], [4, 4])
+
+    def test_distinct_headers_totals_and_currencies_do_not_join(self):
+        for i,r,c,text in [(0,0,1,"2018"), (0,0,0,"Name"), (1,0,2,"2023"), (1,1,1,"€80"),
+                           (1,1,2,"(20"), (1,3,2,"$61"), (1,2,2,""), (1,2,2,"30%")]:
+            image, req, tables = self.sample()
+            tables[i]["cells"][r][c] = text
+            self.assertIsNone(align_rows(image, req, tables), text)
+        for total in (["$150", "$150"], ["$150", "$ 150"], ["150", "60"], ["$150", "€60"]):
+            image, req, tables = self.sample()
+            for table in tables:
+                table["cells"][-1][1:] = total
+            self.assertIsNone(align_rows(image, req, tables))
+
+    def test_never_join_independent_or_uncertain_grids(self):
+        image, req, tables = self.sample()
+        self.assertIsNone(align_rows(image, dict(req, tables=tables), tables))
+        self.assertIsNone(align_rows(image, dict(req, factor=2), tables))
+        self.assertIsNone(align_rows(image, dict(req, lines=req["lines"]+[["New",30,108]]), tables))
+        for key, value in (("estimated", False), ("layoutWarning", False), ("recovered", False), ("fallback", True)):
+            self.assertIsNone(align_rows(image, req, [tables[0],dict(tables[1], **{key:value})]))
+        tables[1]["boxes"][0][0][1] = 160
+        self.assertIsNone(align_rows(image, req, tables))
+
+    def test_mask_touching_a_rule_blocks_repair(self):
+        image, req, tables = self.sample()
+        image.paste(0, (205, 26, 295, 44))
+        image.paste(0, (200, 26, 300, 27))
+        self.assertIsNone(align_rows(image, req, tables))
+
+    def test_mask_gap_and_misaligned_amount_block_repair(self):
+        for rect in ((5,5,45,19), (225,98,250,109), (310,144,342,158), (290,30,295,40)):
+            image, req, tables = self.sample()
+            image.paste(0, rect)
+            self.assertIsNone(align_rows(image, req, tables), rect)
 
 
 class SinglePeriodTests(unittest.TestCase):

@@ -767,10 +767,126 @@ def _gross_amounts(rows, styles, start, previous):
 _MONEY_HEADING = re.compile(r"\b(?:fares?|fees?|tuition|salar(?:y|ies)|dollars?|USD)\b|\$", re.I)
 
 
+# Whole numbers in a financial grid can all be off by 1,000 and still
+# reconcile. These checks only justify showing a proposal, never a write.
+_FINANCIAL_COLUMN = re.compile(r"\b(?:book value|carrying (?:amount|value)|balances?|"
+                               r"premiums?|principal|depreciation|tax)\b", re.I)
+
+
+def _schedule_groups(rows, header, modes):
+    """Recognize a recurring balance by matching successive transactions."""
+    body = range(header+1,len(rows))
+    labels = [label(s) for s in rows[header][1:]]
+    if (len(body)<4 or len(set(labels)) != len(labels) or not all(labels)
+            or any(not rows[r][0].strip() for r in body)):
+        return set()
+    amounts = {}
+    groups = set()
+    for c,head in enumerate(rows[header][1:],1):
+        # A qualifier such as "interest income @ 4%" describes a cash
+        # amount. A rate or a per-unit quotation is never a payment.
+        term, *qualifier = re.split(r"\s+@\s*\d+(?:\.\d+)?%", head, maxsplit=1)
+        if qualifier:
+            suffix = re.sub(r"\brates?\b","",qualifier[0],flags=re.I)
+            if _NOT_AMOUNT.search(suffix) or _RATE_LABEL.search(suffix):
+                continue
+        if (modes[c] not in (US,AUTO) or _NOT_AMOUNT.search(term) or _RATE_LABEL.search(term)
+                or _SCALE.search(head) or _OTHER_METRIC.search(head)
+                or not (_STATEMENT.search(term) or _FINANCIAL_COLUMN.search(term))):
+            continue
+        column = {}
+        for r in body:
+            raw = rows[r][c].strip()
+            if not raw:
+                continue
+            number = parse(raw,US)
+            if not number or number[1] != UNIT or number[2] == "%":
+                break
+            column[r] = number[0]
+        else:
+            if len(column) >= max(4,len(body)-1):
+                amounts[c] = column
+                if modes[c] == AUTO:
+                    groups.update((r,c) for r in column if _COUNT_GROUP.fullmatch(_bare_group(rows[r][c])))
+    if len(amounts) < 3 or len(groups) < 6:
+        return set()
+    # Either the next opening is the previous closing, or the next
+    # balance changes by a separately printed movement. Require *all*
+    # consecutive balances to agree and at least three distinct matches.
+    for values in amounts.values():
+        for other in amounts.values():
+            if values is other:
+                continue
+            pairs = [(values[r-1], values[r], other[r]) for r in body
+                     if r in values and r-1 in values and r in other]
+            if len(pairs) < len(body)-2 or len({a for a,b,x in pairs}) < 3:
+                continue
+            if (all(a == x for a,b,x in pairs)
+                    or all(a - b == x for a,b,x in pairs)
+                    or all(b - a == x for a,b,x in pairs)):
+                return groups
+    return set()
+
+
+def _subtotal_groups(rows, header, modes, annual):
+    """Recognize paired year totals or the two sides of a trial balance."""
+    if len(rows[0]) != 3 or any(m not in (US,AUTO) for m in modes[1:3]):
+        return set()
+    end = len(rows)-1
+    while end > header and not any(rows[end]):
+        end -= 1
+    total = label(rows[end][0])
+    if total not in ("total","totals","grand total") and (total or not annual):
+        return set()
+    first = header+1
+    if not annual:
+        heads = rows[header][1:]
+        if any(_numeric_text(s) for s in heads):
+            first = header
+        elif {label(s).removesuffix("s") for s in heads} != {"debit","credit"}:
+            return set()
+    if end-first < 3 or len({label(row[0]) for row in rows[first:end] if _STATEMENT.search(row[0])}) < 2:
+        return set()
+    # A damaged column supplies no arithmetic evidence. The other side
+    # of a ledger can still have an independently verifiable printed sum.
+    columns = {1:{},2:{}}
+    damaged = set()
+    for r in range(first,end+1):
+        if r < end and not rows[r][0].strip():
+            return set()
+        for c in columns:
+            raw = rows[r][c].strip()
+            if not raw:
+                continue
+            parsed = parse(raw,US)
+            if not parsed:
+                if annual or any(x in raw for x in ",.") or _numeric_text(raw):
+                    return set()
+                damaged.add(c)
+            elif _COUNT_GROUP.fullmatch(_bare_group(raw)) or re.fullmatch(r"[1-9]\d{0,2}", raw):
+                columns[c][r] = parsed[0]
+            else:
+                return set()
+    left,right = columns.values()
+    if any(end not in col or len(set(col.values())) < 4 for col in columns.values()):
+        return set()
+    if annual:
+        if left.keys() != right.keys():
+            return set()
+    elif left[end] != right[end] or left.keys() & right.keys() != {end}:
+        return set()
+    for c,values in columns.items():
+        if c not in damaged and sum(value for r,value in values.items() if r != end) != values[end]:
+            return set()
+    return {(r,c) for c in columns if modes[c] == AUTO and c not in damaged
+            for r in columns[c] if _COUNT_GROUP.fullmatch(_bare_group(rows[r][c]))}
+
+
 def _series_groups(rows, header, modes):
     """Propose whole amounts only within a consistent labeled series."""
     rows = _unpadded(rows)
-    if not 4 <= len(rows) <= 150 or len(rows[0]) > 16 or not _us_context(rows):
+    if (not 4 <= len(rows) <= 150 or len(rows[0]) > 16
+            or any(len(s)>256 for row in rows for s in row) or not _us_context(rows)):
         return set()
     heads = rows[header]
     # A caption can occupy a separate line above the years.
@@ -778,12 +894,29 @@ def _series_groups(rows, header, modes):
             and _year_heading(rows[header+1])):
         header += 1
         heads = rows[header]
-    years = [label(s) for s in heads[1:] if _YEAR.fullmatch(label(s))]
+    years = [match[1] for s in heads[1:] if (match := _YEAR.fullmatch(label(s)))]
     annual = (len(set(years)) >= 2 and len(years) == len(set(years)) == len(heads)-1)
     labels = [s for row in rows[:header] for s in row] + [heads[0]]
     if any(_NOT_AMOUNT.search(s) or _RATE_LABEL.search(s) or _SCALE.search(s) for s in labels):
         return set()
     if any(_IDENTIFIER.search(s) or _FX.search(s) or _units(s) - {"USD"} for s in labels + heads[1:]):
+        return set()
+    schedule = len(heads)>3 and label(heads[0]) in ("date","year","years","period","month","quarter")
+    if len(heads) == 3 or schedule:
+        for row in rows[header+1:]:
+            if (_IDENTIFIER.search(row[0]) or _NOT_AMOUNT.search(row[0]) or _SCALE.search(row[0])
+                    or _RATE_LABEL.search(row[0]) or any(_units(s) - {"USD"} for s in row)
+                    or any("," in s and parse(s,IT) and not parse(s,US) for s in row[1:])):
+                break
+        else:
+            proposals = (_schedule_groups(rows,header,modes) if schedule
+                         else _subtotal_groups(rows,header,modes,annual))
+            if proposals:
+                return proposals
+    # A damaged year or money heading can be read as an amount itself.
+    # A dollar sign on that cell cannot establish a monetary column.
+    if any((_numeric_text(h) and not _YEAR.fullmatch(label(h)))
+           or (_SCALE.search(h) and re.search(r"\b(?:19|20)\d{2}\b",h)) for h in heads[1:]):
         return set()
     columns = defaultdict(list)
     wholes = Counter()
@@ -875,6 +1008,9 @@ def hints(cells, sizes, redacted=None):
                     hint = checked.get(point,evidence.get(point,"text"))
                 elif point in product_groups or point in attribution:
                     hint = US
+                elif point in proposed and point not in evidence:
+                    hint = US
+                    suggestions.setdefault(offset, []).append([r,c])
                 elif ((quote or c in quotes) and modes[c] != "text" and len(raw) <= 64
                       and _GROUP.fullmatch(_bare_group(raw.strip().translate(SIGNS)))):
                     # A price or a margin may legitimately have three
@@ -884,9 +1020,6 @@ def hints(cells, sizes, redacted=None):
                     hint = AUTO
                 elif point in evidence and modes[c] == AUTO:
                     hint = evidence[point]
-                elif point in proposed:
-                    hint = US
-                    suggestions.setdefault(offset, []).append([r,c])
                 else:
                     continue
                 if line is modes:

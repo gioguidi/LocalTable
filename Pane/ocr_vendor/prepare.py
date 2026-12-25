@@ -32,7 +32,7 @@ ENGLISH = (
 # tesserocr's in-memory pixel transfer. No optional codecs, fonts, GUI or pip.
 PIL_MODULES = """
 __init__ _binary _deprecate _typing _util _version
-Image ImageChops ImageColor ImageFile ImageFilter ImageMath ImageMode ImageOps ImagePalette
+Image ImageChops ImageColor ImageFile ImageFilter ImageMode ImageOps ImagePalette
 ImageSequence ImageStat ExifTags TiffTags TiffImagePlugin GimpGradientFile GimpPaletteFile
 PaletteFile PngImagePlugin BmpImagePlugin GifImagePlugin JpegImagePlugin
 JpegPresets PpmImagePlugin
@@ -65,7 +65,7 @@ def populate(root):
     shutil.copyfile(cached(ENGLISH), root / "eng.traineddata")
     with ZipFile(cached(PILLOW)) as wheel:
         modules = [f"PIL/{m}.py" for m in PIL_MODULES]
-        modules += [f"PIL/{m}.cpython-313-darwin.so" for m in ("_imaging", "_imagingmath")]
+        modules.append("PIL/_imaging.cpython-313-darwin.so")
         modules += [f"PIL/.dylibs/{lib}.dylib" for lib in PIL_LIBS]
         for name in modules:
             wheel.extract(name, root)

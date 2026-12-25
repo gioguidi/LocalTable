@@ -306,6 +306,46 @@ class GridReviewTests(unittest.TestCase):
             item, _ = apply("43", "Ja", votes, extra)
             self.assertTrue(item["reviewConflict"])
 
+    def test_dim_border_retry_needs_support_and_visible_space_after_the_rule(self):
+        def shadow(level, fringe, supported=True, token="Ja"):
+            table, result = self.sample(token)
+            pixels = Image.new("L", (80, 28), level)
+            pixels.paste(40, (24, 6, 34, 21))
+            pixels.paste(10, (2, 0, 4, 28))
+            if fringe:
+                pixels.paste(40, (4, 6, 4+fringe, 19))
+            result["snippets"]["1:1"] = "data:image/png;base64," + crops.encode(pixels)
+            result["decisions"]["1:1"]["corroborated"] = supported
+            return list(verify._grid_reviews(table, result, time.monotonic()+5))
+
+        self.assertEqual(len(shadow(118, 2)), 1)
+        self.assertEqual(len(shadow(180, 1)), 1)
+        self.assertFalse(shadow(118, 1, False))
+        self.assertFalse(shadow(180, 1, False))
+        self.assertFalse(shadow(180, 3))
+        self.assertFalse(shadow(80, 1))
+        self.assertFalse(shadow(255, 1))
+        self.assertFalse(shadow(180, 1, token="[43"))
+        self.assertFalse(shadow(180, 1, token="42"))
+
+    def test_dim_border_retry_cannot_displace_a_standard_review(self):
+        table, result = self.sample()
+        result["snippets"]["1:2"] = result["snippets"]["1:1"]
+        pixels = Image.new("L", (80, 28), 120)
+        pixels.paste(40, (24, 6, 34, 21))
+        pixels.paste(10, (2, 0, 4, 28))
+        result["snippets"]["1:1"] = "data:image/png;base64," + crops.encode(pixels)
+        result["decisions"]["1:1"]["cropConfirmed"] = True
+        result["decisions"]["1:2"] = decision("51")
+        table["cells"][0].append("Value")
+        table["cells"][1].append("51")
+        result["checks"][0].append("Value")
+        result["checks"][1].append("ja")
+        with patch.object(crops, "line_reader"), patch.object(crops, "recognize", return_value=("51", 92)):
+            verify.review_grid_amounts([table], [result], time.monotonic()+5, [1, .8])
+        self.assertEqual(result["decisions"]["1:2"]["reviewRepeat"], "51")
+        self.assertEqual(result["decisions"]["1:1"]["passes"], 1)
+
     def test_prior_number_or_separator_disagreement_blocks_new_evidence(self):
         for alternate, score, extra, blocked in [
                 ("4.3", 85, {}, True), ("48", 95, {}, True), ("| 43", 90, {}, False),

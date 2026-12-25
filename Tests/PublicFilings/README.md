@@ -13,6 +13,28 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Version 2.6
+
+Rebuild the four groups from the linked instructions. In each output directory, run `shasum -a 256 -c LOCK.sha256`. Keep the labels outside the reader. Each version receives the same PNG pixels.
+
+| Group | Development | Held out |
+| --- | ---: | ---: |
+| [financial](filings26/README.md) | 35 | 75 |
+| [scans](scans26/README.md) | 30 | 70 |
+| [photos](photos26/README.md) | 35 | 65 |
+| [textbook](textbooks26/README.md) | 35 | 65 |
+
+Use the [paired comparison commands](#version-23) with tags `v2.5.0` and `v2.6.0`. Run the four `-dev` groups separately. Version 2.6 has no reserve group. To reproduce the 550 earlier cases, use the 2.5 development and test sets and the 2.4 test set in separate directories. These are regression checks. See [results and limitations](../../docs/VALIDATION.md).
+
+To separate changes to warnings from changes to recognition, run the following after both versions have finished.
+
+```sh
+python3.13 -IBS Tests/PublicFilings/impact.py dist/old dist/new \
+  financial-test scans-test photos-test textbook-test
+```
+
+The `orange` field includes every unresolved cell mark, including red priority flags. The comparison counts warnings cleared or added at positions that both versions got right. It also shows how much the result changes when the document contributing the most additional correct positions is removed.
+
 ## Version 2.5
 
 We collected 400 new public examples. Use the rebuild instructions for each dataset and verify each generated directory with `shasum -a 256 -c LOCK.sha256`. Keep these images, labels, and outputs in a separate directory for each release.
@@ -24,7 +46,7 @@ We collected 400 new public examples. Use the rebuild instructions for each data
 | [photos](photos25/README.md) | 30 | 60 |
 | [textbook](photos25/README.md) | 30 | 60 |
 
-Use the [paired comparison commands](#version-23) with tags `v2.4.0` and `v2.5.0`. Run the four `-dev` groups separately from the four `-test` groups. The test compares both readers on the same 270 images at the original cell coordinates. For the 150 regression tables, use the **2.4 test inputs** with the same readers. Exclude the 2.4 reserve. See [what changed and where the reader still fails](../../docs/VALIDATION.md).
+Use the [paired comparison commands](#version-23) with tags `v2.4.0` and `v2.5.0`. Run the four `-dev` groups separately from the four `-test` groups. The test compares both readers on the same 270 images at the original cell coordinates. For the 150 regression tables, use the **2.4 test inputs** with the same readers. Exclude the 2.4 reserve. See [what changed and where the reader still fails](../../docs/VALIDATION-2.5.md).
 
 ## Version 2.4
 

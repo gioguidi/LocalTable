@@ -486,6 +486,96 @@ class StatementFormatTests(unittest.TestCase):
         self.assertEqual(len(inferred["groupingReview"][0]),10)
         self.assertEqual(inferred["rowModes"][-1],[AUTO]*3)
 
+    def test_schedule_requires_independent_carry_and_excludes_quotes(self):
+        rows = [["Period","Opening balance","Tax expense","Cash, closing","Interest rate"],
+                ["1","22,650","2,450","20,200","4,850%"],
+                ["2","20,200","2,550","17,650","4,750%"],
+                ["3","17,650","2,650","15,000","4,650%"],
+                ["4","15,000","2,750","12,250","4,550%"]]
+        expected = [[r,c] for r in range(1,5) for c in (1,2,3)]
+        self.assertEqual(hints(rows,None)["groupingReview"][0],expected)
+        for head in ("Tax rate","Tax code","Tax per unit","Tax @ 6% per unit","Cash, closing",
+                     "Tax (in thousands)","Tax in EUR","Exchange rate"):
+            with self.subTest(head=head):
+                title = [*rows[0][:2],head,*rows[0][3:]]
+                self.assertNotIn("groupingReview",hints([title]+rows[1:],None))
+        for raw in ("2,55","2.550,00","2.550","EUR 2,550","2,550%","255O"):
+            with self.subTest(raw=raw):
+                damaged = [row[:] for row in rows]
+                damaged[2][2] = raw
+                self.assertNotIn("groupingReview",hints(damaged,None))
+        rows[3][1] = "54,500"
+        rows[2][3] = "15,000"
+        self.assertNotIn("groupingReview",hints(rows,None))
+
+    def test_cash_schedule_does_not_confirm_the_suggested_scale(self):
+        rows = [["Date","Cash paid @ 6%","Interest income @ 5% rate","Principal","Carrying Value"],
+                ["Jan 1","","","","$25,800"],
+                ["Jul 1","5,000","3,800","1,200","24,600"],
+                ["Jan 2","5,000","3,700","1,300","23,300"],
+                ["Jul 2","5,000","3,600","1,400","21,900"],
+                ["Jan 3","5,000","3,500","1,500","20,400"]]
+        values = [rows[0]] + [[date]+[int(s.strip("$").replace(",","")) if s else "" for s in fields]
+                             for date,*fields in rows[1:]]
+        report = self.report(rows,values)
+        self.assertEqual(report["groupingReview"],[[r,c] for r in range(2,6) for c in (1,2,3)])
+        self.assertFalse(report.get("balanced"))
+        self.assertTrue(report.get("groupedUS"))
+        self.assertTrue(all(c == 4 for r,c in report["groupedUS"]))
+        self.assertNotIn("groupingReview",hints(rows,None,[["1:1"]]))
+
+    def test_financial_subtotal_needs_complete_independent_columns(self):
+        rows = [["Interest income","2025","2024"],["Cash interest","2,356","3,249"],
+                ["Other income","5,615","5,667"],["Fees","103","(1,100)"],
+                ["","8,074","7,816"]]
+        points = hints(rows,None)["groupingReview"][0]
+        self.assertEqual(len(points),7)
+        self.assertIn([3,2],points)
+        self.assertNotIn([3,1],points)
+        for raw in ("","7,817","7.816","7,816%","€7,816","7,816*"):
+            with self.subTest(raw=raw):
+                self.assertNotIn("groupingReview",hints(rows[:-1]+[["","8,074",raw]],None))
+        for a,b in (("2025","FY 2025"),("Price","Cost"),("2025","ID"),("USD","EUR")):
+            self.assertNotIn("groupingReview",hints([["Income",a,b]]+rows[1:],None))
+
+    def test_trial_balance_only_proposes_clean_reconciled_side(self):
+        rows = [["Account","Debit","Credit"],["Cash","4,650",""],["Rent expense","2,450",""],
+                ["Equipment","7,500",""],["Income","","6,800"],["Accounts payable","","2,800"],
+                ["Equity","","5,000"],["Total","14,600","14,600"]]
+        for table in (rows,rows[1:]):
+            self.assertEqual(len(hints(table,None)["groupingReview"][0]),8)
+        rows[1][2] = "|"
+        self.assertEqual(hints(rows,None)["groupingReview"][0],[[r,1] for r in (1,2,3,7)])
+        rows[1][2] = "1.200,50"
+        self.assertNotIn("groupingReview",hints(rows,None))
+        rows[1][2] = "3,150"
+        self.assertNotIn("groupingReview",hints(rows,None))
+        rows[1][2] = ""
+        rows[3][1] = "7,501"
+        self.assertNotIn("groupingReview",hints(rows,None))
+
+    def test_european_and_mixed_statements_do_not_borrow_english_grouping(self):
+        rows = [["Inkomen","2026","2025"],["Kasopbrengsten","2,123","1,565"],
+                ["Uitgaven","1,034","1,022"],["Tax","1,206","1,508"],
+                ["Totaal","4,363","4,095"]]
+        self.assertNotIn("groupingReview",hints(rows,None))
+        amounts = [["Interest income","2025","2024"],["Cash interest","2,356","3,249"],
+                   ["Other income","5,615","5,667"],["Fees","103","(1,100)"],
+                   ["","8,074","7,816"]]
+        for heading in ("EUR","Bedragen in euro","Thousands","CHF","USD/EUR","USD per share"):
+            with self.subTest(heading=heading):
+                self.assertNotIn("groupingReview",hints([[heading,"2025","2024"]]+amounts[1:],None))
+        combined = amounts+[[""]*3]+rows
+        self.assertEqual(list(hints(combined,[5,5])["groupingReview"]),[0])
+
+    def test_numeric_currency_field_is_not_a_column_heading(self):
+        body = [["Cash","1,300"],["Fees","3,550"],["Sales","3,225"],["Commissions","2,440"]]
+        for heading in ("$42","$0","$000","2025 $000's","$1,200"):
+            self.assertNotIn("groupingReview",hints([["",heading]]+body,None),heading)
+        merged = [["","Fees ($)","2025 $000's"]]+[row+["1,200"] for row in body]
+        self.assertNotIn("groupingReview",hints(merged,None))
+        self.assertEqual(len(hints([["","Fees ($)"]]+body,None)["groupingReview"][0]),4)
+
     def test_horizontal_checks_keep_rounding_and_conflicts_separate(self):
         rows = [["Region","West","East","Total"],["A",20,30,50],["B",30,20,51],
                 ["C",10,30,45],["D","",20,20]]

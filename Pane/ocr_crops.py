@@ -321,18 +321,27 @@ def hollow_glyph(glyph):
         (0,y-1,x,y+2), (x+1,y-1,w,y+2), (x-1,0,x+2,y), (x-1,y+1,x+2,h))))
 
 
-def _ruled_views(image, token):
+def _ruled_views(image, token, *, shadow=False):
     """Require a near-full-height rule and clear space on every side of the ink."""
     w, h = image.size
     median = _median(image)
-    if w < 20 or h < 15 or median < 130:
+    if w < 20 or h < 15 or median < (110 if shadow else 130) or (shadow and median > 235):
         return []
     mask = image.point(lambda p: 255 if p < .75 * median else 0)
     columns = mask.resize((w, 1), Image.Resampling.BOX).tobytes()
     rows = mask.resize((1, h), Image.Resampling.BOX).tobytes()
 
     def edge(profile, limit):
-        return max((i+1 for i, p in enumerate(profile[:len(profile)//5]) if p >= limit), default=0)
+        # On gray paper a blurred line can have a fringe of weaker ink.
+        # Only follow it from a measured rule and stop at the first gap.
+        reach = len(profile) // 5
+        cut = max((i+1 for i, p in enumerate(profile[:reach]) if p >= limit), default=0)
+        if shadow and cut:
+            for p in profile[cut:min(reach, cut+2)]:
+                if p < 24:
+                    break
+                cut += 1
+        return cut
 
     # The projections are ink coverage on a 0–255 scale. Only search
     # the outer fifth, so an interior separator cannot split two figures.
@@ -356,7 +365,7 @@ def _ruled_views(image, token):
                                        Image.Resampling.LANCZOS), 10, 255) for size in (32, 42)]
 
 
-def verification_views(snippet, isolated=False, *, zero=False, detached=False, ruled=""):
+def verification_views(snippet, isolated=False, *, zero=False, detached=False, ruled="", shadow=False):
     """Generate up to three alternate views without hints about the answer."""
     png = base64.b64decode(snippet.split(",",1)[1], validate=True)
     with Image.open(BytesIO(png), formats=["PNG"]) as source:
@@ -364,7 +373,7 @@ def verification_views(snippet, isolated=False, *, zero=False, detached=False, r
             return []
         image = source.convert("L")
     if ruled:
-        return _ruled_views(image, ruled)
+        return _ruled_views(image, ruled, shadow=shadow)
     cell = image.crop((2,2,image.width-2,image.height-2))
     median = _median(cell)
     if median < 130:

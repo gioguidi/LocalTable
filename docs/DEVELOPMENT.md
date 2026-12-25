@@ -104,7 +104,7 @@ To isolate a refactor, replay a prior benchmark directory containing the recorde
 python3.13 -IBS Tests/PublicFilings/replay_saved.py --root dist/pane/stage dist/filings
 ```
 
-For the [2.5 comparison](../Tests/PublicFilings/README.md#version-25), score each printed amount at its original coordinates, then report position-independent recovery and warning counts separately. The [quality script](../Tests/PublicFilings/quality.py) compares matching public images and reports wrong numeric positions that lost their orange mark. Related pages can share the same recognition failure. Keep results grouped by document.
+For the [2.6 comparison](../Tests/PublicFilings/README.md#version-26), score each printed amount at its original coordinates, then report position-independent recovery and warning counts separately. The [quality script](../Tests/PublicFilings/quality.py) compares matching public images and reports wrong numeric positions that lost their warning. The [impact script](../Tests/PublicFilings/impact.py) measures changes to flags on the same correct numbers and repeats the placement comparison without the largest contributor. Related pages can share the same recognition failure. Keep results grouped by document.
 
 For the 2.2 groups, rebuild the [filings](../Tests/PublicFilings/filings22/README.md), [paper scans](../Tests/PublicFilings/scans22/README.md), and [photos and exercises](../Tests/PublicFilings/photos22/README.md) in directories named for the groups. Use the same image and reference hashes for both readers. Keep development, held-out, and supplementary results separate. Once published, all three sets are regression data. Reserve new sources for future evaluation.
 
@@ -137,7 +137,7 @@ To check the actual Office.js connection and ribbon, use a disposable local work
 
 ## Release checklist
 
-Use a signed-in GitHub CLI on the publishing Mac. Run `python3.13 -I -B -S script/security_check.py` before final review. The signing script repeats this read-only check and stops on new findings, known advisories, or incomplete queries. If GitHub has no Code Quality service for this repository, the report says so. No subscription or paid scan is started.
+Use a signed-in GitHub CLI on the publishing Mac. Run `python3.13 -I -B -S script/security_check.py` before final review. The signing script repeats this read-only check and stops on new findings, unreviewed advisories, or incomplete queries. See the [Pillow packaging control](../SECURITY.md#maintainer-checks-before-signing). If GitHub has no Code Quality service for this repository, the report says so. No subscription or paid scan is started.
 
 For an open code alert that already has a verified fix, review the underlying change, exercise its regression tests, and confirm the last scanned commit on GitHub. Pass `--reviewed-code NUMBER@COMMIT` to the signing script for that individual alert using its full scanned SHA. This applies only to that invocation. It cannot dismiss the alert on GitHub or waive a secret finding or a package advisory.
 

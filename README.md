@@ -59,17 +59,17 @@ Open a PDF, enter up to 20 pages (e.g., `2, 4-6`), and choose **Read pages**. Se
 
 ### When to review
 
-Check headings, units, signs, and totals before using the result. **Review choices** lets you focus on figures or labels and compare readings with a close-up. Edit a cell directly or change **Numbers** if the separators look wrong. [Formats, rounding, and Undo](docs/USAGE.md)
+Check headings, units, signs, and totals before using the result. Start with the red **!** cells in **Review choices**. Check the orange marks too. Edit a cell directly or change **Numbers** if the separators look wrong. [Formats, rounding, and Undo](docs/USAGE.md)
 
 **Auto-insert is optional and off by default.** An unmarked amount can still be under the wrong year. Keep it off for financial statements, dense pages, and scans.
 
 ## Accuracy and speed
 
-**Check the rows and columns even when there are no orange marks.** Two readers can agree on a number in the wrong row. Version 2.5 repairs some shifted annual statements and asks before applying a proposed thousands separator.
+**Check the row and year above each number.** In a repeat comparison on [275 public tables](docs/VALIDATION.md), both 2.5 and 2.6 put 78.6% of printed amounts in the correct cell as Excel numbers. Only 58 tables matched completely. Recognition was strongest on cropped filings and textbook examples, and weaker on photos and paper scans.
 
-On [150 previously tested tables](docs/VALIDATION.md), correct placement rose from 68.0% to 78.2%. Only 12 tables improved. On 130 new development tables, placement rose from 73.8% to 74.0%. Both sets helped develop these changes. See the [release notes](https://github.com/gioguidi/LocalTable/releases) for independent comparisons on unseen tables.
+Version 2.6 flagged 16 more wrong numbers and eight more correct ones. The first run favored 2.6, but 2.5 failed to read eight images. The advantage disappeared on repeat. [See both runs, examples, and limits](docs/VALIDATION.md).
 
-The median on the 150 earlier tables was **2.20 seconds** after warm-up on an M1 Pro. The slowest took 4.44 seconds. First-time preparation can take longer.
+After warm-up on an M1 Pro, the 2.6 median was about **1.8 seconds**. One image took 10.7 seconds in the first run. First use can take longer.
 
 ## What stays local
 
