@@ -438,8 +438,9 @@ class NumericLayoutTests(unittest.TestCase):
     """The transcript and the original grid can partition the same ink differently."""
 
     @staticmethod
-    def sample(*extra):
-        rows = [["", "2024", "2023"], *extra, ["Sales", "400", "250"],
+    def sample(*extra, headings=None):
+        headings = headings or [["", "2024", "2023"]]
+        rows = [*headings, *extra, ["Sales", "400", "250"],
                 ["Expense", "(80)", "(70)"], ["Balance", "320", "180"]]
         image = Image.new("L", (400, len(rows) * 20), 255)
         boxes, lines, rects = [], [], []
@@ -666,6 +667,87 @@ class AnnualRepairTests(unittest.TestCase):
         image.paste(255, (224, 29, 242, 31))
         table["cells"][1][0] = req["lines"][2][0] = first + ":"
         self.assertIsNone(layout.financial_grid(image, req, [table]))
+
+    def test_stack_only_complete_dated_periods_under_explicit_titles(self):
+        periods = [["", "Year ended", "Four months ended"],
+                   ["", "March 31,", "March 31,"], ["", "2024", "2023"]]
+        image, req, table = NumericLayoutTests.sample(headings=periods)
+        joined = layout.financial_grid(image, req, [table])
+        self.assertEqual(joined["cells"][0], ["", "Year ended March 31, 2024", "Four months ended March 31, 2023"])
+        self.assertEqual(joined["cells"][1:], table["cells"][3:])
+        self.assertEqual(joined["boxes"][1:], table["boxes"][3:])
+        self.assertTrue(joined["layoutWarning"])
+        self.assertIsNone(layout.financial_grid(image, req, [joined]))
+        table["cells"][0][1] = "Quarter ended"
+        self.assertIsNone(layout.financial_grid(image, req, [table]))
+        image, req, table = NumericLayoutTests.sample(headings=periods[1:])
+        self.assertIsNone(layout.financial_grid(image, req, [table]))
+
+    def test_keep_spanning_title_and_check_the_original_crops(self):
+        periods = [["", "Fiscal year ended", ""], ["", "May 27", "May 28"], ["", "2024", "2023"]]
+        image, req, table = NumericLayoutTests.sample(headings=periods)
+        self.assertIsNone(layout.financial_grid(image, req, [table]))
+        table["boxes"][0][1:] = [[200, 0, 400, 20], None]
+        joined = layout.financial_grid(image, req, [table])
+        self.assertEqual(joined["cells"][:2], [periods[0], ["", "May 27 2024", "May 28 2023"]])
+        image.paste(0, (205, 24, 230, 32))
+        self.assertIsNone(layout.financial_grid(image, req, [table]))
+
+    @staticmethod
+    def detached(narrow=False):
+        first = ["Assets", "", ""] if narrow else ["", "March 31", "March 31"]
+        image, req, table = NumericLayoutTests.sample(["", "", ""], headings=[first, ["", "2024", "2023"]])
+        parts = [dict(cells=table["cells"][part], boxes=table["boxes"][part],
+                      layoutWarning=True, recovered=True, estimated=True)
+                 for part in (slice(2), slice(3, None))]
+        if narrow:
+            for field in ("cells", "boxes"):
+                parts[0][field][0].pop()
+                parts[0][field][1].pop(0)
+        return image, req, parts
+
+    def test_detached_periods_preserve_the_amounts_and_add_only_empty_padding(self):
+        for narrow in (False, True):
+            image, req, parts = self.detached(narrow)
+            before = json.dumps(parts)
+            joined = layout.financial_grid(image, req, parts)
+            self.assertEqual(joined["cells"][1], ["", "2024", "2023"])
+            self.assertEqual(joined["cells"][2:], parts[1]["cells"])
+            self.assertEqual(joined["boxes"][2:], parts[1]["boxes"])
+            self.assertTrue(joined["layoutWarning"] and joined["estimated"] and joined["recovered"])
+            self.assertEqual(before, json.dumps(parts))
+
+    def test_reject_a_second_scale_after_detached_periods(self):
+        periods = [["In thousands", "", ""], ["Year ended May 31", "2024", "2023"]]
+        image, req, table = NumericLayoutTests.sample(["", "", ""], ["Revenue", "", ""], headings=periods)
+        parts = [dict(cells=table["cells"][part], boxes=table["boxes"][part],
+                      layoutWarning=True, recovered=True, estimated=True)
+                 for part in (slice(2), slice(3, None))]
+        self.assertIsNotNone(layout.financial_grid(image, req, parts))
+        parts[1]["cells"][0][0] = req["lines"][4][0] = "In millions"
+        self.assertIsNone(layout.financial_grid(image, req, parts))
+
+    def test_reject_ambiguous_or_misaligned_detached_headers(self):
+        for issue in ("gap", "year", "mask", "native", "heading", "shift", "sign"):
+            image, req, parts = self.detached()
+            if issue == "gap":
+                image.paste(40, (60, 44, 80, 52))
+            elif issue == "year":
+                parts[0]["cells"][1][1] = "2021"
+            elif issue == "mask":
+                parts[0]["redacted"] = [[0, 1]]
+            elif issue == "native":
+                parts[1]["recovered"] = False
+            elif issue == "heading":
+                parts[0]["cells"][0][2] = req["lines"][1][0] = "Forecast"
+            elif issue == "shift":
+                for i in range(4):
+                    req["lines"][i][1] -= 30
+                    req["lineRects"][i][0] -= 30
+                    req["lineRects"][i][2] -= 30
+            else:
+                parts[1]["cells"][1][1] = "80"
+            self.assertIsNone(layout.financial_grid(image, req, parts), issue)
 
     @staticmethod
     def fragments():

@@ -61,7 +61,9 @@ A wrapped date or a caption split across columns can move every amount into the 
 
 ## Numbers, formatting, and corrections
 
-**In the 2.9 candidate**, a reconstructed schedule, repaired grid, or separated receipt quantity requires review. Compare each year with its first amount before checking individual figures. Keep the original open when a title spans several lines or a subtotal follows a blank row. Confirm the scale of grouped amounts and check the decimal separator before accepting suggestions. A missing quantity stays blank.
+**In the 3.10 candidate**, a reconstructed schedule, repaired grid, or separated receipt quantity requires review. Compare each year with its first amount before checking individual figures. Keep the original open when a title spans several lines or a subtotal follows a blank row. Confirm the scale of grouped amounts and check the decimal separator before accepting suggestions. A missing quantity stays blank.
+
+In a financial statement, check that a shared title sits above the correct groups of years. If the years appear twice (e.g., under Sales and Income), compare the first and last figures in **each** group. If a number appears with a dollar sign on each side, check whether the second sign belongs to the next column. LocalTable keeps the printed reading available for comparison.
 
 - **Numbers → Automatic** interprets separators within each table and separates evidence by currency and unit. A lone `1,234` can remain text. Choose **US** for `1,234.56`, **European** for `1.234,56`, or **Keep as text** for identifiers. You can choose before or after scanning. The choice applies to all tables in the pane until you change it or close the sidebar
 - **Thousands separators** can be ambiguous even when the totals agree. For example, both `1,250 + 2,500 = 3,750` and `1.25 + 2.5 = 3.75` balance. For some annual statements, debit and credit tables, and payment schedules, LocalTable proposes grouped amounts and asks you to check the scale. It never creates a missing figure from the total

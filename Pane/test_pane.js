@@ -1265,6 +1265,43 @@ test("repeated measured borders can resolve exact amounts but never authorize in
   ]) await check(change,false);
 });
 
+test("a detached border needs an exact repeat and unambiguous precision or grouping",async()=>{
+  for (const [amount,value,resolve,change] of [
+    ["14,889,039",14889039,true],["4.9118",4.9118,true],["12.345678",12.345678,true],
+    ["14,889",14889,false],["14.889",14.889,false],["1,23,456",123456,false],
+    ["4.9118",49118,false],["4.9118",-4.9118,false],["4.9118","4.9118",false],
+    ["4.9118",4.9118,false,d=>{delete d.cropRepeat;}],
+    ["4.9118",4.9118,false,d=>{d.crossCheck="4.9119";}],
+    ["4.9118",4.9118,false,d=>{d.contested=true;}],
+    ["4.9118",4.9118,false,d=>{d.reviewConflict=true;}],
+    ["4.9118",4.9118,false,d=>{d.previousCheck="14.9118";}],
+    ["4.9118",4.9118,false,(_,t)=>{t.checks[1][1]="|4.9118";}],
+    ["4.9118",4.9118,false,(_,t)=>{t.checks[1][1]="| 4.9119";}],
+    ["4.9118",4.9118,false,(_,t)=>{t.layoutWarning=true;}],
+    ["4.9118",4.9118,false,(_,t)=>{t.checkStatus="partial";}],
+    ["4.9118",4.9118,false,(_,t,p)=>{p.percent[1][1]=true;}],
+    ["4.9118",4.9118,false,(_,t,p)=>{p.reports[0].scaleRisk=[[1,1]];}]
+  ]) {
+    const cells=[["Item","Amount"],["Sales",amount]];
+    const decision={value:amount,cropRepeat:amount,passes:3,uncertain:true,reason:"Crop differs."};
+    const table={cells,checks:[cells[0],["Sales","| "+amount]],checkStatus:"complete",decisions:{"1:1":decision}};
+    const payload={values:[cells[0],["Sales",value]],percent:cells.map(row=>row.map(()=>false)),reports:[{...clean}]};
+    change?.(decision,table,payload);
+    const {$,state,writes,toggle,flush}=await pane(()=>structuredClone(payload));
+    state.scan={tables:[table]};
+    toggle("autoInsert");
+    $("paste").onclick();
+    await flush();await flush();
+    assert.equal(writes.length,0);
+    assert.equal($("grid").tBodies[0].rows[1].cells[2].classList.contains("flag"),!resolve,amount+" "+change);
+    if (resolve) {
+      assert.match($("confidence").textContent,/alignment/);
+      $("resolvedChoices").onclick();
+      assert.equal($("tessText").textContent,table.checks[1][1]);
+    }
+  }
+});
+
 test("separator previews reflect converted percentages and leave raw text editable",async()=>{
   const {$,state,writes,toggle,flush}=await pane(()=>({
     values:[["Item","Amount"],["Sales",.073]],percent:[[false,false],[false,true]],

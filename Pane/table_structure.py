@@ -880,8 +880,11 @@ def _fold_labels(image, request, cells, boxes, height, index):
         return grid, bounds
 
 
-def _continuous_statement(image, tables, body, matches, height):
-    """Keep independent tables apart. Each fragment needs shared numeric edges."""
+_NEW_SCALE = re.compile(r"\b(?:thousands|millions|billions|years|months)\b", re.I)
+
+
+def _continuous_statement(image, tables, body, matches, height, detached):
+    """Require consistent units and a small, clear gap between recovered fragments."""
     currencies = {v for row in body for text in row for v in text if v in "$£€¥"}
     if len(currencies) > 1:
         return False
@@ -890,7 +893,7 @@ def _continuous_statement(image, tables, body, matches, height):
         # A new scale, a different year run or a switch to ratios may
         # introduce a distinct schedule even with identical column edges.
         if not values and (not row[0].endswith(":")
-                           or re.search(r"\d|\b(?:thousands|millions|billions|years|months)\b", row[0], re.I)):
+                           or any(c.isdigit() for c in row[0]) or _NEW_SCALE.search(row[0])):
             return False
         if (any("%" in v for v in values) or all(_YEAR.fullmatch(v) for v in row[1:])
                 or sum(_intact_figures(row).values()) != len(values)):
@@ -899,18 +902,90 @@ def _continuous_statement(image, tables, body, matches, height):
     for i, table in enumerate(tables):
         end = start + len(table["cells"])
         if (not (table.get("estimated") and table.get("recovered") and table.get("layoutWarning"))
-                or end-start < 2 or not any(start <= m < end for m in matches)):
+                or end-start < 2 or end-start != len(table.get("boxes") or [])):
+            return False
+        if not (detached and i == 0) and not any(start <= m < end for m in matches):
             return False
         if i:
             top = max((b[3] for b in tables[i-1]["boxes"][-1] if b), default=image.height)
             bottom = min((b[1] for b in table["boxes"][0] if b), default=0)
-            if not 0 < bottom-top <= 2*height or start-1 not in matches:
+            if not 0 < bottom-top <= 2*height or (not detached and start-1 not in matches):
                 return False
             gap = image.crop((0, top, image.width, bottom)).point(lambda p: int(p < 145))
             if sum(gap.getprojection()[1]) > .2*height:
                 return False
         start = end
     return True
+
+
+def _stacked_periods(lines, rows, cells, boxes, height):
+    """Join month, day, and year only beneath an explicit reporting period."""
+    titles, dates, years = cells[:3]
+    if (any(row[0] for row in cells[:3])
+            or any([s for s, _, _ in rows[i]] != list(filter(None, cells[i])) for i in range(3))
+            or not all(statement_grid.MONTH_DAY.fullmatch(s) for s in dates[1:])):
+        return
+    # Keep a spanning title separate. A duration printed per column
+    # belongs with that column's date. Preserve every printed word.
+    if not any(titles[2:]):
+        caption = boxes[0][1]
+        if (not re.fullmatch(r"(?:for (?:the )?)?(?:fiscal )?years? ended", titles[1], re.I)
+                or not caption or not boxes[1][1] or not boxes[1][-1]
+                or caption[0] > boxes[1][1][0] or caption[2] < boxes[1][-1][2]):
+            return
+        start = 1
+    elif all(re.fullmatch(r"(?:(?:fiscal )?year|[a-z0-9]+ months) ended", s, re.I)
+             for s in titles[1:]):
+        start = 0
+    else:
+        return
+    for i in range(start, 2):
+        for j in range(1, len(years)):
+            if not statement_grid._same_heading(lines, cells[i][j], cells[i+1][j],
+                                               boxes[i][j], boxes[i+1][j], height):
+                return
+    heading = [" ".join(filter(None, parts)) for parts in zip(*cells[start:3])]
+    crops = [[min(a[0], b[0]), a[1], max(a[2], b[2]), b[3]] if a and b else None
+             for a, b in zip(boxes[start], boxes[2])]
+    return cells[:start] + [heading] + cells[3:], boxes[:start] + [crops] + boxes[3:]
+
+
+def _detached_header(rows, cells, boxes, anchors, bands, cut, matches):
+    """Check a header separated from a complete block of aligned amounts."""
+    index, centers, pitch = anchors
+    count = len(centers)
+    if (not 0 < index < cut <= matches[0] or cut > index+2
+            or matches != list(range(matches[0], len(rows)))
+            or any(abs(p[1]-c) > .25*pitch for band in bands for p, c in zip(band, centers))):
+        return
+    cells, boxes = cells.copy(), boxes.copy()
+    for i in range(matches[0]):
+        row, crops = cells[i], boxes[i]
+        if not row or [s for s, _, _ in rows[i]] != list(filter(None, row)):
+            return
+        # The heading can lack a stub column. Pad only observed years
+        # or a single left-hand label, never a row of amounts.
+        if len(row) == count and i < cut:
+            if i == index:
+                row, crops = ["", *row], [None, *crops]
+            else:
+                row, crops = [*row, ""], [*crops, None]
+            cells[i], boxes[i] = row, crops
+        if i == index:
+            if row[0]:
+                period = _PERIOD_TITLE.fullmatch(row[0])
+                unit = statement_grid._SCALE.fullmatch(row[0]) and not any(c.isdigit() for c in row[0])
+                if not unit and not (period and (not period[1] or statement_grid.MONTH_DAY.fullmatch(period[1]))):
+                    return
+        elif len(rows[i]) == 1:
+            if (not row[0] or rows[i][0][1] >= centers[0] - pitch/2 or any(c.isdigit() for c in row[0])
+                    or (i > index and _NEW_SCALE.search(row[0]))):
+                return
+        elif (i > index or len(rows[i]) != count or row[0]
+              or any(not statement_grid.MONTH_DAY.fullmatch(s) or abs(x-c) > .2*pitch
+                     for (s, x, _), c in zip(rows[i], centers))):
+            return
+    return cells, boxes
 
 
 def financial_grid(image, request, tables):
@@ -936,18 +1011,26 @@ def financial_grid(image, request, tables):
         if not result:
             return
         cells, boxes = result
+    matches = _match_bands(cells, boxes, bands)
+    if not matches or (not reflow and len(rows) != len(cells)):
+        return
+    cut = len(tables[0]["cells"])
+    detached = len(tables) == 2 and cut <= matches[0]
+    if detached:
+        result = _detached_header(rows, cells, boxes, anchors, bands, cut, matches)
+        if not result:
+            return
+        cells, boxes = result
     if any(len(row) != len(years)+1 for row in cells) or cells[index][1:] != years:
         return
-    matches = _match_bands(cells, boxes, bands)
-    if not matches:
-        return
     if len(tables) > 1:
-        if len(rows) != len(cells) or not _continuous_statement(image, tables, cells[index+1:], matches, height):
+        body = cells[matches[0] if detached else index+1:]
+        if not _continuous_statement(image, tables, body, matches, height, detached):
             return
     elif not reflow:
-        if len(rows) != len(cells):
-            return
-        folded = _fold_labels(image, request, cells, boxes, height, index)
+        folded = _stacked_periods(request["lines"], rows, cells, boxes, height) if index == 2 else None
+        if not folded:
+            folded = _fold_labels(image, request, cells, boxes, height, index)
         if not folded:
             return
         cells, boxes = folded

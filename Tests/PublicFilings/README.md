@@ -13,6 +13,19 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Collection 32
+
+The [3.10 comparison](../../docs/ACCURACY-3.10.md) uses 160 new images. Compare the candidate separately with [2.6.1](https://github.com/gioguidi/LocalTable/tree/v2.6.1) and [2.9](https://github.com/gioguidi/LocalTable/tree/f35d2fbff8a5ed631b752214b8c2bd01c1e1bcdf). The 4,250 prior inputs are development data.
+
+| Group | Tables | Amounts | Reconstruction |
+| --- | ---: | ---: | --- |
+| `financial-test` | 32 | 647 | [Digital annual reports](filings32/README.md) |
+| `scans-test` | 64 | 872 | [Scans of printed annual reports](scans32/README.md) |
+| `photos-test` | 32 | 315 | [24 table photos and eight receipts](photos32/README.md) |
+| `textbook-test` | 32 | 498 | [Textbooks and other teaching material](textbooks32/README.md) |
+
+Use the [paired comparison procedure](#version-27) and identical local model files. Verify the input locks and start with 2.6.1, 2.9, and 3.10 on the financial group. Rotate the first reader to the end for each subsequent group. Reverse each group’s order on the repeat. Score every image in Automatic at its printed coordinates, including failed reads. Keep repeated observations separate and group uncertainty by source document or original photo.
+
 ## Collection 31
 
 The [2.9 evaluation](../../docs/ACCURACY-2.9.md) compares 200 new public images with the [2.6.1 release](https://github.com/gioguidi/LocalTable/tree/v2.6.1) and [revised 2.8](https://github.com/gioguidi/LocalTable/tree/034d816b6e2646de7f0188193e009421cb29f4aa). The 4,050 older images are development data. Keep them out of the comparison.

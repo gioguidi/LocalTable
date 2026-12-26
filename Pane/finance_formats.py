@@ -7,7 +7,7 @@ import re
 from finance_amounts import (
     AUTO, IDS, IT, MONEY, SIGNS, UNIT, US, label, parse, _ATTACHED_SUFFIX, _CURRENCY, _FX, _MONTH,
     _NOT_AMOUNT, _OTHER_METRIC, _RATE_LABEL, _STATEMENT, _SYMBOLS, _US_GROUPED, _VALUE_LABEL,
-    _bare_group, _compact_decimal, _decimal_spaces, _numeric_text, _units, _SCALE, _IDENTIFIER,
+    _bare_group, _compact_decimal, _review_text, _decimal_spaces, _numeric_text, _units, _SCALE, _IDENTIFIER,
 )
 from finance_relations import (
     balance, convention, relations, row_totals, _ROLE, _YEAR, _evaluate, _header_index, _product_metric,
@@ -244,6 +244,17 @@ def _context(rows):
     return hints, risky, mixed
 
 
+def _annual_periods(heads):
+    periods = {}
+    for c,text in enumerate(heads[1:],1):
+        s = label(text)
+        if year := _YEAR.fullmatch(s):
+            periods[c] = year[1]
+        elif _MONTH.match(s) and re.fullmatch(r"[a-z]+ \d{1,2}, (?:19|20)\d\d",s):
+            periods[c] = s[-4:]
+    return periods
+
+
 def _scaled_schedule(rows, header, grouped):
     """Infer grouping only for repeated amounts in a scaled annual report."""
     title = rows[header][0]
@@ -253,13 +264,7 @@ def _scaled_schedule(rows, header, grouped):
         return {}
     # Require explicit dollar units or American month-day-year headings
     # and financial labels. A year by itself does not determine a locale.
-    periods = {}
-    for c,text in enumerate(rows[header][1:],1):
-        s = label(text)
-        if year := _YEAR.fullmatch(s):
-            periods[c] = year[1]
-        elif _MONTH.match(s) and re.fullmatch(r"[a-z]+ \d{1,2}, (?:19|20)\d\d",s):
-            periods[c] = s[-4:]
+    periods = _annual_periods(rows[header])
     if len(periods) < 2 or len(set(periods.values())) != len(periods):
         return {}
     if not (re.search(r"\b(?:dollars?|USD)\b|\$",title,re.I)
@@ -1558,20 +1563,86 @@ def _dated_groups(rows, header):
     return points if len(points)>=4 and len({c for r,c in points})>=2 else set()
 
 
+def _annual_subtotals(rows, header, periods):
+    """Offer only independently reconciled columns of a scaled dollar statement."""
+    scales = [(r,s) for r,row in enumerate(rows) for s in row if _SCALE.search(s)]
+    if (len(scales)!=1 or scales[0][0]>header+1
+            or not re.search(r"\b(?:thousands|millions|billions)\b",scales[0][1],re.I)
+            or not any(re.search(r"\b(?:dollars?|USD)\b|\$",s,re.I) for row in rows for s in row)
+            or any(_NOT_AMOUNT.search(s) or _OTHER_METRIC.search(s) or _RATE_LABEL.search(s)
+                   for s in [scales[0][1]]+[row[0] for row in rows])):
+        return set()
+    points = set()
+    start = header+1
+    for end in range(start,len(rows)):
+        if end!=len(rows)-1 and label(rows[end][0]) not in ("subtotal","total"):
+            continue
+        matched,totals = set(),set()
+        for c in periods:
+            total = parse(rows[end][c],US)
+            if not _whole_amount(total) or not total[0]:
+                continue
+            # Blanks and dashes supply no evidence. Any damaged amount
+            # invalidates the check for that column and section.
+            values = {r:parse(rows[r][c],US) for r in range(start,end)
+                      if rows[r][c].strip() not in ("","$","—","–","-")}
+            if (all(_whole_amount(v) for v in values.values()) and len({v[0] for v in values.values()})>=3
+                    and sum(v[0] for v in values.values())==total[0]):
+                totals.add(total[0])
+                matched.add((end,c))
+                matched.update((r,c) for r in values)
+        if len(totals)>=2:
+            points |= matched
+        start = end+1
+    return points
+
+
+def _trailing_dollars(rows, header, periods):
+    """A second dollar sign can belong to the next printed annual figure."""
+    points = set()
+    for r in range(header+1,len(rows)):
+        name = rows[r][0]
+        if not name or _NOT_AMOUNT.search(name) or _RATE_LABEL.search(name) or _OTHER_METRIC.search(name):
+            continue
+        for c in periods:
+            raw = rows[r][c]
+            if c+1 not in periods or not raw.startswith("$") or not raw.endswith(" $"):
+                continue
+            other = rows[r][c+1]
+            amount,peer = parse(raw[:-2],US),parse(other,US)
+            if (amount and peer and amount[2]=="$" and peer[2] in ("","$") and not other.startswith("$")
+                    and amount[1]==peer[1] and amount[1] in (UNIT,Decimal("0.005"))
+                    and (parse(raw[:-2],AUTO) or _COUNT_GROUP.fullmatch(_bare_group(other)))):
+                points.add((r,c))
+    return points
+
+
 def _verified_groups(rows, header, risky):
     """Offer changes only for the ambiguous cells in a supported calculation."""
     rows = _unpadded(rows)
-    if (not 3<=len(rows)<=150 or not 2<=len(rows[0])<=16
+    if (not 2<=len(rows)<=150 or not 2<=len(rows[0])<=16
             or any(len(s)>256 for row in rows for s in row) or not _us_context(rows)):
         return set()
     for row in rows:
         if any(_units(s)-{"USD"} or _IDENTIFIER.search(s) or IDS.fullmatch(label(s))
                or ("," in s and parse(s,IT) and not parse(s,US)) for s in row):
             return set()
+    periods = _annual_periods(rows[header])
+    doubled,subtotals = set(),set()
+    if (len(periods)>=2 and len(set(periods.values()))==len(periods)
+            and all(c in periods or not h for c,h in enumerate(rows[header][1:],1))
+            and not any(_NOT_AMOUNT.search(row[0]) or _OTHER_METRIC.search(row[0])
+                        or _RATE_LABEL.search(row[0]) for row in rows[:header+1])):
+        subtotals = _annual_subtotals(rows,header,periods)
+        if not risky:
+            doubled = _trailing_dollars(rows,header,periods)
+    if len(rows)<3:
+        return doubled
     # Arithmetic often survives a 1,000x scale error. This evidence can
     # only support a local suggestion requiring explicit confirmation.
     spaced = set() if risky else _spaced_integer_groups(rows)
     points = set() if risky else (_paired_statement(rows) | _dated_groups(rows,header))
+    points |= subtotals
     if not any(_SCALE.search(_compact_decimal(s)) for row in rows for s in row):
         points |= _statement_lines(rows,header)
         if not risky:
@@ -1580,7 +1651,7 @@ def _verified_groups(rows, header, risky):
             points |= _period_groups(rows,header) | _priced_groups(rows,header) | _line_balances(rows)
     # A decimal point with three trailing places is useful for a printed
     # factor such as 1.000, never as the default for surrounding amounts.
-    return spaced | {
+    return doubled | spaced | {
         (r,c) for r,c in points
         if _COUNT_GROUP.fullmatch(_bare_group(_compact_decimal(rows[r][c])))
         or "." in rows[r][c] and parse(rows[r][c],US) and parse(rows[r][c],IT)
@@ -1640,11 +1711,11 @@ def hints(cells, sizes, redacted=None):
                 elif point in evidence and modes[c] == AUTO:
                     hint = evidence[point]
                 else:
-                    # Even a known convention needs review before removing
-                    # spaces that prevented the original amount from parsing.
+                    # Even a known convention needs review before
+                    # repairing the original printed token.
                     if point not in verified:
                         continue
-                    if modes[c]!=AUTO and not (modes[c]==US and raw!=_compact_decimal(raw)):
+                    if modes[c]!=AUTO and not (modes[c]==US and raw!=_review_text(raw)):
                         continue
                     hint = AUTO
                 if (point in verified and modes[c] in (AUTO,US)

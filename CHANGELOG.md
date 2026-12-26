@@ -1,5 +1,14 @@
 # Release history
 
+## 3.10.0 candidate
+
+Homebrew remains on [2.6.1](#261). This candidate uses the same local readers and requires no new setup.
+
+- Reconnect detached headings and combine split dates when the original rows and column positions agree
+- Offer Excel numbers for selected currency and grouping ambiguities while keeping repaired layouts and number conversions subject to review
+- Clear some false warnings caused by table borders when multiple readings confirm the figure
+- Compare [160 new public tables](docs/ACCURACY-3.10.md) against both 2.6.1 and 2.9. The first 3.10 build placed 1,516 of 2,332 numbers correctly, compared with 1,383 in 2.6.1 and 1,517 in 2.9
+
 ## 2.9.0 candidate
 
 This development build keeps recognition on the Mac and uses the existing models. Homebrew remains on [2.6.1](#261).

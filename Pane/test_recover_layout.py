@@ -57,9 +57,10 @@ class PrintedHeadingTests(unittest.TestCase):
         for row, boxes in zip(self.rows, self.boxes):
             self.lines.extend([s, (l+r)//2, t+10] for s, (l, t, r, b) in zip(row, boxes) if s)
 
-    def project(self):
+    def project(self, native=None):
         rects = [[x-20, y-7, x+20, y+7] for s, x, y in self.lines]
-        request = {"lines": self.lines, "lineRects": rects, "tables": [self.table]}
+        table = self.table if native is None else {"cells": native}
+        request = {"lines": self.lines, "lineRects": rects, "tables": [table]}
         return leading_rows(self.image, request, [self.table])
 
     def test_title_and_units_are_separate_and_require_review(self):
@@ -75,6 +76,82 @@ class PrintedHeadingTests(unittest.TestCase):
         self.boxes.insert(0, [[0, 0, 400, 80], None, None])
         self.assertEqual(len(self.project()["cells"]), 7)
         self.rows[0][0] = "Statement of changes (in thousands)"
+        self.assertIsNone(self.project())
+
+    def test_title_gap_follows_the_nearby_year_on_a_sloping_scan(self):
+        self.lines[2] = ["June 30", 340, 78]
+        self.lines[4][2] = 96
+        self.assertEqual(self.project()["cells"][1], ["", "June 30", ""])
+        self.lines[2][1] = 242
+        self.assertIsNone(self.project())
+
+    def test_split_a_merged_title_without_flattening_the_column_heading(self):
+        self.rows.insert(0, ["Results (in millions)", "Year ended", ""])
+        self.boxes.insert(0, [[0, 20, 200, 80], [200, 20, 400, 80], None])
+        self.lines[:3] = [["Results", 75, 35], ["(in millions)", 90, 62], ["Year ended", 301, 65]]
+        result = self.project()
+        self.assertEqual(result["cells"][:2], [["Results", "", ""], ["(in millions)", "Year ended", ""]])
+        self.assertEqual(result["boxes"][2:], self.boxes[1:])
+        self.assertTrue(result["layoutWarning"])
+        self.assertEqual(self.rows[0][0], "Results (in millions)")
+        self.lines[2][0] = "Quarter ended"
+        self.assertIsNone(self.project())
+
+    def test_close_unit_requires_independent_confirmation_of_both_lines(self):
+        self.lines[:3] = [["(in millions)", 84, 78]]
+        self.boxes[0][0][1] = 70
+        self.rows[0][0] = "(in millions)"
+        self.assertIsNone(self.project())
+        native = [["(in millions)", "", ""], ["", "2022", "2021"]]
+        result = self.project(native)
+        self.assertEqual(result["cells"][:2], native)
+        self.assertEqual(result["boxes"][2:], self.boxes[1:])
+        self.assertTrue(result["layoutWarning"])
+        native[0][0] = self.lines[0][0] = self.rows[0][0] = "Financing"
+        self.assertIsNone(self.project(native))
+
+    def test_detached_scale_needs_a_gap_and_a_matching_native_row(self):
+        self.lines[:3] = [["(dollars in millions)", 300, 75]]
+        self.lines[1][2] = self.lines[2][2] = 50
+        for box in self.boxes[0]:
+            box[1], box[3] = 40, 60
+        self.assertIsNone(self.project())
+        native = [self.rows[0], ["", "(dollars in millions)", ""]]
+        result = self.project(native)
+        self.assertEqual(result["cells"][:2], native)
+        self.assertEqual(result["cells"][2:], self.rows[1:])
+        self.assertEqual(result["boxes"][2:], self.boxes[1:])
+        self.assertTrue(result["layoutWarning"])
+        self.boxes[0][1][3] = 80
+        self.assertIsNone(self.project(native))
+        self.boxes[0][1][3] = 60
+        self.image.paste(0, (210, 68, 245, 80))
+        self.assertIsNone(self.project(native))
+        self.image.paste(255, (210, 68, 245, 80))
+        self.lines.insert(0, ["(in thousands)", 70, 19])
+        self.assertIsNone(self.project([["(in thousands)", "", ""]]+native))
+        self.lines.pop(0)
+        native[1][1] = self.lines[0][0] = "(1,000)"
+        self.assertIsNone(self.project(native))
+
+    def test_repeated_years_must_have_distinct_aligned_group_labels(self):
+        self.image = Image.new("L", (600, 180), 255)
+        self.lines[:3] = [["Segment report", 98, 29], ["East", 284, 65], ["West", 480, 65]]
+        for row, band in zip(self.rows, self.boxes):
+            row.extend(row[1:])
+            for value, (l, t, r, b) in zip(row[3:], band[1:]):
+                band.append([l+200, t, r+200, b])
+                self.lines.append([value, (l+r)//2+200, t+10])
+        self.rows.insert(0, ["", "East", "", "West", ""])
+        self.boxes.insert(0, [None, [200, 50, 400, 80], None, [400, 50, 600, 80], None])
+        result = self.project()
+        self.assertEqual(result["cells"][1:], self.rows)
+        self.assertEqual(result["boxes"][1:], self.boxes)
+        self.assertTrue(result["layoutWarning"])
+        self.lines[2][1] = 396
+        self.assertIsNone(self.project())
+        self.lines[2][1] = 480
+        self.lines[2][0] = self.rows[0][3] = "East"
         self.assertIsNone(self.project())
 
     def test_require_the_printed_years_in_order(self):

@@ -707,8 +707,118 @@ def _title_groups(bands):
     return groups
 
 
+def _heading_label(row, crops, band):
+    """Match the value columns to printed marks before splitting any label."""
+    values = [(s, box) for s, box in zip(row[1:], crops[1:]) if s]
+    if not values or len(band) not in (len(values), len(values)+1):
+        return
+    for (s, box), (word, x, y) in zip(values, band[-len(values):]):
+        if not box or word != s or not (box[0] <= x < box[2] and box[1] <= y < box[3]):
+            return
+    if len(band) == len(values):
+        return ""
+    label, x, y = band[0]
+    box = crops[0]
+    if box and box[0] <= x < box[2] and box[1] <= y < box[3]:
+        return label
+
+
+def _detached_scale(bands, year, source, old, bounds, index):
+    """A missing unit must have its own native row and a clear gap in the draft."""
+    after = year+1
+    if (after >= len(source) or after >= len(bands) or len(bands[after]) != 1
+            or source[year] != [s for s, _, _ in bands[year]] or index+1 >= len(bounds)):
+        return
+    text, x, y = bands[after][0]
+    count = len(old[index])-1
+    anchors = bands[year][-count:]
+    if (source[after] != [text] or not re.fullmatch(r"\([^()\d]+\)", text)
+            or not statement_grid._SCALE.search(text)
+            or any(statement_grid._SCALE.search(s) for row in old for s in row)
+            or any(statement_grid._SCALE.search(s) for band in bands[:year+1] for s, _, _ in band)
+            or not anchors[0][1] < x < anchors[-1][1]):
+        return
+    top = max(box[3] for box in bounds[index] if box)
+    bottom = min((box[1] for box in bounds[index+1] if box), default=0)
+    if top <= y < bottom and abs(x-(anchors[0][1]+anchors[-1][1])/2) < bottom-top:
+        return text, top, bottom
+
+
+def _leading_captions(request, old, bounds, index, bands, actual, height):
+    """Match the draft calendar at index to the printed calendar at actual."""
+    years = old[index][1:]
+    calendar_label = _heading_label(old[index], bounds[index], bands[actual])
+    if calendar_label is None:
+        return
+    native = request.get("tables", [])
+    if len(native) > 1:
+        return
+    source = [[s for s in row if s] for row in native[0]["cells"][:actual+2]] if native else []
+    scale = _detached_scale(bands, actual, source, old, bounds, index)
+    if actual == index and not scale:
+        return
+
+    # Repeated period groups need their own aligned subheadings.
+    groups = [i for i, s in enumerate(years) if s == years[0]]
+    span = len(years) // len(groups)
+    periods = years[:span]
+    if (periods * len(groups) != years
+            or {int(b[:4])-int(a[:4]) for a, b in zip(periods, periods[1:])} not in ({1}, {-1})):
+        return
+    # Keep a verified row of column headings intact, including any
+    # headings spanning separate groups of the same annual periods.
+    first, heading, label = index, actual, calendar_label
+    if index and len(bands[actual-1]) > 1 and any(old[index-1][1:]):
+        if (calendar_label != old[index][0]
+                or any(s and not any(ch.isalpha() for ch in s) for s in old[index-1][1:])):
+            return
+        first, heading = index-1, actual-1
+        label = _heading_label(old[first], bounds[first], bands[heading])
+    if len(groups) > 1:
+        labels = {j: s for j, s in enumerate(old[first][1:]) if s}
+        if first == index or list(labels) != groups or len(set(labels.values())) != len(groups):
+            return
+    if label is None or not old[first][0].endswith(label):
+        return
+    titles = _title_groups(bands[:heading])
+    if titles is None or len(titles) < first or (len(titles) == first and not scale):
+        return
+
+    # Preserve the old wording. A caption tucked into the label column
+    # can only be detached at a verified line break.
+    prefix = old[first][0].removesuffix(label).strip()
+    existing = " ".join(text for row in old[:first] for text in row if text)
+    printed = " ".join(text for group in titles for text, _, _ in group)
+    prior = " ".join((existing+" "+prefix).split())
+    if ((prefix+" "+label).split() != old[first][0].split()
+            or prior and f" {prior} " not in " " + " ".join(printed.split()) + " "):
+        return
+    edge = min(box[1] for box in bounds[first] if box)
+    if prefix:
+        if not titles or prefix != titles[-1][-1][0]:
+            return
+        _, x, y = titles[-1][-1]
+        box = bounds[first][0]
+        if not box or not (box[0] <= x < box[2] and box[1] <= y < box[3]):
+            return
+        below = min(v for _, _, v in bands[heading])
+        if below-y < height:
+            # Close lines can also be one staggered heading. Require
+            # an isolated unit and an independently matching native grid.
+            if (not any(statement_grid._schedule_unit(s) for s in (prefix, label))
+                    or source[:actual+1] != [[s for s, _, _ in band] for band in bands[:actual+1]]):
+                return
+        edge = (y+below)//2
+    elif titles and titles[-1][-1][0] not in existing:
+        _, x, y = titles[-1][-1]
+        # Compare nearby columns so a sloping scan cannot close the gap.
+        if min(bands[heading], key=lambda mark: abs(mark[1]-x))[2] - y < height:
+            return
+    return first, label, titles, edge, scale
+
+
 def leading_rows(image, request, tables):
-    """Restore missing statement titles only above intact, independently located years."""
+    """Restore captions around intact, independently located year columns."""
     if len(tables) != 1 or request.get("factor", 1) != 1:
         return
     table = tables[0]
@@ -725,8 +835,6 @@ def leading_rows(image, request, tables):
     if index is None or not all(bounds[index][1:]):
         return
     years = old[index][1:]
-    if {int(b[:4])-int(a[:4]) for a, b in zip(years, years[1:])} not in ({1}, {-1}):
-        return
     # A hanging continuation below a missing title can make the shift
     # ambiguous. Wait until both breaks can be verified.
     for a, b in zip(old[index+1:], old[index+2:]):
@@ -740,30 +848,15 @@ def leading_rows(image, request, tables):
     bands = statement_grid.printed_rows(lines, rects)
     actual = next((i for i, band in enumerate(bands[:7])
                    if [s for s, x, y in band[-len(years):]] == years), None)
-    if not actual or actual <= index:
+    if actual is None or actual < index:
         return
-    calendar = bands[actual]
-    if (len(calendar) != len(years)+bool(old[index][0])
-            or (old[index][0] and calendar[0][0] != old[index][0])
-            or any(not (box[0] <= x < box[2] and box[1] <= y < box[3])
-                   for box, (_, x, y) in zip(bounds[index][1:], calendar[-len(years):]))):
+    header = _leading_captions(request, old, bounds, index, bands, actual, height)
+    if not header:
         return
-    titles = _title_groups(bands[:actual])
-    if not titles or len(titles) <= index:
-        return
-    # Keep every existing caption intact. Require clear separation from
-    # the years for any newly discovered caption in the left margin.
-    existing = " ".join(text for row in old[:index] for text in row if text)
-    printed = " ".join(text for group in titles for text, _, _ in group)
-    if " ".join(existing.split()) not in " ".join(printed.split()):
-        return
-    if (titles[-1][-1][0] not in existing
-            and min(y for _, _, y in calendar) - titles[-1][-1][2] < height):
+    first, label, titles, edge, scale = header
+    if (titles and not 0 < edge <= image.height) or fast_layout.solid_bar(image):
         return
     top = 0
-    edge = min(box[1] for box in bounds[index] if box)
-    if not 0 < edge <= image.height or fast_layout.solid_bar(image):
-        return
     rows, boxes = [], []
     for i, group in enumerate(titles):
         bottom = edge if i+1 == len(titles) else (group[-1][2]+titles[i+1][0][2])//2
@@ -794,9 +887,22 @@ def leading_rows(image, request, tables):
             break
     else:
         return
-    start = len(rows)+1
-    rows += [row[:] for row in old[index:]]
-    boxes += [[b[:] if b else None for b in band] for band in bounds[index:]]
+    n = len(rows)
+    if n == first and rows != old[:first]:
+        return
+    start = n + (index-first) + 1
+    rows += [row[:] for row in old[first:]]
+    boxes += [[b[:] if b else None for b in band] for band in bounds[first:]]
+    if rows[n][0] != label:
+        rows[n][0] = label
+        for box in boxes[n]:
+            if box:
+                box[1] = max(box[1], edge)
+    if scale:
+        text, top, bottom = scale
+        rows.insert(start, ["", text]+[""]*(len(years)-1))
+        boxes.insert(start, [None, [0, top, image.width, bottom]]+[None]*(len(years)-1))
+        start += 1
     statement_grid._split_sections(image, rows, boxes, start, request, leading=True)
     if ": " in rows[start][0]:
         return

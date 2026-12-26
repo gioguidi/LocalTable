@@ -1,0 +1,1576 @@
+{
+  "referenceSha256": "12ac087c294f29e9832904902be396005f5e61612bfb47436b705daa1b48b498",
+  "reports": {
+    "635288": {
+      "index": 1,
+      "url": "https://archive.org/download/McGillLibrary-635288-51254/635288.pdf",
+      "issuer": "Warrington Inc.",
+      "archiveCreator": "Warrington Inc.",
+      "archiveTitle": "Warrington Inc. Annual Report. 1980-12-31",
+      "archiveYear": 1980,
+      "sha256": "1b4a12cba82e6f211effcbe63510c0c60fa78ee5afe8fe0e92cad382d1fdb925"
+    },
+    "637851": {
+      "index": 2,
+      "url": "https://archive.org/download/McGillLibrary-637851-33562/637851.pdf",
+      "issuer": "Craigmont Mines Limited",
+      "archiveCreator": "Craigmont Mines Limited",
+      "archiveTitle": "Craigmont Mines Limited. Annual Report. 1979-10-31",
+      "archiveYear": 1979,
+      "sha256": "4bcb63d61ade7f3cad814d181bc1860e85a451e30dc442b5237d10501c723ffd"
+    },
+    "639840": {
+      "index": 5,
+      "url": "https://archive.org/download/McGillLibrary-639840-44270/639840.pdf",
+      "issuer": "Northwest Nitro-Chemicals Ltd.",
+      "archiveCreator": "Northwest Nitro-Chemicals Ltd.",
+      "archiveTitle": "Northwest Nitro-Chemicals Limited. Annual Report. 1976-6-30",
+      "archiveYear": 1976,
+      "sha256": "91cef2005d529fb57eb15d062cd97ed21f6b960c74ca66b0eda21c5fc80af323"
+    },
+    "631901": {
+      "index": 8,
+      "url": "https://archive.org/download/McGillLibrary-631901-29381/631901.pdf",
+      "issuer": "Canada Northwest Land Limited",
+      "archiveCreator": "Canada Northwest Land Limited",
+      "archiveTitle": "Canada Northwest Land Limited. Annual Report. 1980-9-30",
+      "archiveYear": 1980,
+      "sha256": "8b079509f401db5800c98f232a40a64c763962bd34cf16622444d1f5c36eff26"
+    },
+    "636629": {
+      "index": 10,
+      "url": "https://archive.org/download/McGillLibrary-636629-26687/636629.pdf",
+      "issuer": "Barbecon Inc.",
+      "archiveCreator": "Barbecon Inc.",
+      "archiveTitle": "Barbecon Inc. Annual Report. 1979-12-31",
+      "archiveYear": 1979,
+      "sha256": "326e97debda2a24c9f7708d80a557825d66b2cb9ab7b31599a25e15def6f119c"
+    },
+    "639371": {
+      "index": 12,
+      "url": "https://archive.org/download/McGillLibrary-639371-46129/639371.pdf",
+      "issuer": "Risby Tungsten Mines Ltd.",
+      "archiveCreator": "Risby Tungsten Mines Ltd.",
+      "archiveTitle": "Risby Tungsten Mines Ltd.. Annual Report. 1979-6-30",
+      "archiveYear": 1979,
+      "sha256": "6aa815afa4a672482c5621a38628ace01e8ff24505e0a0ea6676becff201b65f"
+    },
+    "633554": {
+      "index": 13,
+      "url": "https://archive.org/download/McGillLibrary-633554-34505/633554.pdf",
+      "issuer": "Dominion Dairies Limited",
+      "archiveCreator": "Dominion Dairies Limited",
+      "archiveTitle": "Dominion Dairies Limited. Annual Report. 1978-12-31",
+      "archiveYear": 1978,
+      "sha256": "d3b26836191c11d77c0513f6454840b86e658b467b0b570ed9e598c989d1592a"
+    },
+    "638296": {
+      "index": 14,
+      "url": "https://archive.org/download/McGillLibrary-638296-40990/638296.pdf",
+      "issuer": "KAPS Transport Ltd.",
+      "archiveCreator": "KAPS Transport Ltd.",
+      "archiveTitle": "Kaps Transport Limited. Annual Report. 1978-3-31",
+      "archiveYear": 1978,
+      "sha256": "444892dd78ecafca1880c3446429bb3668064b07485433991225e0198a254220"
+    },
+    "631424": {
+      "index": 17,
+      "url": "https://archive.org/download/McGillLibrary-631424-27743/631424.pdf",
+      "issuer": "Brilund Mines Limited",
+      "archiveCreator": "Brilund Mines Limited",
+      "archiveTitle": "Brilund Mines Limited. Annual Report. 1973-12-31",
+      "archiveYear": 1973,
+      "sha256": "fa9b137e961199a45c2f5e747859b285d474ec19d8ee528f43d77df4d310238e"
+    },
+    "637478": {
+      "index": 20,
+      "url": "https://archive.org/download/McGillLibrary-637478-30715/637478.pdf",
+      "issuer": "Canadian Homestead Oils Limited",
+      "archiveCreator": "Canadian Homestead Oils Limited",
+      "archiveTitle": "Canadian Homestead Oils Limited. Annual Report. 1973-12-31",
+      "archiveYear": 1973,
+      "sha256": "420f9b04dd1a1308656b91c22aeac7e2b2a1ca80b2a2c541ef395469f2052318"
+    },
+    "637040": {
+      "index": 21,
+      "url": "https://archive.org/download/McGillLibrary-637040-35483/637040.pdf",
+      "issuer": "Elks Stores Limited",
+      "archiveCreator": "Elks Stores Limited",
+      "archiveTitle": "Elks Stores Limited. Annual Report. 1979-12-31",
+      "archiveYear": 1979,
+      "sha256": "28588d675067319d8bc7b3ad84d1a1d8b0a8654c9ceda6f49bf3f2aff451463a"
+    },
+    "637126": {
+      "index": 23,
+      "url": "https://archive.org/download/McGillLibrary-637126-30089/637126.pdf",
+      "issuer": "Canadian Celanese Limited",
+      "archiveCreator": "Canadian Celanese Limited",
+      "archiveTitle": "Canadian Celanese Limited. Annual Report. 1944-12-31",
+      "archiveYear": 1944,
+      "sha256": "78bf9c4b39c0e0955d7b44c1de37059ab8beee73c17e23d4662fda038f136483"
+    },
+    "634770": {
+      "index": 30,
+      "url": "https://archive.org/download/McGillLibrary-634770-44588/634770.pdf",
+      "issuer": "Omega Hydrocarbons Ltd.",
+      "archiveCreator": "Omega Hydrocarbons Ltd.",
+      "archiveTitle": "Omega Hydrocarbons Limited. Annual Report. 1977-12-31",
+      "archiveYear": 1977,
+      "sha256": "d73010824dabeb8cfe7dba099d304f91975d77ec64f57971c6a6737a3642795b"
+    },
+    "630613": {
+      "index": 34,
+      "url": "https://archive.org/download/McGillLibrary-630613-30778/630613.pdf",
+      "issuer": "Canadian Industries Limited",
+      "archiveCreator": "Canadian Industries Limited",
+      "archiveTitle": "Canadian Industries Limited. Annual Report. 1978-12-31",
+      "archiveYear": 1978,
+      "sha256": "1190909a141fe4b09e0741ff380c3b6de477dedbe5663de14032f59b14523a9a"
+    },
+    "635816": {
+      "index": 38,
+      "url": "https://archive.org/download/McGillLibrary-635816-40861/635816.pdf",
+      "issuer": "Jefferson Lake Petrochemicals of Canada Ltd.",
+      "archiveCreator": "Jefferson Lake Petrochemicals of Canada Ltd.",
+      "archiveTitle": "Jefferson Lake Petrochemicals of Canada Limited. Annual Report. 1970-12-31",
+      "archiveYear": 1970,
+      "sha256": "4c78776c69c6066ac7d4addaa94a68e83969e4ac0eb244d0000e1ca168c39cad"
+    },
+    "632482": {
+      "index": 40,
+      "url": "https://archive.org/download/McGillLibrary-632482-46240/632482.pdf",
+      "issuer": "Robin Hood Multifoods Limited",
+      "archiveCreator": "Robin Hood Multifoods Limited",
+      "archiveTitle": "Robin Hood Multifoods Inc. Annual Report. 1980-2-28",
+      "archiveYear": 1980,
+      "sha256": "a1725a5590cd550a7f20cf12adbf1e10b72519091038a6af35e7ef6cf6a05ecf"
+    },
+    "638788": {
+      "index": 41,
+      "url": "https://archive.org/download/McGillLibrary-638788-33925/638788.pdf",
+      "issuer": "Dalco Petroleum Ltd.",
+      "archiveCreator": "Dalco Petroleum Ltd.",
+      "archiveTitle": "Dalco Petroleum Limited. Annual Report. 1980-5-31",
+      "archiveYear": 1980,
+      "sha256": "a7a52e3eb4f7b299021dea38063e15d4a96bea6cf13faba0128871ffd9833143"
+    },
+    "633217": {
+      "index": 44,
+      "url": "https://archive.org/download/McGillLibrary-633217-47887/633217.pdf",
+      "issuer": "Silknit Limited",
+      "archiveCreator": "Silknit Limited",
+      "archiveTitle": "Silknit Limited. Annual Report. 1979-12-31",
+      "archiveYear": 1979,
+      "sha256": "52046d79c24c6654f643cae8d99f9a7367e39414ad21b4e599795f52c3ce9894"
+    },
+    "640267": {
+      "index": 46,
+      "url": "https://archive.org/download/McGillLibrary-640267-51137/640267.pdf",
+      "issuer": "Wabasso Inc.",
+      "archiveCreator": "Wabasso Inc.",
+      "archiveTitle": "Wabasso Inc. Annual report. 1979-12-31",
+      "archiveYear": 1979,
+      "sha256": "a58c16086acf1d83bfb680c49413e392c1fef073e254ea7cdd691e5560f23734"
+    },
+    "633228": {
+      "index": 48,
+      "url": "https://archive.org/download/McGillLibrary-633228-47854/633228.pdf",
+      "issuer": "Sidbec",
+      "archiveCreator": "Sidbec-Dosco Inc.",
+      "archiveTitle": "Sidbec-Dosco Inc. Annual Report. 1980-12-31",
+      "archiveYear": 1980,
+      "sha256": "70713a193f85b42b41a452462a4b11207f703bf70ba7935d9143b9daf7507d11"
+    },
+    "639026": {
+      "index": 49,
+      "url": "https://archive.org/download/McGillLibrary-639026-45524/639026.pdf",
+      "issuer": "Ralston Purina Canada Inc.",
+      "archiveCreator": "Ralston Purina of Canada Ltd.",
+      "archiveTitle": "Ralston Purina Canada Inc.. Annual Report. 1980-9-30",
+      "archiveYear": 1980,
+      "sha256": "f32e3aeab478c916303c76c38b2aa6b758005714284c351b2b0e4982a3e4eade"
+    },
+    "637114": {
+      "index": 50,
+      "url": "https://archive.org/download/McGillLibrary-637114-30296/637114.pdf",
+      "issuer": "Canadian Co-operative Credit Society Limited",
+      "archiveCreator": "Canadian Co-operative Credit Society",
+      "archiveTitle": "Canadian Co-operative Credit Society. Annual Report. 1980-12-31",
+      "archiveYear": 1980,
+      "sha256": "e03a2c00a55e581e7e61af35ac5045363fdb98242fbf19013530c049174ade16"
+    },
+    "637422": {
+      "index": 52,
+      "url": "https://archive.org/download/McGillLibrary-637422-36269/637422.pdf",
+      "issuer": "Financial Collection Agencies",
+      "archiveCreator": "Financial Collection Agencies Ltd.",
+      "archiveTitle": "Financial Collection Agencies. Annual Report. 1977-6-30",
+      "archiveYear": 1977,
+      "sha256": "ef2d830fdfd46ba897605e5c8220213038facffc83049b4f67dcb09f71ec1506"
+    },
+    "633204": {
+      "index": 53,
+      "url": "https://archive.org/download/McGillLibrary-633204-51173/633204.pdf",
+      "issuer": "Wall & Redekop Corporation",
+      "archiveCreator": "Wall & Redekop Corp.",
+      "archiveTitle": "Wall & Redekop Corporation. Annual Report. 1980-1-31",
+      "archiveYear": 1980,
+      "sha256": "20dba6ca7d29880411a5d47b90f6470624bd397ae162c880f0aa9332c24642f0"
+    },
+    "631064": {
+      "index": 54,
+      "url": "https://archive.org/download/McGillLibrary-631064-28787/631064.pdf",
+      "issuer": "Camel Oil & Gas Ltd.",
+      "archiveCreator": "Camel Oil & Gas Ltd.",
+      "archiveTitle": "Camel Oil & Gas Ltd. Annual Report. 1980-12-31",
+      "archiveYear": 1980,
+      "sha256": "17751bc81bef88ffd59ce41f10f21cf1108081acb8e22f6a16923de9f72e29b1"
+    },
+    "633576": {
+      "index": 60,
+      "url": "https://archive.org/download/McGillLibrary-633576-52004/633576.pdf",
+      "issuer": "York Lambton Inc.",
+      "archiveCreator": "York Lambton Inc.",
+      "archiveTitle": "York Lambton Inc. Annual Report. 1979-12-31",
+      "archiveYear": 1979,
+      "sha256": "584a05355d5f5f2690b210498fba9fe4c9917bb659f7e63bc2240098bda5ddb6"
+    },
+    "632953": {
+      "index": 62,
+      "url": "https://archive.org/download/McGillLibrary-632953-49721/632953.pdf",
+      "issuer": "Toromont Industries Ltd.",
+      "archiveCreator": "Toromont Industries Ltd.",
+      "archiveTitle": "Toromont Industries Ltd. Annual Report. 1980-12-31",
+      "archiveYear": 1980,
+      "sha256": "2caf85c0327a27a7403bdbb6c7c2569ce10d8f0a25fd771c46884d4337014bdc"
+    },
+    "630592": {
+      "index": 65,
+      "url": "https://archive.org/download/McGillLibrary-630592-30823/630592.pdf",
+      "issuer": "Canadian Investment Fund, Ltd.",
+      "archiveCreator": "Canadian Investment Fund, Ltd.",
+      "archiveTitle": "Canadian Investment Fund, Ltd. Annual Report. 1979-12-31",
+      "archiveYear": 1979,
+      "sha256": "87d4de0ccfcea67d38c3cb483bb5e3d0aebe30a5d000ccfc70f8b401f4c9e1fa"
+    },
+    "639484": {
+      "index": 68,
+      "url": "https://archive.org/download/McGillLibrary-639484-44957/639484.pdf",
+      "issuer": "Peoples Jewellers Limited",
+      "archiveCreator": "Peoples Jewellers Limited",
+      "archiveTitle": "Peoples Jewellers Limited. Annual Report. 1979-8-31",
+      "archiveYear": 1979,
+      "sha256": "4f2c97278c2f07fce6f77320716ae6cd91cf35ce45b42b95c0818a4a7a796337"
+    },
+    "635827": {
+      "index": 69,
+      "url": "https://archive.org/download/McGillLibrary-635827-24175/635827.pdf",
+      "issuer": "Alberta Eastern Gas Limited",
+      "archiveCreator": "Alberta Eastern Gas Limited",
+      "archiveTitle": "Alberta Eastern Gas Limited. Annual Report. 1973-6-30",
+      "archiveYear": 1973,
+      "sha256": "e1b69ba2ca88089c7ed3be6664ff35dda1e4bbf7a8f931de684dca504ff6c57b"
+    },
+    "634140": {
+      "index": 72,
+      "url": "https://archive.org/download/McGillLibrary-634140-39950/634140.pdf",
+      "issuer": "Inglis Limited",
+      "archiveCreator": "Inglis Limited",
+      "archiveTitle": "Inglis Limited. Annual Report. 1980-12-31",
+      "archiveYear": 1980,
+      "sha256": "89dc05dea6b12b496d9617b175f6cbfab0b36c260c6d25585583098a33d7e3e6"
+    },
+    "638626": {
+      "index": 74,
+      "url": "https://archive.org/download/McGillLibrary-638626-34328/638626.pdf",
+      "issuer": "Dominion and Anglo Investment Corporation Limited",
+      "archiveCreator": "Dominion and Anglo Investment Corporation Limited",
+      "archiveTitle": "Dominion and Anglo Investment Corporation Limited. Annual Report. 1970-4-30",
+      "archiveYear": 1970,
+      "sha256": "00ef660164f842c1e627e56e3a2146f253a3ba2e9a872d680824a9b5a28e7eed"
+    }
+  },
+  "tables": {
+    "635288-income": {
+      "page": 7,
+      "dpi": 160,
+      "crop": [40, 222, 1233, 460],
+      "headerRows": 3,
+      "cells": [
+        ["YEAR ENDED DECEMBER 31", "", ""],
+        ["(thousands)", "", ""],
+        ["", "1980", "1979"],
+        ["Sales", "$86,214", "$83,013"],
+        ["Cost of sales", "62,916", "61,613"],
+        ["", "23,298", "21,400"],
+        ["Expenses (Note 14(a)):", "", ""],
+        ["Distribution and marketing", "10,059", "9,316"],
+        ["Administrative", "8,308", "6,573"],
+        ["Interest", "5,278", "5,287"],
+        ["", "23,645", "21,176"],
+        ["Earnings (loss) from operations before income taxes", "(347)", "224"]
+      ],
+      "scan": [1648, 2247, 200, 200],
+      "pngSha256": "a7a08a1541a61292ba5462b3c501e9653b4acfe477d58801ecf0cff32c13231e"
+    },
+    "635288-assets": {
+      "page": 6,
+      "dpi": 160,
+      "crop": [64, 227, 1229, 349],
+      "headerRows": 3,
+      "cells": [
+        ["DECEMBER 31", "", ""],
+        ["(thousands)", "", ""],
+        ["", "1980", "1979"],
+        ["Assets", "", ""],
+        ["Current assets:", "", ""],
+        ["Accounts and notes receivable", "$38,073", "$12,176"],
+        ["Inventories (Note 2)", "29,621", "21,240"],
+        ["Prepaid expenses", "529", "457"],
+        ["", "68,223", "33,873"]
+      ],
+      "scan": [1682, 2265, 200, 200],
+      "pngSha256": "81a383041fb801a247d147e084480060f381d82f09dbcd3df2d1a363f828a336"
+    },
+    "637851-income": {
+      "page": 8,
+      "dpi": 160,
+      "crop": [351, 78, 971, 620],
+      "headerRows": 2,
+      "cells": [
+        ["", "Year ended October 31,", ""],
+        ["", "1979", "1978"],
+        ["REVENUES:", "", ""],
+        ["Copper concentrate sales", "$38,496,000", "$20,054,000"],
+        ["Iron concentrate sales", "1,381,000", "790,000"],
+        ["Interest and other income", "1,867,000", "983,000"],
+        ["", "41,744,000", "21,827,000"],
+        ["EXPENSES:", "", ""],
+        ["Cost of concentrate sales", "16,369,000", "12,121,000"],
+        ["Depreciation and depletion", "145,000", "134,000"],
+        ["General and administrative", "507,000", "484,000"],
+        ["Exploration (Note 4)", "1,416,000", "2,061,000"],
+        ["", "18,437,000", "14,800,000"]
+      ],
+      "scan": [1694, 2217, 200, 200],
+      "pngSha256": "9f36da06f631e18b01f581e08a6af70a1fe6738d85e89e932b7e78ae9920dbcc"
+    },
+    "637851-assets": {
+      "page": 6,
+      "dpi": 160,
+      "crop": [351, 89, 971, 480],
+      "headerRows": 2,
+      "cells": [
+        ["", "October 31,", ""],
+        ["", "1979", "1978"],
+        ["ASSETS", "", ""],
+        ["CURRENT ASSETS:", "", ""],
+        ["Cash and time deposits", "$20,308,000", "$10,682,000"],
+        ["Marketable securities, at lower of cost and market value (Note 2)", "3,964,000", "2,002,000"],
+        ["Accounts receivable", "1,955,000", "1,511,000"],
+        ["Concentrate inventories", "1,366,000", "4,311,000"],
+        ["Materials and supplies", "1,077,000", "1,082,000"],
+        ["", "28,670,000", "19,588,000"]
+      ],
+      "scan": [1690, 2218, 200, 200],
+      "pngSha256": "8b6e1ff4543c8182f4fb5d6fa25e856adae1eeb6a137ba3e7040ef9edd250711"
+    },
+    "639840-income": {
+      "page": 6,
+      "dpi": 160,
+      "crop": [151, 358, 1058, 253],
+      "headerRows": 4,
+      "cells": [
+        ["", "", "Six Months", ""],
+        ["", "Year Ended", "Ended", "Year Ended"],
+        ["", "June 30,", "June 30,", "December 31,"],
+        ["", "1976", "1975", "1974"],
+        ["Revenues:", "", "", ""],
+        ["Net sales", "$4,381,000", "$1,070,000", "$1,700,000"],
+        ["Other income—net (Note 2)", "480,000", "383,000", "692,000"],
+        ["", "4,861,000", "1,453,000", "2,392,000"]
+      ],
+      "scan": [1700, 2232, 200, 200],
+      "pngSha256": "6566572f93c19a3357faf37f34ef6721ffaf8d24ccab610c87a656e1f5c831b9"
+    },
+    "639840-funds": {
+      "page": 7,
+      "dpi": 160,
+      "crop": [169, 327, 1053, 409],
+      "headerRows": 4,
+      "cells": [
+        ["", "", "Six Months", ""],
+        ["", "Year Ended", "Ended", "Year Ended"],
+        ["", "June 30,", "June 30,", "December 31,"],
+        ["", "1976", "1975", "1974"],
+        ["Source of Funds:", "", "", ""],
+        ["Operations:", "", "", ""],
+        ["Net earnings", "$1,260,000", "$292,000", "$485,000"],
+        ["Depreciation", "361,000", "186,000", "311,000"],
+        ["Deferred income taxes", "757,000", "92,000", "145,000"],
+        ["Total from operations", "2,378,000", "570,000", "941,000"],
+        ["Decrease in long-term receivable", "—", "—", "139,000"],
+        ["Other", "74,000", "63,000", "20,000"],
+        ["", "2,452,000", "633,000", "1,100,000"]
+      ],
+      "scan": [1700, 2223, 200, 200],
+      "pngSha256": "8194f08d936c18faea654da5594d70bbdc122ee01e5590487b4ddfee7e366a29"
+    },
+    "631901-income": {
+      "page": 19,
+      "dpi": 160,
+      "crop": [69, 500, 1220, 227],
+      "headerRows": 3,
+      "cells": [
+        ["For The Year Ended September 30, 1980", "", ""],
+        ["(with comparative figures for the year ended September 30, 1979)", "", ""],
+        ["", "1980", "1979"],
+        ["Revenue:", "", ""],
+        ["Oil and gas sales", "$20,287,000", "$5,225,000"],
+        ["Royalties and other income", "1,540,000", "384,000"],
+        ["", "21,827,000", "5,609,000"]
+      ],
+      "scan": [1652, 2183, 200, 200],
+      "pngSha256": "a0aeae58a896676aa164c532c7ed32ad1d8e5aad0f89a12fdb2ef0c56b79d845"
+    },
+    "631901-assets": {
+      "page": 20,
+      "dpi": 160,
+      "crop": [49, 258, 1224, 280],
+      "headerRows": 2,
+      "cells": [
+        ["Assets", "", ""],
+        ["", "1980", "1979"],
+        ["Current:", "", ""],
+        ["Cash and short term deposits", "$18,962,000", "$602,000"],
+        ["Accounts receivable", "3,066,000", "1,044,000"],
+        ["Provincial government royalty tax credits recoverable", "767,000", "964,000"],
+        ["Prepaid expenses", "104,000", "149,000"],
+        ["", "22,899,000", "2,759,000"]
+      ],
+      "scan": [1650, 2202, 200, 200],
+      "pngSha256": "1560c848894ad0edfa5cc1de4f4648879ed82d41fc896b9cfaf4b29a8ae1ddf3"
+    },
+    "636629-assets": {
+      "page": 16,
+      "dpi": 160,
+      "crop": [84, 340, 1212, 387],
+      "headerRows": 2,
+      "cells": [
+        ["Assets", "1979", "1978"],
+        ["", "(000’s)", "(000’s)"],
+        ["Current", "", ""],
+        ["Accounts receivable", "$20,193", "$15,966"],
+        ["Inventories", "18,897", "14,639"],
+        ["Prepaid expenses (Note 5)", "450", "172"],
+        ["", "39,540", "30,777"]
+      ],
+      "scan": [1704, 2246, 200, 200],
+      "pngSha256": "096209d7409490199facbb2bbf3ba8a4a1d373bd5f9c59c8e11567df62b83dd5"
+    },
+    "636629-income": {
+      "page": 18,
+      "dpi": 160,
+      "crop": [73, 331, 1216, 671],
+      "headerRows": 2,
+      "cells": [
+        ["", "1979", "1978"],
+        ["", "(000’s)", "(000’s)"],
+        ["Net sales", "$130,213", "$104,274"],
+        ["Costs and expenses", "", ""],
+        ["Cost of products sold", "96,834", "79,503"],
+        ["Selling, general and administrative", "21,367", "18,047"],
+        ["Depreciation and amortization", "1,261", "983"],
+        ["Interest", "", ""],
+        ["Long-term debt", "528", "553"],
+        ["Current debt", "1,641", "965"],
+        ["", "121,631", "100,051"],
+        ["Earnings before income taxes and extraordinary item", "8,582", "4,223"]
+      ],
+      "scan": [1700, 2237, 200, 200],
+      "pngSha256": "0d8985fc204c909e05e549810e4203ff5465ae4388c06bb044f0a5ee68cc49fb"
+    },
+    "639371-assets": {
+      "page": 7,
+      "dpi": 160,
+      "crop": [129, 298, 1100, 533],
+      "headerRows": 4,
+      "cells": [
+        ["ASSETS", "", "", ""],
+        ["", "June 30,", "December 31,", "December 31,"],
+        ["", "1979", "1978", "1977"],
+        ["", "$", "$", "$"],
+        ["CURRENT ASSET", "", "", ""],
+        ["Cash", "3,317", "15,692", "4,999"],
+        ["FIXED ASSETS, at cost", "1,507", "", ""],
+        ["MINERAL PROPERTIES AND RELATED DEFERRED COSTS (notes 2 and 5)", "270,140", "262,829", "97,612"],
+        ["ORGANIZATION COSTS", "", "", "873"],
+        ["", "274,964", "278,521", "103,484"]
+      ],
+      "scan": [1648, 2199, 200, 200],
+      "pngSha256": "6a8b616b5da21f7e3bc6eef91f9764affb2d2f12362191806bfeb994ad89e887"
+    },
+    "639371-funds": {
+      "page": 9,
+      "dpi": 160,
+      "crop": [133, 371, 1103, 669],
+      "headerRows": 3,
+      "cells": [
+        ["", "June 30,", "December 31,", "December 31,"],
+        ["", "1979", "1978", "1977"],
+        ["", "$", "$", "$"],
+        ["SOURCE OF WORKING CAPITAL", "", "", ""],
+        ["Consideration for mineral property optioned (note 5)", "25,000", "", ""],
+        ["Decrease in organization expense", "", "873", ""],
+        ["Issue of share capital", "", "183,000", "5,000"],
+        ["", "25,000", "183,873", "5,000"],
+        ["USE OF WORKING CAPITAL", "", "", ""],
+        ["Purchase of fixed assets", "1,507", "", ""],
+        ["Mineral properties and related deferred costs", "32,311", "165,217", "15,906"],
+        ["Reduction of advances from associated companies", "2,243", "11,075", ""],
+        ["", "36,061", "176,292", "15,906"],
+        ["INCREASE (DECREASE) IN WORKING CAPITAL", "(11,061)", "7,581", "(10,906)"]
+      ],
+      "scan": [1656, 2197, 200, 200],
+      "pngSha256": "f5c3179edbbe7b1bcd4dfd933954c557eacecb340fd73d0dcb9f6e2ff983cdf7"
+    },
+    "633554-assets": {
+      "page": 6,
+      "dpi": 160,
+      "crop": [53, 560, 1223, 342],
+      "headerRows": 1,
+      "cells": [
+        ["", "1978", "1977"],
+        ["Current Assets:", "", ""],
+        ["Cash and temporary investments", "$5,003,918", "$5,658,269"],
+        ["Short-term notes — affiliated company", "8,000,000", "5,000,000"],
+        ["Accounts receivable", "12,272,976", "12,958,127"],
+        ["Inventories", "4,023,168", "3,484,691"],
+        ["", "$29,300,062", "$27,101,087"]
+      ],
+      "scan": [1680, 2258, 200, 200],
+      "pngSha256": "6b9a2768d9bb79191c3f6d14f4bd446cad045756efc0df7352146bc09afc25af"
+    },
+    "633554-income": {
+      "page": 8,
+      "dpi": 160,
+      "crop": [56, 271, 1208, 451],
+      "headerRows": 2,
+      "cells": [
+        ["For the 52 weeks ended December 30, 1978, and the 53 weeks ended December 31, 1977", "", ""],
+        ["", "1978", "1977"],
+        ["Net Sales", "$212,737,908", "$198,064,355"],
+        ["Cost and expenses:", "", ""],
+        ["Cost of products", "$174,043,897", "$161,908,339"],
+        ["Selling and delivery expense", "25,490,635", "24,095,139"],
+        ["General and administrative expense", "4,949,064", "5,075,676"],
+        ["", "$204,483,596", "$191,079,154"]
+      ],
+      "scan": [1678, 2246, 200, 200],
+      "pngSha256": "2193d444d7f0d3c13d094a8a04fa9346a121cca158ad9172ec8b9b85dc53653b"
+    },
+    "638296-assets": {
+      "page": 6,
+      "dpi": 160,
+      "crop": [76, 196, 817, 277],
+      "headerRows": 2,
+      "cells": [
+        ["CONSOLIDATED BALANCE SHEET AS AT MARCH 31, 1978", "", ""],
+        ["ASSETS", "1978", "1977"],
+        ["CURRENT ASSETS", "", ""],
+        ["Cash", "$104,000", "$264,000"],
+        ["Accounts receivable", "4,013,000", "3,556,000"],
+        ["Inventories (note 3)", "535,000", "946,000"],
+        ["Equipment held for sale", "117,000", "—"],
+        ["Prepaid expenses", "394,000", "455,000"],
+        ["", "5,163,000", "5,221,000"]
+      ],
+      "scan": [1168, 1770, 200, 200],
+      "pngSha256": "3f623d38d9967efcb81814d0380102378ed9dc4105b03a1a8cd38fe4bb932e5f"
+    },
+    "638296-funds": {
+      "page": 9,
+      "dpi": 160,
+      "crop": [49, 171, 822, 496],
+      "headerRows": 3,
+      "cells": [
+        ["CONSOLIDATED STATEMENT OF CHANGES IN FINANCIAL POSITION", "", ""],
+        ["YEAR ENDED MARCH 31, 1978", "", ""],
+        ["", "1978", "1977"],
+        ["SOURCE OF WORKING CAPITAL", "", ""],
+        ["Proceeds from sale of fixed assets, net of additions", "$(22,000)", "$6,883,000"],
+        ["Proceeds from issue of convertible income debenture, less financing costs of $80,000", "1,820,000", ""],
+        ["Increase in long-term debt", "669,000", ""],
+        ["Decrease in investment in joint ventures", "", "508,000"],
+        ["Decrease in investment in 50% owned companies", "", "44,000"],
+        ["Extraordinary credit on reduction of income taxes (note 10)", "308,000", "232,000"],
+        ["Reclassification of investments to current assets", "", "56,000"],
+        ["Reclassification of equipment held for sale as current assets", "117,000", ""],
+        ["", "2,892,000", "7,723,000"]
+      ],
+      "scan": [1166, 1761, 200, 200],
+      "pngSha256": "f26156f6043720a2481014bd8db9f04ed3ca3d16ae032ce1485243d791c9ee1f"
+    },
+    "631424-assets": {
+      "page": 4,
+      "dpi": 160,
+      "crop": [138, 340, 1035, 269],
+      "headerRows": 2,
+      "cells": [
+        ["ASSETS", "", ""],
+        ["Current", "1973", "1972"],
+        ["Cash", "$7,950", "$103,216"],
+        ["Term deposits", "95,550", "—"],
+        ["Accounts receivable", "86,868", "12,715"],
+        ["Inventory drilling supplies, at cost", "22,175", "133,098"],
+        ["Sundry deposits and prepayments", "460", "460"],
+        ["", "$213,003", "$249,489"]
+      ],
+      "scan": [1658, 2217, 200, 200],
+      "pngSha256": "0fba6343ff7ab0227c1377c58d211dc2fc35fbb08ee9eaf049b2d2d2d314d398"
+    },
+    "631424-deficit": {
+      "page": 6,
+      "dpi": 160,
+      "crop": [142, 311, 1034, 356],
+      "headerRows": 3,
+      "cells": [
+        ["Consolidated Statement of Deficit", "", ""],
+        ["For the Year Ended December 31, 1973", "", ""],
+        ["", "1973", "1972"],
+        ["Balance — January 1", "$1,480,339", "$1,294,749"],
+        ["Add — Net loss", "163,652", "185,590"],
+        ["Balance — December 31", "$1,643,991", "$1,480,339"]
+      ],
+      "scan": [1672, 2222, 200, 200],
+      "pngSha256": "0f8299ca83335020b4d4ea58806d79bf6a95a18513749f54952792b3f60e7aec"
+    },
+    "637478-income": {
+      "page": 13,
+      "dpi": 160,
+      "crop": [584, 327, 1072, 440],
+      "headerRows": 1,
+      "cells": [
+        ["", "1973", "1972"],
+        ["Income:", "", ""],
+        ["Oil and gas revenue", "$2,666,000", "$2,439,000"],
+        ["Management fees", "298,000", "324,000"],
+        ["Interest and other", "215,000", "188,000"],
+        ["", "3,179,000", "2,951,000"],
+        ["Expenses:", "", ""],
+        ["Production", "639,000", "574,000"],
+        ["General and administrative", "568,000", "585,000"],
+        ["Interest on long term debt", "350,000", "373,000"],
+        ["", "1,557,000", "1,532,000"],
+        ["Cash flow from operations", "1,622,000", "1,419,000"]
+      ],
+      "scan": [2200, 1677, 200, 200],
+      "pngSha256": "758e432867cab92400b786356f6b3292650725e1ac5d6eaa23079b5f5c207a96"
+    },
+    "637478-assets": {
+      "page": 14,
+      "dpi": 160,
+      "crop": [607, 402, 1037, 245],
+      "headerRows": 2,
+      "cells": [
+        ["ASSETS", "", ""],
+        ["", "1973", "1972"],
+        ["Current:", "", ""],
+        ["Cash and short term deposits", "$3,685,000", "$3,219,000"],
+        ["Accounts receivable", "1,371,000", "969,000"],
+        ["Prepaid expenses", "17,000", "14,000"],
+        ["Total current assets", "5,073,000", "4,202,000"]
+      ],
+      "scan": [2206, 1675, 200, 200],
+      "pngSha256": "fe8a5c3ef3fdbb1e91699611485851f92099b9fd7c27fde839d007465a043aed"
+    },
+    "637040-income": {
+      "page": 5,
+      "dpi": 160,
+      "crop": [180, 318, 1149, 409],
+      "headerRows": 1,
+      "cells": [
+        ["", "1980", "1979"],
+        ["Sales", "$39,179,542", "$34,967,514"],
+        ["Expenses:", "", ""],
+        ["Cost of sales and operating expenses", "38,022,405", "33,006,289"],
+        ["Depreciation and amortization (note 6)", "1,572,342", "1,175,342"],
+        ["Interest on long-term debt and capitalized lease obligations", "660,617", "439,605"],
+        ["Other interest", "520,974", "433,833"],
+        ["", "40,776,338", "35,055,069"],
+        ["Loss before recovery of income taxes", "(1,596,796)", "(87,555)"]
+      ],
+      "scan": [1696, 2227, 200, 200],
+      "pngSha256": "9cfae5957264130d9f57d7ab87d378e7793b55c200eb2f295e1bd7a8ec6ddfd3"
+    },
+    "637040-assets": {
+      "page": 6,
+      "dpi": 160,
+      "crop": [29, 407, 1162, 417],
+      "headerRows": 2,
+      "cells": [
+        ["ASSETS", "", ""],
+        ["", "1980", "1979"],
+        ["Current assets:", "", ""],
+        ["Cash", "$258,420", "$102,722"],
+        ["Receivables:", "", ""],
+        ["Trade, net of allowance for doubtful accounts", "207,531", "490,131"],
+        ["Other", "196,022", "269,318"],
+        ["Income taxes recoverable", "221,525", "141,946"],
+        ["Inventory", "11,197,794", "10,334,278"],
+        ["Prepaid expenses and other current assets", "447,273", "530,369"],
+        ["Total current assets", "12,528,565", "11,868,764"]
+      ],
+      "scan": [1690, 2235, 200, 200],
+      "pngSha256": "573ec73fb976dbdf5c2e4667520fec54ca3b5650f1d37c821be44e94a5182ab3"
+    },
+    "637126-assets": {
+      "page": 6,
+      "dpi": 160,
+      "crop": [136, 278, 1111, 311],
+      "headerRows": 1,
+      "cells": [
+        ["ASSETS", "1944", "1943"],
+        ["Current:", "", ""],
+        ["Cash on Hand and in Banks", "$4,887,054.91", "$1,138,136.18"],
+        ["Government Bonds and Other Securities, at cost (approximate market value 1944, $5,309,700.00; 1943, $4,275,100.00)", "4,675,191.13", "3,741,824.27"],
+        ["Trade Debtors, less Reserve", "940,935.79", "928,139.11"],
+        ["Other Accounts Receivable and Accrued Interest", "33,925.92", "20,564.05"],
+        ["Inventories of Raw Materials, Supplies, Work in Process and Finished Goods, as determined and certified by the Management and valued at cost", "1,957,191.26", "2,003,692.07"],
+        ["", "12,494,299.01", "7,832,355.68"]
+      ],
+      "scan": [1674, 2220, 200, 200],
+      "pngSha256": "2447864a995f109917e7bd5cb86195a328fa2e49020fd28817e37801fd7b0acb"
+    },
+    "637126-income": {
+      "page": 8,
+      "dpi": 160,
+      "crop": [138, 276, 1102, 268],
+      "headerRows": 2,
+      "cells": [
+        ["", "Year ended December 31", ""],
+        ["", "1944", "1943"],
+        ["Net Operating Profit before taking up the items below", "$4,857,920.23", "$5,028,102.57"],
+        ["Income from Investments", "133,525.68", "146,756.17"],
+        ["Profit on Income Funding Rights purchased for Special Fund and for Sinking Fund", "5,803.49", "6,181.37"],
+        ["Profit on Investment Securities sold", "11,503.98", "20,468.75"],
+        ["", "5,008,753.38", "5,201,508.86"]
+      ],
+      "scan": [1674, 2228, 200, 200],
+      "pngSha256": "e1d6f4f74fefd7b341bd216f0d41d954a04de968ff0fc818a0776e28f125952f"
+    },
+    "634770-income": {
+      "page": 5,
+      "dpi": 160,
+      "crop": [138, 387, 1051, 444],
+      "headerRows": 1,
+      "cells": [
+        ["", "1977", "1976"],
+        ["REVENUE", "", ""],
+        ["Oil and gas sales, net of royalties", "$612,860", "$443,281"],
+        ["EXPENSES", "", ""],
+        ["Production", "98,137", "88,756"],
+        ["General and administrative", "52,186", "43,982"],
+        ["Interest and expense on long-term debt", "9,542", "23,315"],
+        ["Depletion", "50,000", "20,953"],
+        ["Depreciation", "21,000", "13,116"],
+        ["", "230,865", "190,122"],
+        ["Earnings before income taxes and extraordinary items", "381,995", "253,159"]
+      ],
+      "scan": [1644, 2199, 200, 200],
+      "pngSha256": "099677edd8d80aa45d546a6aba88db2b93cfce428ccfdeff07c771c6dbf2f994"
+    },
+    "634770-funds": {
+      "page": 8,
+      "dpi": 160,
+      "crop": [144, 429, 1043, 404],
+      "headerRows": 1,
+      "cells": [
+        ["", "1977", "1976"],
+        ["SOURCE OF FUNDS", "", ""],
+        ["Operations", "", ""],
+        ["Earnings before extraordinary items", "$241,895", "$168,019"],
+        ["Items not involving working capital", "", ""],
+        ["Depletion", "50,000", "20,953"],
+        ["Depreciation", "21,000", "13,116"],
+        ["Amortization of debenture issue expense", "1,015", "10,417"],
+        ["Deferred income taxes", "175,000", "118,400"],
+        ["", "488,910", "330,905"],
+        ["Issue of common shares (note 4)", "85,000", "70,000"],
+        ["", "573,910", "400,905"]
+      ],
+      "scan": [1660, 2227, 200, 200],
+      "pngSha256": "29fa7f17280c741c1b58a0abb6e7477871d684966088ebb4d5b908dad3309141"
+    },
+    "630613-income": {
+      "page": 24,
+      "dpi": 160,
+      "crop": [133, 80, 1036, 504],
+      "headerRows": 2,
+      "cells": [
+        ["for the year ended December 31", "", ""],
+        ["", "1978", "1977"],
+        ["Sales", "$746,857,000", "$667,838,000"],
+        ["Costs and expenses", "", ""],
+        ["Operating costs excluding depreciation", "664,752,000", "586,516,000"],
+        ["Provision for depreciation", "30,670,000", "27,175,000"],
+        ["", "695,422,000", "613,691,000"],
+        ["Income from operations", "51,435,000", "54,147,000"],
+        ["Income from investments", "3,287,000", "1,836,000"],
+        ["Share in earnings of associated companies", "1,709,000", "1,440,000"],
+        ["Long term debt interest, discount and expense", "(7,167,000)", "(7,784,000)"],
+        ["Income before provision for income taxes", "49,264,000", "49,639,000"]
+      ],
+      "scan": [1678, 2236, 200, 200],
+      "pngSha256": "3ef43fc2dfea3ad9fd92341b45a955384e185dd245a041b475110fdeb6fa514a"
+    },
+    "630613-assets": {
+      "page": 25,
+      "dpi": 160,
+      "crop": [216, 73, 1028, 394],
+      "headerRows": 2,
+      "cells": [
+        ["at December 31", "", ""],
+        ["", "1978", "1977"],
+        ["Current Assets", "", ""],
+        ["Cash and deposits at interest", "$19,029,000", "$12,257,000"],
+        ["Accounts receivable", "", ""],
+        ["Trade and other", "119,436,000", "108,245,000"],
+        ["Affiliated companies", "1,800,000", "1,080,000"],
+        ["Inventories (Note 2)", "133,976,000", "119,400,000"],
+        ["Prepaid expenses", "2,316,000", "3,091,000"],
+        ["Total", "276,557,000", "244,073,000"]
+      ],
+      "scan": [1682, 2213, 200, 200],
+      "pngSha256": "9f9ff42aef951287e74d0edb2db7d60bf6764e6e913ad783bd94644cff8dc593"
+    },
+    "635816-income": {
+      "page": 13,
+      "dpi": 160,
+      "crop": [360, 547, 896, 329],
+      "headerRows": 2,
+      "cells": [
+        ["", "(Canadian Dollars)", ""],
+        ["", "1970", "1969"],
+        ["Sales and other revenue:", "", ""],
+        ["Gas and oil sales", "$3,890,088", "$3,504,831"],
+        ["Sulphur sales, less freight and handling charges", "1,944,585", "4,436,600"],
+        ["Interest", "157,972", "177,796"],
+        ["Other income", "31,020", "373,898"],
+        ["", "6,023,665", "8,493,125"]
+      ],
+      "scan": [1674, 2182, 200, 200],
+      "pngSha256": "321334d142af18245a5fed22b0a4492e78c307df1cdc56781544c4a8ea3c54c5"
+    },
+    "635816-funds": {
+      "page": 16,
+      "dpi": 160,
+      "crop": [349, 556, 907, 457],
+      "headerRows": 2,
+      "cells": [
+        ["", "(Canadian Dollars)", ""],
+        ["", "1970", "1969"],
+        ["SOURCE OF FUNDS:", "", ""],
+        ["Net income", "$372,203", "$2,819,252"],
+        ["Add – Depreciation, depletion, amortization and other non-cash items", "1,690,998", "1,241,729"],
+        ["Cash income from operations", "2,063,201", "4,060,981"],
+        ["Proceeds from common stock issued on exercise of warrants and employee stock options", "—", "154,621"],
+        ["Proceeds on sale of capital assets", "84,383", "279,261"],
+        ["Proceeds on sale of investments", "7,222", "—"],
+        ["Other", "—", "130,938"],
+        ["", "2,154,806", "4,625,801"]
+      ],
+      "scan": [1672, 2193, 200, 200],
+      "pngSha256": "8eb9b8d4d9521a77ce74eadc02df4b2f0e148386c01f3f67072e2d0183d7ec4a"
+    },
+    "632482-income": {
+      "page": 13,
+      "dpi": 160,
+      "crop": [411, 198, 871, 511],
+      "headerRows": 3,
+      "cells": [
+        ["Year ended February 29, 1980", "", ""],
+        ["with comparative figures for 1979", "", ""],
+        ["(Dollars in thousands)", "1980", "1979"],
+        ["Net sales (note 6)", "$302,413", "249,280"],
+        ["Costs and expenses, net:", "", ""],
+        ["Cost of sales", "249,564", "207,949"],
+        ["Selling, general and administrative expenses", "35,255", "29,369"],
+        ["Interest expense, including interest on long-term debt $1,739 (1979 – $1,874)", "3,557", "2,696"],
+        ["Interest and other income, net", "(143)", "(266)"],
+        ["Total", "288,233", "239,748"],
+        ["Earnings before income taxes", "14,180", "9,532"],
+        ["Income taxes including deferred taxes $377 (1979 – $646)", "5,625", "3,762"],
+        ["Net earnings", "8,555", "5,770"]
+      ],
+      "scan": [1686, 2217, 200, 200],
+      "pngSha256": "5fd68ad9983ca5f1b8ff223554415a3116609ee7a8398439d2c433fe40dbe2f8"
+    },
+    "632482-liabilities": {
+      "page": 15,
+      "dpi": 160,
+      "crop": [362, 287, 885, 333],
+      "headerRows": 1,
+      "cells": [
+        ["Liabilities and Shareholders’ Equity", "1980", "1979"],
+        ["Current liabilities:", "", ""],
+        ["Notes payable", "$13,671", "10,947"],
+        ["Current portion of long-term debt", "107", "271"],
+        ["Accounts payable", "17,437", "14,257"],
+        ["Accrued expenses", "3,583", "3,425"],
+        ["Income taxes", "2,550", "479"],
+        ["Total current liabilities", "37,348", "29,379"]
+      ],
+      "scan": [1632, 2225, 200, 200],
+      "pngSha256": "534e4b0f27c6060e05972d8603e4a4b803ddecd2092a243e2d82e097272d09f9"
+    },
+    "638788-assets": {
+      "page": 26,
+      "dpi": 160,
+      "crop": [67, 289, 1160, 280],
+      "headerRows": 3,
+      "cells": [
+        ["Assets", "", ""],
+        ["", "1980", "1979"],
+        ["", "", "(restated)"],
+        ["Current assets:", "", ""],
+        ["Cash and term deposits", "$285,000", "273,000"],
+        ["Accounts receivable", "5,490,000", "3,665,000"],
+        ["Inventories", "1,219,000", "423,000"],
+        ["Other", "140,000", "94,000"],
+        ["Total current assets", "7,134,000", "4,455,000"]
+      ],
+      "scan": [1630, 2194, 200, 200],
+      "pngSha256": "5aa697c709c0bfed6b9a071d8b4265271a50973ae56f843505fb97c9337677b3"
+    },
+    "638788-income": {
+      "page": 28,
+      "dpi": 160,
+      "crop": [82, 122, 1156, 414],
+      "headerRows": 5,
+      "cells": [
+        ["Consolidated Statement of Earnings", "", ""],
+        ["Year ended May 31, 1980", "", ""],
+        ["(with comparative figures for 1979)", "", ""],
+        ["", "1980", "1979"],
+        ["", "", "(restated)"],
+        ["Revenue:", "", ""],
+        ["Oil and gas", "$7,203,000", "4,356,000"],
+        ["Marketing", "13,628,000", "4,003,000"],
+        ["Drilling", "6,024,000", "3,278,000"],
+        ["Interest and other", "720,000", "188,000"],
+        ["", "27,575,000", "11,825,000"]
+      ],
+      "scan": [1656, 2181, 200, 200],
+      "pngSha256": "8ca4cf00a8e83dedb035ee1be57a77f7410893448126a298cd8c45ed1d84c373"
+    },
+    "633217-income": {
+      "page": 17,
+      "dpi": 160,
+      "crop": [147, 344, 1040, 552],
+      "headerRows": 2,
+      "cells": [
+        ["", "Year Ended December 31", ""],
+        ["", "1979", "1978"],
+        ["Net sales", "$30,579,460", "$29,725,573"],
+        ["Cost of merchandise sold including provision for depreciation and amortization of $702,289 (1978 - $602,217)", "25,063,578", "24,830,617"],
+        ["", "5,515,882", "4,894,956"],
+        ["Expenses:", "", ""],
+        ["Interest (Note 4)", "596,764", "483,395"],
+        ["Selling, general and administration", "3,754,547", "3,439,927"],
+        ["", "4,351,311", "3,923,322"],
+        ["Income before income taxes, share of net income (loss) of associated corporation and extraordinary item", "1,164,571", "971,634"]
+      ],
+      "scan": [1686, 2231, 200, 200],
+      "pngSha256": "ece039c9fb04775d946095c10ddb40194259fc802d7cd768e82d1ed650155a86"
+    },
+    "633217-assets": {
+      "page": 18,
+      "dpi": 160,
+      "crop": [160, 391, 1042, 422],
+      "headerRows": 3,
+      "cells": [
+        ["ASSETS", "", ""],
+        ["", "December 31", ""],
+        ["", "1979", "1978"],
+        ["CURRENT ASSETS:", "", ""],
+        ["Accounts receivable", "$4,389,261", "$4,217,992"],
+        ["Receivable from associated corporation", "246,331", "27,602"],
+        ["Loans to officers, directors and employees", "96,050", "66,350"],
+        ["Inventories (Note 2)", "9,280,573", "8,094,821"],
+        ["Prepaid expenses", "37,440", "49,228"],
+        ["", "14,049,655", "12,455,993"]
+      ],
+      "scan": [1692, 2248, 200, 200],
+      "pngSha256": "310a9b9ce00f5498215c192a1ea76a2bdb1642679ea04678e487ac0cb500c5e0"
+    },
+    "640267-income": {
+      "page": 8,
+      "dpi": 160,
+      "crop": [369, 320, 887, 464],
+      "headerRows": 1,
+      "cells": [
+        ["", "1979", "1978"],
+        ["Sales", "$98,547,126", "$79,436,297"],
+        ["OPERATING EXPENSES", "", ""],
+        ["Manufacturing, selling and administrative costs", "89,108,677", "76,898,692"],
+        ["Depreciation", "1,990,479", "1,830,825"],
+        ["Interest on long term debt", "663,998", "747,888"],
+        ["Other interest", "3,906,307", "2,305,353"],
+        ["", "95,669,461", "81,782,758"],
+        ["Income (loss) from operations before income taxes and other items", "2,877,665", "(2,346,461)"],
+        ["Income taxes (reduction)", "798,103", "(1,263,781)"],
+        ["Income (loss) from operations before other items", "2,079,562", "(1,082,680)"]
+      ],
+      "scan": [1686, 2204, 200, 200],
+      "pngSha256": "cc77efa2b76a16eefc75d2fd4a8e7e088ac567ee9b97379a6aab2f18a8edd98b"
+    },
+    "640267-assets": {
+      "page": 6,
+      "dpi": 160,
+      "crop": [378, 478, 886, 318],
+      "headerRows": 1,
+      "cells": [
+        ["Assets", "1979", "1978"],
+        ["CURRENT ASSETS", "", ""],
+        ["Cash", "$43,752", "$364,814"],
+        ["Accounts receivable", "16,533,668", "14,641,903"],
+        ["Income taxes recoverable", "36,247", "69,450"],
+        ["Inventories (note 2)", "30,776,126", "28,539,554"],
+        ["Prepaid expenses", "399,807", "410,092"],
+        ["", "47,789,600", "44,025,813"]
+      ],
+      "scan": [1688, 2204, 200, 200],
+      "pngSha256": "95884abfbf3960ba40fa07d708b0d9cc2bd26176085b10db771419ace3cd4fd8"
+    },
+    "633228-assets": {
+      "page": 12,
+      "dpi": 160,
+      "crop": [22, 440, 1222, 427],
+      "headerRows": 2,
+      "cells": [
+        ["Assets", "1980", "1979"],
+        ["", "$(000)", "$(000)"],
+        ["Current Assets", "", ""],
+        ["Trade accounts receivable", "86 455", "76 466"],
+        ["Government grants", "445", "2 021"],
+        ["Inventories (Note 4)", "192 182", "157 523"],
+        ["Prepaid expenses", "1 816", "781"],
+        ["Subscriptions receivable", "12 705", "42 840"],
+        ["", "293 603", "279 631"]
+      ],
+      "scan": [1634, 2393, 200, 200],
+      "pngSha256": "8d66088c28018e2f3dd32312fd0fe5030ba66ff02dd54536eb6cad00a2d6df17"
+    },
+    "633228-funds": {
+      "page": 16,
+      "dpi": 160,
+      "crop": [36, 440, 1208, 558],
+      "headerRows": 2,
+      "cells": [
+        ["", "1980", "1979"],
+        ["", "$(000)", "$(000)"],
+        ["Source of Funds", "", ""],
+        ["Subscriptions receivable", "24 772", "-"],
+        ["Proceeds from sale of property, plant and equipment", "101", "213"],
+        ["Long-term loans", "31 570", "-"],
+        ["Issue of deferred dividend shares", "", "150 000"],
+        ["", "56 443", "150 213"],
+        ["Application of Funds", "", ""],
+        ["Net loss", "56 286", "45 703"],
+        ["Items which do not use or provide funds:", "", ""],
+        ["Depreciation of property, plant and equipment", "(34 202)", "(32 266)"],
+        ["Amortization of deferred expenses and development costs", "(1 942)", "(3 624)"],
+        ["Deferred mining taxes", "(852)", "-"]
+      ],
+      "scan": [1614, 2391, 200, 200],
+      "pngSha256": "788a65b0bc2057f956f2a2a0bdd2d6216c528d7eb00515158e257e9a429e20e7"
+    },
+    "639026-assets": {
+      "page": 6,
+      "dpi": 160,
+      "crop": [462, 184, 862, 378],
+      "headerRows": 1,
+      "cells": [
+        ["ASSETS (September 30)", "1980", "1979"],
+        ["CURRENT ASSETS:", "", ""],
+        ["Cash", "$15,000", "$12,000"],
+        ["Accounts receivable, less allowance for doubtful accounts of $646,000 (1979 — $421,000)", "11,490,000", "11,742,000"],
+        ["Income taxes recoverable", "—", "1,052,000"],
+        ["Inventories —", "", ""],
+        ["Raw materials and packing supplies", "10,863,000", "13,309,000"],
+        ["Finished products", "6,348,000", "6,569,000"],
+        ["Prepaid expenses", "509,000", "786,000"],
+        ["", "29,225,000", "33,470,000"]
+      ],
+      "scan": [1710, 2264, 200, 200],
+      "pngSha256": "c91c6f093de56040e3bbd35a6e5124f5cbcc5817e3a58c538d913f5452f5a728"
+    },
+    "639026-expenses": {
+      "page": 8,
+      "dpi": 160,
+      "crop": [460, 291, 860, 288],
+      "headerRows": 0,
+      "cells": [
+        ["EXPENSES:", "", ""],
+        ["Cost of products sold", "200,186,000", "196,093,000"],
+        ["Selling, general and administrative", "32,504,000", "25,094,000"],
+        ["Depreciation", "2,376,000", "1,721,000"],
+        ["Interest on long-term debt", "1,182,000", "178,000"],
+        ["Other interest", "1,509,000", "308,000"],
+        ["Loss on foreign exchange", "161,000", "84,000"],
+        ["", "237,918,000", "223,478,000"],
+        ["Less: Capitalized interest", "1,343,000", "—"],
+        ["", "236,575,000", "223,478,000"]
+      ],
+      "scan": [1710, 2262, 200, 200],
+      "pngSha256": "dd7ad6ce7868dd68278244ac8cfd3f4994c8497a521c4aea74c570d951750e02"
+    },
+    "637114-securities": {
+      "page": 36,
+      "dpi": 160,
+      "crop": [169, 693, 740, 503],
+      "headerRows": 4,
+      "cells": [
+        ["2. SECURITIES", "", "", "", ""],
+        ["", "1980", "", "1979", ""],
+        ["", "Stated", "Market", "Stated", "Market"],
+        ["", "Value", "Value", "Value", "Value"],
+        ["Government of Canada bonds & treasury bills", "$41,936,000", "$36,651,000", "$39,572,000", "$33,856,000"],
+        ["Provincial or provincially-guaranteed bonds", "141,401,000", "131,613,000", "24,655,000", "20,722,000"],
+        ["Chartered bank notes", "106,463,000", "104,230,000", "244,723,000", "244,405,000"],
+        ["Mortgages", "60,599,000", "59,847,000", "13,320,000", "12,625,000"],
+        ["Corporate debentures and notes", "182,665,000", "179,799,000", "76,461,000", "74,291,000"],
+        ["", "533,064,000", "512,140,000", "398,731,000", "385,899,000"],
+        ["Corporate stocks", "1,040,000", "923,000", "527,000", "461,000"],
+        ["Total", "$534,104,000", "$513,063,000", "$399,258,000", "$386,360,000"]
+      ],
+      "scan": [2234, 1709, 200, 200],
+      "pngSha256": "45edda9c4866b12ff0ec5563fc2ae69c05989a9e624af52d5bc0628734237177"
+    },
+    "637114-loans": {
+      "page": 37,
+      "dpi": 160,
+      "crop": [56, 180, 728, 238],
+      "headerRows": 2,
+      "cells": [
+        ["3. LOANS", "", ""],
+        ["", "1980", "1979"],
+        ["Members – secured by floating charge debentures or assignments of book debts", "$154,553,000", "$122,869,000"],
+        ["Canadian Cooperative Leasing Services – secured by assignment of book debts", "28,875,000", "10,993,000"],
+        ["Employees – secured by mortgage on real property or promissory note", "—", "223,000"],
+        ["Total", "$183,428,000", "$134,085,000"]
+      ],
+      "scan": [2238, 1709, 200, 200],
+      "pngSha256": "4ce059b69d1a4aac31ef89d0e01290b6be5c31e834c0254e7a4ccc2a90a96942"
+    },
+    "637422-assets": {
+      "page": 14,
+      "dpi": 160,
+      "crop": [67, 616, 1097, 271],
+      "headerRows": 3,
+      "cells": [
+        ["ASSETS", "", ""],
+        ["", "1977", "1976"],
+        ["", "$", "$"],
+        ["Current Assets", "", ""],
+        ["Cash and term deposits", "2,869,101", "2,706,188"],
+        ["Accounts receivable - clients", "1,452,203", "1,399,494"],
+        ["Sundry accounts receivable (note 2)", "291,162", "179,725"],
+        ["Income taxes recoverable", "66,679", "49,586"],
+        ["Prepaid expenses and deferred costs", "396,691", "443,236"],
+        ["", "5,075,836", "4,778,229"]
+      ],
+      "scan": [1646, 2337, 200, 200],
+      "pngSha256": "ce25b3db09340d63e20d52b1000c1d028bf89f26f8351c5d5ec789a43c0e13f3"
+    },
+    "637422-income": {
+      "page": 15,
+      "dpi": 160,
+      "crop": [71, 164, 1096, 329],
+      "headerRows": 2,
+      "cells": [
+        ["CONSOLIDATED STATEMENT OF EARNINGS", "1977", "1976"],
+        ["FOR THE YEAR ENDED JUNE 30, 1977", "$", "$"],
+        ["Gross Revenue from Operations", "16,156,848", "14,214,087"],
+        ["Expenses (Other Income)", "", ""],
+        ["Operating, selling and administration", "13,716,871", "11,667,466"],
+        ["Amortization of goodwill", "53,105", "36,288"],
+        ["Depreciation and amortization", "227,664", "181,786"],
+        ["Foreign exchange (gains) losses", "(286,340)", "191,702"],
+        ["Investment income", "(378,554)", "(199,597)"],
+        ["", "13,332,746", "11,877,645"],
+        ["", "2,824,102", "2,336,442"]
+      ],
+      "scan": [1660, 2335, 200, 200],
+      "pngSha256": "d4ba42342f32b9c6693fe81a1ffaff4f681eb52c15d88d495c4b7219dc026b09"
+    },
+    "633204-income": {
+      "page": 9,
+      "dpi": 160,
+      "crop": [98, 291, 1144, 305],
+      "headerRows": 1,
+      "cells": [
+        ["", "1980", "1979"],
+        ["Revenue:", "", ""],
+        ["Land and revenue producing property sales", "$15,191,420", "$4,107,837"],
+        ["Lumber and building products", "4,569,710", "4,995,529"],
+        ["Feed sales and income from investments", "4,166,924", "4,860,064"],
+        ["Rental", "6,253,628", "6,147,196"],
+        ["Real estate agency", "5,488,177", "4,272,196"],
+        ["", "$35,669,859", "$24,382,822"]
+      ],
+      "scan": [1656, 2189, 200, 200],
+      "pngSha256": "0cf19a024f1c968233ac2b2c67232bf50f9e313420b0384a45793ca6b76106dc"
+    },
+    "633204-funds": {
+      "page": 10,
+      "dpi": 160,
+      "crop": [82, 300, 1162, 380],
+      "headerRows": 1,
+      "cells": [
+        ["", "1980", "1979"],
+        ["Source of Funds:", "", ""],
+        ["Operations:", "", ""],
+        ["Net earnings for the year", "$2,039,168", "$848,555"],
+        ["Items not requiring an outlay of funds", "2,470,692", "1,277,113"],
+        ["", "$4,509,860", "$2,125,668"],
+        ["Decrease (increase) in revenue producing properties, net of mortgages thereon", "710,934", "(1,249,544)"],
+        ["Increase in income taxes payable", "7,280", "1,061"],
+        ["Increase (decrease) in accounts payable and accrued liabilities", "1,076,117", "(187,573)"],
+        ["", "$6,304,191", "$689,612"]
+      ],
+      "scan": [1652, 2200, 200, 200],
+      "pngSha256": "ddec932f5d4bdccfcd56b31a0ff6af99285560673a9f21018b8207d91c838c6c"
+    },
+    "631064-income": {
+      "page": 18,
+      "dpi": 160,
+      "crop": [113, 264, 1011, 565],
+      "headerRows": 4,
+      "cells": [
+        ["Consolidated Statement of Income", "", ""],
+        ["Year Ended December 31, 1980", "", ""],
+        ["(with comparative figures for the period from incorporation on July 16, 1979 to December 31, 1979)", "", ""],
+        ["", "1980", "1979"],
+        ["REVENUE", "", ""],
+        ["Gas sales", "$120,912", "$78,359"],
+        ["Interest", "622,481", "26,898"],
+        ["Management fees", "603,480", "—"],
+        ["", "1,346,873", "105,257"],
+        ["EXPENSES", "", ""],
+        ["Depreciation and depletion", "177,002", "2,761"],
+        ["General and administrative", "637,331", "90,547"],
+        ["Operating", "62,470", "11,794"],
+        ["", "876,803", "105,102"],
+        ["Income for the period before deferred income taxes and extraordinary item", "470,070", "155"]
+      ],
+      "scan": [1690, 2235, 200, 200],
+      "pngSha256": "1f72f0da154d0c60cfbd0b659a2d7f73d347628ab1c5a6dcaabdfc6f0222dd8d"
+    },
+    "631064-funds": {
+      "page": 19,
+      "dpi": 160,
+      "crop": [196, 124, 1020, 543],
+      "headerRows": 4,
+      "cells": [
+        ["Consolidated Statement of Changes in Financial Position", "", ""],
+        ["Year Ended December 31, 1980", "", ""],
+        ["(with comparative figures for the period from incorporation on July 16, 1979 to December 31, 1979)", "", ""],
+        ["", "1980", "1979"],
+        ["SOURCE OF FUNDS", "", ""],
+        ["Operations -", "", ""],
+        ["Income for the period before extraordinary item", "$295,576", "$155"],
+        ["Add items not requiring an outlay of funds -", "", ""],
+        ["Depreciation and depletion", "177,002", "2,761"],
+        ["Deferred income taxes", "174,494", "—"],
+        ["Funds from operations", "647,072", "2,916"],
+        ["Issue of common shares", "3,664,000", "15,121,593"],
+        ["Deferred revenue", "—", "15,474"],
+        ["", "4,311,072", "15,139,983"]
+      ],
+      "scan": [1644, 2227, 200, 200],
+      "pngSha256": "c33c372db12ab143213db43b6d51e58574388aaa2949fd2534b21a4230ebe59f"
+    },
+    "633576-assets": {
+      "page": 6,
+      "dpi": 160,
+      "crop": [316, 256, 911, 386],
+      "headerRows": 3,
+      "cells": [
+        ["Consolidated Balance Sheet as at December 31, 1979", "", ""],
+        ["ASSETS", "1979", "1978"],
+        ["", "($ 000)", "($ 000)"],
+        ["CURRENT ASSETS", "", ""],
+        ["Cash and short-term deposits", "$1 849", "$1 688"],
+        ["Accounts and notes receivable", "41 054", "18 183"],
+        ["Income taxes recoverable", "-", "510"],
+        ["Deferred income taxes", "224", "-"],
+        ["Inventories (note 3)", "48 753", "16 290"],
+        ["Prepaid expenses", "655", "406"],
+        ["Land, building and equipment held for resale", "1 128", "645"],
+        ["", "93 663", "37 722"]
+      ],
+      "scan": [1674, 2268, 200, 200],
+      "pngSha256": "37b735e6c322d34ea15f08605a55982578a9673a6becb418d2483c45e8fa9a8b"
+    },
+    "633576-funds": {
+      "page": 10,
+      "dpi": 160,
+      "crop": [327, 256, 895, 497],
+      "headerRows": 4,
+      "cells": [
+        ["Consolidated Statement of Changes in Financial Position", "", ""],
+        ["for the year ended December 31, 1979", "", ""],
+        ["WORKING CAPITAL PROVIDED", "1979", "1978"],
+        ["", "($ 000)", "($ 000)"],
+        ["Earnings (loss) before minority interests and extraordinary items", "$1 175", "$(828)"],
+        ["Non-cash items:", "", ""],
+        ["Depreciation and amortization", "2 986", "2 590"],
+        ["Deferred income taxes", "105", "(664)"],
+        ["Deferred charges", "(12)", "(104)"],
+        ["Gain on disposal of fixed assets and investments", "(168)", "(690)"],
+        ["Decrease of non-current portion of product warranties", "(488)", "-"],
+        ["Decrease in non-current portion of unearned service contract income", "(246)", "-"],
+        ["Provided from operations", "3 352", "304"]
+      ],
+      "scan": [1672, 2251, 200, 200],
+      "pngSha256": "f20ba8d32f211a82caa1870479dd787c3aefd97c0312f485bcb29436beb6f8f9"
+    },
+    "632953-assets": {
+      "page": 14,
+      "dpi": 160,
+      "crop": [62, 193, 1182, 465],
+      "headerRows": 4,
+      "cells": [
+        ["As at December 31, 1980", "", ""],
+        ["(with comparative figures for 1979)", "", ""],
+        ["", "(Thousands of dollars)", ""],
+        ["", "1980", "1979"],
+        ["ASSETS", "", ""],
+        ["Current", "", ""],
+        ["Accounts receivable", "", ""],
+        ["Trade", "$15,720", "$13,984"],
+        ["Other", "14", "307"],
+        ["Inventories (Note 1)", "10,458", "12,021"],
+        ["Notes receivable (Note 2)", "460", "185"],
+        ["Prepaid expenses", "407", "308"],
+        ["Income taxes recoverable", "16", "—"],
+        ["Deferred income taxes", "246", "85"],
+        ["Total current assets", "27,321", "26,890"]
+      ],
+      "scan": [1654, 2226, 200, 200],
+      "pngSha256": "e8afd276842598f290065cb43a6ca3982bd6cefedd1d8a359cd7a0289be29ba0"
+    },
+    "632953-income": {
+      "page": 16,
+      "dpi": 160,
+      "crop": [76, 198, 1180, 449],
+      "headerRows": 4,
+      "cells": [
+        ["For the Year Ended December 31, 1980", "", ""],
+        ["(with comparative figures for 1979)", "", ""],
+        ["", "(Thousands of dollars)", ""],
+        ["", "1980", "1979"],
+        ["Sales", "$75,059", "$68,071"],
+        ["Costs and expenses", "", ""],
+        ["Cost of products sold and services rendered", "58,790", "54,470"],
+        ["Selling, general and administrative", "9,121", "7,394"],
+        ["Interest on long-term debt", "943", "1,041"],
+        ["Other interest", "735", "535"],
+        ["", "69,589", "63,440"],
+        ["", "5,470", "4,631"],
+        ["Other income", "198", "297"],
+        ["Earnings for the year before provision for income taxes", "5,668", "4,928"]
+      ],
+      "scan": [1666, 2229, 200, 200],
+      "pngSha256": "78d201683e3007161bb43b9995cf7d3c547293a0ba793fa42cd385d2ed200631"
+    },
+    "630592-assets": {
+      "page": 12,
+      "dpi": 160,
+      "crop": [33, 176, 800, 228],
+      "headerRows": 1,
+      "cells": [
+        ["Assets", "1979", "1978"],
+        ["Investments at market value (average cost — 1979 — $56,917,357, 1978 — $64,037,797)", "$98,063,659", "$98,379,589"],
+        ["Cash on deposit, demand", "12,296,794", "10,137,570"],
+        ["Interest accrued and dividends receivable", "823,108", "816,100"],
+        ["Receivable in respect of securities sold", "—", "607,999"],
+        ["Due by subscriber to capital stock", "21,485", "21,305"],
+        ["Total assets", "111,205,046", "109,962,563"]
+      ],
+      "scan": [1136, 1729, 200, 200],
+      "pngSha256": "4716a2333b200f463a554859d2d2257c19ab40ecb857aadac21c8ab2a0e4357c"
+    },
+    "630592-income": {
+      "page": 13,
+      "dpi": 160,
+      "crop": [91, 182, 785, 129],
+      "headerRows": 1,
+      "cells": [
+        ["Income", "1979", "1978"],
+        ["Dividends", "$5,083,866", "$5,222,933"],
+        ["Interest on cash deposits", "1,486,594", "946,366"],
+        ["Bond interest", "121,914", "108,800"],
+        ["", "6,692,374", "6,278,099"]
+      ],
+      "scan": [1136, 1713, 200, 200],
+      "pngSha256": "349e8b171fb5fa250ed254d32fab4eaf0bf83d2880e2a40abf01f4c4309603f1"
+    },
+    "639484-assets": {
+      "page": 6,
+      "dpi": 160,
+      "crop": [104, 191, 1194, 349],
+      "headerRows": 2,
+      "cells": [
+        ["(000’s omitted)", "", ""],
+        ["", "August 31, 1979", "August 31, 1978"],
+        ["Assets", "", ""],
+        ["Current assets", "", ""],
+        ["Cash", "$3,403", "$78"],
+        ["Accounts receivable", "562", "448"],
+        ["Merchandise (note 1(b))", "61,373", "49,913"],
+        ["Prepaid expenses", "527", "704"],
+        ["Total current assets", "65,865", "51,143"]
+      ],
+      "scan": [1690, 2231, 200, 200],
+      "pngSha256": "10d5f4fd39ce274a472f9f24ba4d387dc1ed15ea28bcfb6f455b4988a526302f"
+    },
+    "639484-income": {
+      "page": 8,
+      "dpi": 160,
+      "crop": [104, 196, 1198, 493],
+      "headerRows": 3,
+      "cells": [
+        ["Consolidated statement of income", "", ""],
+        ["(000’s omitted)", "", ""],
+        ["Year ended August 31", "1979", "1978"],
+        ["Sales", "$104,838", "$85,268"],
+        ["Deduct:", "", ""],
+        ["Cost of merchandise sold and all other expenses except those listed below", "84,976", "71,724"],
+        ["Depreciation and amortization", "3,202", "2,320"],
+        ["Interest on long-term debt", "1,765", "671"],
+        ["Interest on bank indebtedness", "833", "928"],
+        ["", "90,776", "75,643"],
+        ["Income before provision for income taxes and minority interest", "14,062", "9,625"],
+        ["Provision for income taxes", "6,500", "4,326"],
+        ["Income for the year before minority interest", "7,562", "5,299"]
+      ],
+      "scan": [1690, 2247, 200, 200],
+      "pngSha256": "f7faa1278f0e96d5470cb5d004ebfc74b0f2ca27f804677f85cbe4386e4f2cec"
+    },
+    "635827-income": {
+      "page": 11,
+      "dpi": 160,
+      "crop": [153, 264, 1038, 423],
+      "headerRows": 3,
+      "cells": [
+        ["STATEMENT OF EARNINGS", "", ""],
+        ["FOR THE YEAR ENDED JUNE 30, 1973", "", ""],
+        ["", "1973", "1972"],
+        ["REVENUE", "", ""],
+        ["Sale of gas and oil production, net of royalty $294,967 (1972—$119,740)", "$1,818,863", "$859,415"],
+        ["Interest", "119,805", "—"],
+        ["Other", "16,356", "5,445"],
+        ["", "1,955,024", "864,860"]
+      ],
+      "scan": [1674, 2189, 200, 200],
+      "pngSha256": "5140ffe77101b24221cffba8d87bb6228eaf8c8746d65a59e155becbdee4e881"
+    },
+    "635827-assets": {
+      "page": 12,
+      "dpi": 160,
+      "crop": [158, 447, 1022, 344],
+      "headerRows": 2,
+      "cells": [
+        ["ASSETS", "", ""],
+        ["", "1973", "1972"],
+        ["CURRENT ASSETS", "", ""],
+        ["Cash", "$51,209", "$40,866"],
+        ["Short term bank deposit receipts", "4,275,000", "—"],
+        ["Accounts receivable", "440,466", "329,238"],
+        ["", "4,766,675", "370,104"]
+      ],
+      "scan": [1672, 2186, 200, 200],
+      "pngSha256": "9c8422b900985d4a247cdd9fe5d2eefad598c14390d25c9d960cd5bf14212a57"
+    },
+    "634140-assets": {
+      "page": 4,
+      "dpi": 160,
+      "crop": [264, 362, 958, 549],
+      "headerRows": 1,
+      "cells": [
+        ["Assets", "1980", "1979"],
+        ["Current assets", "", ""],
+        ["Short-term notes", "$4,500", "$4,500"],
+        ["Accounts receivable (note 2)", "12,942", "10,321"],
+        ["", "17,442", "14,821"],
+        ["Inventories (note 2)—", "", ""],
+        ["Finished products", "25,025", "24,281"],
+        ["Materials and work in process", "15,581", "16,695"],
+        ["", "40,606", "40,976"],
+        ["Deferred taxes and prepaid expenses", "1,471", "976"],
+        ["Total current assets", "59,519", "56,773"]
+      ],
+      "scan": [1716, 2255, 200, 200],
+      "pngSha256": "44ba754963ffd9d610cd1b69472e8795267222697f55db46f8f370da3a746c04"
+    },
+    "634140-income": {
+      "page": 6,
+      "dpi": 160,
+      "crop": [264, 289, 963, 647],
+      "headerRows": 2,
+      "cells": [
+        ["For the year ended December 31, 1980 (with comparative figures for 1979) (000’s)", "", ""],
+        ["", "1980", "1979"],
+        ["Sales", "$173,348", "$154,527"],
+        ["Earnings on operations before the undernoted", "$7,203", "$10,433"],
+        ["Less:", "", ""],
+        ["Depreciation and amortization", "2,518", "2,439"],
+        ["Interest on long-term debt", "1,320", "1,320"],
+        ["Other interest expense", "424", "446"],
+        ["Interest income", "(184)", "(221)"],
+        ["", "4,078", "3,984"],
+        ["Earnings before income taxes", "3,125", "6,449"],
+        ["Income taxes", "912", "2,324"]
+      ],
+      "scan": [1714, 2249, 200, 200],
+      "pngSha256": "12204550bf2848d7eea4ea05e9d8a7ac0766a10ca81a597a553023e120f1df04"
+    },
+    "638626-income": {
+      "page": 3,
+      "dpi": 160,
+      "crop": [116, 280, 1086, 140],
+      "headerRows": 2,
+      "cells": [
+        ["INCOME AND EXPENSES", "Year ended April 30", ""],
+        ["INCOME FROM INVESTMENTS:", "1970", "1969"],
+        ["Dividends", "$493,743", "$499,340"],
+        ["Interest", "112,095", "42,884"],
+        ["", "605,838", "542,224"]
+      ],
+      "scan": [1706, 2221, 200, 200],
+      "pngSha256": "fbd2bf577fc6961df4923ea34fe1b34076caecea01ab556dfb47a6f9964d1b33"
+    },
+    "638626-history": {
+      "page": 4,
+      "dpi": 160,
+      "crop": [131, 489, 1476, 322],
+      "headerRows": 1,
+      "cells": [
+        ["", "1970", "1969", "1964", "1959", "1954", "1949", "1944", "1939", "1934", "1929"],
+        ["Gross Income", "$605,838", "$542,224", "$447,488", "$454,635", "$243,473", "$197,240", "$130,440", "$105,193", "$60,120", "$131,482"],
+        ["Net Income", "420,112", "359,429", "250,324", "256,261", "203,317", "174,912", "112,641", "88,672", "49,881", "114,288"],
+        ["CAPITALIZATION", "", "", "", "", "", "", "", "", "", ""],
+        ["Funded Debt due April 1, 1970", "", "$1,923,500", "$2,863,000", "$2,963,500", "", "", "", "", "", ""],
+        ["Preferred Shares (a) 5% Cum. Par Val. $100", "$1,000,000", "1,000,000", "1,000,000", "1,000,000", "$1,000,000", "$1,056,300", "$1,249,500", "$1,295,000", "$1,400,000", "$1,500,000"],
+        ["Common Shares N.P.V. amount contributed", "1,120,000", "1,120,000", "1,120,000", "1,120,000", "1,000,000", "1,000,000", "1,000,000", "1,000,000", "1,000,000", "1,000,000"],
+        ["", "$2,120,000", "$4,043,500", "$4,983,000", "$5,083,500", "$2,000,000", "$2,056,300", "$2,249,500", "$2,295,000", "$2,400,000", "$2,500,000"]
+      ],
+      "scan": [2226, 1704, 200, 200],
+      "pngSha256": "c367924270007337bd56090e20d01bfc7c29dc0bc36c9f59309de9f47b494cbb"
+    }
+  },
+  "lockSha256": "a52ca219df5d313625228a122e806f55f874f174070f034b2b1e6a45c8386ce7"
+}

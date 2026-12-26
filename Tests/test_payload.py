@@ -177,6 +177,31 @@ class PayloadTests(unittest.TestCase):
         self.assertEqual(payload(money,"italian")["values"][2][1],-3.5)
         self.assertNotIn("groupingReview",payload([row+[""] for row in money],redacted=[["1:3"]])["reports"][0])
 
+    def test_annual_currency_repairs_retain_sign_review_and_explicit_modes(self):
+        first = [["","2025","2024"],["Balance","$ (2,500) $","(5,250)"]]
+        second = [["","2025","2024"],["Purchases","$ 2,500.10 $","5,250.10"]]
+        cells = first+[["","",""]]+second
+        data = payload(cells,blockHeights=[2,2])
+        self.assertEqual(data["values"][1][1:],[-2500,"(5,250)"])
+        self.assertEqual(data["values"][4][1:],[2500.1,5250.1])
+        self.assertEqual([report["groupingReview"] for report in data["reports"]],[[[1,1]],[[1,1]]])
+        for mode in ("us","italian","text"):
+            self.assertEqual(payload(first,mode)["values"][1][1],first[1][1])
+        self.assertEqual(payload(first,redacted=[["0:0"]])["values"][1][1],first[1][1])
+
+    def test_reconciled_periods_keep_scale_warnings_and_the_original_units(self):
+        rows = [["In thousands","July 15, 2025","July 15, 2024","July 15, 2023"],
+                ["North","$1,860","$3,310","$2,190"],["South","2,165","1,720","5,070"],
+                ["West","(1,225)","(1,180)","900"],["Subtotal","2,800","3,850","8.160"]]
+        data = payload(rows)
+        report, = data["reports"]
+        self.assertEqual(data["values"][-1][1:],[2800,3850,"8.160"])
+        self.assertEqual(data["values"][-2][1:3],[-1225,-1180])
+        self.assertIn([4,3],report["scaleRisk"])
+        self.assertIn([4,2],report["scaleRisk"])
+        self.assertEqual(report["groupingReview"],[[r,c] for r in range(1,5) for c in (1,2)])
+        self.assertFalse(report.get("groupedUS") or report.get("balanced"))
+
     def test_grouped_product_totals_do_not_set_a_column_convention(self):
         rows = [["Metric","Copper","Steel"],["Units sold","4,000","7,100"],
                 ["Sales price","$13.50","$18.75"],["Machine-hours (total)","8,250","9,650"],

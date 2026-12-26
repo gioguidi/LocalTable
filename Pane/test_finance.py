@@ -904,6 +904,41 @@ class StatementFormatTests(unittest.TestCase):
             self.assertNotIn("groupingReview",hints([["007","",""]]+rows,None))
             self.assertNotIn("groupingReview",hints([row[:2] for row in rows],None))
 
+    def test_scaled_subtotals_need_two_independent_exact_periods(self):
+        rows = [["(Thousands of dollars)","",""],["","2025","2024"],
+                ["West","1,860","3,310"],["East","2,165","1,720"],
+                ["South","(1,225)","(1,180)"],["Total","2,800","3,850"]]
+        points = [[r,c] for r in range(2,6) for c in (1,2)]
+        self.assertEqual(hints(rows,None)["groupingReview"],{0:points})
+        for r,c,value in [(0,0,"Thousands"),(0,0,"Dollars per share in thousands"),(1,1,"2024"),
+                          (2,1,"€1,860"),(2,0,"Unit price"),(2,1,"1.860"),(2,1,"01,860"),
+                          (3,1,"2,165%"),(3,0,"SKU"),(4,2,"1,180"),(5,2,"3,851"),(5,1,"")]:
+            changed = [row[:] for row in rows]
+            changed[r][c] = value
+            self.assertNotIn("groupingReview",hints(changed,None),value)
+        self.assertNotIn("groupingReview",hints(rows,None,[["1:0"]]))
+
+    def test_damaged_period_cannot_supply_a_subtotal_or_inherit_its_neighbours(self):
+        rows = [["In thousands","July 15, 2025","July 15, 2024","July 15, 2023"],
+                ["North","$1,860","$3,310","$2,190"],["South","2,165","1,720","5,070"],
+                ["West","(1,225)","(1,180)","900"],["Subtotal","2,800","3,850","8.160"]]
+        inferred = hints(rows,None)
+        self.assertEqual(inferred["groupingReview"],{0:[[r,c] for r in range(1,5) for c in (1,2)]})
+        self.assertEqual(inferred["rowModes"][4][3],"text")
+        rows[3][2] = "(1,181)"
+        self.assertNotIn("groupingReview",hints(rows,None))
+
+    def test_trailing_currency_mark_requires_adjacent_consistent_period_and_unit(self):
+        rows = [["","2025","2024"],["Balance","$ (2,500) $","(5,250)"]]
+        self.assertEqual(hints(rows,None)["groupingReview"],{0:[[1,1]]})
+        for r,c,value in [(0,1,"2024"),(0,2,"Balance"),(0,0,"Unit price"),(1,0,"ID"),
+                          (1,0,"Yield"),(1,1,"$ (02,500) $"),(1,1,"$ (2,500 $"),
+                          (1,1,"$ (2,500) €"),(1,1,"$ (2.500) $"),(1,1,"$ 2 50 $"),
+                          (1,2,""),(1,2,"$ 5,250"),(1,2,"5,25"),(1,2,"2.510"),(1,2,"120")]:
+            changed = [row[:] for row in rows]
+            changed[r][c] = value
+            self.assertNotIn("groupingReview",hints(changed,None),value)
+
     def test_horizontal_checks_keep_rounding_and_conflicts_separate(self):
         rows = [["Region","West","East","Total"],["A",20,30,50],["B",30,20,51],
                 ["C",10,30,45],["D","",20,20]]

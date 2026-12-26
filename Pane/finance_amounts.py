@@ -266,6 +266,13 @@ def _grid_spaces(rows):
     return points
 
 
+def _review_text(raw):
+    """Preserve the printed sign and amount while preparing the reviewed reading."""
+    if raw.startswith("$") and raw.endswith(" $"):
+        return raw[:-2]
+    return _compact_decimal(raw)
+
+
 def conversion_cells(rows, inferred):
     """Prepare a separate parse candidate, preserving the original in the preview."""
     if not inferred.get("groupingReview"):
@@ -273,5 +280,5 @@ def conversion_cells(rows, inferred):
     result = [row[:] for row in rows]
     for start,points in inferred["groupingReview"].items():
         for r,c in points:
-            result[start+r][c] = _compact_decimal(rows[start+r][c])
+            result[start+r][c] = _review_text(rows[start+r][c])
     return result

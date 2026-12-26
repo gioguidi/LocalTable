@@ -74,19 +74,19 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 
 ## Accuracy and speed
 
-**This branch contains the 2.9.0 candidate. Homebrew installs 2.6.1.** On the same 200 new public tables, the candidate put 117 more numbers in the right cell. Most of the gain came from scanned annual reports. The improvement of 3.88 percentage points fell short of the eight points required for release.
+**Homebrew installs 2.6.1. This branch is the 3.10.0 candidate.** On 160 new public tables, 3.10 placed 133 more numbers correctly than 2.6.1. Most of the gain came from scanned annual reports. The gain of 5.70 percentage points fell short of the eight points required for release. The previous candidate, 2.9, placed one more number correctly than 3.10.
 
-| First pass on 3,015 printed amounts | 2.6.1 | Revised 2.8 | 2.9 |
+| First pass on 2,332 printed amounts | 2.6.1 | 2.9 | 3.10 |
 | --- | ---: | ---: | ---: |
-| Correct Excel number in the right cell | 62.8% | 63.7% | **66.6%** |
-| Tables with every figure in place and the right dimensions | 71/200 | 76/200 | **82/200** |
-| Unmarked errors at expected numeric positions | 271 | 268 | **233** |
-| Correct numbers flagged for review | 32.2% | 32.4% | 33.0% |
-| Median scan time on a warmed M1 Pro | 1.67 s | 1.65 s | 1.70 s |
+| Correct Excel number in the right cell | 59.3% | 65.1% | 65.0% |
+| Tables with every figure in place and the right dimensions | 63/160 | 77/160 | 76/160 |
+| Wrong numbers without a warning at expected positions | 202 | 129 | 129 |
+| Correct numbers flagged for review | 33.6% | 32.3% | 32.1% |
+| Median scan time on a warmed M1 Pro | 1.67 s | 1.68 s | 1.70 s |
 
-**Check the headings and row count first.** Of the 233 unmarked errors at expected numeric positions in 2.9, 224 occurred in tables with the wrong dimensions. Another 112 unmarked numbers appeared where no amount was expected. Only one table qualified for simulated auto-insert.
+**Check the first and last amounts under each year.** In 3.10, tables with the wrong dimensions accounted for 120 of 129 unmarked errors at expected positions. Another 98 unmarked numbers appeared where no amount was expected. If a column has shifted, try a tighter crop that includes the headings.
 
-[Results by source and limitations](docs/ACCURACY-2.9.md) · [Per-table scores](docs/ACCURACY-2.9.csv) · [Stable release validation](docs/VALIDATION.md)
+[Results by source and limitations](docs/ACCURACY-3.10.md) · [Per-table scores](docs/ACCURACY-3.10.csv) · [Stable release validation](docs/VALIDATION.md)
 
 ## What stays local
 

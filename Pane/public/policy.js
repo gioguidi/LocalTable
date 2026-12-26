@@ -426,7 +426,8 @@ function resolveGridlines(t,data,offset,grouped,excluded) {
     }
     // Retain isolated strokes, single-digit identifiers, and any retry
     // with a history of different printed digits, signs, or units.
-    if (lines.has(f) && (d.targetedRetry || /^\|\S|\S\|$/.test(second))) {
+    const attached=/^\|\S|\S\|$/.test(second);
+    if (lines.has(f) && (d.targetedRetry || attached)) {
       if (t.checkStatus!=="complete" || /^\d$/.test(chosen) ||
           (second.startsWith("|") && (left.get(c)||0)<=Number(second.startsWith("| "))) ||
           (second.endsWith("|") && (right.get(c)||0)<=Number(second.endsWith(" |")))) continue;
@@ -435,8 +436,14 @@ function resolveGridlines(t,data,offset,grouped,excluded) {
       decimal.set(c,t.cells.some((row,i)=>i && /^\d+\.\d{1,2}$/.test(row[c]) &&
         t.checks[i]?.[c]===row[c] && !t.decisions[coordinate(i,c)] && !excluded.has(coordinate(i,c)) &&
         data.percent?.[i+offset]?.[c]===false && data.values?.[i+offset]?.[c]===Number(row[c])));
+    // Two further crops must repeat the whole amount beside a separate line.
+    // A single separator before three digits still needs independent context.
+    const rechecked=lines.has(f) && !attached && !d.targetedRetry &&
+      t.checkStatus==="complete" && d.cropRepeat===chosen;
+    const thousands=rechecked && chosen.indexOf(",")!==chosen.lastIndexOf(",");
+    const precise=rechecked && /\.\d{4,6}$/.test(chosen);
     if (!gridlineAmount(chosen,data.values?.[r+offset]?.[c],data.percent?.[r+offset]?.[c],
-        grouped.has(key),decimal.get(c))) continue;
+        grouped.has(key) || thousands,decimal.get(c) || precise)) continue;
     f.gridline=true;
     f.resolution=lines.has(f) ?
       "Two readers confirm this amount. The crop differs only by a vertical line at the cell edge." :
