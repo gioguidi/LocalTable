@@ -10,6 +10,7 @@ from statistics import median
 from PIL import Image
 
 import fast_layout
+import finance_amounts
 
 _YEAR = re.compile(r"(?:19|20)[0-9]{2}[*†]?")
 _SCALE = re.compile(r"\(?(?:in )?(?:thousands?|millions?|billions?)\b[^()]*\)?", re.I)
@@ -180,7 +181,7 @@ def _trim_leaders(image,rows,bounds):
             bounds[i][0][2] = cut
 
 
-def _empty_value_region(image, previous, height, hyphen, *, annual=False):
+def _empty_value_region(image, previous, height, hyphen, *, annual=False, section=False):
     """A missed digit on the preceding line must not disappear into a label."""
     _,top,left,bottom = previous[0]
     if fast_layout.redacted(image,[left,top,image.width,bottom]):
@@ -188,6 +189,11 @@ def _empty_value_region(image, previous, height, hyphen, *, annual=False):
     strip = image.crop((left,top,image.width,bottom)).point(lambda p: int(p<140))
     rect = strip.getbbox()
     if not rect:
+        return True
+    # An underlined year can leave a thin rule on the upper edge
+    # of the following section. A separate mark or a short minus is not a rule.
+    if (section and rect[1] == 0 and rect[3] <= max(1, .1*height)
+            and sum(strip.getprojection()[0]) > strip.width/2):
         return True
     # A crop can start on the last pixel or two of the preceding line.
     # Require every tiny fragment to continue directly from above. A
@@ -454,6 +460,43 @@ def _shared_caption(rows, boxes, lines):
     return [unit, title] + [""] * rest, [[left, top, edge, bottom], [edge, top, right, bottom]] + [None] * rest
 
 
+def _split_unit(image, rows, boxes, start, lines):
+    """Separate a centered unit from a section label printed below it."""
+    label, *values = rows[start]
+    unit = [v for v in values if v]
+    if (not label.endswith(":") or len(unit) != 1 or not _SCALE.fullmatch(unit[0])
+            or any(c.isdigit() for c in unit[0]) or not all(boxes[start])):
+        return
+    band = boxes[start]
+    label_left, top, left, bottom = band[0]
+    right = band[-1][2]
+    if (not 0 <= top < bottom <= image.height or not 0 <= label_left < left < right <= image.width
+            or any(b[1] != top or b[3] != bottom for b in band)):
+        return
+    printed = sorted((y, x, s) for s, x, y in lines if top <= y < bottom)
+    if ([s for _, _, s in printed] != [unit[0], label] or printed[1][1] >= left
+            or abs(printed[0][1] - (left+right)/2) > .15*(right-left)):
+        return
+
+    # The paper of an old scan may itself be gray. Check ink against
+    # local contrast and allow a small overlap from antialiasing.
+    def ink(box):
+        region = image.crop(tuple(box))
+        threshold = sum(region.getextrema()) / 2
+        return region.point(lambda p: int(p < threshold)).getbbox()
+
+    heading = ink(band[0])
+    scale = ink((left, top, right, bottom))
+    if (not heading or not scale or scale[3] > heading[1] + .1*(bottom-top)
+            or not scale[1] <= printed[0][0]-top < scale[3]
+            or not heading[1] <= printed[1][0]-top < heading[3]):
+        return
+    rows[start] = [label] + [""]*len(values)
+    boxes[start] = [band[0]] + [None]*len(values)
+    rows.insert(start, ["", unit[0]] + [""]*(len(values)-1))
+    boxes.insert(start, [None, [left, top, right, bottom]] + [None]*(len(values)-1))
+
+
 def _split_sections(image, rows, boxes, start, request):
     """A section ending in a colon can share a native cell with its first item."""
     lines, rects = request["lines"], request.get("lineRects", [])
@@ -477,7 +520,7 @@ def _split_sections(image, rows, boxes, start, request):
         # Every value belongs to the indented line. Keep those crops exactly
         # as they were and give only the printed heading its own new cell.
         heading = [left, top, right, cut]
-        if (not cy < cut < y or not _empty_value_region(image, [heading], height, False)
+        if (not cy < cut < y or not _empty_value_region(image, [heading], height, False, section=True)
                 or image.crop(tuple(heading)).getextrema()[0] >= 140):
             continue
 
@@ -529,6 +572,7 @@ def refine_periods(image, request, tables):
     bounds = [[b[:] if b else None for b in row] for row in boxes]
     cells[start:], bounds[start:] = _join_wrapped(image, cells[start:], bounds[start:], [], height, annual=True)
     _split_sections(image, cells, bounds, start, request)
+    _split_unit(image, cells, bounds, start, lines)
     caption = _shared_caption(cells, bounds, lines) if year == 2 else None
     if caption:
         cells[:2], bounds[:2] = [caption[0]], [caption[1]]
@@ -552,7 +596,7 @@ def reviewed_grid(image, request, table, cells, bounds):
         return (fast_layout.redacted(image, box)
                 or sum(image.crop(tuple(box)).histogram()[:35]) >= .7*(r-l)*(b-t))
 
-    if (len(cells) > 100 or not _covered(bounds, lines)
+    if (len(cells) > 100 or sum(map(len, cells)) > 500 or not _covered(bounds, lines)
             or any(not (0 <= l < r <= image.width and 0 <= t < b <= image.height) for l, t, r, b in areas)
             or sum((r-l)*(b-t) for l, t, r, b in areas) > 6*image.width*image.height
             or any(masked(b) for b in areas)):
@@ -561,7 +605,7 @@ def reviewed_grid(image, request, table, cells, bounds):
                 layoutWarning=True, _statement=True)
 
 
-def _aligned_amounts(image, rows, boxes, symbol, height):
+def _aligned_amounts(mask, rows, boxes, symbol, tolerance):
     """Require at least three populated rows with a stable right edge per column."""
     edges = [[] for _ in rows[0][1:]]
     for row, band in zip(rows, boxes):
@@ -572,34 +616,57 @@ def _aligned_amounts(image, rows, boxes, symbol, height):
             if (value.startswith("(") != value.endswith(")") or _YEAR.fullmatch(value)
                     or not re.fullmatch(r"[-(]?[0-9]+(?:[.,][0-9]+)*[)]?", value)):
                 return
-            ink = image.crop(tuple(box)).point(lambda p: int(p < 145)).getbbox()
+            ink = mask.crop(tuple(box)).getbbox()
             if not ink:
                 return
             col.append(box[0] + ink[2])
-    if all(len(col) >= 3 and max(col)-min(col) <= .25*height for col in edges):
+    if all(len(col) >= 3 and max(col)-min(col) <= tolerance for col in edges):
         return [median(col) for col in edges]
 
 
-def align_rows(image, request, tables):
-    """Reconnect balance-sheet sections split at a gap after a printed total.
+def _subtotal_chain(tables):
+    """Require each later block to reconcile to the previous printed subtotal.
 
-    Require one annual header, repeated distinct closing amounts and matching
-    printed edges. Keep every observed cell and pixel box, including totals.
+    Test a single operation across all years, allowing half a printed unit
+    per term for rounding. This can only reject a join, never change a value.
+    """
+    for upper, lower in zip(tables, tables[1:]):
+        bridge = [upper["cells"][-1]] + lower["cells"]
+        operations = {1, -1}
+        for column in list(zip(*bridge))[1:]:
+            amounts = [finance_amounts.parse(s, finance_amounts.AUTO) for s in column]
+            if not all(amounts):
+                return False
+            values, errors, _ = zip(*amounts)
+            delta = values[-1] - values[0]
+            change = sum(values[1:-1])
+            operations = {sign for sign in operations if abs(delta-sign*change) <= sum(errors)}
+        if len(operations) != 1:
+            return False
+    return True
+
+
+def align_rows(image, request, tables):
+    """Reconnect annual sections without changing observed cells or crops.
+
+    Two blocks require identical closing amounts. A run of shorter blocks
+    requires a continuous chain of subtotals under one set of years.
     """
     factor = request.get("factor", 1)
     lines = request.get("lines", [])
-    if (len(tables) != 2 or factor not in (1, 3) or len(request.get("tables", [])) > 1
+    chain = len(tables) > 2
+    if (not 2 <= len(tables) <= 6 or factor not in (1, 3) or len(request.get("tables", [])) > 1
             or not 8 <= len(lines) <= 500 or image.width * image.height > 4_000_000):
         return
     for table in tables:
         if (not table.get("recovered") or not table.get("layoutWarning")
                 or not table.get("estimated") or "_image" in table
-                or table.get("fallback") or len(table["cells"]) < 4
+                or table.get("fallback") or len(table["cells"]) < (2 if chain else 4)
                 or len(table["cells"]) != len(table.get("boxes") or [])):
             return
-    first, second = tables
-    rows = first["cells"] + second["cells"]
-    boxes = first["boxes"] + second["boxes"]
+    first = tables[0]
+    rows = [row for t in tables for row in t["cells"]]
+    boxes = [row for t in tables for row in t["boxes"]]
     width = len(rows[0])
     if (not 3 <= width <= 6 or len(rows) > 100 or any(len(row) != width or len(band) != width
             or not all(band) for row, band in zip(rows, boxes))):
@@ -609,10 +676,16 @@ def align_rows(image, request, tables):
             or {int(b[:4])-int(a[:4]) for a, b in zip(years, years[1:])} not in ({1}, {-1})):
         return
     totals = rows[-1][1:]
-    if (totals != first["cells"][-1][1:]
+    if chain:
+        currencies = {c for s, _, _ in lines for c in s if c in "$€£¥"}
+        if (len(first["cells"]) < 3 or len(currencies) > 1
+                or any(not all(row) or not any(c.isalpha() for c in row[0]) for row in rows[1:])
+                or not _subtotal_chain(tables)):
+            return
+    elif (totals != first["cells"][-1][1:]
             or len({re.sub(r"[^0-9]", "", s) for s in totals}) != len(totals)
             or not all(re.fullmatch(r"[$€£¥] *[1-9][0-9,.]*", s) for s in totals)
-            or len({s[0] for s in totals}) != 1 or first["cells"][1:] == second["cells"]):
+            or len({s[0] for s in totals}) != 1 or first["cells"][1:] == tables[1]["cells"]):
         return
 
     if factor != 1:
@@ -622,15 +695,24 @@ def align_rows(image, request, tables):
     if not candidate:
         return
     height = median(row[0][3]-row[0][1] for row in boxes)
-    top, bottom = first["boxes"][-1][0][3], second["boxes"][0][0][1]
-    if not 0 < bottom-top <= 2*height:
-        return
-    # Thin accounting rules can occupy the gap. A missed line or bar cannot.
-    gap = image.crop((0, top, image.width, bottom)).point(lambda p: int(p < 145))
-    if any(b-a > .15*height for a, b in fast_layout._runs(gap.getprojection()[1])):
+    for a, b in zip(tables, tables[1:]):
+        top, bottom = a["boxes"][-1][0][3], b["boxes"][0][0][1]
+        if not 0 < bottom-top <= 2*height:
+            return
+        # Thin accounting rules can occupy the gap. A missed line or bar cannot.
+        gap = image.crop((0, top, image.width, bottom)).point(lambda p: int(p < 145))
+        if any(end-start > .15*height for start, end in fast_layout._runs(gap.getprojection()[1])):
+            return
+    if chain:
+        # Subtotal rules cross the amount crops. Measure the digits without them.
+        _, mask = fast_layout._text_mask(image)
+        symbol = next(iter(currencies), "")
+        if _aligned_amounts(mask, rows[1:], boxes[1:], symbol, .5*height):
+            return candidate
         return
     symbol = totals[0][0]
-    upper = _aligned_amounts(image, first["cells"][1:], first["boxes"][1:], symbol, height)
-    lower = _aligned_amounts(image, second["cells"], second["boxes"], symbol, height)
+    mask = image.point(lambda p: int(p < 145))
+    upper = _aligned_amounts(mask, first["cells"][1:], first["boxes"][1:], symbol, .25*height)
+    lower = _aligned_amounts(mask, tables[1]["cells"], tables[1]["boxes"], symbol, .25*height)
     if upper and lower and all(abs(x-y) <= .25*height for x, y in zip(upper, lower)):
         return candidate

@@ -343,20 +343,25 @@ print(json.dumps({'command': sys.argv[1:], 'size': len(payload)}))
 class DeadlineTests(unittest.TestCase):
     def test_capture_and_timeout_leave_one_shared_budget(self):
         # A synthetic snapshot and a stalled Vision call. Never read a device.
+        for capture, budget, left in ((.3, 3.20, 4.07), (.8, 2.70, 4.07), (2., 2.10, 3.47)):
+            with self.subTest(capture=capture):
+                self.run_capture(capture, budget, left)
+
+    def run_capture(self, capture, budget, left):
         now = [10.]
         snapshot = {"scanPNG":base64.b64encode(b"synthetic").decode(),
                     "tables":[], "preview":"thumb"}
         def native(cmd, **options):
             if cmd[-1] == "snapshot":
-                now[0] += .3
+                now[0] += capture
                 return subprocess.CompletedProcess(cmd, 0, json.dumps(snapshot).encode())
             self.assertEqual(cmd[-1], "read")
-            self.assertAlmostEqual(options["timeout"], 2.10)
+            self.assertAlmostEqual(options["timeout"], budget)
             now[0] += options["timeout"]
             raise subprocess.TimeoutExpired(cmd, options["timeout"])
         def secondary(cmd, raw, env, deadline):
             self.assertAlmostEqual(deadline, 17.75)
-            self.assertAlmostEqual(float(env["LOCALTABLE_SCAN_DEADLINE"]), 105.17)
+            self.assertAlmostEqual(float(env["LOCALTABLE_SCAN_DEADLINE"]), 100. + left)
             return json.dumps({"grids":[{"cells":[["2"]], "fallback":True}],
                                "readings":[{"checks":[["2"]]}]}).encode()
         with tempfile.TemporaryDirectory() as temp:

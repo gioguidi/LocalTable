@@ -772,3 +772,45 @@ test("an unconfirmed number supplied only by a crop is a priority",async()=>{
     assert.equal(cell.classList.contains("critical"),priority,second);
   }
 });
+
+test("prior conflicting digits stay red even when later crops agree inside a rule",async()=>{
+  for (const second of ["| 94","94 |","| 94 |"]) {
+    const x=sample("94",second,94);
+    Object.assign(x.decision,{cropConfirmed:true,cropRepeat:"94",crossCheck:"94",
+      reviewConflict:true,uncertain:false});
+    const {$}=await exercise(x,false,second);
+    const cell=$("grid").tBodies[0].rows[1].cells[2];
+    assert.ok(cell.classList.contains("critical") && cell.classList.contains("flag"));
+    assert.equal($("reviewChoices").hidden,false);
+  }
+});
+
+test("noisy crops cannot suppress missing markers, units, conflicting amounts or stale support",async()=>{
+  const noisy=other=>{
+    const x=sample("34",other,34);
+    x.decision.cropConfirmed=true;
+    return x;
+  };
+  async function marked(x,reason){
+    const {$}=await exercise(x,false,reason);
+    assert.ok($("grid").tBodies[0].rows[1].cells[2].classList.contains("flag"),String(reason));
+  }
+  for(const other of ["ua","na","nil","N/A","na?","null","missing","kg","USD","bps","S","x","34%","-34","34.0","34O","(34)","3?"])
+    await marked(noisy(other),other);
+  for (const change of [
+    x=>{x.decision.corroborated=false;},x=>{x.decision.cropConfirmed=false;},
+    x=>{x.decision.crossCheck="31";},x=>{x.decision.contested=true;},
+    x=>{x.decision.reviewConflict=true;},x=>{x.decision.previousCheck="31";},
+    x=>{x.decision.targetedRetry=true;},x=>{x.decision.signRetry=true;},
+    x=>{x.table.cells[1][0]="Invoice number";},x=>{x.table.layoutWarning=true;},
+    x=>{x.table.recovered=true;},x=>{x.table.estimated=true;},
+    x=>{x.payload.values[1][1]=-34;},x=>{x.payload.percent[1][1]=true;},
+    x=>{x.report.scaleRisk=[[1,1]];},x=>{x.report.different=1;},
+    x=>{x.table.checkStatus="partial";x.table.checks[1][2]=null;},
+    x=>{x.table.checks[1][0]="Costs";x.table.checks[0][1]="2014";x.table.checks[1][2]="816";}
+  ]) {
+    const x=noisy("ua");
+    change(x);
+    await marked(x,change);
+  }
+});

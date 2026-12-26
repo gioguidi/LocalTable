@@ -14,6 +14,20 @@ from fast_layout import clean_crop, detect, enlargement, redacted
 
 
 class LayoutTests(unittest.TestCase):
+    def test_mask_still_detected_when_a_glyph_touches_the_bar(self):
+        image = Image.new("L", (100, 24), 255)
+        image.paste(20, (48, 4, 53, 20))
+        image.paste(0, (25, 10, 76, 19))
+        self.assertTrue(redacted(image, [0, 0, 100, 24]))
+
+    def test_touching_rules_minuses_and_bold_text_do_not_count_as_bars(self):
+        for left, right, depth in ((0, 100, 7), (25, 76, 5), (40, 60, 6), (19, 70, 3)):
+            image = Image.new("L", (100, 24), 255)
+            image.paste(20, (48, 4, 53, 20))
+            image.paste(0, (left, 10, right, 10+depth))
+            self.assertFalse(redacted(image, [0, 0, 100, 24]), (left, right, depth))
+
+
     def test_outdented_heading_does_not_join_a_redaction_to_adjacent_text(self):
         image = Image.new("L",(400,140),255)
         for y in (12,72,102):

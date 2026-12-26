@@ -1,5 +1,19 @@
 # Release history
 
+## 2.6.1
+
+This maintenance release makes it easier to check a column and keeps warnings for disputed digits. The [public comparison](docs/VALIDATION.md) found no broad gain in recognition accuracy.
+
+- Review several disputed figures in one column from the Excel sidebar. Each figure still needs its own decision
+- Recover more printed rows around wrapped headings, section breaks, and side-by-side periods. Rebuilt grids still require confirmation
+- Show how Excel will interpret ambiguous number separators, including gaps after a decimal mark. Keep the original OCR text editable
+- Recheck dollar signs and figures near gridlines. Retain a warning if an extra reading shows a numeric conflict
+- Let a slow Vision read use more of the existing eight-second budget when capture finishes quickly
+- Detect a solid black redaction that touches a neighboring printed character
+- Add [500 public examples](Tests/PublicFilings/README.md#version-27) and measure [unmarked number precision and complete tables](docs/VALIDATION.md)
+
+[Update Homebrew and the sidebar](docs/INSTALL.md#update), then reopen Excel and check for **LocalTable v2.6.1**.
+
 ## 2.6.0
 
 - Show conflicting and unconfirmed figures first in **Review choices** with a red exclamation mark. Mark numbers when the second reading is unavailable and ask for confirmation before writing
@@ -8,7 +22,7 @@
 - Use spare recognition time to recheck a small number of figures near blurred table borders
 - Avoid repeated scans of spaces before interest rates in payment schedule headings
 - Remove the [Pillow ImageMath modules](SECURITY.md#maintainer-checks-before-signing) from the packaged reader and check their absence before distribution
-- Add [410 public examples](Tests/PublicFilings/README.md#version-26) and measure [accuracy and unnecessary warnings](docs/VALIDATION.md) separately on new and previously seen tables
+- Add [410 public examples](Tests/PublicFilings/README.md#version-26) and measure [accuracy and unnecessary warnings](docs/VALIDATION-2.6.md) separately on new and previously seen tables
 
 [Update Homebrew and the sidebar](docs/INSTALL.md#update), then reopen Excel and check for **LocalTable v2.6.0**.
 

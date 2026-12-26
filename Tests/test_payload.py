@@ -100,6 +100,25 @@ class PayloadTests(unittest.TestCase):
             with self.subTest(heading=heading):
                 self.assertNotIn("groupedUS",payload([["Item",heading]]+rows[1:])["reports"][0])
 
+    def test_decimal_spacing_preserves_original_signs_rates_and_manual_gate(self):
+        rates = [["8,24%","2, 30%"],["7,93%","-5, 45%"]]
+        amounts = [["1,600.00","2, 430. 35"],["700. 15","800. 00"]]
+        cells = rates+[["",""]]+amounts
+        data = payload(cells,blockHeights=[2,2])
+        self.assertEqual(data["values"],[[.0824,.023],[.0793,-.0545],["",""],[1600,2430.35],[700.15,800]])
+        self.assertEqual(data["percentDigits"][:2],[[2,2],[2,2]])
+        self.assertEqual(data["reports"][0]["groupingReview"],[[0,1],[1,1]])
+        self.assertEqual(data["reports"][1]["groupingReview"],[[0,1],[1,0],[1,1]])
+        for report in data["reports"]:
+            self.assertFalse(report.get("balanced") or report.get("groupedUS"))
+        self.assertEqual(payload(cells,"text",blockHeights=[2,2])["values"],cells)
+        for mode in ("italian","us"):
+            forced = payload(cells,mode,blockHeights=[2,2])
+            self.assertEqual(forced["values"][0][1],"2, 30%")
+            self.assertEqual(forced["values"][3][1],"2, 430. 35")
+            self.assertFalse(any(report.get("groupingReview") for report in forced["reports"]))
+        self.assertEqual(payload([["3. 10"]],groupingReview={"0":[[0,0]]})["values"],[["3. 10"]])
+
     def test_grouped_product_totals_do_not_set_a_column_convention(self):
         rows = [["Metric","Copper","Steel"],["Units sold","4,000","7,100"],
                 ["Sales price","$13.50","$18.75"],["Machine-hours (total)","8,250","9,650"],

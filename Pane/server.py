@@ -311,7 +311,9 @@ def execute(root, command, body, timeout, *, page=None):
             # A slow primary read can consume the time needed for a full
             # fallback plus one independent check. Keep both in the budget.
             if action == "read" and (root / "second_reader.py").is_file():
-                limit = min(limit, 2.10)
+                # Give a slow but responsive Vision process more time only
+                # when the snapshot left 4.25 s for normalization and fallback.
+                limit = min(limit, max(2.10, min(3.20, left - 4.25)))
         # Only constant operation names reach argv. Page selection is part of stdin.
         return subprocess.run([worker, action],input=data,stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL,timeout=limit,check=True).stdout
@@ -405,6 +407,7 @@ def execute(root, command, body, timeout, *, page=None):
             request.pop("columnModes",None)
             if request.get("numbers") == "automatic":
                 inferred = finance.hints(rows, sizes, redacted)
+                request["cells"] = finance.conversion_cells(rows, inferred)
                 request.update({k:v for k,v in inferred.items() if k in ("rowModes","columnModes")})
             body = json.dumps(request,ensure_ascii=False).encode()
         converted = decode(run("convert",body))

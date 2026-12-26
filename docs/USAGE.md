@@ -37,7 +37,7 @@ The version printed below **Insert table** identifies the sidebar loaded in this
 <tr><td>In this example, the readers disagree on the first digit. Check the original before choosing 350 or 850.</td><td>Even with Auto-insert enabled, the conflict pauses the write. Open <b>Import preferences</b> to control highlights and saved corrections.</td></tr>
 </table>
 
-These examples show the 2.6 sidebar with simulated readings. Auto-insert starts off.
+These examples show the 2.6.1 sidebar with simulated readings. Auto-insert starts off.
 
 | Status | With Auto-insert enabled | What to check |
 | --- | --- | --- |
@@ -46,6 +46,8 @@ These examples show the 2.6 sidebar with simulated readings. Auto-insert starts 
 | 🔴 **Review needed** | Waits for you | Inspect conflicting figures, failed checks, and incomplete scans. Opened PDFs always pause for manual review |
 
 **Check the year above each column.** LocalTable can rebuild rows around wrapped labels or split a combined column of figures. It asks you to review these repairs even when individual readings agree. A number can have the right digits and still sit in the wrong year. A dotted mark on a column heading points to a possible joined value or a disagreement about a year, currency, percentage, or scale. Compare the entire column with the original. If much of the grid is shifted, capture a smaller section with its headings.
+
+**Review one column.** When three or more figures need attention in the same column, choose **Review column**. LocalTable offers the column with the most red figures first. The number in parentheses counts the figures still to check. Compare each with the original. Choose **Show all choices** to return to the full list. Finishing the column takes you to any remaining issues.
 
 **Start with the red ! cells.** They can indicate conflicting numbers, a failed check, or a figure that only the second reader saw. Orange cells also need a second look. If a second reading is unavailable, the pane marks figures from the single pass and asks you to confirm before writing. There is no alternate reading to choose in that case. **Review choices** shows the available crop and alternate readings. Use **Figures** or **Labels** to focus on one kind of uncertainty when both occur. Accept a suggestion only after checking it against the original. **View resolved** lets you inspect or change readings that LocalTable settled automatically. Yellow highlights in Excel mark unresolved readings and number warnings by default. A green result cannot rule out an error shared by multiple readers.
 
@@ -70,6 +72,6 @@ A wrapped date or a caption split across columns can move every amount into the 
 
 **Rounded figures are allowed.** Three items printed as `33` can legitimately total `100`. LocalTable allows half a unit in the last displayed place for each term and for the total. It never fills in a missing value by subtracting the other rows. Editing a value or changing the number format reruns the checks on the values Excel would receive, without repeating OCR.
 
-**Check thousands** means LocalTable found a consistent series of amounts whose commas may separate thousands. The sidebar shows an example (e.g., `B2  6,325 → 6325`). Compare the original image with the preview. If the comma is a decimal separator, use the decimal-comma setting. In Automatic mode a proposed grouping always pauses auto-insert. Click **Insert anyway** only after checking the affected columns. A row total can still add up if every amount is off by the same factor.
+**Check separators** shows the original text and the proposed Excel value (e.g., `B2  6,325 → 6325`). A scanner may leave a gap after a decimal point. If other numbers clearly establish the convention, Automatic can also suggest `7.3%` for `7. 3%`. The preview keeps the original text editable. Both kinds of proposal require your confirmation before insertion.
 
 **A separator can change the amount by 1,000×.** If a column mixes `12,345` and `12.345`, compare the flagged cells with the image before selecting a convention. An explicit number setting can change the scale of every table in the import. If you see **Image fallback**, Tesseract supplied the initial table without Apple Vision. Check the draft carefully or retry when Vision is ready. If the sidebar says Vision is still preparing, wait a few minutes and start a new scan. LocalTable will only read the clipboard again when you ask. Auto-insert waits on fallback scans and on tables with potentially missing or shifted columns.

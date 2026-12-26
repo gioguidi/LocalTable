@@ -116,8 +116,8 @@ export function material(item) {
 // decision after editing or let the number of retries stand in for agreement.
 function confirmed(t,r,c) {
   const key=coordinate(r,c), decision=t.decisions?.[key];
-  return !!decision && !decision.contested && !decision.targetedRetry && !t.edited?.has(key) &&
-    decision.value===t.cells[r][c] && (decision.cropConfirmed===true || decision.corroborated===true);
+  return !!decision && !decision.contested && !decision.reviewConflict && !decision.targetedRetry &&
+    !t.edited?.has(key) && decision.value===t.cells[r][c] && (decision.cropConfirmed===true || decision.corroborated===true);
 }
 
 // Keep the original disagreement available. A separate resolution belongs
@@ -167,8 +167,8 @@ function unchangedReading(t,f,allowGridlineRetry=false) {
   return f.decided && c>0 && key===coordinate(r,c) && !t.source && !t.fallback &&
     !t.thirdReaderWarning && (t.checkStatus==="complete" || t.checkStatus==="partial") &&
     !t.edited?.has(key) && !t.masks.has(key) && !f.contested && !decision?.contested &&
-    !decision?.separatorRetry && (allowGridlineRetry || !decision?.targetedRetry) && !decision?.signRetry &&
-    decision?.value===chosen && (chosen===vision || chosen===second) &&
+    !decision?.reviewConflict && !decision?.separatorRetry && !decision?.signRetry &&
+    (allowGridlineRetry || !decision?.targetedRetry) && decision?.value===chosen && (chosen===vision || chosen===second) &&
     chosen===t.cells[r]?.[c] && second===t.checks?.[r]?.[c];
 }
 
@@ -180,7 +180,7 @@ function repeatedReading(t,f) {
   return !!chosen && f.decided && c>0 && key===coordinate(r,c) && !t.source && !t.fallback &&
     !t.thirdReaderWarning && !t.masks.has(key) && !t.edited?.size && !t.reused?.size &&
     (chosen===vision || chosen===second) && t.cells[r]?.[c]===chosen && t.checks?.[r]?.[c]===second &&
-    d?.value===chosen && !d.signRetry && !d.targetedRetry && d.cropRepeat===chosen &&
+    d?.value===chosen && !d.reviewConflict && !d.signRetry && !d.targetedRetry && d.cropRepeat===chosen &&
     (chosen===vision || d.crossCheck===chosen || d.corroborated===true);
 }
 
@@ -607,7 +607,8 @@ export function resolveReadings(t,data,offset=0) {
     f.labelWarning=unsupportedLabel(t,f);
     f.labelCheck=false;
     f.gridline=false;
-    if (t.decisions?.[f.key]?.targetedRetry) {
+    const decision=t.decisions?.[f.key];
+    if (decision?.targetedRetry || decision?.reviewConflict) {
       f.resolution="";
       f.uncertain=true;
       continue;

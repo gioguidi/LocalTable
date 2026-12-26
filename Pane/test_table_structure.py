@@ -316,6 +316,45 @@ class PrintedHeaderTests(unittest.TestCase):
                 image.paste(0, (321,26,365,45))
                 self.assertIsNone(layout.aligned_periods(image, req, tables))
 
+    def test_left_period_needs_both_a_complete_date_and_units(self):
+        title = "Year ended March 31"
+        image, req, tables = self.sample(text=title, x=60)
+        result = layout.aligned_periods(image, req, tables)
+        self.assertEqual(result["cells"], [[title, "", ""]] + tables[0]["cells"])
+        self.assertTrue(result["layoutWarning"])
+        for text, unit in (("Years ended", "in millions"), (title, "Operating profit"), (title, "")):
+            self.assertIsNone(layout.aligned_periods(*self.sample(text=text, x=60, units=unit)))
+
+    def test_missing_caption_and_units_require_two_observations(self):
+        image, req, tables = self.sample(units="")
+        table = tables[0]
+        # Expand the gap below the year row to fit a centered printed scale.
+        target = Image.new("L", (500, 144), 255)
+        target.paste(image.crop((0, 0, 500, 48)), (0, 0))
+        target.paste(image.crop((0, 48, 500, 120)), (0, 72))
+        for band in table["boxes"][1:]:
+            for box in band:
+                box[1] += 24
+                box[3] += 24
+        for line, rect in zip(req["lines"], req["lineRects"]):
+            if line[2] > 48:
+                line[2] += 24
+                rect[1] += 24
+                rect[3] += 24
+        target.paste(20, (397, 55, 403, 65))
+        req["lines"].append(["(millions)", 400, 60])
+        req["lineRects"].append([385, 54, 415, 66])
+        self.assertIsNone(layout.aligned_periods(target, req, tables))
+        header = [["", "For the years ended", ""], table["cells"][0], ["", "(millions)", ""]]
+        req["tables"] = [dict(cells=header + table["cells"][1:])]
+        result = layout.aligned_periods(target, req, tables)
+        self.assertEqual(result["cells"][:3], header)
+        self.assertEqual(result["boxes"][3:], table["boxes"][1:])
+        self.assertTrue(result["layoutWarning"])
+        self.assertIsNone(layout.aligned_periods(target, req, [result]))
+        req["tables"][0]["cells"][2][1] = "thousands"
+        self.assertIsNone(layout.aligned_periods(target, req, tables))
+
     def test_ambiguous_header_or_mask_keeps_the_prior_grid(self):
         for variation in (dict(text="Trading income"), dict(x=220), dict(text="As of June 35"),
                           dict(dates=("2025", "2020")), dict(dates=("March 1, 2025", "2024"))):
@@ -325,6 +364,74 @@ class PrintedHeaderTests(unittest.TestCase):
             image, request, tables = self.sample()
             image.paste(color, box)
             self.assertIsNone(layout.aligned_periods(image, request, tables), box)
+
+
+class BlankBandTests(unittest.TestCase):
+    @staticmethod
+    def sample(leading):
+        rows = ([["", "", ""], ["1", "3.4", "2.5"], ["2", "4.2", "1.1"], ["3", "7.4", "1.2"]]
+                if leading else [["", "2024", "2023"], ["Revenue", "", ""], ["", "", ""],
+                                 ["Wholesale", "", ""], ["Apples", "20", "17"], ["Oranges", "22", "16"]])
+        image = Image.new("L", (500, 144), 255)
+        lines, rects, boxes = [], [], []
+        y = 0
+        for row in rows:
+            h = 24 if any(row) else 8
+            boxes.append([[0, y, 300, y+h], [300, y, 400, y+h], [400, y, 500, y+h]])
+            for text, x in zip(row, (60, 350, 450)):
+                if text:
+                    cy = y + (2 if text == "Wholesale" else 12)
+                    image.paste(20, (x-3, cy-5, x+3, cy+5))
+                    lines.append([text, x, cy])
+                    rects.append([x-3, cy-5, x+3, cy+5])
+            y += h
+        if leading:
+            image.paste(20, (0, 4, 500, 6))
+        tables = [dict(cells=rows, boxes=boxes)]
+        return image, dict(tables=tables, lines=lines, lineRects=rects), tables
+
+    def test_reviewed_layout_respects_the_reader_cell_limit(self):
+        image = Image.new("L", (72, 1008), 255)
+        boxes = [[[x, y, x+12, y+12] for x in range(0, 72, 12)] for y in range(0, 1008, 12)]
+        cells = [["1"]*6 for _ in boxes]
+        req = dict(lines=[("1", 6, 6)])
+        self.assertIsNone(layout.statement_grid.reviewed_grid(image, req, dict(boxes=boxes), cells, boxes))
+
+    def test_numeric_body_can_follow_a_clipped_rule(self):
+        image, req, tables = self.sample(True)
+        result = layout.aligned_periods(image, req, tables)
+        for key in ("cells", "boxes"):
+            self.assertEqual(result[key], tables[0][key][1:])
+        self.assertTrue(result["layoutWarning"])
+        self.assertIsNone(layout.aligned_periods(image, req, [result]))
+
+    def test_competing_ink_and_dates_are_not_a_blank_rule(self):
+        for issue in ("clip", "no rule", "discontinuous", "years", "mask", "missing box"):
+            image, req, tables = self.sample(True)
+            if issue == "clip":
+                image.paste(20, (350, 0, 354, 3))
+            elif issue == "no rule":
+                image.paste(255, (120, 0, 170, 8))
+            elif issue == "discontinuous":
+                image.paste(255, (120, 0, 170, 8))
+                image.paste(0, (120, 1, 170, 3))
+            elif issue == "years":
+                tables[0]["cells"][1] = ["1", "2024", "2023"]
+            elif issue == "mask":
+                image.paste(0, (325, 39, 370, 51))
+            else:
+                tables[0]["boxes"][1][1] = None
+            self.assertIsNone(layout.aligned_periods(image, req, tables), issue)
+
+    def test_single_heading_across_a_false_boundary(self):
+        image, req, tables = self.sample(False)
+        result = layout.aligned_periods(image, req, tables)
+        self.assertEqual(result["cells"][2], ["Wholesale", "", ""])
+        self.assertEqual(result["boxes"][2][0], [0, 48, 300, 80])
+        self.assertEqual(result["boxes"][3:], tables[0]["boxes"][4:])
+        self.assertTrue(result["layoutWarning"])
+        image.paste(0, (315, 51, 330, 53))
+        self.assertIsNone(layout.aligned_periods(image, req, tables))
 
 
 if __name__ == "__main__":

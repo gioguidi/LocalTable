@@ -262,7 +262,7 @@ def _ruled_amount(first, r, c, crop):
     amount = crop.removeprefix("|").removesuffix("|").strip()
     if original:
         # The ordinary detached-gridline case is already handled by prefer_grid_amount.
-        if (amount != original or crop in ("| " + original, original + " |")
+        if (amount != original.replace("$ ", "$", 1) or crop in ("| " + original, original + " |")
                 or not re.fullmatch(r"[$€£¥]?[0-9][0-9.,]*", amount)
                 or not (finance.parse(amount, finance.US) or finance.parse(amount, finance.IT))):
             return None
@@ -273,6 +273,12 @@ def _ruled_amount(first, r, c, crop):
             finance.parse(p, finance.US) or finance.parse(p, finance.IT) for p in peers):
         return amount
     return None
+
+
+def _dollar_pair(a, b):
+    # The only tolerated difference is the stroke through the leading S.
+    return (a.startswith("S ") and b == "$" + a[1:] and len(a) <= 24
+            and re.fullmatch(r"S (?:0|[1-9][0-9]{0,2}(?:,[0-9]{3}){0,3})(?:\.[0-9]{1,2})?", a))
 
 
 def read_variants(first, checks, snippets, queries, budget, allowance, deadline, *, ruled=False):
@@ -311,6 +317,10 @@ def read_variants(first, checks, snippets, queries, budget, allowance, deadline,
                 continue
             if a.count("$")==2 and " $ " in a:
                 views.insert(0,crops.enlarged_preview(snippet))
+            elif _dollar_pair(a, b):
+                # If the first two crops disagree, also keep the full height
+                # of a faint currency stroke. The shared retry budget applies.
+                views.append(crops.enlarged_preview(snippet))
             jobs[key] = views
             if len(queries)<90 and budget[1]>0:
                 # An independent pass on the same pixels. Share the existing
@@ -409,6 +419,16 @@ def verify_disputes(first, checks, decisions, readings, extra, confidence):
                     replace_check(checks, decisions, r, c, repeated, reason)
                 elif item["value"] != a:
                     item.update(value=a, uncertain=True, targetedRetry=True, reason=reason)
+            elif (item["value"] == a and repeated == b and _dollar_pair(a,b)
+                    and independent in (None, b) and not item.get("contested")
+                    and not finance.IDS.fullmatch(finance.label(first[0][c]))
+                    and not finance.IDS.fullmatch(finance.label(first[r][0]))
+                    and not any(finance._units(text) - {"USD"} for text in
+                                (first[0][c], checks[0][c], *first[r], *checks[r]) if text)
+                    and any(i and i != c and v and v.startswith("$ ") and finance.parse(v,finance.US)
+                            for i,v in enumerate(checks[r]))):
+                item.update(value=b, uncertain=True, targetedRetry=True,
+                            reason="The enlarged crops show a dollar sign. Check the printed currency.")
             elif (a == repeated+" $" and b == repeated and
                     re.fullmatch(r"\$ ?[1-9][0-9]{0,2}(?:,[0-9]{3}){1,4}",b)):
                 item.update(value=b,uncertain=True,targetedRetry=True,

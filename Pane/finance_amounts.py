@@ -137,3 +137,52 @@ def _numeric_text(raw):
 
 
 _US_GROUPED = re.compile(r"(?:\$ ?)?\(?[1-9][0-9]{0,2}(?:,[0-9]{3}){1,4}\)?")
+
+
+def _compact_decimal(raw):
+    return raw.replace(". ",".").replace(", ",",")
+
+
+def _decimal_spaces(rows):
+    """Propose repairs only in a consistent numeric grid with intact decimal neighbours."""
+    if len(rows)<2 or len(rows[0])<2 or not any(". " in s or ", " in s for row in rows for s in row):
+        return set()
+    shapes,anchors,points = set(),set(),set()
+    rates = set()
+    spaced_group = False
+    for r,row in enumerate(rows):
+        for c,raw in enumerate(row):
+            if not raw:
+                continue
+            if len(raw)>32:
+                return set()
+            text = _compact_decimal(raw)
+            rates.add(text.endswith("%"))
+            if re.fullmatch(r"(?:0|[1-9][0-9]{0,14})%?",text):
+                continue
+            mark = re.fullmatch(r"[+-]?[0-9][0-9.,]*([.,])([0-9]{1,2})%?",text)
+            if (not mark or not parse(text,AUTO) or re.match(r"(?:19|20)[0-9]{2}[.,]",text)):
+                return set()
+            shapes.add((mark[1],len(mark[2])))
+            if text == raw:
+                anchors.add(text)
+            else:
+                points.add((r,c))
+                spaced_group |= (", " if mark[1]=="." else ". ") in raw
+    # A fully grouped decimal establishes both separators. Otherwise
+    # insist on two different unbroken examples of the same precision.
+    if (len(shapes)!=1 or len(rates)!=1 or len({r for r,c in points})<2
+            or (spaced_group or len(anchors)<2) and not any("," in s and "." in s for s in anchors)):
+        return set()
+    return points
+
+
+def conversion_cells(rows, inferred):
+    """Prepare a separate parse candidate, preserving the original in the preview."""
+    if not inferred.get("groupingReview"):
+        return rows
+    result = [row[:] for row in rows]
+    for start,points in inferred["groupingReview"].items():
+        for r,c in points:
+            result[start+r][c] = _compact_decimal(rows[start+r][c])
+    return result

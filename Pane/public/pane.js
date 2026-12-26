@@ -172,7 +172,8 @@ function prepareReview(table) {
     table.flags.push({r, c, vision, second, key, decided, chosen:row[c],
       uncertain: !decided || result.uncertain || !!retry,
       corroborated: result?.corroborated, contested: result?.contested,
-      reason: decided ? result.reason + original : "No automatic choice available. Kept the first reading."});
+      reason: decided ? (result.reviewConflict ?
+        "Another close-up shows different digits or punctuation. Check the picture." : result.reason) + original : "No automatic choice available. Kept the first reading."});
   }));
   // Accepting the existing choice dismisses its flag, but does not erase
   // independent evidence for other amounts in the same column.
@@ -194,7 +195,8 @@ function choices(table) {
   // Keep the original reading order within each priority and for exports.
   if (uncertain) items.sort((a,b)=>Number(!!b.critical)-Number(!!a.critical));
   if (!uncertain || table.filter==="All") return items;
-  const filtered=items.filter(f=>category(f)===table.filter);
+  const filtered=items.filter(f=>Number.isInteger(table.filter) ?
+    f.c===table.filter && category(f)==="Figures" : category(f)===table.filter);
   if (filtered.length) return filtered;
   // Never hide the next kind of issue when a group is exhausted.
   table.filter="All";
@@ -236,6 +238,14 @@ function updateReadings(sources,data,numbers) {
   for (const table of sources) {
     const current = table.reviewing && choices(table)[table.cursor];
     resolveReadings(table,numbers==="automatic" ? data : null,offset);
+    table.proposed = undefined;
+    const point=table.arithmetic?.groupingReview?.[0];
+    if (point) {
+      const [r,c]=point;
+      const number=data?.values?.[r+offset]?.[c];
+      if (Number.isFinite(number)) table.proposed=data.percent?.[r+offset]?.[c] ?
+        Number((100*number).toPrecision(15))+"%" : String(number);
+    }
     offset+=table.cells.length+1;
     // Keep the same cell selected if validation finishes during review.
     if (current) selectChoice(table,current);
@@ -247,9 +257,33 @@ function updateReadings(sources,data,numbers) {
 // Keep a location cue visible when the conflicting cells scroll out of
 // view. This cannot dismiss a choice or make the grid safe to insert.
 function markColumns(table) {
+  // Review a repeated problem together, without accepting a column in bulk.
+  const groups = new Map();
+  for (const f of table.flags) {
+    if (!needsReview(f) || category(f)!=="Figures") continue;
+    const group = groups.get(f.c) || {column:f.c, count:0, critical:0};
+    group.count++;
+    if (f.critical) group.critical++;
+    groups.set(f.c, group);
+  }
+  const active = table.reviewing==="uncertain" && Number.isInteger(table.filter);
+  const target = active ? groups.get(table.filter) : [...groups.values()]
+    .filter(g=>g.count>=3).sort((a,b)=>b.critical-a.critical || b.count-a.count)[0];
+  const jump=$("reviewColumn");
+  jump.hidden=!target;
+  jump.textContent=target ? (active ? "Show all choices" :
+    "Review column "+columnName(target.column)+" ("+target.count+")") : "";
+  jump.onclick=()=>{
+    if (!target || table!==tables[selected]) return;
+    table.reviewing="uncertain";
+    table.filter=active ? "All" : target.column;
+    table.cursor=0;
+    showDifference(true);
+  };
   const headers = $("grid").tHead?.rows[0];
   if (!headers) return;
   const columns = new Set(table.joined.map(([,c])=>c));
+  for (const group of groups.values()) if (group.count>=3) columns.add(group.column);
   const report=table.arithmetic;
   for (const key of ["groupingReview","scaleRisk","mixedCurrency","mixedPercent"])
     for (const [,c] of report?.[key] || []) columns.add(c);
@@ -284,9 +318,9 @@ function showTotals(table) {
   const parts = [];
   if (report.groupingReview?.length) {
     const [r,c] = report.groupingReview[0], raw=table.cells[r][c];
-    parts.push("Check thousands in "+report.groupingReview.length+
+    parts.push("Check separators in "+report.groupingReview.length+
       (report.groupingReview.length===1 ? " cell (" : " cells (")+
-      columnName(c)+(r+1)+"  "+raw+" → "+raw.replaceAll(",","")+")");
+      columnName(c)+(r+1)+"  "+raw+(table.proposed ? " → "+table.proposed : "")+")");
   }
   if (report.exact) parts.push(report.exact + (report.exact === 1 ? " check matches" : " checks match"));
   if (report.rounded) parts.push(report.rounded + " within rounding");
@@ -952,7 +986,7 @@ function showInserted(range,sources,ambiguous) {
   const has = key => sources.some(t=>t.arithmetic?.[key]?.length);
   const weak = sources.reduce((sum,t)=>sum+uncertainCount(t),0);
   if (sources.some(t=>t.layoutWarning)) notes.push("Verify row and column alignment.");
-  if (has("groupingReview")) notes.push("Commas were read as thousands separators.");
+  if (has("groupingReview")) notes.push("Check the proposed number separators against the source.");
   if (has("scaleRisk")) notes.push("Check for a 1,000× error.");
   if (has("mixedCurrency")) notes.push("Check currency units.");
   if (sources.some(t=>t.arithmetic?.different)) notes.push("Check differences outside rounding tolerance.");

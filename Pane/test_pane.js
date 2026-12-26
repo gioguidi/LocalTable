@@ -696,15 +696,17 @@ test("changing Numbers rechecks the stack without silently inserting it",async()
 });
 
 test("a proposed thousands separator requires an explicit second click",async()=>{
-  const {$,state,writes,toggle,flush}=await pane();
+  const {$,state,writes,toggle,flush}=await pane(()=>({
+    values:[["Item","Amount"],["Sales",6325]],percent:[[false,false],[false,false]],
+    reports:[{...clean,groupingReview:[[1,1]]}]
+  }));
   state.scan={tables:[grid("6,325")]};
-  state.reports=[{...clean,groupingReview:[[1,1]]}];
   toggle("autoInsert");
   $("paste").onclick();
   await flush();
   assert.equal(writes.length,0);
   assert.equal($("confidence").dataset.level,"review");
-  assert.match($("totals").textContent,/thousands in 1 cell .*B2.*6,325 → 6325/);
+  assert.match($("totals").textContent,/separators in 1 cell .*B2.*6,325 → 6325/);
   $("insert").onclick();
   await flush();
   assert.equal(writes.length,0);
@@ -712,7 +714,7 @@ test("a proposed thousands separator requires an explicit second click",async()=
   $("insert").onclick();
   await flush();
   assert.equal(writes.length,1);
-  assert.match($("notice").textContent,/thousands separators/);
+  assert.match($("notice").textContent,/proposed number separators/);
 });
 
 test("scale and currency warnings survive manual number selection and edits reset consent",async()=>{
@@ -1187,4 +1189,51 @@ test("editing an unverified figure clears only its own flag", async()=>{
   await flush();
   assert.ok(!cell.classList.contains("flag"));
   assert.ok(rows[2].cells[2].classList.contains("flag"));
+});
+
+test("column review narrows the queue without accepting other figures or labels",async()=>{
+  const {$,state,flush,toggle,writes}=await pane();
+  const cells=[["Year","2025","2024"],["Sales","40","30"],["Costs","25","21"],["Net","15","9"]];
+  const checks=structuredClone(cells);
+  const decisions={};
+  for (const [r,c,v] of [[1,0,"Sale"],[1,2,"80"],[2,2,"24"],[3,2,"8"],[2,1,"23"]]) {
+    checks[r][c]=v;
+    decisions[r+":"+c]={value:cells[r][c],uncertain:true,reason:"Check reading.",passes:2};
+  }
+  state.scan={tables:[{cells,checks,checkStatus:"complete",decisions}]};
+  toggle("autoInsert");
+  $("paste").onclick();
+  await flush();
+  const jump=$("reviewColumn");
+  assert.equal(jump.textContent,"Review column C (3)");
+  assert.ok($("grid").tHead.rows[0].cells[3].classList.contains("checkColumn"));
+  jump.onclick();
+  assert.match($("difference").textContent,/C2 .*1 of 3/);
+  assert.ok($("keepRemaining").hidden);
+  assert.equal(jump.textContent,"Show all choices");
+  jump.onclick();
+  assert.match($("difference").textContent,/1 of 5/);
+  jump.onclick();
+  for (const row of [2,3,4]) {
+    assert.ok($("difference").textContent.startsWith("C"+row));
+    $("useVision").onclick();
+    await flush();
+  }
+  assert.equal(jump.hidden,true);
+  assert.match($("difference").textContent,/B3 .*1 of 2/);
+  assert.equal(writes.length,0);
+});
+
+test("separator previews reflect converted percentages and leave raw text editable",async()=>{
+  const {$,state,writes,toggle,flush}=await pane(()=>({
+    values:[["Item","Amount"],["Sales",.073]],percent:[[false,false],[false,true]],
+    reports:[{...clean,groupingReview:[[1,1]]}]
+  }));
+  state.scan={tables:[grid("7. 3%")]};
+  toggle("autoInsert");
+  $("paste").onclick();
+  await flush();
+  assert.match($("totals").textContent,/7\. 3% → 7\.3%/);
+  assert.equal($("grid").tBodies[0].rows[1].cells[2].firstChild.value,"7. 3%");
+  assert.equal(writes.length,0);
 });

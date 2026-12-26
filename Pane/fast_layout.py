@@ -244,9 +244,21 @@ def redacted(image, box):
             height = y1 - y0
             if height < 6 or width < 1.1 * height:
                 continue
-            area = width * height
-            if part.crop((0, y0, width, y1)).histogram()[255] >= area * .92:
+            piece = part.crop((0, y0, width, y1))
+            count = piece.histogram()[255]
+            if count >= width * height * .92:
                 return True
+            # A touching glyph can extend the height of a solid bar. Require
+            # several completely black scan lines across an elongated mark.
+            # Exclude full-width borders, thin minus signs and bold letters.
+            depth = max(6, region.height / 4)
+            if (width >= max(20, 2 * height) and width < region.width and count >= width * depth):
+                ink = piece.tobytes()
+                solid = 0
+                for start in range(0, len(ink), width):
+                    solid = solid + 1 if ink.count(255, start, start + width) == width else 0
+                    if solid >= depth:
+                        return True
     return False
 
 

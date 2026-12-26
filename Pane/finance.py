@@ -4,7 +4,7 @@ from decimal import Decimal
 import re
 
 from finance_amounts import (
-    AUTO, IDS, IT, MONEY, SIGNS, US, label, parse, _CODES, _ISO, _NOT_AMOUNT, _OTHER_METRIC,
+    AUTO, IDS, IT, MONEY, SIGNS, US, conversion_cells, label, parse, _CODES, _ISO, _NOT_AMOUNT, _OTHER_METRIC,
     _RATE_LABEL, _STATEMENT, _SYMBOLS, _US_GROUPED, _VALUE_LABEL, _numeric_text, _units,
 )
 from finance_relations import (

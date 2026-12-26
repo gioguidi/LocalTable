@@ -46,7 +46,7 @@ class PinnedSets:
             if name in refs or any(not s or s == ".." or Path(s).name != s for s in (name, item["file"])):
                 raise ValueError("Expected unique cases with plain filenames.")
             if kind == "photos":
-                ref = dict(source=data["source"], file=item["file"])
+                ref = dict(source=item.get("source", data["source"]), file=item["file"])
             else:
                 ref = dict(source=item["url"], page=case["page"])
             refs[name] = dict(ref, headerRows=case["headerRows"], labelColumns=case["labelColumns"],

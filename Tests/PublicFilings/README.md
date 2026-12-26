@@ -13,6 +13,36 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Version 2.7
+
+The 2.7 test collection includes 500 public examples. The candidate missed its accuracy targets. Version 2.6.1 includes the maintenance changes that passed the safety checks. We removed a proposed warning suppression rule and ran the final build on the 370 test images again. Those images are now regression cases. A comparison of the two published tags tests the release change, and cannot recreate the original blind trial.
+
+Rebuild each set from the source links below and verify `shasum -a 256 -c LOCK.sha256` inside each output directory. In each pair, the two releases must have identical images and references. Keep development cases separate and send only the PNG bytes to the reader.
+
+| Source | Development | Held out |
+| --- | ---: | ---: |
+| [Annual reports](filings27/README.md) | 30 | 90 |
+| [Paper scans](scans27/README.md) | 40 | 120 |
+| [Camera photos and receipts](photos27/README.md) | 40 | 100 |
+| [Textbooks](textbooks27/README.md) | 20 | 60 |
+
+Follow the [paired comparison instructions](#version-23) for `v2.6.0` and `v2.6.1`. Keep the same optional readers enabled in both builds. Warm each reader using the bundled example. Run the new test groups in the order shown above. Alternate which version goes first, starting with 2.6 on annual reports. Repeat all four groups with the opposite order and report the two runs separately. Retain all errors. The repeat uses the same sources and cannot enlarge the test sample.
+
+```sh
+for check in compare quality impact
+do
+  python3.13 -IBS "Tests/PublicFilings/$check.py" dist/old dist/new \
+    financial-test scans-test photos-test textbook-test
+done
+for dir in dist/old dist/new
+do
+  python3.13 -IBS Tests/PublicFilings/readiness.py "$dir" \
+    financial-test scans-test photos-test textbook-test
+done
+```
+
+Precision counts correct unmarked body numbers over all unmarked body numbers, including extras. Coverage divides the same numerator by all expected amounts, including omissions and failed reads. Ready counts exact tables for which the simulator attempted an automatic write. These outcomes use an Excel mock. See [measurements and limitations](../../docs/VALIDATION.md).
+
 ## Version 2.6
 
 Rebuild the four groups from the linked instructions. In each output directory, run `shasum -a 256 -c LOCK.sha256`. Keep the labels outside the reader. Each version receives the same PNG pixels.
@@ -24,7 +54,7 @@ Rebuild the four groups from the linked instructions. In each output directory, 
 | [photos](photos26/README.md) | 35 | 65 |
 | [textbook](textbooks26/README.md) | 35 | 65 |
 
-Use the [paired comparison commands](#version-23) with tags `v2.5.0` and `v2.6.0`. Run the four `-dev` groups separately. Version 2.6 has no reserve group. To reproduce the 550 earlier cases, use the 2.5 development and test sets and the 2.4 test set in separate directories. These are regression checks. See [results and limitations](../../docs/VALIDATION.md).
+Use the [paired comparison commands](#version-23) with tags `v2.5.0` and `v2.6.0`. Run the four `-dev` groups separately. Version 2.6 has no reserve group. To reproduce the 550 earlier cases, use the 2.5 development and test sets and the 2.4 test set in separate directories. These are regression checks. See [results and limitations](../../docs/VALIDATION-2.6.md).
 
 To separate changes to warnings from changes to recognition, run the following after both versions have finished.
 

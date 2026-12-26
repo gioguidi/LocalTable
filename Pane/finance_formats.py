@@ -7,7 +7,7 @@ import re
 from finance_amounts import (
     AUTO, IDS, IT, MONEY, SIGNS, UNIT, US, label, parse, _ATTACHED_SUFFIX, _CURRENCY, _FX, _MONTH,
     _NOT_AMOUNT, _OTHER_METRIC, _RATE_LABEL, _STATEMENT, _SYMBOLS, _US_GROUPED, _VALUE_LABEL,
-    _bare_group, _numeric_text, _units, _SCALE, _IDENTIFIER,
+    _bare_group, _decimal_spaces, _numeric_text, _units, _SCALE, _IDENTIFIER,
 )
 from finance_relations import (
     balance, convention, relations, row_totals, _ROLE, _YEAR, _evaluate, _header_index, _product_metric,
@@ -885,6 +885,114 @@ def _subtotal_groups(rows, header, modes, annual):
             for r in columns[c] if _COUNT_GROUP.fullmatch(_bare_group(rows[r][c]))}
 
 
+_DISCRETE = re.compile(r"(?:populations?|headcount|people|households?|employees|students|residents|visitors|attendees)")
+
+
+def _count_columns(rows, header, modes):
+    """Offer integer counts, never infer a convention for the price alongside."""
+    heads = [label(s) for s in rows[header]]
+    quantity = {"units","qty","quantity","quantities"}
+    columns = [c for c,s in enumerate(heads) if c and modes[c] == AUTO and
+               (s in quantity or _DISCRETE.fullmatch(s) or _product_metric(s) == "count")]
+    if not columns or any(_NOT_AMOUNT.search(s) or _RATE_LABEL.search(s) for c,s in enumerate(heads)
+                          if c not in columns):
+        return set()
+    for row in rows:
+        if any(_IDENTIFIER.search(s) or IDS.fullmatch(label(s)) or _SCALE.search(s)
+               or _units(s) - {"USD"} or ("." in s and _GROUP.fullmatch(_bare_group(s)))
+               or ("," in s and parse(s,IT) and not parse(s,US)) for s in row):
+            return set()
+    body = range(header+1,len(rows))
+    if len({rows[r][0] for r in body if rows[r][0].strip()}) < 3:
+        return set()
+
+    def priced(c):
+        if _product_metric(heads[c]) != "price" or not any("$" in rows[r][c] for r in body):
+            return False
+        for r in body:
+            price = parse(rows[r][c],US)
+            if not price or price[2] == "%" or price[1] < Decimal(".005"):
+                return False
+        return True
+
+    inventory = any(priced(c) for c in range(len(heads)))
+    result = set()
+    for c in columns:
+        values = {r:rows[r][c].strip() for r in body}
+        points = {r for r,s in values.items() if _COUNT_GROUP.fullmatch(s)}
+        if (len({values[r] for r in points}) < 4
+                or any(not re.fullmatch(r"0|[1-9][0-9]{0,2}",s) for r,s in values.items() if r not in points)
+                or all(_YEAR.fullmatch(values[r].replace(",","")) for r in points)):
+            continue
+        # A bare "quantity" can measure something divisible. Insist on
+        # repeated round lots and an independently priced inventory.
+        if heads[c] in quantity and (not inventory or not all(values[r].endswith("0") for r in points)):
+            continue
+        result.update((r,c) for r in points)
+    return result
+
+
+def _section_groups(rows, header, modes, annual):
+    """Check full financial sections with explicit titles and exact printed sums."""
+    width = len(rows[0])
+    if not 3 <= width <= 8 or any(m != AUTO for m in modes[1:width]):
+        return set()
+    first = header+1 if annual else header
+    if first >= len(rows):
+        return set()
+    # Do not mistake a heading merged into the first transaction for a
+    # separate title. A headerless list must end in a printed Total.
+    captions = [r for r in range(first,len(rows)) if not any(rows[r][1:])]
+    if not captions:
+        if annual or label(rows[-1][0]) not in ("total","totals"):
+            return set()
+        captions = [first]
+    if captions[0] != first:
+        return set()
+
+    result = set()
+    for start,end in zip(captions,captions[1:]+[len(rows)]):
+        title = label(rows[start][0])
+        if not (_STATEMENT.search(title) or _VALUE_LABEL.search(title) or _MONEY_HEADING.search(title)):
+            return set()
+        body = start if any(rows[start][1:]) else start+1
+        if end-body < 3:
+            return set()
+        amounts,groups = [],set()
+        for r in range(start,end):
+            name = rows[r][0]
+            if (IDS.fullmatch(label(name)) or _IDENTIFIER.search(name) or _NOT_AMOUNT.search(name)
+                    or _RATE_LABEL.search(name) or _OTHER_METRIC.search(name)
+                    or _SCALE.search(name) or _units(name) - {"USD"}):
+                return set()
+            if r < body:
+                continue
+            if not name.strip() and r < end-1:
+                return set()
+            numbers = []
+            for c,raw in enumerate(rows[r][1:],1):
+                printed = parse(raw,US)
+                if not printed or printed[1] != UNIT or printed[2] not in ("","$","USD"):
+                    return set()
+                if _COUNT_GROUP.fullmatch(_bare_group(raw)):
+                    groups.add((r,c))
+                elif not re.fullmatch(r"0|[1-9][0-9]{0,2}",_bare_group(raw)):
+                    return set()
+                numbers.append(printed[0])
+            amounts.append(tuple(numbers))
+        if (len(set(amounts)) < 3 or len(groups) < 4 or len({c for r,c in groups}) < 2):
+            return set()
+        if label(rows[end-1][0]) in ("","total","totals",title):
+            columns = list(zip(*amounts))
+            if len(set(columns)) < 2 or not all(sum(col[:-1]) == col[-1] for col in columns):
+                return set()
+        elif annual or width < 4 or not all(sum(row[:-1]) == row[-1] for row in amounts):
+            return set()
+        # Even exact sums can hold at a scale 1,000 times smaller.
+        result.update(groups)
+    return result
+
+
 def _series_groups(rows, header, modes):
     """Propose whole amounts only within a consistent labeled series."""
     rows = _unpadded(rows)
@@ -904,6 +1012,9 @@ def _series_groups(rows, header, modes):
         return set()
     if any(_IDENTIFIER.search(s) or _FX.search(s) or _units(s) - {"USD"} for s in labels + heads[1:]):
         return set()
+    added = _section_groups(rows,header,modes,annual)
+    if added:
+        return added
     schedule = len(heads)>3 and label(heads[0]) in ("date","year","years","period","month","quarter")
     if len(heads) == 3 or schedule:
         for row in rows[header+1:]:
@@ -976,7 +1087,7 @@ def _series_groups(rows, header, modes):
                 support.update((r,c) for r,c,_ in eq)
         if len(columns) >= 2 and len(checks) >= 3 and len(points & support) >= 4:
             result.update(points & support)
-    return result
+    return result | _count_columns(rows,header,modes)
 
 
 def hints(cells, sizes, redacted=None):
@@ -996,7 +1107,9 @@ def hints(cells, sizes, redacted=None):
         attribution = set() if (unit_columns or measure_rows or risky or mixed or masked) else _attribution_groups(block,modes)
         checked = {} if unit_columns or mixed or masked else _checked_groups(
             block,equations,modes,risky,measure_rows)
-        proposed = set() if (masked or unit_columns or mixed or risky) else _series_groups(block,header,modes)
+        blocked = masked or unit_columns or mixed or risky
+        proposed = set() if blocked else _series_groups(block,header,modes)
+        spaced = set() if blocked else _decimal_spaces(block)
         if row_modes:
             row_modes.append([AUTO]*width)
         for r,row in enumerate(block):
@@ -1011,8 +1124,8 @@ def hints(cells, sizes, redacted=None):
                     hint = checked.get(point,evidence.get(point,"text"))
                 elif point in product_groups or point in attribution:
                     hint = US
-                elif point in proposed and point not in evidence:
-                    hint = US
+                elif point in spaced or (point in proposed and point not in evidence):
+                    hint = AUTO if point in spaced else US
                     suggestions.setdefault(offset, []).append([r,c])
                 elif ((quote or c in quotes) and modes[c] != "text" and len(raw) <= 64
                       and _GROUP.fullmatch(_bare_group(raw.strip().translate(SIGNS)))):

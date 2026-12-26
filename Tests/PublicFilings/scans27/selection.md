@@ -1,0 +1,11 @@
+# Sampling plan for the 2.7 paper benchmark
+
+Use the [McGill University Canadian corporate reports](https://archive.org/details/canadian-corporate-reports) on the Internet Archive. Query `collection:canadian-corporate-reports AND year:[1989 TO 1998]` and then the same collection with `year:[1970 TO 1980]`. Request identifier, title, creator, and year. Within each set, sort by ascending SHA-256 of the UTF-8 archive identifier.
+
+Keep records with string creator and title, identifiers matching `McGillLibrary-[0-9]+-[0-9]+`, and titles containing `\. Annual Report\. 19[0-9][0-9]-` ignoring case. Remove the creator suffix starting with `, issuing` and trim whitespace. Keep the first occurrence of each creator across the two searches. Alternate the first 88 remaining entries from each search, starting with the more recent group. Freeze this [candidate order](order.txt) before transcription.
+
+Use the original PDF named for the first numeric part of each identifier. Exclude known issuer or affiliate overlaps with earlier groups and this selection, files over 28 MB, inaccessible or incomplete reports, and material without two readable comparative financial schedules on separate scanned pages. Require upright, legible English-language excerpts. Record exclusions. Keep both pages from each of the first 20 eligible reports in development and the next 60 reports in blind testing.
+
+Prefer income and cash flows, including equivalents such as operations or funds. Alternatives include assets, liabilities, equity, retained earnings, notes, or other comparative financial schedules. Choose a coherent opening section, usually three to six numeric rows. Favor printed subtotals. Keep all comparative columns in the selected schedule, headings and intermediate labels. Join wrapped labels. Preserve blanks, dashes, and printed signs separately. Use the printed page for transcription and existing archive text for page discovery or cross-checks where available.
+
+Use unenhanced Poppler crops at 160 dpi by default. Allow an adjusted resolution for unusually sized pages. Check source hashes, full-page raster evidence, transcriptions, rendered images, and final locks before any reader run on that group. Use no reader results during preparation.

@@ -77,12 +77,36 @@ class VerificationTests(unittest.TestCase):
             self.assertTrue(item["targetedRetry"] and item["uncertain"])
             if not a:
                 self.assertEqual(item["previousCheck"], b)
-        for a, b, answer in [("29", "|29", "28"), ("", "|37", "37"), ("29", "2|9", "29"),
+        item, check = retry("$ 83.00", "| $83.00", "$83.00")
+        self.assertEqual((item["value"], check), ("$ 83.00", "| $83.00"))
+        self.assertTrue(item["targetedRetry"] and item["uncertain"])
+        for a, b, answer in [("29", "|29", "28"), ("$ 8 3", "| $83", "$83"), ("", "|37", "37"), ("29", "2|9", "29"),
                              ("29", "|-29", "-29"), ("$29", "|29", "29"), ("", "|7", "1")]:
             self.assertNotIn("targetedRetry", retry(a, b, answer)[0])
         for options in ({"votes":[("7", 94)]}, {"votes":[("1", 94)]*2},
                         {"peers":("1", "")}, {"header":"SKU"}):
             self.assertNotIn("targetedRetry", retry("", "| 7", "7", **options)[0])
+
+    def test_currency_stroke_needs_matching_digits_units_and_repeat(self):
+        for amount in ("6.3", "315", "2,420", "1,850.90"):
+            dollar = "$ " + amount
+            item, check = apply("S " + amount, dollar, [(dollar, 93)]*2)
+            self.assertEqual((item["value"], check), (dollar, dollar))
+            self.assertTrue(item["targetedRetry"] and item["uncertain"])
+        for a,b,extra in [("S 15","$ 16",None), ("S 15","€ 15",None), ("S 15","$ 15","S 15"),
+                          ("S 015","$ 015",None), ("S (15)","$ (15)",None), ("S 1,5","$ 1,5",None)]:
+            item, check = apply(a,b,[(b,97)]*2,extra)
+            self.assertEqual((item["value"], check), (a,b))
+        self.assertEqual(apply("S 16","$ 16",[("$ 16",94)])[0]["value"], "S 16")
+
+    def test_dollar_retry_respects_currency_evidence_from_either_reading(self):
+        for label,neighbor,header in [("Sales (EUR)","$ 16","2024"),
+                                      ("Sales","€ 16","2024"),("Sales","$ 16","EUR")]:
+            first = [["Item","2024","2023"],[label,"S 15",neighbor]]
+            checks = [["Item",header,"2023"],["Sales","$ 15","$ 16"]]
+            item = decision("S 15")
+            verify.verify_disputes(first,checks,{"1:1":item},{"1:1":[("$ 15",95)]*2},{},{"1:1":16})
+            self.assertEqual(item["value"],"S 15")
 
     def test_detached_currency_needs_a_full_match_in_two_crops(self):
         readings = [("$ 7,950",89),("$ 7,950",85)]

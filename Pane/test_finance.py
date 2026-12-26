@@ -580,6 +580,67 @@ class StatementFormatTests(unittest.TestCase):
         self.assertNotIn("groupingReview",hints(merged,None))
         self.assertEqual(len(hints([["","Fees ($)"]]+body,None)["groupingReview"][0]),4)
 
+    def test_count_proposals_are_local_to_explicit_quantity_columns(self):
+        rows = [["Item","Quantity","Cost"],["Alpha","3,420","$2.65"],["Beta","7,110","2.85"],
+                ["Gamma","1,250","1.20"],["Delta","2,880","1.55"]]
+        expected = [[r,1] for r in range(1,len(rows))]
+        self.assertEqual(hints(rows,None)["groupingReview"],{0:expected})
+        for head in ("Item ID","Weight (kg)","Unit price","Quantity in thousands","Quantity per unit","Year"):
+            with self.subTest(head=head):
+                self.assertNotIn("groupingReview",hints([["Item",head,"Cost"]]+rows[1:],None))
+        for amount,price in (("3,421","$2.65"),("03,420","$2.65"),("3.420","$2.65"),("3,420","2.65"),
+                             ("3,420","$2,65"),("3,420","$2.650"),("3,420","€2.65"),("3,420%","$2.65")):
+            with self.subTest(amount=amount,price=price):
+                self.assertNotIn("groupingReview",hints([rows[0],["Alpha",amount,price]]+rows[2:],None))
+        counts = [["District","Population"],["North","3,455"],["East","2,339"],
+                  ["South","5,845"],["West","4,115"]]
+        self.assertEqual(hints(counts,None)["groupingReview"],{0:expected})
+        mixed = [row+[fee] for row,fee in zip(counts,["Fees","1,240","5,730","4,950","3,810"])]
+        self.assertEqual(hints(mixed,None)["groupingReview"],{0:[[r,c] for r in range(1,5) for c in (1,2)]})
+        for title in ("Population density","Population in millions","Account number","Postal code","Units"):
+            self.assertNotIn("groupingReview",hints([["District",title]]+counts[1:],None))
+
+    def test_complete_sections_require_explicit_captions_and_exact_totals(self):
+        rows = [["","2025","2024"],["Expenses","",""],["Travel","5,325","1,650"],
+                ["Supplies","(1,040)","1,300"],["","4,285","2,950"]]
+        points = [[r,c] for r in range(2,5) for c in (1,2)]
+        self.assertEqual(hints(rows,None)["groupingReview"],{0:points})
+        for raw in ("4,284","4,286","4.285","€4,285","4,285%","04285",""):
+            with self.subTest(raw=raw):
+                self.assertNotIn("groupingReview",hints(rows[:-1]+[["",raw,"2,950"]],None))
+        for title in ("Costs per unit","Discount rate","Expenses (EUR)","Expenses in thousands","Expenses ID"):
+            self.assertNotIn("groupingReview",hints([rows[0],[title,"",""]]+rows[2:],None))
+        merged = [rows[0],["Expenses Travel","5,325","1,650"]]+rows[3:]
+        self.assertNotIn("groupingReview",hints(merged,None))
+        damaged = [row[:] for row in rows]
+        damaged[3][1] = ""
+        self.assertNotIn("groupingReview",hints(damaged,None,[["3:1"]]))
+
+    def test_horizontal_sums_do_not_establish_a_scale(self):
+        rows = [["Expenses","","",""],["Rent","6,510","5,525","12,035"],
+                ["Supplies","1,050","1,450","2,500"],["Travel","3,050","1,700","4,750"]]
+        values = [rows[0]] + [[s]+[int(x.replace(",","")) for x in a] for s,*a in rows[1:]]
+        report = self.report(rows,values)
+        self.assertEqual(report["groupingReview"],[[r,c] for r in (1,2,3) for c in (1,2,3)])
+        self.assertFalse(report.get("groupedUS") or report.get("balanced"))
+        for raw in ("4,751","4,749","4,75","4.750",""):
+            self.assertNotIn("groupingReview",hints(rows[:-1]+[[*rows[-1][:-1],raw]],None))
+        years = [["","2023","2024","2025"]]+rows
+        self.assertNotIn("groupingReview",hints(years,None))
+        self.assertNotIn("groupingReview",hints(rows[:2]+rows[1:2]*2,None))
+        self.assertNotIn("groupingReview",hints([["Expenses per share","","",""]]+rows[1:],None))
+
+    def test_spacing_needs_independent_matching_decimal_format(self):
+        rows = [["8.24","2. 30"],["7.93","5. 45"]]
+        self.assertEqual(hints(rows,None)["groupingReview"],{0:[[0,1],[1,1]]})
+        for raw in ("8. 24","8.2","8,24","8.24%","08.24","2024.01","ID","$8.24","7.93",""):
+            with self.subTest(raw=raw):
+                self.assertNotIn("groupingReview",hints([[raw,rows[0][1]],rows[1]],None))
+        for raw in ("2 30","2. 300","2.  30","2.3 0","2, 30","02. 30","2. 30%","2. 30€",
+                    "2. 30\t","2024. 03","=2. 30","+2. 30+2","12, 340","12. 340"):
+            with self.subTest(raw=raw):
+                self.assertNotIn("groupingReview",hints([[rows[0][0],raw],rows[1]],None))
+
     def test_horizontal_checks_keep_rounding_and_conflicts_separate(self):
         rows = [["Region","West","East","Total"],["A",20,30,50],["B",30,20,51],
                 ["C",10,30,45],["D","",20,20]]

@@ -224,7 +224,7 @@ _PERIOD_TITLE = re.compile(
 
 
 def _printed_header(image, request, table, rows):
-    """Recover two printed header lines without re-projecting the body."""
+    """Recover printed header lines without re-projecting the body."""
     old, boxes = table["cells"], table.get("boxes") or []
     n = len(old[0]) - 1
     if (not 2 <= n <= 6 or len(rows) < 5 or len(boxes) != len(old)
@@ -293,8 +293,17 @@ def _printed_header(image, request, table, rows):
         match = _PERIOD_TITLE.fullmatch(text)
         if not match or (match[1] and not statement_grid.MONTH_DAY.fullmatch(match[1])):
             return
-        if abs(x - (centers[0]+centers[-1])/2) <= .2*pitch:
+        # A spanning title is centered over the group, whose width grows
+        # with the number of years. A left title needs a date and units.
+        if abs(x - (centers[0]+centers[-1])/2) <= .2*(centers[-1]-centers[0]):
             col = 1
+        elif (match[1] and statement_grid._SCALE.fullmatch(unit)
+              and x < centers[0] - pitch and old[0] == dates):
+            rects = {tuple(line): box for line, box in zip(request["lines"], request["lineRects"])}
+            left, top, _, bottom = rects[upper[0]]
+            if abs(left - rects[lower[0]][0]) > bottom-top:
+                return
+            col = 0
         elif abs(x-centers[-1]) <= .2*pitch:
             col = n
         else:
@@ -326,42 +335,136 @@ def _restore_header(image, request, table, rows, title, dates, anchors, first):
         return all(b and b[0] <= x < b[2] and re.search(r"[0-9]", v)
                    for b, x, v in zip(band[1:], centers, row[1:]))
 
-    if ((2+len(old)-first)*(n+1) > 500
+    headers = [title, dates]
+    if len(rows[2]) == 1 and statement_grid._SCALE.fullmatch(rows[2][0][0]):
+        # A centered units line can be lost along with the period caption.
+        # Require the original grid to corroborate all three printed lines.
+        unit, x, _ = rows[2][0]
+        if (abs(x - (centers[0]+centers[-1])/2) > .2*pitch
+                or any(c.isdigit() for c in unit)):
+            return
+        headers.append(["", unit] + [""]*(n-1))
+        if request["tables"][0]["cells"][:3] != headers or old[0] != dates:
+            return
+
+    if ((len(headers)+len(old)-first)*(n+1) > 500
             or sum(aligned(row, band) for row, band in zip(old[first:], boxes[first:])) < 3):
         return
     end = min((b[1] for b in boxes[first] if b), default=0)
-    if end > image.height or not max(y for _, _, y in rows[1]) < end <= min(y for _, _, y in rows[2]):
+    size = len(headers)
+    if end > image.height or not max(y for _, _, y in rows[size-1]) < end <= min(y for _, _, y in rows[size]):
         return
-    crops = _header_crops(image, rows, end, edges, title, dates)
+    crops = _header_crops(image, rows[:size], end, edges, headers)
     if crops:
-        return statement_grid.reviewed_grid(image, request, table, [title, dates] + old[first:],
-                                            crops + boxes[first:])
+        return statement_grid.reviewed_grid(image, request, table, headers + old[first:], crops + boxes[first:])
 
 
-def _header_crops(image, rows, end, edges, title, dates):
-    """Require two distinct ink bands, with print in each expected position."""
-    region = [0, 0, image.width, end]
+def _header_crops(image, rows, end, edges, headers):
+    """Require one distinct band of ink per heading, even on ruled scans."""
+    region = (0, 0, image.width, end)
     if fast_layout.redacted(image, region):
         return
-    _, mask = fast_layout._text_mask(image.crop(tuple(region)))
+    _, mask = fast_layout._text_mask(image.crop(region))
     ink = [(a, b) for a, b in fast_layout._runs(mask.getprojection()[1]) if b-a >= 3]
-    if len(ink) != 2 or any(not a <= y < b for row, (a, b) in zip(rows, ink) for _, _, y in row):
+    # Slightly sloping rules can leave short, widely separated fragments.
+    # Ignore only sparse fragments outside verified lines.
+    bands = [(a, b) for a, b in ink if any(a <= row[0][2] < b for row in rows)]
+    if len(bands) != len(rows):
         return
-    cut = (ink[0][1] + ink[1][0]) // 2
-    top = [[l, 0, r, cut] for l, r in zip(edges, edges[1:])]
-    bottom = [[l, cut, r, end] for l, r in zip(edges, edges[1:])]
-    if len(rows[0]) == 1:
-        col = title.index(rows[0][0][0])
-        # A spanning caption must be the only print across the entire band.
-        if mask.crop((0, 0, edges[col], cut)).getbbox():
-            return
-        top = [None] * len(title)
-        top[col] = [edges[col], 0, image.width, cut]
-    for row, band in ((title, top), (dates, bottom)):
-        for text, box in zip(row, band):
-            if box and bool(text) != bool(mask.crop(tuple(box)).getbbox()):
+    height = min(b-a for a, b in bands)
+    for a, b in ink:
+        if (a, b) not in bands:
+            piece = mask.crop((0, a, image.width, b))
+            left, _, right, _ = piece.getbbox()
+            if (b-a > .4*height or right-left < .5*image.width
+                    or piece.histogram()[255] > .25*piece.width*piece.height):
                 return
-    return [top, bottom]
+    cuts = [0] + [(b+c)//2 for (_, b), (c, _) in zip(bands, bands[1:])] + [end]
+    result = []
+    for i, (row, fields, (a, b)) in enumerate(zip(rows, headers, bands)):
+        if any(not a <= y < b for _, _, y in row):
+            return
+        top, bottom = cuts[i:i+2]
+        boxes = [[l, top, r, bottom] for l, r in zip(edges, edges[1:])]
+        # A shared period title or unit spans the amount columns.
+        if len(row) == 1 and i in (0, 2):
+            col = fields.index(row[0][0])
+            if mask.crop((0, a, edges[col], b)).getbbox():
+                return
+            boxes = [None] * len(fields)
+            boxes[col] = [edges[col], top, image.width, bottom]
+        for text, box in zip(fields, boxes):
+            if box and bool(text) != bool(mask.crop((box[0], a, box[2], b)).getbbox()):
+                return
+        result.append(boxes)
+    return result
+
+
+def _edge_rule(image, boxes, height):
+    """Check that the cropped top edge contains only the table's ruling."""
+    bottom = boxes[0][1]
+    if not 0 < bottom <= height/2 or any(b[1] != bottom for b in boxes):
+        return False
+    # Stay clear of vertical rules. A horizontal rule, even slightly tilted,
+    # crosses each column once. Gaps, thick marks or extra ink block deletion.
+    margin = max(2, round(.2*height))
+    for l, _, r, _ in boxes:
+        if r-l < 3*margin:
+            return False
+        strip = image.crop((l+margin, 0, r-margin, bottom)).point(lambda p: int(p < 145))
+        pixels = strip.tobytes()
+        previous = None
+        for x in range(strip.width):
+            column = pixels[x::strip.width]
+            stroke = column.strip(b"\0")
+            top = column.find(b"\1")
+            if (not 1 <= len(stroke) <= .15*height or 0 in stroke
+                    or previous is not None and abs(top - previous) > 1):
+                return False
+            previous = top
+    return True
+
+
+def _blank_band(image, request, table, rows):
+    """Discard a short empty band only when all its ink belongs elsewhere."""
+    old, boxes = table["cells"], table.get("boxes") or []
+    blanks = [i for i, row in enumerate(old) if not any(row)]
+    if (len(blanks) != 1 or table.get("estimated") or table.get("recovered")
+            or len(old) != len(boxes) or not 4 <= len(old) <= 100
+            or any(len(row) != len(old[0]) or len(band) != len(row) for row, band in zip(old, boxes))):
+        return
+    i = blanks[0]
+    if i+1 == len(old) or not all(boxes[i+1]):
+        return
+    band = boxes[i+1]
+    if any(not (0 <= l < r <= image.width and 0 <= t < b <= image.height) for l, t, r, b in band):
+        return
+    height = median(b-t for _, t, _, b in band)
+    if i == 0:
+        if (not all(_AMOUNT.fullmatch(v) and not _YEAR.fullmatch(v) for v in old[1])
+                or any(rect[1] < band[0][1] for rect in request["lineRects"])
+                or not _edge_rule(image, band, height)):
+            return
+    else:
+        # A heading can be cut in half, with the upper part in an empty
+        # row. Require a single ink run *across* the cut and no amount ink.
+        if (not _year_anchors(rows, image.width) or not all(boxes[i])
+                or any(old[i-1][1:]) or any(old[i+1][1:]) or not old[i+1][0]):
+            return
+        left, cut, right, bottom = band[0]
+        top = boxes[i][0][1]
+        if (not 0 <= top < cut or cut-top > height or any(b[1] != top or b[3] != cut for b in boxes[i])):
+            return
+        ink = image.crop((0, top, image.width, bottom)).point(lambda p: int(p < 145))
+        runs = fast_layout._runs(ink.getprojection()[1])
+        hits = [s for s, _, y in request["lines"] if top <= y < bottom]
+        bounds = ink.getbbox()
+        if (hits != [old[i+1][0]] or len(runs) != 1 or not 0 < runs[0][0] < cut-top < runs[0][1]
+                or bounds[0] < left or bounds[2] > right):
+            return
+        band = [[left, top, right, bottom], *band[1:]]
+    return statement_grid.reviewed_grid(image, request, table, old[:i] + old[i+1:],
+                                        boxes[:i] + [band] + boxes[i+2:])
 
 
 def aligned_periods(image, request, tables):
@@ -381,7 +484,8 @@ def aligned_periods(image, request, tables):
         return
     rows = _period_rows(lines, rects)
     return (_realign(image, request, tables, rows)
-            or _printed_header(image, request, tables[0], rows))
+            or _printed_header(image, request, tables[0], rows)
+            or _blank_band(image, request, tables[0], rows))
 
 
 def _realign(image, request, tables, rows):

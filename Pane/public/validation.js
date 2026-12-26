@@ -63,7 +63,7 @@ export function validationWarning(t) {
       (t.arithmetic?.mixedCurrency?.length ? "separators, digits, and currency units" : "separators and digits") +
       " against the source.";
   if (t.arithmetic?.groupingReview?.length)
-    return "Check that commas separate thousands. Choose European under Numbers for decimal commas.";
+    return "Check the proposed separators and decimal places against the picture.";
   if (t.arithmetic?.mixedCurrency?.length)
     return "Mixed currencies. Check each amount’s currency before adding these values.";
   if (t.arithmetic?.mixedPercent?.length)
