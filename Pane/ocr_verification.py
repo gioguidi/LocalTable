@@ -94,8 +94,11 @@ def prefer_grid_amount(table, checks, decisions, extra):
             continue
         r, c = map(int, key.split(":"))
         original = first[r][c]
-        # Select an existing whole-image reading, never strip marks from OCR.
-        if (not r or not c or crop != checks[r][c] or crop not in ("| " + original, original + " |")
+        # A leading currency symbol may touch the first digit in the crop.
+        # Compare both spacings, but select only the original printed reading.
+        attached = re.sub(r"^([$€£¥]) (?=[0-9])", r"\1", original)
+        if (not r or not c or crop != checks[r][c]
+                or not any(crop in ("| " + v, v + " |") for v in (original, attached))
                 or not amount(original) or finance.IDS.fullmatch(finance.label(first[0][c]))
                 or finance.IDS.fullmatch(finance.label(first[r][0]))):
             continue
@@ -501,6 +504,75 @@ def isolated_strokes(first,checks,decisions,readings,queries,extra,deadline):
                           "Two readers see a bracketed amount. Rule out a footnote before inserting.")
 
 
+def _equation_cells(first, result):
+    # Both digit retries run after reconciliation. Never invalidate a reported check.
+    rows = finance.selected(first, result["decisions"])
+    masks = {int(k.split(":")[0]) for k in result.get("redacted",())}
+    return {(r,c) for eq in finance.relations(rows,masks) for r,c,_ in eq}
+
+
+def _digit_pair(a, b):
+    """One glyph confused consistently, with the rest of the amount unchanged."""
+    if not (2 <= len(a) == len(b) <= 24):
+        return False
+    if not all(re.fullmatch(r"(?:[$€£¥] ?)?[0-9][0-9.,]*%?", v)
+               and not re.fullmatch(r"(19|20)[0-9]{2}", v) and finance.parse(v,finance.US)
+               for v in (a,b)):
+        return False
+    differences = {(x,y) for x,y in zip(a,b) if x != y}
+    return (len(differences) == 1 and all(x.isdigit() and y.isdigit() for x,y in differences)
+            and any(x == y and x.isdigit() for x,y in zip(a,b)))
+
+
+def _digit_views(tables, results, jobs, deadline):
+    """Give the third reader a larger view in its existing slot, with no answer hint."""
+    retries = set()
+    until = min(deadline-.35, time.monotonic()+.05)
+    if not jobs or len(tables) != 1 or time.monotonic() >= until:
+        return retries
+    table, result = tables[0], results[0]
+    first = table["cells"]
+    if (len(first)*len(first[0]) > 4096 or result.get("redacted")
+            or any(table.get(flag) for flag in ("fallback","recovered","layoutWarning","estimated"))
+            or any(None in row for row in result["checks"])):
+        return retries
+    protected = None
+    header = finance._header_index(first)
+    size = sum(map(len, jobs.values()))
+    for i,key in jobs:
+        if len(retries) >= 8 or time.monotonic() >= until:
+            break
+        r,c = map(int,key.split(":"))
+        a,b = first[r][c], result["checks"][r][c]
+        item = result["decisions"][key]
+        if (r <= header or not c or item["value"] != b or not _digit_pair(a, b)
+                or "previousCheck" in item or any(item.get(k) for k in
+                    ("targetedRetry", "signRetry", "reviewConflict", "cropConfirmed", "crossCheck"))
+                or not any(j and j != c and finance.parse(v, finance.US) for j,v in enumerate(first[r][:64]))
+                or any(finance.IDS.fullmatch(finance.label(v)) for grid in (first, result["checks"])
+                       for v in (grid[header][c], grid[r][0]))):
+            continue
+        if protected is None:
+            protected = _equation_cells(first, result)
+            protected.update((y,x) for eq in finance.row_totals(first, header) for y,x,_ in eq)
+        if (r,c) in protected:
+            continue
+        try:
+            views = crops.verification_views(result["snippets"][key])
+            if not views or views[-1].width > 1024 or views[-1].height > 320:
+                continue
+            png = crops.encode(views[-1])
+        except (OSError, ValueError, IndexError):
+            continue
+        delta = len(png)-len(jobs[i,key])
+        if (len(png) <= third_reader.MAX_BASE64 and size+delta <= third_reader.MAX_BYTES
+                and time.monotonic() < until):
+            jobs[i,key] = png
+            retries.add((i,key))
+            size += delta
+    return retries
+
+
 def fallback_disputes(tables, results, deadline):
     """Two grouped, unsigned integers, identical except for one digit."""
     for i,result in enumerate(results):
@@ -520,12 +592,8 @@ def fallback_disputes(tables, results, deadline):
                     or len(a) != len(b) or sum(x!=y for x,y in zip(a,b)) != 1
                     or decision["value"] not in (a,b)):
                 continue
-            # This runs after reconciliation. Don't change a term in a
-            # reported equation or silently invalidate a completed check.
             if protected is None:
-                rows = finance.selected(first,result["decisions"])
-                masks = {int(k.split(":")[0]) for k in result.get("redacted",())}
-                protected = {(y,x) for eq in finance.relations(rows,masks) for y,x,_ in eq}
+                protected = _equation_cells(first, result)
             if (r,c) not in protected:
                 yield i,key
 
@@ -681,6 +749,7 @@ def corroborate(tables, results, deadline):
                 break
         if len(jobs) == third_reader.MAX_CROPS:
             break
+    digits = _digit_views(tables, results, jobs, deadline)
     # Use spare capacity in the existing batch only. Preserve the original
     # deadline for ordinary jobs and leave time for the enlarged crop.
     spare = min(4, third_reader.MAX_CROPS-len(jobs))
@@ -699,6 +768,12 @@ def corroborate(tables, results, deadline):
             if reading in (first,second) and reading != item["value"]:
                 pending[i,key] = reading
         else:
+            if (i,key) in digits and reading == first and time.monotonic() < deadline:
+                # A font can fool Tesseract at several scales. The independent
+                # reader must agree with the entire Vision string, including units.
+                item.pop("cropRepeat", None)
+                item.update(value=first, uncertain=True, targetedRetry=True, reviewConflict=True,
+                            reason="The enlarged crop supports the original amount. Verify the disputed digits.")
             if item.get("signRetry") and reading == second:
                 # The unmodified crop must independently confirm every digit and sign.
                 item.update(value=second, uncertain=True,

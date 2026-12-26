@@ -650,6 +650,103 @@ class StatementFormatTests(unittest.TestCase):
             rows = [["8"+mark+"24%",first],["7"+mark+"93%",second]]
             self.assertEqual(hints(rows,None)["groupingReview"],{0:[[0,1],[1,1]]})
 
+    def test_receipt_requires_consistent_tax_and_change(self):
+        rows = [["Subtotal","25,000"],["Tax 8%","2,000"],["Total","27,000"],["Cash","35,000"],["Change","8,000"]]
+        self.assertEqual(hints(rows,None)["groupingReview"],{0:[[r,1] for r in range(5)]})
+        for r,c,value in [(1,0,"Tax 108%"),(1,0,"Tax 7%"),(1,1,"2.000"),(2,1,"€27,000"),
+                          (0,1,"025,000"),(4,1,"8,001"),(3,1,"35,050"),(0,0,"Unit price")]:
+            altered = [row[:] for row in rows]
+            altered[r][c] = value
+            with self.subTest(value=value):
+                self.assertNotIn("groupingReview",hints(altered,None))
+        rounded = [rows[0],["Tax","2,001"],rows[2],["Paid","27,000"]]
+        self.assertEqual(len(hints(rounded,None)["groupingReview"][0]),4)
+        self.assertNotIn("groupingReview",hints(rounded[:-1],None))
+        self.assertNotIn("groupingReview",hints(rounded[:1]+[["Tax","2,002"]]+rounded[2:],None))
+
+    def test_item_table_needs_quantities_round_lots_and_distinct_names(self):
+        rows = [["2","Tea","11,000"],["1","Rice","24,000"],["3","Soup","15,000"]]
+        for sample in (rows,[[name,q,p] for q,name,p in rows]):
+            self.assertEqual(hints(sample,None)["groupingReview"],{0:[[0,2],[1,2],[2,2]]})
+        for first in (["2","Tea","11,010"],["3","Tea","11,000"],["01","Tea","11,000"],
+                      ["2","Price per kg","11,000"],["2","Rice","11,000"],["2","Item ID","11,000"],
+                      ["2","Tea","11.000"],["2","Tea","011,000"],["7%","1 Tea","11,000"]):
+            self.assertNotIn("groupingReview",hints([first]+rows[1:],None),first)
+        masked = [["","Tea","11,000"]]+rows[1:]
+        self.assertNotIn("groupingReview",hints(masked,None,[["0:0"]]))
+
+    def test_statement_amounts_require_exact_components_not_just_labels(self):
+        margin = [["Sales","$17,000"],["Variable costs","5,300"],["Contribution margin","$11,700"]]
+        self.assertEqual(hints(margin,None)["groupingReview"],{0:[[2,1]]})
+        for last in ("$11,701","($11,700)","€11,700","11,700%","$11.700"):
+            self.assertNotIn("groupingReview",hints(margin[:2]+[["Contribution margin",last]],None))
+        split = [["Sales","$15,000"],["Credit sales (40%)","6,000"],["Cash sales (60%)","9,000"]]
+        self.assertEqual(hints(split,None)["groupingReview"],{0:[[0,1],[1,1],[2,1]]})
+        for name,value in (("Cash sales (60%)","9,001"),("Cash sales (61%)","9,000"),
+                           ("Sales per unit (60%)","9,000"),("Cash sales (60%)","9.000")):
+            self.assertNotIn("groupingReview",hints(split[:2]+[[name,value]],None))
+        self.assertNotIn("groupingReview",hints([["In millions",""]]+split,None))
+
+    def test_earnings_numerator_is_not_a_per_share_rate(self):
+        rows = [["Net income","12,000"],["Less: minority","(2,500)"]]
+        last = ["Net income used in diluted earnings per share","$9,500"]
+        self.assertEqual(hints(rows+[last],None)["groupingReview"],{0:[[0,1],[1,1],[2,1]]})
+        for title in ("Net income per share","Net income (EPS)","Net income per unit","Net income margin"):
+            self.assertNotIn("groupingReview",hints(rows+[[title,last[1]]],None),title)
+        self.assertNotIn("groupingReview",hints([rows[0],["Less: minority","2,500"],last],None))
+
+    def test_factor_requires_the_same_product_in_every_row_with_printed_precision(self):
+        rows = [["Year","Cash flow ($)","PV Factor (10%)","PV ($)"],["0","-90,000","1.000","-90,000"],
+                ["1","20,000","0.909","18,182"],["2","30,000","0.826","24,793"]]
+        self.assertEqual(hints(rows,None)["groupingReview"],
+                         {0:[[1,1],[1,2],[1,3],[2,1],[2,3],[3,1],[3,3]]})
+        for last in ("24,800","24,793%","24,79","24.793","(24,793)"):
+            self.assertNotIn("groupingReview",hints(rows[:-1]+[[*rows[-1][:-1],last]],None),last)
+
+    def test_parallel_amounts_require_independent_evidence(self):
+        changes = [["Case","Price","Cash flow ($)","Change in Cash flow"],["Base","$45","24,000","—"],
+                   ["A","$30","12,000","-12,000"],["B","$55","30,000","6,000"]]
+        self.assertEqual(hints(changes,None)["groupingReview"],{0:[[1,2],[2,2],[2,3],[3,2],[3,3]]})
+        self.assertNotIn("groupingReview",hints(changes[:-1]+[["B","$55","30,000","6,001"]],None))
+        prices = [["Class","Quantity","Market price","Market value"],["Bond","2,500","$120","$300,000"],
+                  ["Equity","8,000","$225","$1,800,000"],["Preferred","1,500","$100","$150,000"]]
+        self.assertEqual(hints(prices,None)["groupingReview"],{0:[[1,1],[2,1],[3,1]]})
+        for title in ("ID","Account number","Quantity (kg)","Quantity in thousands"):
+            self.assertNotIn("groupingReview",hints([["Class",title,*prices[0][2:]]]+prices[1:],None))
+        rows = [["Project","A ($)","B ($)","Sum ($)"],["A","-27,000","32,000","5,000"],
+                ["B","-32,000","38,000","6,000"],["C","-75,000","85,000","10,000"]]
+        self.assertEqual(len(hints(rows,None)["groupingReview"][0]),9)
+        self.assertNotIn("groupingReview",hints(rows[:-1]+[["C","75,000","85,000","10,000"]],None))
+
+    def test_paired_cash_flow_checks_both_periods_and_both_totals(self):
+        rows = [["","2024","2023"],["Cash flows","",""],["Operating cash","5,031","3,000"],
+                ["Investing cash","(3,200)","7,000"],["Financing cash","1,100","(2,500)"],
+                ["Increase in cash","2,931","7,500"],["Beginning cash balance","8,000","1,300"],
+                ["Ending cash balance","10,931","8,800"]]
+        self.assertEqual(len(hints(rows,None)["groupingReview"][0]),12)
+        for r,c,value in [(3,1,"3,200"),(4,0,"IDs"),(5,2,"7,502"),(6,1,"8,001"),(7,1,"10,899")]:
+            altered = [row[:] for row in rows]
+            altered[r][c] = value
+            self.assertNotIn("groupingReview",hints(altered,None),value)
+        self.assertNotIn("groupingReview",hints([["Sales","1,200","4,800"]]+rows,None))
+
+    def test_paired_amounts_require_a_complete_unshifted_section(self):
+        rows = [["","","(In thousands)"],["Revenues","",""],["Licenses","75,134","81,230"],
+                ["Rent","3,428","5,552"],["Other","1,250","1,877"],["","79,812","88,659"]]
+        self.assertEqual(len(hints(rows,None)["groupingReview"][0]),8)
+        for prefix in (["Earnings","1,002","1,234"],["Revenue and","",""],["Expenses per share","",""]):
+            self.assertNotIn("groupingReview",hints([prefix]+rows,None))
+        self.assertNotIn("groupingReview",hints(rows[:-1]+[["","79,811","88,659"]],None))
+
+    def test_decimal_spacing_respects_column_units_and_the_whole_grid_separator(self):
+        for mark in (".",","):
+            rows = [[s.replace(".",mark) for s in row] for row in
+                    [["15.0","2. 50%"],["3.1","1. 55%"],["4.92","—"]]]
+            self.assertEqual(hints(rows,None)["groupingReview"],{0:[[0,1],[1,1]]})
+            self.assertNotIn("groupingReview",hints(rows[:2],None))
+            for last in (["4"+mark+"92","1"],["4"+mark+"92%","—"],["004"+mark+"92","—"]):
+                self.assertNotIn("groupingReview",hints(rows[:2]+[last],None))
+
     def test_horizontal_checks_keep_rounding_and_conflicts_separate(self):
         rows = [["Region","West","East","Total"],["A",20,30,50],["B",30,20,51],
                 ["C",10,30,45],["D","",20,20]]

@@ -11,7 +11,7 @@ sys.path[:0] = [str(HERE), str(ROOT / "dist/pane/stage/ocr-vendor")]
 from PIL import Image
 
 from recover_layout import _restore_left_edge, _split_dates, printed_crop, recover, restore_headings, separate_periods
-from recover_layout import read_header, prefer_header
+from recover_layout import item_columns, read_header, prefer_header
 from second_reader import recover_layout, redundant_column
 import statement_grid
 
@@ -42,6 +42,97 @@ def schedule(textured=False, caption=False):
         cells.append(row)
         lines.extend((text,x,y+7) for text,x in zip(row,(70,482,673)))
     return image,cells,lines
+
+
+class ItemColumnTests(unittest.TestCase):
+    @staticmethod
+    def receipt(names=("1 Paper","2 Coffee","1 Milk"), prices=("1.50","2.50","3.50")):
+        image = Image.new("L",(300,110),255)
+        lines, rects, boxes = [], [], []
+        for i,(name,price) in enumerate(zip(names,prices)):
+            y = 6+i*34
+            for left,right in ((12,18),(33,107),(235,276)):
+                image.paste(46,(left,y+2,right,y+18))
+            lines.extend([[name,60,y+10],[price,255,y+10]])
+            rects.extend([[10,y,110,y+20],[230,y,280,y+20]])
+            # Native cells extend into the whitespace between the text boxes.
+            boxes.append([[0,y,190,y+20],[190,y,300,y+20]])
+        table = {"cells":[[a,b] for a,b in zip(names,prices)],"boxes":boxes}
+        return image, {"lines":lines,"lineRects":rects}, [table]
+
+    def test_quantity_split_preserves_all_tokens_geometry_and_review(self):
+        image,request,tables = self.receipt()
+        expected = [["1","Paper","1.50"],["2","Coffee","2.50"],["1","Milk","3.50"]]
+        for padded in (False,True):
+            if padded:
+                for row,boxes in zip(tables[0]["cells"],tables[0]["boxes"]):
+                    row.insert(0,"")
+                    boxes.insert(0,None)
+            result = item_columns(image,request,tables)
+            self.assertEqual(result["cells"],expected)
+            self.assertEqual(result["boxes"],[
+                [[10,y,25,y+20],[25,y,110,y+20],[230,y,280,y+20]] for y in (6,40,74)])
+            self.assertTrue(result["estimated"] and result["recovered"] and result["layoutWarning"])
+            self.assertEqual(tables[0]["cells"][1][-2:],["2 Coffee","2.50"])
+
+    def test_mask_outside_proposed_crops_still_protects_the_original_cell(self):
+        image,request,tables = self.receipt()
+        image.paste(0,(125,44,174,56))
+        self.assertIsNone(item_columns(image,request,tables))
+        image,request,tables = self.receipt()
+        # The proposed price can also reach past a clipped native box.
+        tables[0]["boxes"][0][1][2] = 220
+        image.paste(0,(12,8,18,24))
+        self.assertIsNone(item_columns(image,request,tables))
+        image,request,tables = self.receipt()
+        image.paste(0,(238,10,270,22))
+        self.assertIsNone(item_columns(image,request,tables))
+
+    def test_quantity_requires_an_ink_gap_and_aligned_unscaled_rows(self):
+        for issue in ("gap","scale","baseline","stale","column","edge","rect","line"):
+            image,request,tables = self.receipt()
+            if issue=="gap":
+                image.paste(46,(18,42,33,58))
+            elif issue=="scale":
+                request["factor"] = 2
+            elif issue=="baseline":
+                request["lines"][3][2] += 14
+                request["lineRects"][3] = [230,54,280,74]
+            elif issue=="stale":
+                request["lineRects"][3] = [230,74,280,94]
+            elif issue=="height":
+                request["lineRects"][3] = [230,47,280,53]
+            elif issue=="stale":
+                request["lineRects"][3] = request["lineRects"][1]
+            elif issue=="column":
+                request["lineRects"][3] = [202,40,252,60]
+                request["lines"][3][1] = 227
+            elif issue=="edge":
+                request["lineRects"][1][2] = 301
+            elif issue=="rect":
+                request["lineRects"].pop()
+            else:
+                request["lineRects"].pop()
+                request["lines"].pop()
+            self.assertIsNone(item_columns(image,request,tables),issue)
+
+    def test_skip_numbered_lists_ambiguous_prices_and_incomplete_tokens(self):
+        for options in [dict(names=("1 Paper","2 Coffee","3 Milk")),
+                        dict(names=("1 Paper","2 Paper","1 Paper")),
+                        dict(names=("1 Paper","2 Coffee","1 #5")),
+                        dict(prices=("1.50","1.50","1.50")),
+                        dict(prices=("1.50","2.50","3.5"))]:
+            self.assertIsNone(item_columns(*self.receipt(**options)),options)
+        for row in (["1","Paper","1.50"], ["1 Paper extra","1.50"], ["Paper","1.50"], ["1 Paper","1.05"]):
+            image,request,tables = self.receipt()
+            tables[0]["cells"][0] = row
+            self.assertIsNone(item_columns(image,request,tables),row)
+
+    def test_only_one_original_grid_can_be_reconsidered(self):
+        image,request,tables = self.receipt()
+        self.assertIsNone(item_columns(image,request,tables*2))
+        for flag in ("estimated","recovered","fallback"):
+            self.assertIsNone(item_columns(image,request,[{**tables[0],flag:True}]),flag)
 
 
 class StatementGridTests(unittest.TestCase):

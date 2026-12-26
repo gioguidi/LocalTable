@@ -18,6 +18,12 @@ For some multi-year grids, [the layout step](../Pane/table_structure.py) can try
 
 After this step, independent text lines can support a different grid. The reader checks for repeated year positions, multiple amounts per column, and preservation of each row’s signed figures. It can split repeated month and day labels above each year, remove extra gutters, and join a wrapped label or a shared period caption. It checks the original and proposed crops for redactions and keeps the review requirement. Review the [alignment tests](../Pane/test_table_structure.py) and [statement tests](../Pane/test_statement_layout.py) when changing these rules.
 
+A final layout check starts with the printed amounts. It looks for at least three complete rows with aligned right edges, maps those rows back to the existing grids, and checks column order and signs. The native grid, a layout from the optional model, and a grid built from positioned text are available only when their respective checks pass. No extra model call is required. A layout change always requires review.
+
+For a receipt without headings, the reader can separate a single-digit quantity from an item description. Every row must have a visible gap, a separate price, and the same text in the original cells and line readings. Numbered lists, masked regions, and inconsistent column positions prevent the split. Prices still go through normal number conversion.
+
+The number converter treats ambiguous thousands separators as proposals when printed relationships support the interpretation. Examples include a subtotal plus tax that matches the amount paid, or a factor applied consistently across several rows with allowance for the printed precision. Repeated item prices need supporting quantity and price patterns. These checks do not infer missing values. Arithmetic can balance at more than one scale, so separator proposals require confirmation.
+
 ### Where to make changes
 
 - [Crop preparation](../Pane/ocr_crops.py) handles pixel operations. [Verification](../Pane/ocr_verification.py) controls bounded retries and which observations can support a reading. [The reader](../Pane/second_reader.py) owns the deadline, masking, and orchestration
@@ -66,6 +72,8 @@ The image reader preserves gray edges around tiny characters. For a possible min
 
 A blank or split interior row is repaired only when every cell matches a separate text line in a regularly spaced grid. Two adjacent years sharing a column must have distinct text positions, at least three matching pairs of amounts, and a matching transcript across all rows before separation. A genuine gap, incomplete line coverage, or a conflicting label preserves the original grid. The column repair pass compares measured amount edges with the line layout before accepting a narrower split. Reconstructed grids require review.
 
+For a small set of disputed amounts, the third reader can use an enlarged crop in its existing request. The numbers must have the same punctuation and disagree on one digit or repeated instances of the same digit. A change requires exact agreement with the full-image reading and remains flagged. This path skips identifiers, masked or reconstructed tables, and numbers involved in checked equations.
+
 ### Practical limits
 
 - The sidebar allows eight seconds per image or selected PDF page, including an image retry after a rejected paste. The helper shares its budget across the snapshot, Vision, fallback, and local rechecks. With the fallback installed, Vision gets up to 3.2 seconds when the snapshot leaves enough time. The helper reduces that allowance after a slow capture to preserve fallback time. A background warm-up uses the bundled example when necessary. Excel selection, conversion, and writes can take additional time
@@ -74,6 +82,8 @@ A blank or split interior row is repaired only when every cell matches a separat
 - The sidebar’s formatting is approximate. Undo tracks the most recent import while the pane is open. Events and range snapshots help detect overlapping edits. A change that arrives after Excel accepts a write or clear cannot retroactively cancel it
 
 ## Development checks
+
+Review the [README](../README.md) on every run. When behavior or results change, refresh the relevant instructions, examples, and limitations. Separate experiments from features available through Homebrew.
 
 Use an Apple silicon Mac and the [build dependencies](INSTALL.md#dependencies). For Swift unit tests use full Xcode 26 or newer. JavaScript tests use Node.js 20+ and its built-in test runner. No npm packages are needed. From the project root, run the following in a shell.
 

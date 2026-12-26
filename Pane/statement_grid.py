@@ -716,3 +716,154 @@ def align_rows(image, request, tables):
     lower = _aligned_amounts(mask, tables[1]["cells"], tables[1]["boxes"], symbol, .25*height)
     if upper and lower and all(abs(x-y) <= .25*height for x, y in zip(upper, lower)):
         return candidate
+
+
+def shared_columns(image, request, tables, matches, height):
+    """Recognize a section break under one set of period headings.
+
+    Independent tables can have the same columns. Require the same printed
+    amount edges on both sides, a section title, and no intervening ink.
+    """
+    if any(not (t.get("estimated") and t.get("recovered") and t.get("layoutWarning"))
+           or len(t["cells"]) < 2 for t in tables):
+        return False
+    rows = [row for t in tables for row in t["cells"]]
+    periods = [i for i, row in enumerate(rows) if all(_YEAR.fullmatch(s) for s in row[1:])]
+    currencies = {c for s, _, _ in request["lines"] for c in s if c in "$€£¥"}
+    currencies.update(c for row in rows for s in row for c in s if c in "$€£¥")
+    if len(periods) != 1 or periods[0] > 1 or periods[0] >= matches[0] or len(currencies) > 1:
+        return False
+    years = rows[periods[0]][1:]
+    body = rows[periods[0]+1:]
+    if ({int(b[:4])-int(a[:4]) for a, b in zip(years, years[1:])} not in ({1}, {-1})
+            or any(not any(row) for row in body)):
+        return False
+    values = [v for row in body for v in row[1:] if v]
+    if not any(all(finance_amounts.parse(v, mode) for v in values)
+               for mode in (finance_amounts.US, finance_amounts.IT)):
+        return False
+    start = 0
+    for i, table in enumerate(tables):
+        end = start + len(table["cells"])
+        if not any(start <= m < end for m in matches):
+            return False
+        if i:
+            # The next section starts with a printed label, never a new
+            # heading row or a second set of numbers at the same x positions.
+            heading = rows[start][0]
+            if (start - 1 not in matches or any(rows[start][1:]) or not any(rows[start+1][1:])
+                    or not any(c.isalpha() for c in heading) or not table["boxes"][0][0]
+                    or re.search(r"\d|[$£€¥%]|\b(?:thousands?|millions?|billions?|units?|dollars?|"
+                                 r"euros?|pounds?|years?|months?|quarters?|periods?)\b", heading, re.I)):
+                return False
+            top = max(b[3] for b in tables[i-1]["boxes"][-1] if b)
+            bottom = min(b[1] for b in table["boxes"][0] if b)
+            if not 0 < bottom-top <= 2*height:
+                return False
+            if image.crop((0, top, image.width, bottom)).getextrema()[0] < 145:
+                return False
+        start = end
+    return True
+
+
+def _empty_band(image, crops, height):
+    """Only paper or the thin edge of a long ruling can be discarded."""
+    if not crops[0]:
+        return False
+    _, top, _, bottom = crops[0]
+    if not 0 <= top < bottom <= image.height or bottom-top > 2*height:
+        return False
+    strip = image.crop((0, top, image.width, bottom)).point(lambda p: int(p < 140))
+    ink = strip.getbbox()
+    return not ink or (ink[3] <= .15*height and sum(strip.getprojection()[0]) > .4*image.width)
+
+
+def _qualifier(a, b, first):
+    """A date split from its prefix or footnote, or a single wrapped unit."""
+    def consecutive(row):
+        return (all(_YEAR.fullmatch(s) for s in row[1:])
+                and {int(y[:4])-int(x[:4]) for x, y in zip(row[1:], row[2:])} in ({1}, {-1}))
+
+    if not a[0] and all(s.lower() == "fiscal" for s in a[1:]):
+        return consecutive(b)
+    if b[0]:
+        return False
+    values = [s for s in b[1:] if s]
+    if len(values) != 1:
+        return False
+    # A note below a multi-level date can be a separate caption.
+    if first and consecutive(a):
+        return re.fullmatch(r"\((?:unaudited|note\s+\d+[a-z]?(?:\([a-z]\))?)\)", values[0], re.I)
+    index = b.index(values[0])
+    return (sum(map(bool, a)) == 1 and a[index].startswith("(")
+            and a[index].count("(") > a[index].count(")") and values[0].endswith(")")
+            and _SCALE.fullmatch(a[index] + " " + values[0]))
+
+
+def _same_heading(lines, a, b, top, bottom, height):
+    """Check that the two lines really are stacked in one column."""
+    def locate(word, box):
+        return [(x, y) for s, x, y in lines if s == word and box[0] <= x < box[2]
+                and box[1] <= y < box[3]]
+
+    if not top or not bottom:
+        return False
+    first, second = locate(a, top), locate(b, bottom)
+    return (len(first) == len(second) == 1
+            and abs(first[0][0] - second[0][0]) <= 1.5 * height
+            and 0 < second[0][1] - first[0][1] <= 1.7 * height)
+
+
+def compact_rows(image, request, rows, boxes, matches, height):
+    """Keep the original amounts and crops. Reunite only visibly broken labels."""
+    lines = request["lines"]
+    counts = Counter(s for s, _, _ in lines)
+    labels = {s: (box[0], y) for (s, _, y), box in zip(lines, request["lineRects"]) if counts[s] == 1}
+    result, bounds = [], []
+    for i, (row, crops) in enumerate(zip(rows, boxes)):
+        if len(crops) != len(row):
+            return
+        # The ink checks use the label's vertical span. No part of a
+        # supposedly empty amount crop can extend beyond that span.
+        if not any(row[1:]) and (not crops[0] or any(
+                b and (b[1] < crops[0][1] or b[3] > crops[0][3]) for b in crops[1:])):
+            return
+        if not any(row):
+            after_years = i > 0 and all(_YEAR.search(s) for s in rows[i-1][1:])
+            before_title = i+1 < len(rows) and rows[i+1][0] and not any(rows[i+1][1:])
+            if (i+1 == len(rows) or not (after_years or before_title)
+                    or not _empty_band(image, crops, height)):
+                return
+            continue
+        if result and i < matches[0] and _qualifier(result[-1], row, i == 1):
+            previous, upper = result.pop(), bounds.pop()
+            if not all(_same_heading(lines, a, b, top, bottom, height)
+                       for a, b, top, bottom in zip(previous, row, upper, crops) if a and b):
+                return
+            row = [" ".join(filter(None, pair)) for pair in zip(previous, row)]
+            crops = [[min(a[0], b[0]), a[1], max(a[2], b[2]), b[3]] if a and b else a or b
+                     for a, b in zip(upper, crops)]
+        if (result and i in matches and not any(result[-1][1:]) and row[0] and crops[0]
+                and result[-1][0] and bounds[-1][0]):
+            first, second = result[-1][0], row[0]
+            continuation = second[:1].islower() or (second.startswith("(") and second.endswith(")")
+                                                    and len(second.split()) > 1)
+            # A sibling at the same indent suggests a list under a heading.
+            following = rows[i+1][0] if i+1 < len(rows) else ""
+            returns = (following in labels and second in labels
+                       and labels[second][0] - labels[following][0] >= .3*height)
+            if (continuation and (returns or not following and len(first.split()) >= 5)
+                    and first in labels and second in labels and len(first.split()) >= 3
+                    and not first.endswith((":", ".")) and not first.isupper()
+                    and 0 < labels[second][1] - labels[first][1] < 1.6*height
+                    and labels[second][0] - labels[first][0] >= .35*height
+                    and _empty_value_region(image, bounds[-1], height, False, annual=True)):
+                row = [first + " " + second, *row[1:]]
+                result.pop()
+                l, t, r, _ = bounds.pop()[0]
+                x, _, right, bottom = crops[0]
+                crops = [[min(l, x), t, max(r, right), bottom], *crops[1:]]
+        result.append(row)
+        bounds.append(crops)
+    if len(result) < len(rows):
+        return result, bounds

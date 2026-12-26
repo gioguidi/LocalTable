@@ -7,7 +7,7 @@ import re
 from finance_amounts import (
     AUTO, IDS, IT, MONEY, SIGNS, UNIT, US, label, parse, _ATTACHED_SUFFIX, _CURRENCY, _FX, _MONTH,
     _NOT_AMOUNT, _OTHER_METRIC, _RATE_LABEL, _STATEMENT, _SYMBOLS, _US_GROUPED, _VALUE_LABEL,
-    _bare_group, _decimal_spaces, _numeric_text, _units, _SCALE, _IDENTIFIER,
+    _bare_group, _compact_decimal, _decimal_spaces, _numeric_text, _units, _SCALE, _IDENTIFIER,
 )
 from finance_relations import (
     balance, convention, relations, row_totals, _ROLE, _YEAR, _evaluate, _header_index, _product_metric,
@@ -529,14 +529,15 @@ def _masked_blocks(cells, sizes, redacted):
         yield offset, block, masked
 
 
-def _product_groups(rows, header, modes, excluded):
+def _product_groups(rows, header, modes, excluded, *, quantity_names=()):
     """Resolve grouped counts only within a corroborated product comparison.
 
     A dollar sign alone cannot distinguish 5,500 from 5.500. Require the
     same grouping on multiple products and independent dollar prices for
     each. Only explicit *total* hours can follow those counts, never rates.
     """
-    metrics = [_product_metric(label(row[0])) for row in rows]
+    metrics = ["count" if name in quantity_names else _product_metric(name)
+               for name in (label(row[0]) for row in rows)]
     if "count" not in metrics[header+1:] or not _us_context(rows):
         return set()
     columns = [c for c,h in enumerate(rows[header]) if c and modes[c] in (AUTO,US)
@@ -1090,6 +1091,229 @@ def _series_groups(rows, header, modes):
     return result | _count_columns(rows,header,modes)
 
 
+def _whole_amount(value):
+    return value is not None and value[1] == UNIT and value[2] in ("","$","USD")
+
+
+def _statement_lines(rows, header):
+    """Match complete printed subtotals to their own components."""
+    result = set()
+    for r in range(2,len(rows)):
+        first,second,third = rows[r-2:r+1]
+        a,b,c = [label(row[0]) for row in (first,second,third)]
+        deduct = (re.fullmatch(r"(?:sales|revenue|(?:gross|manufacturing|contribution) (?:profit|margin))",a)
+                  and re.search(r"\b(?:cost|costs|expenses)\b",b)
+                  and re.fullmatch(r"(?:(?:gross|manufacturing|contribution) (?:profit|margin)|operating income)",c))
+        # A dollar numerator used in EPS is an amount. EPS itself is a rate.
+        basis = c.removesuffix(" earnings per share") if " used in " in c else c
+        numerator = (a.startswith("net income") and b.startswith("less") and c.startswith("net income")
+                     and not any(_NOT_AMOUNT.search(s) or _RATE_LABEL.search(s) or _OTHER_METRIC.search(s)
+                                 for s in (a,basis)))
+        rates = [re.search(r"\(([1-9][0-9]?)%\)$",s) for s in (b,c)]
+        split = (all(rates) and sum(int(x[1]) for x in rates)==100
+                 and all(_STATEMENT.search(s) and not _NOT_AMOUNT.search(s.split("(")[0]) for s in (a,b,c)))
+        if not split and (not (deduct or numerator) or _NOT_AMOUNT.search(b) or _OTHER_METRIC.search(b)):
+            continue
+        for j in range(1,len(first)):
+            heading = rows[header][j]
+            if header < r-2 and not re.fullmatch(r"[1-9][0-9,]* units",label(heading)):
+                if _RATE_LABEL.search(heading) or _OTHER_METRIC.search(heading) or _NOT_AMOUNT.search(heading):
+                    continue
+            raw = [row[j] for row in (first,second,third)]
+            values = [parse(s,US) for s in raw]
+            if not all(_whole_amount(v) for v in values):
+                continue
+            x,y,z = [v[0] for v in values]
+            if not x or not y or not z:
+                continue
+            if split:
+                exact = "$" in raw[0] and y+z == x and x*int(rates[0][1]) == y*100
+            else:
+                exact = "$" in raw[2] and (y<0 or deduct and "$" in raw[0]) and x-abs(y) == z
+            if exact:
+                result.update((r-2+i,j) for i in range(3))
+    return result
+
+
+def _parallel_groups(rows, header):
+    """Require the same operation across distinct, independently priced rows."""
+    if len(rows[0])<4 or len(rows)-header<4 or _year_heading(rows[header]):
+        return set()
+    heads = rows[header][1:4]
+    body = range(header+1,len(rows))
+    if (len({label(rows[r][0]) for r in body if rows[r][0].strip()}) < 3
+            or _OTHER_METRIC.search(heads[2]) or _NOT_AMOUNT.search(heads[2])):
+        return set()
+    positions = [(r,c) for r in body for c in (1,2,3)]
+    if not any("$" in rows[r][c] for r in range(header,len(rows)) for c in (1,2,3)):
+        return set()
+    values = {p:parse(rows[p[0]][p[1]],US) for p in positions}
+    if (not _NOT_AMOUNT.search(heads[1]) and label(heads[2])=="change in "+label(heads[1].split("(")[0])
+            and label(rows[body.start][0])=="base" and rows[body.start][3] in ("—","–","")):
+        changes = [values[r,2] for r in body]+[values[r,3] for r in body[1:]]
+        if (len(set(changes))>=3 and all(_whole_amount(p) for p in changes)
+                and all(values[r,2][0]-values[body.start,2][0]==values[r,3][0] for r in body[1:])):
+            return {(r,c) for r,c in positions if c!=1}
+    if (any(_NOT_AMOUNT.search(rows[r][0]) or _RATE_LABEL.search(rows[r][0]) for r in body)
+            or not all(v and v[0] and v[2] in ("","$","USD") for v in values.values())):
+        return set()
+    printed = [tuple(values[r,c][0] for c in (1,2,3)) for r in body]
+    if len(set(printed))<3:
+        return set()
+    if (label(heads[0])=="quantity" and _VALUE_LABEL.search(heads[1]) and _VALUE_LABEL.search(heads[2])
+            and all(_whole_amount(values[r,1]) and values[r,1][2]=="" and _whole_amount(values[r,3]) for r in body)
+            and all(x>0 and y>0 and x*y==z for x,y,z in printed)):
+        return {(r,c) for r,c in positions if c!=2}
+    if (re.search(r"\bfactor\b",heads[1],re.I) and not _NOT_AMOUNT.search(heads[0])
+            and all(_whole_amount(values[r,c]) for r in body for c in (1,3))
+            and len({y for x,y,z in printed if 0<y<1})>=2
+            and all(values[r,2][2]=="" for r in body)
+            and all(0<y<=1 and abs(x*y-z)<=abs(x)*values[r,2][1]+values[r,3][1]
+                    for r,(x,y,z) in zip(body,printed))):
+        return set(positions)
+    if (any(_NOT_AMOUNT.search(s) or _RATE_LABEL.search(s) or _OTHER_METRIC.search(s) for s in heads)
+            or any(v[1]!=UNIT for v in values.values())):
+        return set()
+    if all(x+y==z for x,y,z in printed) or all(x-y==z for x,y,z in printed):
+        return set(positions)
+    return set()
+
+
+def _receipt_groups(rows):
+    """Check receipt arithmetic without inferring any missing price or tax."""
+    if len(rows[0])!=2:
+        return set()
+    names = [label(row[0]) for row in rows]
+    if names[0] not in ("subtotal","sub total"):
+        return set()
+    total = next((r for r,s in enumerate(names) if r and (s in ("total","due") or s.endswith(" total"))),None)
+    if not total or any(_NOT_AMOUNT.search(s.replace("%","")) for s in names[:total]):
+        return set()
+    values = [parse(_compact_decimal(row[1]),US) for row in rows]
+    amounts = [v[0] if _whole_amount(v) else None for v in values]
+    result = set()
+    if (amounts[total] or 0)<=0 or (amounts[0] or 0)<=0:
+        return set()
+    if total+1<len(rows) and amounts[total+1]:
+        tender = names[total+1]
+        if total+2<len(rows) and names[total+2] in ("change","cash change"):
+            if (not tender.startswith(("cash","paid","payment")) or amounts[total+2] is None
+                    or amounts[total]+abs(amounts[total+2])!=amounts[total+1]):
+                return set()
+            result.update((r,1) for r in range(total,total+3))
+        elif tender.startswith(("paid","payment","cash","charge","card","debit","credit")):
+            if amounts[total]!=amounts[total+1]:
+                return set()
+            result.add((total+1,1))
+    # A rounded receipt must also agree with the separate payment.
+    if all(x is not None for x in amounts[:total]):
+        tolerance = 1 if result else 0
+        if abs(sum(amounts[:total])-amounts[total])>tolerance:
+            return set()
+        result.update((r,1) for r in range(total+1))
+    if total>1 and "%" in names[1]:
+        pct = re.search(r"(?<![0-9.,+-])([1-9][0-9]?)%",names[1])
+        if not pct or not amounts[1] or abs(amounts[0]*int(pct[1])-amounts[1]*100)>50:
+            return set()
+        if result and abs(amounts[0]+amounts[1]-amounts[total])<=1:
+            result.update(((0,1),(1,1)))
+    return result if len(result)>=3 else set()
+
+
+def _item_groups(rows):
+    """Complete item lists can place the quantity on either side of the name."""
+    if (len(rows[0])!=3 or not all(_COUNT_GROUP.fullmatch(s) and s.endswith("00") for _,_,s in rows)
+            or len({s for _,_,s in rows}) < 3):
+        return set()
+    for q,name in ((0,1),(1,0)):
+        seen,quantities = set(),{}
+        for r,row in enumerate(rows):
+            text = row[name]
+            if re.fullmatch(r"[1-9][0-9]?",row[q]):
+                quantities[r] = int(row[q])
+            elif row[q] and not (len(row[q])==1 and row[q].isalpha()):
+                break
+            if (_NOT_AMOUNT.search(text) or _OTHER_METRIC.search(text) or _RATE_LABEL.search(text)
+                    or sum(ch.isalpha() for ch in text)<3):
+                break
+            seen.add(label(text))
+        else:
+            if len(seen)<3 or len(quantities)<3 or len(quantities)*3<len(rows)*2:
+                continue
+            if len(quantities)<len(rows) and len(set(quantities.values()))<2:
+                continue
+            # Test only printed quantities, never fill a missing quantity.
+            if all(int(rows[r][2].replace(",",""))%(100*n)==0 for r,n in quantities.items()):
+                return {(r,2) for r in quantities}
+    return set()
+
+
+def _paired_statement(rows):
+    """Require two independent printed balances across the same complete entries."""
+    if len(rows[0])!=3:
+        return set()
+    captions = [r for r,row in enumerate(rows) if not any(row[1:]) and _STATEMENT.search(row[0])]
+    if not captions:
+        return set()
+    start = captions[0]
+    # The standalone section must be the first amount grid. Ignore
+    # period headings, but never a transaction before the caption.
+    if any(_numeric_text(raw) and not _YEAR.fullmatch(label(raw))
+           and (row[0].strip() or parse(raw,US) or parse(raw,IT)) for row in rows[:start] for raw in row[1:]):
+        return set()
+    positions = []
+    figures = []
+    for r in range(start,len(rows)):
+        row = rows[r]
+        if (_NOT_AMOUNT.search(row[0]) or _OTHER_METRIC.search(row[0]) or _RATE_LABEL.search(row[0])
+                or _SCALE.search(row[0]) or label(row[0]).endswith((" and"," or",",","-"))):
+            return set()
+        if not any(row[1:]):
+            continue
+        if not row[0] and r != len(rows)-1:
+            return set()
+        values = [parse(s,US) for s in row[1:]]
+        if not all(_whole_amount(v) for v in values):
+            return set()
+        positions.append(r)
+        figures.append(tuple(v[0] for v in values))
+    if len(set(figures))<4 or all(a==b for a,b in figures):
+        return set()
+    last = label(rows[-1][0])
+    if last in ("","total") or any(last==label(rows[k][0]) for k in captions):
+        balanced = all(sum(col[:-1])==col[-1] for col in zip(*figures))
+    elif ("cash" in last and "end" in last and positions[-3:]==list(range(len(rows)-3,len(rows)))
+          and "beginning" in label(rows[-2][0]) and "increase" in label(rows[-3][0])):
+        balanced = all(sum(col[:-3])==col[-3] and col[-3]+col[-2]==col[-1] for col in zip(*figures))
+    else:
+        return set()
+    return {(r,c) for r in positions for c in (1,2)} if balanced else set()
+
+
+def _verified_groups(rows, header, risky):
+    """Offer changes only for the ambiguous cells in a supported calculation."""
+    rows = _unpadded(rows)
+    if (not 3<=len(rows)<=150 or not 2<=len(rows[0])<=16
+            or any(len(s)>256 for row in rows for s in row) or not _us_context(rows)):
+        return set()
+    for row in rows:
+        if any(_units(s)-{"USD"} or _IDENTIFIER.search(s) or IDS.fullmatch(label(s))
+               or ("," in s and parse(s,IT) and not parse(s,US)) for s in row):
+            return set()
+    # Arithmetic often survives a 1,000x scale error. This evidence can
+    # only support a local suggestion requiring explicit confirmation.
+    points = set() if risky else _paired_statement(rows)
+    if not any(_SCALE.search(_compact_decimal(s)) for row in rows for s in row):
+        points |= _statement_lines(rows,header)
+        if not risky:
+            points |= _parallel_groups(rows,header) | _receipt_groups(rows) | _item_groups(rows)
+    # A decimal point with three trailing places is useful for a printed
+    # factor such as 1.000, never as the default for surrounding amounts.
+    return {(r,c) for r,c in points
+            if _COUNT_GROUP.fullmatch(_bare_group(_compact_decimal(rows[r][c])))
+            or "." in rows[r][c] and parse(rows[r][c],US) and parse(rows[r][c],IT)}
+
+
 def hints(cells, sizes, redacted=None):
     """Keep separate grids independent when a single Excel range stacks several."""
     width = len(cells[0])
@@ -1110,6 +1334,12 @@ def hints(cells, sizes, redacted=None):
         blocked = masked or unit_columns or mixed or risky
         proposed = set() if blocked else _series_groups(block,header,modes)
         spaced = set() if blocked else _decimal_spaces(block)
+        verified = set() if (masked or unit_columns or mixed) else _verified_groups(block,header,risky)
+        # Wider quantity labels only support suggestions, including for any
+        # related total-hours rows. Keep the automatic rule unchanged.
+        quantities = ("sales quantity","quantity sold")
+        if not blocked and any(label(row[0]) in quantities for row in block):
+            proposed.update(_product_groups(block,header,modes,set(),quantity_names=quantities))
         if row_modes:
             row_modes.append([AUTO]*width)
         for r,row in enumerate(block):
@@ -1137,7 +1367,13 @@ def hints(cells, sizes, redacted=None):
                 elif point in evidence and modes[c] == AUTO:
                     hint = evidence[point]
                 else:
-                    continue
+                    if point not in verified or modes[c] != AUTO:
+                        continue
+                    hint = AUTO
+                if (point in verified and modes[c] in (AUTO,US)
+                        and (hint == AUTO or (point in risky and hint == "text"))):
+                    hint = US
+                    suggestions.setdefault(offset, []).append([r,c])
                 if line is modes:
                     line = modes[:]
                 line[c] = hint

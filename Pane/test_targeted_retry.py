@@ -35,6 +35,94 @@ def apply(a,b,votes,extra=None,*,chosen=None,confidence=16):
     return item,checks[4][1]
 
 
+class DigitViewTests(unittest.TestCase):
+    def retry(self, a="10.00", b="19.99", *, response="10.00", label="Sales",
+              amount="Revenue", peer="25.00", seconds=3, extra=None, **table):
+        grid = [["Item",amount,"Prior"],[label,a,peer]]
+        checks = [grid[0], [label,b,peer]]
+        item = {**decision(b), "cropRepeat":b, **(extra or {})}
+        result = dict(checks=checks, decisions={"1:1":item}, snippets={"1:1":preview()})
+        answers = {(0,"1:1"):response} if response else {}
+        with patch.object(verify.third_reader,"available",return_value=True), \
+             patch.object(verify.third_reader,"confirm",return_value=answers) as confirm:
+            verify.corroborate([dict(cells=grid,**table)], [result], time.monotonic()+seconds)
+        self.assertEqual((grid[1][1], checks[1][1]), (a,b))
+        self.assertEqual(confirm.call_count, 1)
+        return item, confirm.call_args.args[0]
+
+    def test_exact_independent_match_keeps_dispute_and_both_printed_strings(self):
+        for a,b in [("10.00","19.99"),("$ 6,300","$ 6,388"),("2.7%","2.1%"),("358","356")]:
+            item,jobs = self.retry(a,b,response=a)
+            self.assertEqual(jobs, {(0,"1:1"):crops.encode(crops.verification_views(preview())[-1])})
+            self.assertEqual(item["value"],a)
+            self.assertTrue(item["reviewConflict"] and item["targetedRetry"] and item["uncertain"])
+            self.assertNotIn("cropRepeat",item)
+            self.assertEqual(item["passes"],2)
+        for response in ("10.01","19.99","10.0","-10.00","10.00%",None):
+            self.assertEqual(self.retry(response=response)[0]["value"],"19.99")
+
+    def test_digit_review_cannot_change_symbols_signs_precision_or_codes(self):
+        for a,b in [("19","1.9"),("9.10","9,10"),("19","-19"),("$19","€19"),("19","19%"),
+                    ("19","(19)"),("2025","2026"),("19","78"),("108","197"),("128","0128"),
+                    ("11.00","11.0"),("11","1¹"),("10","1O"),("","19")]:
+            with self.subTest(a=a,b=b):
+                self.assertFalse(verify._digit_pair(a,b))
+        for options in [dict(estimated=True),dict(recovered=True),dict(layoutWarning=True),dict(seconds=.1),
+                        dict(peer=""),dict(amount="SKU"),dict(label="Invoice"),dict(extra={"previousCheck":"12"}),
+                        dict(extra={"reviewConflict":True}),dict(extra={"cropConfirmed":True}),
+                        dict(extra={"crossCheck":"19.99"}),dict(extra={"targetedRetry":True})]:
+            with self.subTest(options=options):
+                self.assertEqual(self.retry(**options)[0]["value"],"19.99")
+
+    def test_digit_review_respects_existing_capacity_and_arithmetic(self):
+        n = 12
+        first = [["Item"]+["Amount"]*n, ["A"]+["106"]*n]
+        checks = [first[0], ["A"]+["196"]*n]
+        shots = {f"1:{c}":preview() for c in range(1,n+1)}
+        jobs = {(0,k):v.split(",")[1] for k,v in shots.items()}
+        result = dict(checks=checks,snippets=shots,decisions={k:decision("196") for k in shots})
+        def retries(**opts):
+            return verify._digit_views([{"cells":first}], [{**result,**opts}], jobs, time.monotonic()+3)
+        self.assertFalse(retries(redacted=["1:2"]))
+        self.assertFalse(retries(checks=[first[0], [None]+["196"]*n]))
+        with patch.object(verify.third_reader,"MAX_BYTES",1):
+            self.assertFalse(retries())
+        with patch.object(crops,"verification_views",side_effect=ValueError("invalid")):
+            self.assertFalse(retries())
+        with patch.object(verify.finance,"relations",return_value=[((1,1,1),(1,3,-1))]):
+            targets = retries()
+        self.assertEqual(len(targets),8)
+        self.assertEqual(len(jobs),n)
+        self.assertFalse(targets.intersection({(0,"1:1"),(0,"1:3")}))
+
+    def test_stacked_identifiers_and_row_totals_are_not_candidates(self):
+        for grid in [
+            [["Sales report","",""], ["Name","SKU","Prior"], ["West","170","41"]],
+            [["Region","North","South","Total"], ["West","170","41","211"]],
+        ]:
+            checks = copy.deepcopy(grid)
+            checks[-1][1] = "190"
+            key = f"{len(grid)-1}:1"
+            result = dict(checks=checks, snippets={key:preview()}, decisions={key:decision("190")})
+            jobs = {(0,key):preview().split(",")[1]}
+            self.assertFalse(verify._digit_views([{"cells":grid}], [result], jobs, time.monotonic()+3))
+
+    def test_detached_rule_and_attached_unit_require_all_original_digits(self):
+        def choose(raw,crop):
+            first = [["Item","Price"],["A","20"],["B","25"],["C",raw]]
+            checks = first[:-1]+[["C",crop]]
+            item = decision(crop)
+            verify.prefer_grid_amount({"cells":first}, checks, {"3:1":item}, {"3:1":crop})
+            self.assertEqual((first[3][1],checks[3][1]),(raw,crop))
+            return item
+        for raw,crop in [("$ 352","| $352"), ("€ 4.20","€4.20 |")]:
+            item = choose(raw,crop)
+            self.assertEqual(item["value"],raw)
+            self.assertTrue(item["uncertain"] and item["targetedRetry"])
+        for crop in ("| $353","| $3 52","|$352","| -$352","| €352","| 352","| $3.52"):
+            self.assertEqual(choose("$ 352",crop)["value"],crop)
+
+
 class VerificationTests(unittest.TestCase):
     def test_ruled_views_need_a_separate_full_height_line_at_the_correct_edge(self):
         cell = Image.new("L", (80, 28), 245)

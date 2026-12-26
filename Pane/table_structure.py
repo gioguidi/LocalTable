@@ -181,12 +181,12 @@ def propose(image, request, tables, deadline):
         return
 
 
-def _period_rows(lines, rects):
+def _period_rows(lines, rects, tolerance=None):
     """Group text baselines independently of Vision's table cells."""
-    height = median(b - t for _, t, _, b in rects)
+    tolerance = tolerance or .5 * median(b - t for _, t, _, b in rects)
     rows = []
     for text, x, y in sorted(lines, key=lambda entry: entry[2]):
-        if not rows or y - rows[-1][0][2] > .5 * height:
+        if not rows or y - rows[-1][0][2] > tolerance:
             rows.append([])
         rows[-1].append((text, x, y))
     return [sorted(row, key=lambda v: v[1]) for row in rows]
@@ -489,7 +489,6 @@ def aligned_periods(image, request, tables):
 
 
 def _realign(image, request, tables, rows):
-    lines, rects = request["lines"], request["lineRects"]
     old = tables[0]["cells"]
     anchors = _year_anchors(rows, image.width)
     if not anchors:
@@ -514,6 +513,30 @@ def _realign(image, request, tables, rows):
     if dates and any(day + " " + year not in header for (day, _, _), year in zip(rows[0], years)):
         return
 
+    candidate = _project_annual(image, request, rows, anchors)
+    if not candidate:
+        return
+    cells, bounds = candidate
+    # Keep each intact figure in its original row on column-only repairs.
+    for r in range(index + 1, len(cells)):
+        prior = old[r - int(dates)]
+        if (any(v.strip() in ("−", "+", "(", ")", "%") for v in prior[1:])
+                or _intact_figures(prior) - _intact_figures(cells[r])):
+            return
+    for grid in (tables[0].get("boxes") or [], request["tables"][0].get("boxes") or [], bounds):
+        boxes = [box for row in grid for box in row if box]
+        if (len(boxes) > 500 or sum((r-l)*(b-t) for l,t,r,b in boxes) > 2*image.width*image.height
+                or any(fast_layout.redacted(image, box) for box in boxes)):
+            return
+    return dict(cells=cells, boxes=bounds, estimated=True, recovered=True, fallback=False,
+                layoutWarning=True, _statement=True)
+
+
+def _project_annual(image, request, rows, anchors):
+    """Project the transcript. Each caller must verify it against the earlier grids."""
+    lines, rects = request["lines"], request["lineRects"]
+    index, centers, pitch = anchors
+    count = len(centers)
     xcuts = [round(centers[0] - pitch / 2)] + [round((a+b)/2) for a,b in zip(centers,centers[1:])]
     # Right-aligned years can put the midpoint inside the next accounting
     # column. Use the repeated amount edges to keep the currency with its value.
@@ -555,20 +578,207 @@ def _realign(image, request, tables, rows):
                            for s in values[1:])
             if sum(figures.values()) != expected:
                 return
-            # Preserve each intact value in its original body row. A higher
-            # total cannot compensate for losing a sign or shifting a row.
-            prior = old[r - int(dates)]
-            if any(v.strip() in ("−", "+", "(", ")", "%") for v in prior[1:]):
-                return
-            if _intact_figures(prior) - figures:
-                return
         cells.append(values)
     xs, ys = [0, *xcuts, image.width], [0, *ycuts, image.height]
     bounds = [[[l, t, r, b] for l, r in zip(xs, xs[1:])] for t, b in zip(ys, ys[1:])]
-    for grid in (tables[0].get("boxes") or [], request["tables"][0].get("boxes") or [], bounds):
-        boxes = [box for row in grid for box in row if box]
-        if (len(boxes) > 500 or sum((r-l)*(b-t) for l,t,r,b in boxes) > 2*image.width*image.height
-                or any(fast_layout.redacted(image, box) for box in boxes)):
+    return cells, bounds
+
+
+def _amount_bands(lines, rects):
+    """Locate repeated numeric baselines and right edges independently of any grid."""
+    points = sorted((y, x, s, box) for (s, x, y), box in zip(lines, rects)
+                    if _AMOUNT.fullmatch(s))
+    if len(points) < 6:
+        return
+    height = median(b - t for _, _, _, (_, t, _, b) in points)
+    groups = []
+    for point in points:
+        if not groups or point[0] - groups[-1][0][0] > .5 * height:
+            groups.append([])
+        groups[-1].append(point)
+    # A year row is evidence for a heading, never a vote for a body column.
+    runs = [sorted(row, key=lambda p: p[1]) for row in groups
+            if len(row) > 1 and not all(_YEAR.fullmatch(p[2]) for p in row)]
+    if not runs:
+        return
+    width, support = Counter(map(len, runs)).most_common(1)[0]
+    if not 2 <= width <= 6 or support < 3 or support * 2 <= len(runs):
+        return
+    complete = [row for row in runs if len(row) == width]
+    edges = [median(p[3][2] for p in col) for col in zip(*complete)]
+    aligned = [row for row in complete if all(abs(p[3][2] - edge) <= height
+                                              for p, edge in zip(row, edges))]
+    if (len(aligned) >= 3 and 2 * len(aligned) > len(runs)
+            and all(b - a >= 2 * height for a, b in zip(edges, edges[1:]))):
+        return height, aligned
+
+
+def _match_bands(cells, boxes, bands):
+    """Map each complete printed row to a distinct grid row, preserving column and sign."""
+    def fits(value, crop, point):
+        y, x, text, _ = point
+        return (crop and crop[0] <= x < crop[2] and crop[1] <= y < crop[3]
+                and value.strip(" $£€¥") == text.strip(" $£€¥"))
+
+    matches = []
+    for band in bands:
+        hits = [i for i, (row, crops) in enumerate(zip(cells, boxes))
+                if len(row) == len(crops) == 1 + len(band)
+                and all(fits(value, crop, point)
+                        for value, crop, point in zip(row[1:], crops[1:], band))]
+        if len(hits) != 1 or (matches and matches[-1] >= hits[0]):
             return
-    return dict(cells=cells, boxes=bounds, estimated=True, recovered=True, fallback=False,
-                layoutWarning=True, _statement=True)
+        matches.append(hits[0])
+    return matches
+
+
+def _restore_scale(image, request, table, alternatives):
+    """Borrow a missing unit only if another grid and the actual gap agree."""
+    cells, boxes = table["cells"], table["boxes"]
+    for i, row in enumerate(cells[:2], 1):
+        if (not all(_YEAR.fullmatch(v) for v in row[1:])
+                or not all(boxes[i-1][1:]) or not any(boxes[i])):
+            continue
+        top = max(b[3] for b in boxes[i-1] if b)
+        bottom = min(b[1] for b in boxes[i] if b)
+        left = boxes[i-1][1][0]
+        seen = [(s, x) for s, x, y in request["lines"] if top <= y < bottom]
+        if len(seen) != 1:
+            return
+        (unit, x), = seen
+        if (not statement_grid._SCALE.fullmatch(unit) or any(c.isdigit() for c in unit)
+                or abs(x - (left + image.width) / 2) > .2 * (image.width - left)
+                or any(unit in s for line in cells for s in line)):
+            return
+        for other in alternatives:
+            old = other["cells"]
+            if (i < len(old) and list(filter(None, old[i-1])) == list(filter(None, row))
+                    and list(filter(None, old[i])) == [unit]):
+                label = ["", unit] + [""] * (len(row) - 2)
+                band = [None, [left, top, image.width, bottom]] + [None] * (len(row) - 2)
+                return cells[:i] + [label] + cells[i:], boxes[:i] + [band] + boxes[i:]
+
+
+def _restore_bands(image, request, table, alternatives, height, bands):
+    """Require one unambiguous layout retaining the signed numbers in each column."""
+    old = table["cells"]
+    rows = _period_rows(request["lines"], request["lineRects"], .6 * height)
+    anchors = _year_anchors(rows, image.width)
+    if (not anchors or len(anchors[1]) != len(bands[0]) or len(rows) > 100
+            or len(rows) * len(old[0]) > 500):
+        return
+    index = anchors[0]
+    years = [s for s, _, _ in rows[index] if _YEAR.fullmatch(s)]
+    if not any(row[1:] == years for row in old[:3]):
+        return
+    options = [(t["cells"], t["boxes"]) for t in alternatives if t.get("boxes")
+               and not (t.get("fallback") or t.get("_headerParts") or "_image" in t)]
+    projected = _project_annual(image, request, rows, anchors)
+    if projected:
+        options.append(projected)
+
+    def improves(candidate):
+        # A split can use two rows for one baseline without losing any
+        # print. Otherwise require strictly more intact numbers. In either
+        # case keep every word, sign and amount in its original column order.
+        increase = _count(candidate) - _count(old)
+        if increase < 0 or (not increase and len(candidate) >= len(old)):
+            return False
+        for before, after in zip(zip(*old), zip(*candidate)):
+            original, replacement = " ".join(before).split(), " ".join(after).split()
+            parts = iter(replacement)
+            if (not increase and original != replacement) or not all(word in parts for word in original):
+                return False
+        return True
+
+    best = None
+    for cells, boxes in options:
+        if (len(cells) != len(boxes) or len(cells) > 100 or cells == old
+                or any(len(row) != len(old[0]) or len(b) != len(row)
+                       for row, b in zip(cells, boxes))
+                or not improves(cells) or not _match_bands(cells, boxes, bands)
+                or not statement_grid._covered(boxes, request["lines"])):
+            continue
+        if best and best[0] != cells:
+            return
+        if not best:
+            best = cells, boxes
+    if not best:
+        return
+    # Leave an unchanged row's verifier crop intact whenever the row is unique.
+    cells, boxes = best
+    original = table.get("boxes") or []
+    counts = Counter(map(tuple, old))
+    saved = {tuple(row): band for row, band in zip(old, original) if counts[tuple(row)] == 1}
+    bounds = [saved.get(tuple(row), band) for row, band in zip(cells, boxes)]
+    if not _match_bands(cells, bounds, bands):
+        return
+    # Every newly projected cell must contain just the characters printed
+    # there. This includes sparse rows outside the repeated numeric frame.
+    for row, crops in zip(cells, bounds):
+        for value, box in zip(row, crops):
+            if not box:
+                if value:
+                    return
+                continue
+            l, t, r, b = box
+            words = [(y, x, s) for s, x, y in request["lines"] if l <= x < r and t <= y < b]
+            if _AMOUNT.fullmatch(value):
+                words.sort(key=lambda word: word[1])
+            else:
+                words.sort()
+            if "".join(s for _, _, s in words).replace(" ", "") != value.replace(" ", ""):
+                return
+    return statement_grid.reviewed_grid(image, request, dict(table, boxes=original), cells, bounds)
+
+
+def choose_grid(image, request, tables, prior):
+    """Use a competing layout only when the printed amounts rule out the current one."""
+    factor = request.get("factor", 1)
+    lines, rects = request.get("lines", []), request.get("lineRects", [])
+    native = request.get("tables", [])
+    if (not 1 <= len(tables) <= 4 or len(native) > 1 or factor not in (1, 3)
+            or (factor != 1 and native)
+            or not 8 <= len(lines) <= 500 or len(lines) != len(rects)
+            or image.width * image.height > 4_000_000
+            or any(t.get("fallback") or t.get("_headerParts") or (len(tables) > 1 and "_image" in t) for t in tables)):
+        return
+    if factor != 1:
+        lines = [(s, round(x/factor), round(y/factor)) for s, x, y in lines]
+        rects = [[round(n/factor) for n in box] for box in rects]
+        request = dict(request, lines=lines, lineRects=rects)
+    if any(not (0 <= l <= x < r <= image.width and 0 <= t <= y < b <= image.height)
+           for (_, x, y), (l, t, r, b) in zip(lines, rects)):
+        return
+    frame = _amount_bands(lines, rects)
+    if not frame:
+        return
+    height, bands = frame
+    cells = [row for t in tables for row in t["cells"]]
+    boxes = [row for t in tables for row in (t.get("boxes") or [])]
+    if (not cells or len(cells) > 100 or any(len(row) != 1 + len(bands[0]) for row in cells)
+            or sum(map(len, cells)) > 500 or len(boxes) > 100
+            or any(len(row) != 1 + len(bands[0]) for row in boxes)
+            or any(box and not (0 <= box[0] < box[2] <= image.width and 0 <= box[1] < box[3] <= image.height)
+                   for row in boxes for box in row)):
+        return
+    # Include the pre-model crops in the mask guard when the model replaced them.
+    extra = [t for t in prior if all(t is not old for old in tables + native)]
+    if extra:
+        request = dict(request, tables=native + extra)
+    matches = _match_bands(cells, boxes, bands)
+    if matches and len(boxes) == len(cells):
+        if len(tables) > 1:
+            if not statement_grid.shared_columns(image, request, tables, matches, height):
+                return
+        else:
+            fixed = statement_grid.compact_rows(image, request, cells, boxes, matches, height)
+            if not fixed:
+                fixed = _restore_scale(image, request, tables[0], prior + native)
+            if not fixed:
+                return
+            cells, boxes = fixed
+        source = dict(boxes=boxes) if len(tables) > 1 else tables[0]
+        return statement_grid.reviewed_grid(image, request, source, cells, boxes)
+    if len(tables) == 1 and len(prior) <= 1:
+        return _restore_bands(image, request, tables[0], prior + native, height, bands)

@@ -119,6 +119,28 @@ class PayloadTests(unittest.TestCase):
             self.assertFalse(any(report.get("groupingReview") for report in forced["reports"]))
         self.assertEqual(payload([["3. 10"]],groupingReview={"0":[[0,0]]})["values"],[["3. 10"]])
 
+    def test_priced_sales_quantities_and_related_hours_stay_review_only(self):
+        rows = [["Metric","Copper","Steel"],["Sales quantity","4,000","7,100"],
+                ["Sales price","$13.50","$18.75"],["Machine-hours (total)","8,250","9,650"],
+                ["Machine hours per unit","2,063","1,359"]]
+        data = payload(rows)
+        self.assertEqual(data["reports"][0]["groupingReview"],[[1,1],[1,2],[3,1],[3,2]])
+        self.assertEqual([r[1:] for r in data["values"][1:4]],[[4000,7100],[13.5,18.75],[8250,9650]])
+        self.assertEqual(data["values"][-1],rows[-1])
+        self.assertEqual(payload(rows,"italian")["values"][1][1:],[4,7.1])
+        self.assertEqual(payload(rows,"text")["values"],rows)
+        for prices in (["Price","$13","$18"],["Unit price","$13,50","$18,75"],["ID","$13.50","$18.75"]):
+            self.assertNotIn("groupingReview",payload(rows[:2]+[prices]+rows[3:])["reports"][0])
+
+    def test_receipt_spacing_and_percentage_repairs_keep_manual_gates_per_table(self):
+        receipt = [["Subtotal","25, 000"],["Tax 8%","2, 000"],["Total","27,000"]]
+        rates = [["15.0","2. 50%"],["3.1","1. 55%"],["4.92","—"]]
+        rows = receipt+[["",""]]+rates
+        data = payload(rows,blockHeights=[3,3])
+        self.assertEqual([r[1] for r in data["values"]],[25000,2000,27000,"",0.025,0.0155,"—"])
+        self.assertEqual([r["groupingReview"] for r in data["reports"]],[[[0,1],[1,1],[2,1]],[[0,1],[1,1]]])
+        self.assertEqual(payload(rows,"text",blockHeights=[3,3])["values"],rows)
+
     def test_grouped_product_totals_do_not_set_a_column_convention(self):
         rows = [["Metric","Copper","Steel"],["Units sold","4,000","7,100"],
                 ["Sales price","$13.50","$18.75"],["Machine-hours (total)","8,250","9,650"],

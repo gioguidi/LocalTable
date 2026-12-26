@@ -1,6 +1,8 @@
 # LocalTable for Excel on Mac
 
-**Copy a table from a screenshot and paste it into Excel as editable cells.** Open LocalTable from the Home tab to preview the table in a sidebar. It also reads images, PDF pages, and tables copied from a browser. Recognition runs on your Mac, even offline.
+**Turn a screenshot into editable Excel cells on your Mac.** Choose **Home → LocalTable → From Clipboard**, check the preview in the sidebar, and insert the table at the selected cell. Recognition works offline after installation.
+
+LocalTable also reads image files, PDF pages, and copied web tables. If you can select the original cells, copy them directly to avoid recognition errors.
 
 [Install](#install-on-mac) · [Try it](#your-first-import) · [Review a scan](#review-a-scan) · [Accuracy](#accuracy-and-speed) · [Troubleshooting](docs/INSTALL.md#troubleshooting)
 
@@ -36,7 +38,7 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 
 ## Your first import
 
-1. Select the top-left destination cell on an empty part of your sheet. Choose **Home → LocalTable**. The sidebar waits for you
+1. Select the first empty cell where you want the table. Choose **Home → LocalTable**. Opening the sidebar leaves your clipboard untouched
 2. Press **Control + Shift + Command + 4** and drag around a table to copy it. Include the headings, units, and rightmost digits
 3. Click **From Clipboard**. Compare the preview with the original and click any cell to edit it
 4. Choose **Insert table**. To reverse the import, use **Undo** in the sidebar before changing the imported cells
@@ -60,7 +62,7 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 
 **Check one column at a time.** Choose **Review column B (3)** to step through the three flagged figures in B. Each decision applies to a single cell.
 
-**Check the scale.** If `6,325` means six thousand three hundred twenty-five, the proposed value should be `6325`. Change **Numbers** if the source uses decimal commas. A total can balance even when every amount is off by 1,000.
+**Check the scale.** A lone `5,500` can mean `5500` or `5.5`. If it stays as text, choose **Numbers → US** for thousands separated by commas or **European** for decimal commas. Check the proposed value before inserting. A total can balance even when every amount is off by a factor of 1,000.
 
 **Auto-insert is off by default.** Leave it off for financial statements, scans, and photos. The sidebar can flag conflicts, but readers can agree on the same error.
 
@@ -74,11 +76,13 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 
 ## Accuracy and speed
 
-On a [370-image public benchmark](docs/VALIDATION.md), 2.6.1 placed **2,947 of 4,747 numbers (62.1%)** in the right cell. It matched every amount and the grid on 133 tables. Only 45 matched completely, including headings and labels. The release check reused the test images.
+**Homebrew installs 2.6.1.** On [650 new public images](docs/ACCURACY.md), that release placed **5,668 of 8,198 numbers (69.1%)** in the correct Excel cell. It matched every figure and the grid on 307 tables, and all cells including headings and labels on 140. Scans took a median of 1.83 seconds on a warmed-up M1 Pro. The slowest took 7.40 seconds.
 
-**Start with a clear crop of one table.** Placement ranged from 82.0% for digital annual reports to 56.2% for paper scans and 17.2% for receipts. Check every figure on receipts.
+**Check the headings before inserting.** The released reader placed 82.1% of numbers correctly on digital annual reports, 57.6% on paper scans, and 7.5% on receipts. A missing heading can shift an entire table even when the digits look right. Keep Auto-insert off for financial work.
 
-The median scan took **1.9 seconds** on one warmed-up Mac. 95% finished within 3.5 seconds. Startup can take longer. [Compare sources, warnings, and the original blind runs](docs/VALIDATION.md#original-blind-comparison).
+This research branch reached **70.5%** on the same images. Most of the gain came from receipts. More correct figures required review. The branch is outside the Homebrew release.
+
+[Results by source and repeatability](docs/ACCURACY.md#breakdown-by-source) · [Earlier 370-image release check](docs/VALIDATION.md)
 
 ## What stays local
 

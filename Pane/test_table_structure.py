@@ -434,5 +434,153 @@ class BlankBandTests(unittest.TestCase):
         self.assertIsNone(layout.aligned_periods(image, req, tables))
 
 
+class NumericLayoutTests(unittest.TestCase):
+    """The transcript and the original grid can partition the same ink differently."""
+
+    @staticmethod
+    def sample(*extra):
+        rows = [["", "2024", "2023"], *extra, ["Sales", "400", "250"],
+                ["Expense", "(80)", "(70)"], ["Balance", "320", "180"]]
+        image = Image.new("L", (400, len(rows) * 20), 255)
+        boxes, lines, rects = [], [], []
+        for i, row in enumerate(rows):
+            top = i * 20
+            boxes.append([[left, top, right, top+20] for left, right in ((0, 200), (200, 300), (300, 400))])
+            for j, text in enumerate(row):
+                if not text:
+                    continue
+                x = (85 if text[:1].islower() else 70) if not j else 150 + 100*j
+                lines.append([text, x, top+10])
+                rects.append([x-15, top+2, x+15, top+18])
+                image.paste(40, (x-9, top+4, x+9, top+16))
+        return image, dict(tables=[], lines=lines, lineRects=rects), dict(cells=rows, boxes=boxes)
+
+    @staticmethod
+    def merged(table):
+        rows, boxes = table["cells"], table["boxes"]
+        merged = [" ".join(pair) for pair in zip(rows[1], rows[2])]
+        crops = [a[:3] + [b[3]] for a, b in zip(boxes[1], boxes[2])]
+        return dict(cells=[rows[0], merged, *rows[3:]], boxes=[boxes[0], crops, *boxes[3:]])
+
+    def test_numeric_rows_override_a_merge_and_keep_signed_print_and_unchanged_crops(self):
+        image, req, table = self.sample()
+        broken = self.merged(table)
+        for prior in ([], [table]):
+            repaired = layout.choose_grid(image, req, [broken], prior)
+            self.assertEqual(repaired["cells"], table["cells"])
+            self.assertEqual(repaired["boxes"][-1], table["boxes"][-1])
+            self.assertTrue(repaired["layoutWarning"] and repaired["recovered"])
+            self.assertIsNone(layout.choose_grid(image, req, [repaired], prior))
+        self.assertEqual(len(broken["cells"]), 3)
+
+    def test_single_printed_row_split_across_two_rows(self):
+        image, req, table = self.sample()
+        broken = dict(cells=[table["cells"][0], ["Sales", "400", ""], ["", "", "250"],
+                             *table["cells"][2:]])
+        self.assertEqual(layout.choose_grid(image, req, [broken], [])["cells"], table["cells"])
+        broken["cells"][2][2] = "2500"
+        self.assertIsNone(layout.choose_grid(image, req, [broken], []))
+
+    def test_abstain_on_conflict_unstable_edges_and_masks(self):
+        for issue in ("sign", "order", "mask", "competing", "misaligned", "second grid", "missing point"):
+            image, req, table = self.sample()
+            broken = self.merged(table)
+            prior = []
+            if issue == "sign":
+                broken["cells"][1][1] = "400 80"
+            elif issue == "order":
+                broken["cells"][1][1] = "(80) 400"
+            elif issue == "mask":
+                image.paste(0, (210, 25, 242, 38))
+            elif issue == "competing":
+                table["cells"][1][0] = "Additional Sales"
+                prior = [table]
+            elif issue == "misaligned":
+                req["lineRects"][-1][2] += 35
+            elif issue == "second grid":
+                req["tables"] = [table, table]
+            else:
+                req["lines"].pop()
+            self.assertIsNone(layout.choose_grid(image, req, [broken], prior), issue)
+
+    def test_donor_cannot_supply_extra_text_or_sparse_amounts(self):
+        image, req, table = self.sample(["Duty", "6", ""])
+        broken = self.merged(table)
+        with patch.object(layout, "_project_annual", return_value=None):
+            self.assertEqual(layout.choose_grid(image, req, [broken], [table])["cells"], table["cells"])
+            for unsupported in (["Duty and fees", "6", ""], ["Duty", "6", "7"]):
+                table["cells"][1] = unsupported
+                self.assertIsNone(layout.choose_grid(image, req, [broken], [table]))
+
+    def test_tightly_aligned_note_belongs_to_single_level_year(self):
+        image, req, table = self.sample(["", "", "(Note 2)"])
+        adjusted = layout.choose_grid(image, req, [table], [])
+        self.assertEqual(adjusted["cells"][0], ["", "2024", "2023 (Note 2)"])
+        self.assertEqual(adjusted["boxes"][1:], table["boxes"][2:])
+        req["lines"][2][1] -= 40
+        self.assertIsNone(layout.choose_grid(image, req, [table], []))
+        image, req, table = self.sample(["", "2022", "2021"], ["", "", "(Note 2)"])
+        self.assertIsNone(layout.choose_grid(image, req, [table], []))
+
+    def test_missing_scale_requires_an_independent_witness(self):
+        image, req, table = self.sample(["", "(in millions)", ""])
+        req["lines"][2][1] = 290
+        req["lineRects"][2] = [275, 22, 305, 38]
+        current = {key: values[:1] + values[2:] for key, values in table.items()}
+        self.assertIsNone(layout.choose_grid(image, req, [current], []))
+        adjusted = layout.choose_grid(image, req, [current], [table])
+        self.assertEqual(adjusted["cells"], table["cells"])
+        self.assertTrue(adjusted["layoutWarning"])
+        req["lines"][2][0] = "(in thousands)"
+        self.assertIsNone(layout.choose_grid(image, req, [current], [table]))
+
+    def test_only_a_proven_blank_or_indented_wrap_can_go(self):
+        image, req, table = self.sample(["", "", ""])
+        adjusted = layout.choose_grid(image, req, [table], [])
+        self.assertEqual(adjusted["cells"][1][0], "Sales")
+        image.paste(0, (230, 29, 243, 31))
+        self.assertIsNone(layout.choose_grid(image, req, [table], []))
+        image, req, table = self.sample(["Income from local", "", ""], ["retail", "8", "7"])
+        adjusted = layout.choose_grid(image, req, [table], [])
+        self.assertEqual(adjusted["cells"][1], ["Income from local retail", "8", "7"])
+        self.assertEqual(adjusted["boxes"][1][1:], table["boxes"][2][1:])
+        image.paste(0, (320, 28, 334, 31))
+        self.assertIsNone(layout.choose_grid(image, req, [table], []))
+        image, req, table = self.sample(["Income from local:", "", ""], ["retail", "8", "7"])
+        self.assertIsNone(layout.choose_grid(image, req, [table], []))
+
+    def test_sibling_labels_and_note_markers_do_not_imply_a_wrap(self):
+        for label, following in (("domestic", "foreign"), ("(1)", "Sales")):
+            image, req, table = self.sample(["Revenue by geography", "", ""],
+                                           [label, "20", "16"], [following, "15", "12"])
+            if label == "(1)":
+                req["lineRects"][3][0] += 10  # Indent even the isolated footnote.
+            self.assertIsNone(layout.choose_grid(image, req, [table], []))
+
+    def test_short_label_crop_cannot_hide_a_lower_dash(self):
+        for extra in ([["", "", ""]], [["Income from local", "", ""], ["retail", "8", "7"]]):
+            image, req, table = self.sample(*extra)
+            table["boxes"][1][0][3] -= 4
+            image.paste(0, (230, 37, 243, 39))
+            self.assertIsNone(layout.choose_grid(image, req, [table], []))
+
+    def test_fragment_requires_a_section_and_clear_gap(self):
+        image, req, table = self.sample(["Gross", "21", "42"], ["", "", ""], ["Expenses:", "", ""])
+        fragments = [dict(cells=table["cells"][part], boxes=table["boxes"][part],
+                          layoutWarning=True, recovered=True, estimated=True)
+                     for part in (slice(2), slice(3, None))]
+        result = layout.choose_grid(image, req, fragments, fragments)
+        self.assertTrue(result["layoutWarning"])
+        self.assertEqual(result["cells"], table["cells"][:2] + table["cells"][3:])
+        image.paste(0, (210, 43, 251, 58))
+        self.assertIsNone(layout.choose_grid(image, req, fragments, fragments))
+        image.paste(255, (210, 43, 251, 58))
+        for other in (["", "2024", "2023"], ["Cash flows 2022 and 2021", "", ""],
+                      ["(in thousands)", "", ""], ["Amounts in millions", "", ""]):
+            fragments[1]["cells"][0] = other
+            req["lines"][5][0] = other[0]
+            self.assertIsNone(layout.choose_grid(image, req, fragments, fragments), other)
+
+
 if __name__ == "__main__":
     unittest.main()

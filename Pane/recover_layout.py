@@ -273,6 +273,83 @@ def separate_periods(table, lines):
                  "estimated":True, "fallback":False}]
 
 
+def _quantity_cut(image, box):
+    """Locate a visible gutter after an isolated single digit."""
+    x,y,end,bottom = box
+    h = bottom-y
+    if not 10 <= h <= 160 or end-x < 2*h:
+        return None
+    strip = image.crop((x,y+h//5,x+2*h,bottom-h//5))
+    strip = ImageOps.autocontrast(strip, cutoff=2).transpose(Image.Transpose.TRANSPOSE)
+    ink = strip.point(lambda v: 255 if v < 128 else 0).tobytes()
+    width = strip.width
+    runs = fast_layout._runs([ink.count(255,i,i+width) >= max(2,.07*h)
+                              for i in range(0,len(ink),width)], gap=max(1,round(.12*h)))
+    if len(runs) < 2:
+        return None
+    (start,right),(left,_) = runs[:2]
+    if start <= .35*h and .06*h <= right-start <= .8*h and left-right >= .22*h:
+        # A narrow opaque mark can be smaller than the normal censor-bar
+        # detector. Check the digit itself, without its surrounding whitespace.
+        digit = image.crop((x+start,y,x+right,bottom)).point(lambda v: 255 if v < 35 else 0)
+        bounds = digit.getbbox()
+        if bounds and right-start >= 4 and bounds[3]-bounds[1] > .6*h:
+            block = digit.crop(bounds)
+            if block.histogram()[255] >= .92*block.width*block.height:
+                return None
+        return x+(right+left)//2
+    return None
+
+
+def item_columns(image, request, tables):
+    """Separate quantities fused to descriptions in a headerless list of items.
+
+    Require agreement on every printed token between the native table and
+    line boxes. Never infer a missing quantity or change a price.
+    """
+    lines, rects = request.get("lines",[]), request.get("lineRects",[])
+    if (len(tables) != 1 or request.get("factor",1) != 1 or len(lines) != len(rects)
+            or any(tables[0].get(k) for k in ("estimated","recovered","fallback"))):
+        return None
+    native = tables[0]["cells"]
+    if not 3 <= len(native) <= 80 or len(lines) != 2*len(native):
+        return None
+    cells, boxes = [], []
+    for i,row in enumerate(native):
+        if len(row) != 2 and not (len(row) == 3 and not row[0]):
+            return None
+        (name,_,y),(price,_,py) = lines[2*i:2*i+2]
+        qty,_,label = name.partition(" ")
+        if (len(qty) != 1 or qty not in "123456789" or not label[:1].isalpha()
+                or not re.fullmatch(r"[$€£]? ?[1-9][0-9]{0,5}(?:[.,][0-9]{2,3}){1,2}",price)
+                or " ".join(filter(None,row)) != name+" "+price):
+            return None
+        item, amount = rects[2*i:2*i+2]
+        x,top,right,bottom = item
+        h = bottom-top
+        if (not 0 <= x < right < amount[0] < amount[2] <= image.width
+                or not 0 <= top < y < bottom <= image.height
+                or not 0 <= amount[1] < py < amount[3] <= image.height
+                or not .5*h <= amount[3]-amount[1] <= 2*h
+                or abs(y-py) > .5*h or right+h*.5 > amount[0]
+                or (i and y-lines[2*i-2][2] < .6*h)):
+            return None
+        cut = _quantity_cut(image,item)
+        if not cut:
+            return None
+        cells.append([qty,label,price])
+        boxes.append([[x,top,cut,bottom],[cut,top,right,bottom],amount])
+    if (len({c[0] for c in cells}) == len(cells) or len({c[1] for c in cells}) < 2
+            or len({c[2] for c in cells}) < 2):
+        return None
+    height = median(row[0][3]-row[0][1] for row in boxes)
+    for col,edge in ((0,0),(0,2),(2,2)):
+        anchors = [row[col][edge] for row in boxes]
+        if max(anchors)-min(anchors) > height:
+            return None
+    return statement_grid.reviewed_grid(image, request, tables[0], cells, boxes)
+
+
 def recover(image, request):
     """Return replacement grids only for a single demonstrably damaged layout."""
     existing = request.get("tables",[])

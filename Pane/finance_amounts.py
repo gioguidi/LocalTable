@@ -148,21 +148,25 @@ def _decimal_spaces(rows):
     if len(rows)<2 or len(rows[0])<2 or not any(". " in s or ", " in s for row in rows for s in row):
         return set()
     shapes,anchors,points = set(),set(),set()
-    rates = set()
+    rates = {}
     spaced_group = False
     for r,row in enumerate(rows):
         for c,raw in enumerate(row):
-            if not raw:
+            if not raw or raw in ("—","–"):
                 continue
             if len(raw)>32:
                 return set()
             text = _compact_decimal(raw)
-            rates.add(text.endswith("%"))
+            rate = text.endswith("%")
+            if rates.setdefault(c,rate) != rate:
+                return set()
             if re.fullmatch(r"(?:0|[1-9][0-9]{0,14})%?",text):
                 continue
             # Split once at the last separator. The amount parser still
             # validates grouping, sign, and precision in the original token.
             number = text.removesuffix("%")
+            if number.startswith(("- ","+ ")):
+                number = number[0]+number[2:]
             separator = "." if number.rfind(".") > number.rfind(",") else ","
             whole, _, fraction = number.rpartition(separator)
             if (not re.fullmatch(r"[0-9]{1,2}",fraction)
@@ -176,8 +180,9 @@ def _decimal_spaces(rows):
                 points.add((r,c))
                 spaced_group |= (", " if separator=="." else ". ") in raw
     # A fully grouped decimal establishes both separators. Otherwise
-    # insist on two different unbroken examples of the same precision.
-    if (len(shapes)!=1 or len(rates)!=1 or len({r for r,c in points})<2
+    # insist on two different unbroken examples with the same decimal mark.
+    if (len({mark for mark,_ in shapes})!=1 or len({r for r,c in points})<2
+            or ((len(shapes)>1 or len(set(rates.values()))>1) and len(rows)<3)
             or (spaced_group or len(anchors)<2) and not any("," in s and "." in s for s in anchors)):
         return set()
     return points

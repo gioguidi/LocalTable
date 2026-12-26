@@ -13,6 +13,26 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Collection 28
+
+Use the [650-table study](../../docs/ACCURACY.md) to compare the research branch with the released 2.6.1 reader. Collection numbers identify datasets independently of release numbers. All 650 cases were reserved for evaluation. The 370 images used for the previous release are now development data.
+
+| Group | Tables | Sources and reconstruction |
+| --- | ---: | --- |
+| `financial-test` | 150 | [Digital annual reports](filings28/README.md) |
+| `scans-test` | 200 | [Historical paper scans](scans28/README.md) |
+| `photos-test` | 150 | [100 photographed tables and 50 receipts](photos28/README.md) |
+| `textbook-test` | 150 | [Six textbooks](textbooks28/README.md) |
+
+Use the same [paired comparison procedure](#version-27) below, starting with 2.6.1 on digital reports and photos. Reverse the order on a separate repeat. Keep the four sets under separate group directories for each version and pass. Use the same optional readers in both versions, include failed reads, and keep both runs.
+
+Run the additional check below from the research checkout against each archived result directory. It counts proposed separator changes, including proposals that overlap red or orange marks. **Matched** counts proposals that became correct numbers at the printed position. **Clear** counts all correctly positioned numbers without either a cell mark or a separator proposal. A separate table warning may still require review. **Writes** counts simulated automatic inserts on tables with separator proposals.
+
+```sh
+python3.13 -IBS Tests/PublicFilings/suggestions.py dist/new \
+  financial-test scans-test photos-test textbook-test
+```
+
 ## Version 2.7
 
 The 2.7 test collection includes 500 public examples. The candidate missed its accuracy targets. Version 2.6.1 includes the maintenance changes that passed the safety checks. We removed a proposed warning suppression rule and ran the final build on the 370 test images again. Those images are now regression cases. A comparison of the two published tags tests the release change, and cannot recreate the original blind trial.
