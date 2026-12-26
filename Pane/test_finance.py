@@ -641,6 +641,15 @@ class StatementFormatTests(unittest.TestCase):
             with self.subTest(raw=raw):
                 self.assertNotIn("groupingReview",hints([[rows[0][0],raw],rows[1]],None))
 
+    def test_decimal_spacing_checks_only_the_final_separator(self):
+        for token in ("0"*32, "0"*33, "5,."*9+". 30", "2. ３0", "2. 30.", "2., 30", "+. 30", "2. 30%%"):
+            with self.subTest(token=token):
+                self.assertNotIn("groupingReview",hints([["8.24",token],["7.93","5. 45"]],None))
+        for first,second in (("+2. 30%","-5. 45%"),("+2, 30%","-5, 45%")):
+            mark = first[2]
+            rows = [["8"+mark+"24%",first],["7"+mark+"93%",second]]
+            self.assertEqual(hints(rows,None)["groupingReview"],{0:[[0,1],[1,1]]})
+
     def test_horizontal_checks_keep_rounding_and_conflicts_separate(self):
         rows = [["Region","West","East","Total"],["A",20,30,50],["B",30,20,51],
                 ["C",10,30,45],["D","",20,20]]

@@ -160,15 +160,21 @@ def _decimal_spaces(rows):
             rates.add(text.endswith("%"))
             if re.fullmatch(r"(?:0|[1-9][0-9]{0,14})%?",text):
                 continue
-            mark = re.fullmatch(r"[+-]?[0-9][0-9.,]*([.,])([0-9]{1,2})%?",text)
-            if (not mark or not parse(text,AUTO) or re.match(r"(?:19|20)[0-9]{2}[.,]",text)):
+            # Split once at the last separator. The amount parser still
+            # validates grouping, sign, and precision in the original token.
+            number = text.removesuffix("%")
+            separator = "." if number.rfind(".") > number.rfind(",") else ","
+            whole, _, fraction = number.rpartition(separator)
+            if (not re.fullmatch(r"[0-9]{1,2}",fraction)
+                    or not re.fullmatch(r"[+-]?[0-9][0-9.,]*",whole)
+                    or not parse(text,AUTO) or re.match(r"(?:19|20)[0-9]{2}[.,]",text)):
                 return set()
-            shapes.add((mark[1],len(mark[2])))
+            shapes.add((separator,len(fraction)))
             if text == raw:
                 anchors.add(text)
             else:
                 points.add((r,c))
-                spaced_group |= (", " if mark[1]=="." else ". ") in raw
+                spaced_group |= (", " if separator=="." else ". ") in raw
     # A fully grouped decimal establishes both separators. Otherwise
     # insist on two different unbroken examples of the same precision.
     if (len(shapes)!=1 or len(rates)!=1 or len({r for r,c in points})<2
