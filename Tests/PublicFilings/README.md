@@ -13,6 +13,19 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Collection 30
+
+The [2.8 follow-up](../../docs/ACCURACY-2.8.md) checks the build that preserves separate date rows. The primary comparison exposed the original problem, so its 240 tables can only serve as regression cases for the revised build. The follow-up uses 120 new inputs with 2,002 numeric positions. Keep the two studies separate.
+
+| Group | Tables | Sources and reconstruction |
+| --- | ---: | --- |
+| `financial-test` | 30 | [Annual reports with multirow headings](filings30/README.md) |
+| `scans-test` | 30 | [Scanned schedules with dated columns](scans30/README.md) |
+| `photos-test` | 30 | [Photographs of ruled tables](photos30/README.md) |
+| `textbook-test` | 30 | [Textbook amounts and quantities](textbooks30/README.md) |
+
+Use the same rotating order and scoring as [collection 29](#collection-29). Run each reader once per image with the same model files. Use the revised build in place of the first candidate. Do not select or exclude cases based on recognition.
+
 ## Collection 29
 
 The [2.8 study](../../docs/ACCURACY-2.8.md) compares the public release, the prior research build, and the new candidate. Rebuild the four groups below into separate folders. Verify the input locks, then use the [same readers and scoring procedure](#version-27) for each comparison. Collection numbers are independent of release numbers.
@@ -24,7 +37,7 @@ The [2.8 study](../../docs/ACCURACY-2.8.md) compares the public release, the pri
 | `photos-test` | 50 | [Photographed tables and receipts](photos29/README.md) |
 | `textbook-test` | 40 | [Textbooks](textbooks29/README.md) |
 
-Use the [2.6.1 release](https://github.com/gioguidi/LocalTable/tree/v2.6.1) first on financial reports, followed by [the previous research build](https://github.com/gioguidi/LocalTable/tree/e5e2bd4f8412e8b3406538ff9b1c28595e78d512) and the 2.8 candidate. Move the first reader to the end of the sequence for each subsequent group in the order shown above. Repeat with the order reversed within each group. Run `compare.py`, `quality.py`, `impact.py`, and `readiness.py` separately for each pair and pass. Keep every failure.
+Use the [2.6.1 release](https://github.com/gioguidi/LocalTable/tree/v2.6.1) first on financial reports, followed by [the previous research build](https://github.com/gioguidi/LocalTable/tree/e5e2bd4f8412e8b3406538ff9b1c28595e78d512) and [the frozen 2.8 candidate](https://github.com/gioguidi/LocalTable/tree/0efb100d9bea8d91469c1d9fcb85948b639b82d4). Move the first reader to the end of the sequence for each subsequent group in the order shown above. Repeat with the order reversed within each group. Run `compare.py`, `quality.py`, `impact.py`, and `readiness.py` separately for each pair and pass. Keep every failure.
 
 ## Collection 28
 

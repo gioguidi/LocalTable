@@ -878,52 +878,6 @@ def _marks(box, lines):
                   key=lambda mark: mark[2])
 
 
-def _fold_dates(cells, bounds, year, lines, height):
-    """Reunite parallel date stacks. A lone row of month/day labels is ambiguous."""
-    above = cells[year-1] if year else []
-    dates = {j for j, s in enumerate(above) if MONTH_DAY.fullmatch(s)}
-    if (len(dates) < 2 or above[0] or any(s and j not in dates for j, s in enumerate(above))
-            or year == 1 and (not cells[year][0].replace(" ", "").isalpha() or _SCALE.fullmatch(cells[year][0]))):
-        return year
-    # Keep a spanning caption separate. Keep the years on their own
-    # row too if only a subset has dates, as in grouped comparisons.
-    end = year if len(dates) == len(above)-1 else year-1
-    start = year-1
-    while start:
-        prefix = cells[start-1]
-        if (start == year-1 and sum(map(bool, prefix)) != len(dates)
-                or any(s and (j not in dates or not s.replace(" ", "").isalpha())
-                       for j, s in enumerate(prefix))):
-            break
-        start -= 1
-    if start == end:
-        return year
-    row, band = [], []
-    for j in range(len(above)):
-        parts = [b[j] for b in bounds[start:end+1]]
-        if not all(parts):
-            return
-        text = " ".join(r[j] for r in cells[start:end+1] if r[j])
-        box = [min(v[0] for v in parts), min(v[1] for v in parts),
-               max(v[2] for v in parts), max(v[3] for v in parts)]
-        # The top of one stack can extend just outside the original table.
-        if start == 0 and j in dates:
-            extra = _marks([box[0], 0, box[2], box[1]], lines)
-            if (len(extra) == 1 and extra[0][0].replace(" ", "").isalpha()
-                    and not _SCALE.fullmatch(extra[0][0])):
-                text = extra[0][0] + " " + text
-                box[1] = extra[0][3][1]
-        marks = _marks(box, lines)
-        if (" ".join(p[0] for p in marks) != text or any(
-                abs(x-u) > 1.5*height or not 0 < w-y <= 2*height
-                for (_, x, y, _), (_, u, w, _) in zip(marks, marks[1:]))):
-            return
-        row.append(text)
-        band.append(box)
-    cells[start:end+1], bounds[start:end+1] = [row], [band]
-    return year - (end-start)
-
-
 def _schedule_unit(text):
     return (re.fullmatch(r"\([$€£¥]?000(?:['’]s)?\)", text, re.I)
             or _SCALE.fullmatch(text) and not any(c.isdigit() for c in text))
@@ -1043,8 +997,7 @@ def restore_rows(image, request, tables):
         return
     cells, bounds = [row[:] for row in old], [band[:] for band in boxes]
     _restore_wraps(image, cells, bounds, year, marks, height)
-    year = _fold_dates(cells, bounds, year, marks, height)
-    if year is None or not _missing_headings(cells, bounds, year, marks, height, anchors):
+    if not _missing_headings(cells, bounds, year, marks, height, anchors):
         return
     if cells != old:
         return reviewed_grid(image, request, table, cells, bounds)

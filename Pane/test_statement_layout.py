@@ -528,26 +528,21 @@ class RestoredRowsTests(unittest.TestCase):
         image.paste(0, (215, 78, 285, 92))
         self.assertIsNone(restore_rows(image, request, tables))
 
-    def test_stacked_periods_preserve_shared_caption_and_amount_crops(self):
-        headers = [("", "Years ended", ""), ("", "April 30", "May 1"), ("", "2021", "2020")]
-        image, request, tables = self.schedule(headers)
-        result = restore_rows(image, request, tables)
-        self.assertEqual(result["cells"][:2], [["", "Years ended", ""], ["", "April 30 2021", "May 1 2020"]])
-        self.assertEqual(result["boxes"][2:], tables[0]["boxes"][3:])
-        self.assertEqual(tables[0]["cells"][1][1], "April 30")
-        # Plain two-line headings have more than one legitimate representation.
-        self.assertIsNone(restore_rows(*self.schedule(headers[1:])))
+    def test_multirow_dates_keep_their_own_printed_rows(self):
+        for heading in (("", "April 30", "May 1"), ("", "July 1", "June 30")):
+            for caption in ([], [("", "Years ended", "")], [("", "Year ended", "Quarter ended")]):
+                for label in ("", "As of"):
+                    headers = [*caption, heading, (label, "2021", "2020")]
+                    with self.subTest(headers=headers):
+                        self.assertIsNone(restore_rows(*self.schedule(headers)))
 
-    def test_parallel_periods_must_match_each_printed_column(self):
-        headers = [("", "Year ended", "Quarter ended"), ("", "July 1", "June 30"), ("", "2021", "2020")]
-        image, request, tables = self.schedule(headers)
+    def test_wrap_repair_preserves_date_rows_and_amount_crops(self):
+        headers = [("", "June 30", "March 31"), ("As of", "2021", "2020")]
+        image, request, tables = self.schedule(headers, wrap=True)
         result = restore_rows(image, request, tables)
-        self.assertEqual(result["cells"][0], ["", "Year ended July 1 2021", "Quarter ended June 30 2020"])
-        request["lines"][1][1] -= 40
-        self.assertIsNone(restore_rows(image, request, tables))
-        request["lines"][1][1] += 40
-        request["lines"][4][0] = "2023"
-        self.assertIsNone(restore_rows(image, request, tables))
+        self.assertEqual(result["cells"][:2], tables[0]["cells"][:2])
+        self.assertEqual(result["boxes"][2][1:], tables[0]["boxes"][3][1:])
+        self.assertEqual(result["cells"][2][1:], ["(82)", "14"])
 
     def test_wrap_keeps_signed_figures_and_requires_return_to_margin(self):
         image, request, tables = self.schedule(wrap=True)

@@ -76,11 +76,11 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 
 ## Accuracy and speed
 
-**Homebrew installs 2.6.1.** On [650 public images](docs/ACCURACY.md), it placed 69.1% of the numbers in the correct Excel cell. On [240 more challenging examples](docs/ACCURACY-2.8.md), it placed 53.3% correctly. These samples cover different documents. The numbers describe those examples, not your next import.
+**Homebrew installs 2.6.1.** It placed 69.1% of the numbers correctly on [650 public images](docs/ACCURACY.md) and 53.3% on [240 harder examples](docs/ACCURACY-2.8.md#primary-comparison-on-240-reserved-tables). The samples differ in difficulty. Check labels and years carefully on scanned statements, especially when dates span several rows.
 
-**The 2.8 research build is experimental.** Its first evaluation placed 2,263 of 4,053 numbers correctly (55.8%) on the 240 tables, with a median scan time of 2.73 seconds. It moved 19 numbers out of position on one report by combining two date rows. That comparison did not meet the release criteria.
+**2.8 is a research build.** On [120 additional tables](docs/ACCURACY-2.8.md), it placed 1,109 of 2,002 numbers correctly (55.4%), compared with 1,104 (55.1%) for 2.6.1. The difference was too small to establish an improvement. The median scan took 2.11 seconds on a warmed Mac. Just 33 of the 120 tables had both the correct dimensions and every figure in place.
 
-[Results and limitations](docs/ACCURACY-2.8.md) · [Published release validation](docs/VALIDATION.md)
+[What changed and where it failed](docs/ACCURACY-2.8.md) · [Published release validation](docs/VALIDATION.md)
 
 ## What stays local
 
