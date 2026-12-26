@@ -181,17 +181,6 @@ def propose(image, request, tables, deadline):
         return
 
 
-def _period_rows(lines, rects, tolerance=None):
-    """Group text baselines independently of Vision's table cells."""
-    tolerance = tolerance or .5 * median(b - t for _, t, _, b in rects)
-    rows = []
-    for text, x, y in sorted(lines, key=lambda entry: entry[2]):
-        if not rows or y - rows[-1][0][2] > tolerance:
-            rows.append([])
-        rows[-1].append((text, x, y))
-    return [sorted(row, key=lambda v: v[1]) for row in rows]
-
-
 def _year_anchors(rows, width):
     for index, row in enumerate(rows[:3]):
         years = [(int(s), x) for s, x, _ in row if _YEAR.fullmatch(s)]
@@ -482,7 +471,7 @@ def aligned_periods(image, request, tables):
     old = tables[0]["cells"]
     if not old or len(old) > 105 or not 2 <= len(old[0]) <= 13:
         return
-    rows = _period_rows(lines, rects)
+    rows = statement_grid.printed_rows(lines, rects)
     return (_realign(image, request, tables, rows)
             or _printed_header(image, request, tables[0], rows)
             or _blank_band(image, request, tables[0], rows))
@@ -532,7 +521,7 @@ def _realign(image, request, tables, rows):
                 layoutWarning=True, _statement=True)
 
 
-def _project_annual(image, request, rows, anchors):
+def _project_annual(image, request, rows, anchors, *, accounting=False):
     """Project the transcript. Each caller must verify it against the earlier grids."""
     lines, rects = request["lines"], request["lineRects"]
     index, centers, pitch = anchors
@@ -573,7 +562,10 @@ def _project_annual(image, request, rows, anchors):
             if (_AMOUNT.fullmatch(values[0])
                     or (any(values[1:]) and values[0].rstrip().endswith(statement_grid.LOOSE_MARKS))):
                 return
-            figures = _intact_figures(values)
+            # A detached currency may precede a parenthesized loss. Preserve
+            # the original spelling, including the space, in the returned cells.
+            figures = _intact_figures([re.sub(r"^([$£€¥]) +(?=\()", r"\1", v)
+                                       for v in values] if accounting else values)
             expected = sum(s not in ("", "-", "—", "–") and not (len(row) == 1 and scale.fullmatch(s))
                            for s in values[1:])
             if sum(figures.values()) != expected:
@@ -662,7 +654,7 @@ def _restore_scale(image, request, table, alternatives):
 def _restore_bands(image, request, table, alternatives, height, bands):
     """Require one unambiguous layout retaining the signed numbers in each column."""
     old = table["cells"]
-    rows = _period_rows(request["lines"], request["lineRects"], .6 * height)
+    rows = statement_grid.printed_rows(request["lines"], request["lineRects"], .6 * height)
     anchors = _year_anchors(rows, image.width)
     if (not anchors or len(anchors[1]) != len(bands[0]) or len(rows) > 100
             or len(rows) * len(old[0]) > 500):
@@ -732,8 +724,8 @@ def _restore_bands(image, request, table, alternatives, height, bands):
     return statement_grid.reviewed_grid(image, request, dict(table, boxes=original), cells, bounds)
 
 
-def choose_grid(image, request, tables, prior):
-    """Use a competing layout only when the printed amounts rule out the current one."""
+def _grid_evidence(image, request, tables, *, annual=False):
+    """Locate numeric edges and validate crops in the original image coordinates."""
     factor = request.get("factor", 1)
     lines, rects = request.get("lines", []), request.get("lineRects", [])
     native = request.get("tables", [])
@@ -747,6 +739,15 @@ def choose_grid(image, request, tables, prior):
         lines = [(s, round(x/factor), round(y/factor)) for s, x, y in lines]
         rects = [[round(n/factor) for n in box] for box in rects]
         request = dict(request, lines=lines, lineRects=rects)
+    if annual:
+        # Rounded line centers must agree with the truncated edges. Allow a
+        # single excess edge pixel, never an out-of-frame center or crop.
+        if any(r > image.width+1 or b > image.height+1
+               or abs((l+r)/2-x) > 1.5 or abs((t+b)/2-y) > 1.5
+               for (_, x, y), (l, t, r, b) in zip(lines, rects)):
+            return
+        rects = [[l, t, min(r, image.width), min(b, image.height)] for l, t, r, b in rects]
+        request = dict(request, lineRects=rects)
     if any(not (0 <= l <= x < r <= image.width and 0 <= t <= y < b <= image.height)
            for (_, x, y), (l, t, r, b) in zip(lines, rects)):
         return
@@ -756,12 +757,23 @@ def choose_grid(image, request, tables, prior):
     height, bands = frame
     cells = [row for t in tables for row in t["cells"]]
     boxes = [row for t in tables for row in (t.get("boxes") or [])]
-    if (not cells or len(cells) > 100 or any(len(row) != 1 + len(bands[0]) for row in cells)
+    if (not cells or len(cells) > 100
             or sum(map(len, cells)) > 500 or len(boxes) > 100
-            or any(len(row) != 1 + len(bands[0]) for row in boxes)
             or any(box and not (0 <= box[0] < box[2] <= image.width and 0 <= box[1] < box[3] <= image.height)
                    for row in boxes for box in row)):
         return
+    return request, height, bands, cells, boxes
+
+
+def choose_grid(image, request, tables, prior):
+    """Use a competing layout only when the printed amounts rule out the current one."""
+    evidence = _grid_evidence(image, request, tables)
+    if not evidence:
+        return
+    request, height, bands, cells, boxes = evidence
+    if any(len(row) != 1 + len(bands[0]) for row in cells + boxes):
+        return
+    native = request.get("tables", [])
     # Include the pre-model crops in the mask guard when the model replaced them.
     extra = [t for t in prior if all(t is not old for old in tables + native)]
     if extra:
@@ -782,6 +794,166 @@ def choose_grid(image, request, tables, prior):
         return statement_grid.reviewed_grid(image, request, source, cells, boxes)
     if len(tables) == 1 and len(prior) <= 1:
         return _restore_bands(image, request, tables[0], prior + native, height, bands)
+
+
+def _reflow_annual(image, request, table, rows, anchors, years, height):
+    """Retry a native grid only when whole text lines contradict its boundaries."""
+    old = table["cells"]
+    index = anchors[0]
+    count = len(years)
+    if (not old[0] or table.get("recovered") or table.get("estimated")
+            or len(rows) > 100 or len(rows)*(count+1) > 500
+            or any(len(row) != len(old[0]) for row in old)
+            or any(v in ("-", "−", "+", ")", "(", "%") for row in old for v in row[1:])):
+        return
+    # Some layouts count each currency symbol as its own column. Others
+    # put a whole line of amounts in a label or stack a unit above a date.
+    merged = any(sum(bool(_AMOUNT.fullmatch(v)) for v in row[0].split()) == count
+                 for row in old[index+1:] if not any(row[1:]))
+    stacked = (index == 1 and len(rows[0]) == 1 and len(rows[1]) == count+1
+               and old[0][0] == rows[0][0][0] + " " + rows[1][0][0]
+               and bool(_PERIOD_TITLE.fullmatch(rows[1][0][0])))
+    paired = len(old[0]) == 2*count+1
+    heading = old[index-int(stacked)]
+    if (_YEAR.findall(" ".join(heading[1:])) != years
+            or not (paired or (len(old[0]) == count+1 and (merged or stacked)))):
+        return
+    candidate = _project_annual(image, request, rows, anchors, accounting=True)
+    if not candidate:
+        return
+    cells, boxes = candidate
+
+    def transcript(grid):
+        words = [v for row in grid for cell in row for v in cell.split()]
+        return Counter(words), [v for v in words if _AMOUNT.fullmatch(v)]
+
+    # No extra or missing words. Preserve the order and signs of all figures.
+    if transcript(old) != transcript(cells):
+        return
+    labels = {row[0] for row in old}
+    for i in reversed(range(index+1, len(cells)-1)):
+        upper, lower = cells[i], cells[i+1]
+        joined = upper[0] + " " + lower[0]
+        if not any(upper[1:]) and joined in labels and lower[0][:1].islower():
+            if not statement_grid._empty_value_region(image, boxes[i], height, False, annual=True):
+                return
+            lower[0], boxes[i+1][0][1] = joined, boxes[i][0][1]
+            del boxes[i], cells[i]
+    if len(cells) == len(old)+int(stacked) or (merged and len(cells) >= len(old)):
+        return cells, boxes
+
+
+def _fold_labels(image, request, cells, boxes, height, index):
+    """Require full-width text, a close continuation and no intervening amount."""
+    labels = {}
+    for (text, x, y), box in zip(request["lines"], request["lineRects"]):
+        labels.setdefault(text, []).append((x, y, box))
+
+    def locate(label, box):
+        l, t, r, b = box
+        nearby = [(y, bb) for x, y, bb in labels.get(label, []) if l <= x < r and t <= y < b]
+        return nearby[0] if len(nearby) == 1 else None
+
+    grid, bounds = [], []
+    for i, (row, crops) in enumerate(zip(cells, boxes)):
+        if (i > index+1 and row[0] and crops[0] and not any(cells[i-1][1:])
+                and cells[i-1][0] and boxes[i-1][0]):
+            a, b = cells[i-1][0], row[0]
+            prev = boxes[i-1][0]
+            above, below = locate(a, prev), locate(b, crops[0])
+            if (above and below and len(a.split()) >= 5 and not a.endswith((".", ":"))
+                    and (b[0].islower() or a.endswith((" by", " of", " the", " to", " and")))
+                    and 0 < below[0]-above[0] <= 1.5*height
+                    and above[1][2]-above[1][0] >= .75*(prev[2]-prev[0])
+                    and 0 <= below[1][0]-above[1][0] <= 2*height):
+                # Verifier crops can overlap. Test the ink up to the midline.
+                end = min(prev[3], (above[0]+below[0]+1)//2)
+                if not statement_grid._empty_value_region(image, [[*prev[:3], end]], height, False, annual=True):
+                    return
+                prior, upper = grid.pop(), bounds.pop()[0]
+                row = [prior[0] + " " + b, *row[1:]]
+                l, _, r, d = crops[0]
+                crops = [[min(l, upper[0]), upper[1], max(r, upper[2]), d], *crops[1:]]
+        grid.append(row)
+        bounds.append(crops)
+    if len(grid) < len(cells):
+        return grid, bounds
+
+
+def _continuous_statement(image, tables, body, matches, height):
+    """Keep independent tables apart. Each fragment needs shared numeric edges."""
+    currencies = {v for row in body for text in row for v in text if v in "$£€¥"}
+    if len(currencies) > 1:
+        return False
+    for row in body:
+        values = [v for v in row[1:] if v and v not in ("—", "–", "-")]
+        # A new scale, a different year run or a switch to ratios may
+        # introduce a distinct schedule even with identical column edges.
+        if not values and (not row[0].endswith(":")
+                           or re.search(r"\d|\b(?:thousands|millions|billions|years|months)\b", row[0], re.I)):
+            return False
+        if (any("%" in v for v in values) or all(_YEAR.fullmatch(v) for v in row[1:])
+                or sum(_intact_figures(row).values()) != len(values)):
+            return False
+    start = 0
+    for i, table in enumerate(tables):
+        end = start + len(table["cells"])
+        if (not (table.get("estimated") and table.get("recovered") and table.get("layoutWarning"))
+                or end-start < 2 or not any(start <= m < end for m in matches)):
+            return False
+        if i:
+            top = max((b[3] for b in tables[i-1]["boxes"][-1] if b), default=image.height)
+            bottom = min((b[1] for b in table["boxes"][0] if b), default=0)
+            if not 0 < bottom-top <= 2*height or start-1 not in matches:
+                return False
+            gap = image.crop((0, top, image.width, bottom)).point(lambda p: int(p < 145))
+            if sum(gap.getprojection()[1]) > .2*height:
+                return False
+        start = end
+    return True
+
+
+def financial_grid(image, request, tables):
+    """Repair annual statements for review only, preserving every observed line."""
+    if (image.mode != "L" or any(t.get("redacted") or "_image" in t for t in tables)
+            or any(t.get("redacted") for t in request.get("tables", []))):
+        return
+    evidence = _grid_evidence(image, request, tables, annual=True)
+    if not evidence:
+        return
+    request, height, bands, cells, boxes = evidence
+    rows = statement_grid.printed_rows(request["lines"], request["lineRects"])
+    anchors = _year_anchors(rows, image.width)
+    if (not anchors or len(anchors[1]) != len(bands[0]) or anchors[0] >= len(cells)
+            or len(cells) != len(boxes) or any(len(row) != len(b) for row, b in zip(cells, boxes))):
+        return
+    index = anchors[0]
+    years = [s for s, _, _ in rows[index] if _YEAR.fullmatch(s)]
+    source = dict(boxes=boxes)
+    reflow = len(tables) == 1 and (len(cells[0]) > len(years)+1 or len(rows) > len(cells))
+    if reflow:
+        result = _reflow_annual(image, request, tables[0], rows, anchors, years, height)
+        if not result:
+            return
+        cells, boxes = result
+    if any(len(row) != len(years)+1 for row in cells) or cells[index][1:] != years:
+        return
+    matches = _match_bands(cells, boxes, bands)
+    if not matches:
+        return
+    if len(tables) > 1:
+        if len(rows) != len(cells) or not _continuous_statement(image, tables, cells[index+1:], matches, height):
+            return
+    elif not reflow:
+        if len(rows) != len(cells):
+            return
+        folded = _fold_labels(image, request, cells, boxes, height, index)
+        if not folded:
+            return
+        cells, boxes = folded
+    if fast_layout.solid_bar(image):
+        return
+    return statement_grid.reviewed_grid(image, request, source, cells, boxes)
 
 
 def _rules(image):
@@ -858,6 +1030,9 @@ def ruled_photo(image, request, tables):
     if (min(heights) < max(.7*h, 12) or max(heights) > 1.35*h
             or ys[0][0] > h or image.height-ys[-1][0] > 1.5*h):
         return
+    trimmed = _clipped_margin(image, request, table, ys, h)
+    if trimmed:
+        return trimmed
     xs = _rules(image.transpose(Image.Transpose.TRANSPOSE))
     nr, nc = len(ys)-1, len(xs)-1
     if (not 2 <= nc <= 16 or nr*nc > 250 or xs[0][0] > .12*image.width
@@ -908,3 +1083,40 @@ def ruled_photo(image, request, tables):
         return
     return statement_grid.reviewed_grid(image, dict(request, lines=placed),
                                         dict(table, boxes=table.get("boxes") or []), cells, boxes)
+
+
+def _clipped_margin(image, request, table, rules, height):
+    """Keep the original column spans when only the top border was counted as a row."""
+    rows, boxes = table["cells"], table.get("boxes") or []
+    lines, rects = request["lines"], request.get("lineRects", [])
+    if (table.get("estimated") or any(rows[0]) or len(rows) != len(rules)
+            or len(rects) != len(lines) or len(boxes) != len(rows)
+            or any(len(row) != len(rows[0]) or len(band) != len(row) for row, band in zip(rows, boxes))
+            or not all(b and b[1] == 0 for b in boxes[0])):
+        return
+    edge = max(b[3] for b in boxes[0])
+    if (not 0 < edge <= .6*height or abs(rules[0][0]-edge) > .25*height
+            or edge >= median(b-t for _, t, _, b in rects)
+            or any(y < edge or t < _rule_at(rules[0], x/image.width)
+                   for (_, x, y), (_, t, _, _) in zip(lines, rects))):
+        return
+    # A dash above the border can be meaningful even when OCR misses it.
+    ink = image.point(lambda p: 255 if p < 120 else 0)
+    for x in range(image.width):
+        y = max(0, _rule_at(rules[0], x/image.width)-2)
+        ink.paste(0, (x, y, x+1, image.height))
+    if any(r-l >= 4 for l, r in fast_layout._runs(ink.getprojection()[0])):
+        return
+    for row, band in zip(rows[1:], boxes[1:]):
+        if not any(c.isdigit() for text in row for c in text):
+            return
+        for text, box in zip(row, band):
+            if box:
+                l, t, r, b = box
+                parts = [s for s, x, y in lines if l <= x < r and t <= y < b]
+                if parts != ([text] if text else []):
+                    return
+            elif text:
+                return
+    if not fast_layout.solid_bar(image):
+        return statement_grid.reviewed_grid(image, request, table, rows[1:], boxes[1:])

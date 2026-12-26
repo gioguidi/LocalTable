@@ -582,6 +582,125 @@ class NumericLayoutTests(unittest.TestCase):
             self.assertIsNone(layout.choose_grid(image, req, fragments, fragments), other)
 
 
+class AnnualRepairTests(unittest.TestCase):
+    @staticmethod
+    def accounting():
+        image, req, table = NumericLayoutTests.sample()
+        rows = [[label, "", a, "", b] for label, a, b in table["cells"]]
+        boxes = [[label, None, a, None, b] for label, a, b in table["boxes"]]
+        rows[2][1] = "$"
+        boxes[2][1:3] = [[200, 40, 220, 60], [220, 40, 300, 60]]
+        req["lines"].append(["$", 210, 50])
+        req["lineRects"].append([205, 42, 215, 58])
+        image.paste(40, (206, 44, 214, 56))
+        req["tables"] = [dict(cells=rows, boxes=boxes)]
+        return image, req, req["tables"]
+
+    def test_accounting_keeps_every_token_including_the_signed_amount(self):
+        image, req, tables = self.accounting()
+        before = json.dumps(req)
+        result = layout.financial_grid(image, req, tables)
+        self.assertEqual(result["cells"], [["", "2024", "2023"], ["Sales", "400", "250"],
+                                          ["Expense", "$ (80)", "(70)"], ["Balance", "320", "180"]])
+        self.assertTrue(result["estimated"] and result["recovered"] and result["layoutWarning"])
+        self.assertEqual(before, json.dumps(req))
+        self.assertIsNone(layout.financial_grid(image, req, [result]))
+        self.assertIsNone(layout.financial_grid(*self.intact()))
+
+    @staticmethod
+    def intact():
+        image, req, table = NumericLayoutTests.sample()
+        return image, req, [table]
+
+    def test_no_reflow_when_a_word_sign_order_or_period_would_change(self):
+        for issue in ("word", "sign", "order", "period", "mask", "stale", "metadata", "scale"):
+            image, req, tables = self.accounting()
+            rows = tables[0]["cells"]
+            if issue == "word":
+                rows[1][0] += " net"
+            elif issue == "sign":
+                rows[2][2] = "80"
+            elif issue == "order":
+                rows[1][2], rows[1][4] = rows[1][4], rows[1][2]
+            elif issue == "period":
+                rows[0][2], rows[0][4] = rows[0][4], rows[0][2]
+            elif issue == "mask":
+                image.paste(0, (195, 43, 205, 49))
+            elif issue == "stale":
+                req["lines"][0][1] += 5
+            elif issue == "metadata":
+                tables[0]["redacted"] = [[2, 1]]
+            else:
+                req["factor"] = 3
+            self.assertIsNone(layout.financial_grid(image, req, tables), issue)
+
+    def test_account_for_a_single_pixel_of_edge_rounding(self):
+        image, req, tables = self.accounting()
+        last = req["lineRects"][-2]
+        last[3] = image.height + 1
+        self.assertIsNotNone(layout.financial_grid(image, req, tables))
+        self.assertEqual(last[3], image.height + 1)
+        last[3] += 1
+        self.assertIsNone(layout.financial_grid(image, req, tables))
+
+    def test_split_a_section_with_its_amounts_swallowed_by_the_label(self):
+        image, req, table = NumericLayoutTests.sample(["Cash items:", "", ""], ["Fees", "(50)", "49"])
+        old = [["", "2024", "2023"], ["Cash items: Fees (50) 49", "", ""], *table["cells"][3:]]
+        boxes = [table["boxes"][0], [[0, 20, 400, 60], None, None], *table["boxes"][3:]]
+        broken = dict(cells=old, boxes=boxes)
+        self.assertEqual(layout.financial_grid(image, req, [broken])["cells"], table["cells"])
+        old[1][0] = "Cash items: Fees (50)"
+        self.assertIsNone(layout.financial_grid(image, req, [broken]))
+
+    def test_a_full_line_can_wrap_when_the_adjacent_amount_area_is_clear(self):
+        first = "Cash provided by ordinary sales of"
+        image, req, table = NumericLayoutTests.sample([first, "", ""], ["merchandise", "43", "42"])
+        req["lines"][2][1], req["lineRects"][2] = 90, [5, 22, 175, 38]
+        req["lines"][3][1], req["lineRects"][3] = 55, [20, 42, 90, 58]
+        folded = layout.financial_grid(image, req, [table])
+        self.assertEqual(folded["cells"][1], [first + " merchandise", "43", "42"])
+        self.assertEqual(folded["boxes"][1][1:], table["boxes"][2][1:])
+        self.assertTrue(folded["layoutWarning"])
+        image.paste(0, (224, 29, 242, 31))
+        self.assertIsNone(layout.financial_grid(image, req, [table]))
+        image.paste(255, (224, 29, 242, 31))
+        table["cells"][1][0] = req["lines"][2][0] = first + ":"
+        self.assertIsNone(layout.financial_grid(image, req, [table]))
+
+    @staticmethod
+    def fragments():
+        image, req, table = NumericLayoutTests.sample(["Gross", "21", "42"], ["", "", ""])
+        parts = [dict(cells=table["cells"][part], boxes=table["boxes"][part],
+                      layoutWarning=True, recovered=True, estimated=True)
+                 for part in (slice(2), slice(3, None))]
+        return image, req, parts
+
+    def test_join_only_recovered_fragments_with_one_set_of_periods(self):
+        image, req, parts = self.fragments()
+        result = layout.financial_grid(image, req, parts)
+        self.assertEqual(result["cells"], parts[0]["cells"] + parts[1]["cells"])
+        self.assertEqual(result["boxes"], parts[0]["boxes"] + parts[1]["boxes"])
+        self.assertTrue(result["layoutWarning"])
+        req["factor"] = 3
+        req["lineRects"] = [[v*3 for v in b] for b in req["lineRects"]]
+        req["lines"] = [[s, x*3, y*3] for s, x, y in req["lines"]]
+        self.assertEqual(layout.financial_grid(image, req, parts), result)
+
+    def test_reject_different_units_periods_unmatched_fragments_or_hidden_ink(self):
+        for issue in ("ratio", "period", "native", "ink", "currencies"):
+            image, req, parts = self.fragments()
+            if issue == "native":
+                parts[1]["estimated"] = False
+            elif issue == "ink":
+                image.paste(43, (22, 44, 60, 53))
+            else:
+                pair = {"ratio": ["40%", "25%"], "period": ["2022", "2021"],
+                        "currencies": ["$ 400", "€ 250"]}[issue]
+                parts[1]["cells"][0][1:] = pair
+                req["lines"][6][0], req["lines"][7][0] = pair
+            self.assertIsNone(layout.financial_grid(image, req, parts), issue)
+
+
 class RuledPhotoTests(unittest.TestCase):
     def setUp(self):
         image = self.image = Image.new("L", (330, 158), 220)

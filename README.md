@@ -1,8 +1,8 @@
 # LocalTable for Excel on Mac
 
-**Copy a table from a screenshot into Excel without uploading the image.** Open **Home → LocalTable**, click **From Clipboard**, and check the rows and numbers in the sidebar. Choose **Insert table** to write them at the selected cell. Recognition works offline after installation.
+**Turn a screenshot into editable Excel cells on your Mac.** Copy a table, open **Home → LocalTable**, and click **From Clipboard**. Check the preview and choose **Insert table**. Your image stays on the Mac, and recognition works offline after setup.
 
-LocalTable also reads image files, PDF pages, and copied web tables. If you can select the original cells, copy them directly to avoid recognition errors.
+You can also open a PDF or drop an image into the sidebar. If you can select the original table on a web page, copy the cells directly. LocalTable can then read their contents without OCR.
 
 [Install](#install-on-mac) · [Try it](#your-first-import) · [Review a scan](#review-a-scan) · [Accuracy](#accuracy-and-speed) · [Troubleshooting](docs/INSTALL.md#troubleshooting)
 
@@ -56,15 +56,13 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 <td width="35%" align="center" valign="top"><a href="docs/images/compare.png"><img src="docs/images/compare.png" width="270" alt="The sidebar compares 350 and 850 for Cash in 2025 and offers Review column B for three flagged figures"></a></td>
 <td valign="top">
 
-**Check the first and last amounts against their labels and years.** A missing heading can shift an entire column. If the rows or columns moved, capture a smaller section with its headings, units, and complete borders.
+**Start with the layout.** Compare the first and last amounts with their row labels and years. A missing heading can put every correct number one row too high. If the alignment is off, capture one table at a time with complete borders and headings.
 
-**Check red figures first.** In the example, one reader saw `350` for Cash in 2025 and another saw `850`. Click **Review choices** to compare them. Orange cells also need a look.
+**Review red figures first.** In this example, the readers disagree on Cash for 2025 (`350` or `850`). Choose **Review choices** to compare the readings with the image. **Review column B (3)** takes you through three flagged cells individually.
 
-**Check one column at a time.** Choose **Review column B (3)** to step through the three flagged figures in B. Each decision applies to a single cell.
+**Check the scale.** A lone `5,500` can mean `5500` or `5.5`. Start with **Numbers → Automatic**. Choose **US** for comma thousands or **European** for decimal commas only if the convention fits every table in the pane. Even an exact total can be off by a factor of 1,000.
 
-**Check the scale.** A lone `5,500` can mean `5500` or `5.5`. Start with **Numbers → Automatic**. If the figure stays as text, choose **US** for comma thousands or **European** for decimal commas only when the convention fits every table in the pane. Even an exact total can be off by a factor of 1,000.
-
-**Auto-insert is off by default.** Leave it off for financial statements, scans, and photos. The sidebar can flag conflicts, but readers can agree on the same error.
+**Leave auto-insert off for financial statements, scans, and photos.** Both readers can agree on the same error. Orange cells need a look, and unmarked values can still be wrong.
 
 [PDF page selection](docs/USAGE.md#pdfs-and-multiple-tables) · [Formatting and corrections](docs/USAGE.md#numbers-formatting-and-corrections) · [Auto-insert and Undo](docs/USAGE.md#one-click-imports)
 
@@ -76,11 +74,19 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 
 ## Accuracy and speed
 
-**Homebrew installs 2.6.1.** It placed 69.1% of the numbers correctly on [650 public images](docs/ACCURACY.md) and 53.3% on [240 harder examples](docs/ACCURACY-2.8.md#primary-comparison-on-240-reserved-tables). The samples differ in difficulty. Check labels and years carefully on scanned statements, especially when dates span several rows.
+**This branch contains the 2.9.0 candidate. Homebrew installs 2.6.1.** On the same 200 new public tables, the candidate put 117 more numbers in the right cell. Most of the gain came from scanned annual reports. The improvement of 3.88 percentage points fell short of the eight points required for release.
 
-**2.8 is a research build.** On [120 additional tables](docs/ACCURACY-2.8.md), it placed 1,109 of 2,002 numbers correctly (55.4%), compared with 1,104 (55.1%) for 2.6.1. The difference was too small to establish an improvement. The median scan took 2.11 seconds on a warmed Mac. Just 33 of the 120 tables had both the correct dimensions and every figure in place.
+| First pass on 3,015 printed amounts | 2.6.1 | Revised 2.8 | 2.9 |
+| --- | ---: | ---: | ---: |
+| Correct Excel number in the right cell | 62.8% | 63.7% | **66.6%** |
+| Tables with every figure in place and the right dimensions | 71/200 | 76/200 | **82/200** |
+| Unmarked errors at expected numeric positions | 271 | 268 | **233** |
+| Correct numbers flagged for review | 32.2% | 32.4% | 33.0% |
+| Median scan time on a warmed M1 Pro | 1.67 s | 1.65 s | 1.70 s |
 
-[What changed and where it failed](docs/ACCURACY-2.8.md) · [Published release validation](docs/VALIDATION.md)
+**Check the headings and row count first.** Of the 233 unmarked errors at expected numeric positions in 2.9, 224 occurred in tables with the wrong dimensions. Another 112 unmarked numbers appeared where no amount was expected. Only one table qualified for simulated auto-insert.
+
+[Results by source and limitations](docs/ACCURACY-2.9.md) · [Per-table scores](docs/ACCURACY-2.9.csv) · [Stable release validation](docs/VALIDATION.md)
 
 ## What stays local
 

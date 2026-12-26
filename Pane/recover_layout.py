@@ -686,3 +686,118 @@ def prefer_header(decision, first, second):
         return
     decision.update(value=second, uncertain=True,
                     reason="The two header lines show a complete date. Check the reporting period.")
+
+
+def _title_groups(bands):
+    """Distinguish complete captions from wraps of a single title."""
+    groups = []
+    for band in bands:
+        if len(band) != 1:
+            return
+        text, x, y = band[0]
+        if not (any(ch.isalpha() for ch in text) or re.fullmatch(r"\([$£€]?0+\)", text)):
+            return
+        if groups:
+            previous = groups[-1][-1][0]
+            if (previous.count("(") > previous.count(")") or re.search(r"\b(?:of|and|the|ended)$", previous, re.I)
+                    or re.match(r"^(?:and|or|in|of) ", text, re.I)):
+                groups[-1].append((text, x, y))
+                continue
+        groups.append([(text, x, y)])
+    return groups
+
+
+def leading_rows(image, request, tables):
+    """Restore missing statement titles only above intact, independently located years."""
+    if len(tables) != 1 or request.get("factor", 1) != 1:
+        return
+    table = tables[0]
+    old = table["cells"]
+    bounds = table.get("boxes") or []
+    lines, rects = request.get("lines", []), request.get("lineRects", [])
+    if (table.get("fallback") or table.get("_schedule") or table.get("_headerParts")
+            or not 8 <= len(lines) <= 500 or len(rects) != len(lines)
+            or not 5 <= len(old) <= 100 or not 3 <= len(old[0]) <= 13 or len(bounds) != len(old)
+            or any(len(row) != len(old[0]) or len(row) != len(band) for row, band in zip(old, bounds))):
+        return
+    index = next((i for i, row in enumerate(old[:6])
+                  if all(statement_grid._YEAR.fullmatch(s) for s in row[1:])), None)
+    if index is None or not all(bounds[index][1:]):
+        return
+    years = old[index][1:]
+    if {int(b[:4])-int(a[:4]) for a, b in zip(years, years[1:])} not in ({1}, {-1}):
+        return
+    # A hanging continuation below a missing title can make the shift
+    # ambiguous. Wait until both breaks can be verified.
+    for a, b in zip(old[index+1:], old[index+2:]):
+        if (not any(a[1:]) and len(a[0].split()) >= 4 and b[0][:1].islower()
+                and any(b[1:]) and not a[0].endswith(":")):
+            return
+    if any(not (0 <= l <= x < r <= image.width and 0 <= t <= y < b <= image.height)
+           for (_, x, y), (l, t, r, b) in zip(lines, rects)):
+        return
+    height = median(b-t for _, t, _, b in rects)
+    bands = statement_grid.printed_rows(lines, rects)
+    actual = next((i for i, band in enumerate(bands[:7])
+                   if [s for s, x, y in band[-len(years):]] == years), None)
+    if not actual or actual <= index:
+        return
+    calendar = bands[actual]
+    if (len(calendar) != len(years)+bool(old[index][0])
+            or (old[index][0] and calendar[0][0] != old[index][0])
+            or any(not (box[0] <= x < box[2] and box[1] <= y < box[3])
+                   for box, (_, x, y) in zip(bounds[index][1:], calendar[-len(years):]))):
+        return
+    titles = _title_groups(bands[:actual])
+    if not titles or len(titles) <= index:
+        return
+    # Keep every existing caption intact. Require clear separation from
+    # the years for any newly discovered caption in the left margin.
+    existing = " ".join(text for row in old[:index] for text in row if text)
+    printed = " ".join(text for group in titles for text, _, _ in group)
+    if " ".join(existing.split()) not in " ".join(printed.split()):
+        return
+    if (titles[-1][-1][0] not in existing
+            and min(y for _, _, y in calendar) - titles[-1][-1][2] < height):
+        return
+    top = 0
+    edge = min(box[1] for box in bounds[index] if box)
+    if not 0 < edge <= image.height or fast_layout.solid_bar(image):
+        return
+    rows, boxes = [], []
+    for i, group in enumerate(titles):
+        bottom = edge if i+1 == len(titles) else (group[-1][2]+titles[i+1][0][2])//2
+        if bottom <= group[-1][2]:
+            return
+        col = int(min(x for _, x, y in group) >= bounds[index][1][0])
+        row, areas = [""]*len(old[0]), [None]*len(old[0])
+        row[col] = " ".join(s for s, _, _ in group)
+        areas[col] = [0, top, image.width, bottom]
+        rows.append(row)
+        boxes.append(areas)
+        top = bottom
+    # A fused pair of rows or a missed section break makes a uniform
+    # shift unsafe. Require two independently positioned amounts near
+    # the top of the body before moving it.
+    if any(not any(row) for row in old):
+        return
+    for band in bounds[index+1:index+4]:
+        supported = []
+        for box in band[1:]:
+            if box:
+                l, t, r, b = box
+                hits = [y for s, x, y in lines if l <= x < r and t <= y < b and re.search(r"[0-9]", s)]
+                if len(hits) > 1:
+                    return
+                supported.extend(hits)
+        if len(supported) >= 2 and max(supported)-min(supported) < height:
+            break
+    else:
+        return
+    start = len(rows)+1
+    rows += [row[:] for row in old[index:]]
+    boxes += [[b[:] if b else None for b in band] for band in bounds[index:]]
+    statement_grid._split_sections(image, rows, boxes, start, request, leading=True)
+    if ": " in rows[start][0]:
+        return
+    return statement_grid.reviewed_grid(image, request, table, rows, boxes)

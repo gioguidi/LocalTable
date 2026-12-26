@@ -1467,6 +1467,97 @@ def _paired_statement(rows):
     return {(r,c) for r in positions for c in (1,2)} if balanced else set()
 
 
+def _money_columns(rows, header):
+    """Separate whole dollar amounts from rate axes and independent percentage columns."""
+    heads = rows[header]
+    body = range(header+1,len(rows))
+    if len(body)<3 or not any("$" in s or "USD" in s for row in rows for s in row):
+        return set()
+    for r in body:
+        name = rows[r][0]
+        if _NOT_AMOUNT.search(name) or _OTHER_METRIC.search(name) or _RATE_LABEL.search(name):
+            rate = parse(name,AUTO)
+            if not rate or rate[2]!="%":
+                return set()
+    columns = [c for c,h in enumerate(heads) if c and h.strip() and not _numeric_text(h) and not (
+        _NOT_AMOUNT.search(h) or _OTHER_METRIC.search(h) or _RATE_LABEL.search(h))]
+    tagged,bands,points = set(),set(),set()
+    for c in columns:
+        values = {r:parse(rows[r][c],US) for r in body if rows[r][c]}
+        if not values or not all(_whole_amount(v) for v in values.values()):
+            continue
+        if len(values)==len(body) and all(v[2] for v in values.values()):
+            tagged.add(c)
+            # Require independently readable amounts both below and above
+            # the grouping boundary, not just repeated dollar signs.
+            bands.update(abs(v[0])>=1000 for r,v in values.items() if v[0] and parse(rows[r][c],AUTO))
+        # A printed 100% total can confirm a complete series. A rounded
+        # or missing percentage cannot validate a particular amount.
+        if (c+1<len(heads) and heads[c+1].strip()=="%" and _units(heads[c])
+                and len(values)>=4 and body[-1] in values):
+            total = values[body[-1]][0]
+            rates = {r:parse(rows[r][c+1],AUTO) for r in body if rows[r][c+1]}
+            if (total>0 and values.keys()==rates.keys()
+                    and sum(v[0] for r,v in values.items() if r!=body[-1])==total
+                    and all(p and p[2] in ("","%") and 0<p[0]<=100 and p[0]*total==values[r][0]*100
+                            for r,p in rates.items())):
+                points.update((r,c) for r in values)
+    if len(tagged)>=2 and len(bands)==2:
+        points.update((r,c) for r in body for c in tagged)
+    return points | _money_balances(rows,body,columns,heads)
+
+
+def _money_balances(rows, body, columns, heads):
+    points = set()
+    # Check the same signed equation in distinct rows, ignoring the rate
+    # columns. Neither damaged totals nor unlabelled rows supply evidence.
+    for i in range(len(columns)-2):
+        group = columns[i:i+3]
+        if sum(bool(_units(heads[c])) for c in group)<2:
+            continue
+        matches = {}
+        for r in body:
+            values = [parse(rows[r][c],US) for c in group]
+            if rows[r][0].strip() and all(_whole_amount(v) for v in values):
+                matches[r] = tuple(v[0] for v in values)
+        triples = set(matches.values())
+        if sum(1 for triple in triples if all(triple))<3:
+            continue
+        if (all(a+b==c for a,b,c in triples) or all(a-b==c for a,b,c in triples)
+                or all(b-a==c for a,b,c in triples)):
+            points.update((r,c) for r in matches for c in group)
+    return points
+
+
+def _dated_groups(rows, header):
+    """A split month-day heading needs distinct years and a single reporting scale."""
+    heads = rows[header]
+    if not header or len(heads)<3:
+        return set()
+    years = {m[1] for s in heads[1:] if (m:=_YEAR.fullmatch(label(s)))}
+    if len(years)!=len(heads)-1 or not any(
+            (m:=_MONTH.search(s)) and re.fullmatch(r" (?:0?[1-9]|[12][0-9]|3[01]),?",s[m.end():])
+            for s in rows[header-1]):
+        return set()
+    scales = [r for r,row in enumerate(rows) if any(_SCALE.search(s) for s in row)]
+    if scales!=[header] and not (scales==[header+1] and not any(rows[header+1][1:])):
+        return set()
+    scale = rows[scales[0]][0]
+    if (_NOT_AMOUNT.search(scale) or _RATE_LABEL.search(scale) or _OTHER_METRIC.search(scale)
+            or not re.search(r"\b(?:thousands|millions|billions)\b|\$000",scale,re.I)):
+        return set()
+    points = set()
+    for r in range(header+1,len(rows)):
+        name = rows[r][0]
+        if any("." in s and parse(s,IT) for s in rows[r][1:]):
+            return set()
+        if not name or _NOT_AMOUNT.search(name) or _OTHER_METRIC.search(name) or _RATE_LABEL.search(name):
+            continue
+        if all(not s or s=="—" or _whole_amount(parse(s,US)) for s in rows[r][1:]):
+            points.update((r,c) for c in range(1,len(heads)) if _COUNT_GROUP.fullmatch(_bare_group(rows[r][c])))
+    return points if len(points)>=4 and len({c for r,c in points})>=2 else set()
+
+
 def _verified_groups(rows, header, risky):
     """Offer changes only for the ambiguous cells in a supported calculation."""
     rows = _unpadded(rows)
@@ -1480,11 +1571,12 @@ def _verified_groups(rows, header, risky):
     # Arithmetic often survives a 1,000x scale error. This evidence can
     # only support a local suggestion requiring explicit confirmation.
     spaced = set() if risky else _spaced_integer_groups(rows)
-    points = set() if risky else _paired_statement(rows)
+    points = set() if risky else (_paired_statement(rows) | _dated_groups(rows,header))
     if not any(_SCALE.search(_compact_decimal(s)) for row in rows for s in row):
         points |= _statement_lines(rows,header)
         if not risky:
             points |= _parallel_groups(rows,header) | _receipt_groups(rows) | _item_groups(rows)
+            points |= _money_columns(rows,header)
             points |= _period_groups(rows,header) | _priced_groups(rows,header) | _line_balances(rows)
     # A decimal point with three trailing places is useful for a printed
     # factor such as 1.000, never as the default for surrounding amounts.

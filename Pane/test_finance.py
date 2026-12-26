@@ -841,6 +841,69 @@ class StatementFormatTests(unittest.TestCase):
         self.assertNotIn("groupingReview",hints([["-0.8","0.1","0.2","0. 8"]],None))
         self.assertNotIn("groupingReview",hints([["1","2","3","4"],["-0.8","0.1","0.2","0. 8"]],None))
 
+    def test_explicit_dollars_can_follow_a_percent_axis_with_independent_scale_evidence(self):
+        rows = [["Rate","Debt","Value"],["5%","$8 500","$11"],["10%","$3,500","$101"],
+                ["15%","$7,200","$1,520"]]
+        self.assertEqual(hints(rows,None)["groupingReview"],{0:[[2,1],[3,1],[3,2]]})
+        for r,c,s in [(1,1,"$8,500"),(1,1,"$8.500"),(3,2,"€1,520"),(2,2,"$1,01"),
+                      (2,1,"$03,500"),(0,1,"Unit price"),(0,1,"Code"),(3,0,"Margin 15%")]:
+            changed = [row[:] for row in rows]
+            changed[r][c] = s
+            self.assertNotIn("groupingReview",hints(changed,None),s)
+        self.assertNotIn("groupingReview",hints([row+[""] for row in rows],None,[["1:3"]]))
+
+    def test_percentages_only_corroborate_their_own_exact_dollar_breakdown(self):
+        rows = [["Region","Amount ($)","%"],["A","12,500","50%"],["B","7,500","30"],
+                ["C","5,000","20"],["Total","25,000","100"]]
+        points = [[r,1] for r in range(1,5)]
+        self.assertEqual(hints(rows,None)["groupingReview"],{0:points})
+        for r,c,s in [(2,1,"7,499"),(2,2,""),(2,2,"29.99"),(4,2,"101"),(4,1,"25,001"),(0,1,"Unit price ($)")]:
+            changed = [row[:] for row in rows]
+            changed[r][c] = s
+            self.assertNotIn("groupingReview",hints(changed,None),s)
+        paired = [row+row[1:] for row in rows]
+        paired[2][3] = "7,501"
+        self.assertEqual(hints(paired,None)["groupingReview"],{0:points})
+
+    def test_signed_balance_requires_the_same_equation_in_three_distinct_rows(self):
+        rows = [["Desk","Budget ($)","Rate","Actual ($)","Variance"],
+                ["A","20,000","12.5%","22,000","(2,000)"],["B","18,000","4.0%","14,500","3,500"],
+                ["C","13,625","9.2%","17,600","(3,975)"]]
+        points = [[r,c] for r in range(1,4) for c in (1,3,4)]
+        self.assertEqual(hints(rows,None)["groupingReview"],{0:points})
+        for r,c,s in [(3,4,"3,975"),(3,4,"(3,974)"),(2,1,"18.000"),(0,1,"Budget"),
+                      (0,4,"Margin"),(0,3,"Price ($)"),(0,4,"Account number")]:
+            changed = [row[:] for row in rows]
+            changed[r][c] = s
+            self.assertNotIn("groupingReview",hints(changed,None),s)
+        self.assertNotIn("groupingReview",hints(rows[:3]+[rows[1]],None))
+
+    def test_split_date_needs_single_scale_distinct_years_and_clean_amounts(self):
+        rows = [["","January 31,",""],["(In thousands)","2025","2024"],["Profit","12,450","7,900"],
+                ["Costs","2,250","1,250"],["Taxes","(1,930)","(1,150)"]]
+        points = [[r,c] for r in range(2,5) for c in (1,2)]
+        self.assertEqual(hints(rows,None)["groupingReview"],{0:points})
+        for r,c,s in [(0,1,"31 January"),(0,1,"January"),(1,0,"Units in thousands"),(1,0,""),
+                      (1,1,"2024"),(1,1,"2025 2024"),(2,1,"12.450"),(3,1,"2,25"),
+                      (4,0,"Tax (millions)"),(4,1,"€1,930")]:
+            changed = [row[:] for row in rows]
+            changed[r][c] = s
+            self.assertNotIn("groupingReview",hints(changed,None),s)
+        rows[3][0] = "Rate"
+        self.assertEqual(hints(rows,None)["groupingReview"],{0:[[2,1],[2,2],[4,1],[4,2]]})
+
+    def test_count_axis_can_ground_fraction_repairs_but_not_ambiguous_three_places(self):
+        for mark in (".",","):
+            rows = [[s.replace(".",mark) for s in row] for row in
+                    [["4","0. 234","0.55"],["6","0. 482","0.76"],["12","0. 915","0. 42"]]]
+            points = [[0,1],[1,1],[2,1],[2,2]]
+            self.assertEqual(hints(rows,None)["groupingReview"],{0:points})
+            for raw in ("2. 400","2, 400","00. 400","-0. 400","0. 10 0. 20","0. 40%"):
+                self.assertNotIn([3,1],hints(rows+[["19",raw,""]],None).get("groupingReview",{}).get(0,[]))
+            self.assertNotIn("groupingReview",hints([["ID","",""]]+rows,None))
+            self.assertNotIn("groupingReview",hints([["007","",""]]+rows,None))
+            self.assertNotIn("groupingReview",hints([row[:2] for row in rows],None))
+
     def test_horizontal_checks_keep_rounding_and_conflicts_separate(self):
         rows = [["Region","West","East","Total"],["A",20,30,50],["B",30,20,51],
                 ["C",10,30,45],["D","",20,20]]

@@ -409,6 +409,57 @@ class GridReviewTests(unittest.TestCase):
                   "snippets":{"1:1":"data:image/png;base64," + crops.encode(pixels)}}
         return table, result
 
+    def test_detached_border_requires_measured_pixels_and_exact_print(self):
+        def measure(token, side="left", heading="Amount", seconds=3, **flags):
+            table, result = self.sample(token, side)
+            table["cells"][0][1] = heading
+            table["cells"].append(["B", "39"])
+            result["checks"].append(["B", "39"])
+            item = result["decisions"]["1:1"]
+            item.update(flags)
+            before = dict(item)
+            with patch.object(crops, "line_reader") as reader:
+                verify.review_grid_amounts([table], [result], time.monotonic()+seconds, [0, 0])
+                reader.assert_not_called()
+            measured = item.pop("detachedRule", None)
+            self.assertEqual(item, before)
+            return measured
+
+        self.assertEqual(measure("| 43"), "| 43")
+        self.assertEqual(measure("43 |", side="right"), "43 |")
+        for token in ("43 |", "|43", "| 43 |", "| 44", "| -43", "| 43%", "| 043", "43"):
+            self.assertIsNone(measure(token), token)
+        for options in [dict(side=None), dict(seconds=0), dict(heading="SKU"), dict(contested=True),
+                        dict(previousCheck="43"), dict(reviewConflict=True), dict(targetedRetry=True)]:
+            self.assertIsNone(measure("| 43", **options), options)
+
+    def test_detached_border_cannot_override_a_conflicting_amount(self):
+        for original, conflict in [("(345)", "345"), ("12%", "12"), ("$36", "$38")]:
+            item = decision(original)
+            verify.check_review_conflict(item, original, "| "+original, conflict)
+            self.assertTrue(item["reviewConflict"])
+        table, result = self.sample("| 43")
+        table["cells"].append(["B","39"])
+        result["checks"].append(["B","39"])
+        with patch.object(crops, "line_reader"), patch.object(
+                crops, "recognize", side_effect=[("43", 92), ("143", 90)]):
+            verify.review_grid_amounts([table], [result], time.monotonic()+5, [1, .8])
+        item = result["decisions"]["1:1"]
+        self.assertEqual(item["value"], "43")
+        self.assertTrue(item["reviewConflict"])
+
+    def test_bad_crop_does_not_publish_partial_border_evidence(self):
+        table, result = self.sample("| 43")
+        table["cells"].append(["B", "39"])
+        result["checks"].append(["B", "| 39"])
+        result["decisions"]["2:1"] = decision("39")
+        result["snippets"]["2:1"] = "data:image/png;base64,invalid"
+        before = copy.deepcopy(result)
+        allowance = [0, 0]
+        verify.review_grid_amounts([table], [result], time.monotonic()+5, allowance)
+        self.assertEqual(result, before)
+        self.assertEqual(allowance, [0, 0])
+
     def test_two_strong_votes_support_only_the_unchanged_reading(self):
         for secondary in ("Ja", "| 43", "[43", "|43"):
             table, result = self.sample(secondary)

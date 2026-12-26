@@ -12,7 +12,7 @@ import finance
 import ocr_crops as crops
 import second_reader as reader
 from choose_reading import choose
-from statement_grid import align_rows, refine_periods, restore_rows, single_period
+from statement_grid import align_rows, reconstruct_schedule, refine_periods, restore_rows, single_period
 from PIL import Image
 
 
@@ -586,6 +586,100 @@ class RestoredRowsTests(unittest.TestCase):
             marked = image.copy()
             marked.paste(32, (203, y, 219, y+1))
             self.assertIsNone(restore_rows(marked, request, tables))
+
+
+class ReconstructedScheduleTests(unittest.TestCase):
+    @staticmethod
+    def collapsed(headers=(("", "2021", "2020"),)):
+        """An independent transcript, with the two year columns fused in the draft."""
+        image, request, (native,) = RestoredRowsTests.schedule(headers)
+        rows = [[a, (b + " " + c).strip()] for a, b, c in native["cells"]]
+        boxes = [[a, [b[0], b[1], c[2], c[3]]] for a, b, c in native["boxes"]]
+        return image, request, [{"cells": rows, "boxes": boxes}]
+
+    def test_reconstructs_only_printed_figures_under_years(self):
+        image, request, tables = self.collapsed([
+            ("Earnings", "", ""), ("", "2021", "2020"), ("Operating costs:", "", ""),
+            ("Premises", "(85)", "−42"), ("Shipping", "", "7.4")])
+        result = reconstruct_schedule(image, request, tables)
+        self.assertTrue(result["layoutWarning"] and result["recovered"])
+        self.assertEqual(result["cells"], request["tables"][0]["cells"])
+        self.assertEqual(tables[0]["cells"][3], ["Premises", "(85) −42"])
+        self.assertIsNone(reconstruct_schedule(image, request, [result]))
+
+    def test_irregular_periods_and_unverified_ink_abstain(self):
+        for heading in (("", "2021", "2016"), ("", "2021", "2021")):
+            self.assertIsNone(reconstruct_schedule(*self.collapsed([heading])))
+        image, request, tables = self.collapsed()
+        for fill in (0, 255):
+            changed = image.copy()
+            changed.paste(fill, (235, 76, 265, 92))
+            self.assertIsNone(reconstruct_schedule(changed, request, tables))
+
+    def test_bar_straddling_a_row_boundary_blocks_reconstruction(self):
+        image, request, tables = self.collapsed()
+        self.assertIsNotNone(reconstruct_schedule(image, request, tables))
+        image.paste(0, (310, 92, 330, 100))
+        self.assertIsNone(reconstruct_schedule(image, request, tables))
+
+    def test_conflicting_sign_duplicate_or_invented_digit_abstains(self):
+        for changed in ("(36) 18", "36 36 18", "36 180", "18 36"):
+            image, request, tables = self.collapsed()
+            tables[0]["cells"][1][1] = changed
+            self.assertIsNone(reconstruct_schedule(image, request, tables))
+        image, request, tables = self.collapsed()
+        request["tables"][0]["cells"][1][1] = "−36"
+        self.assertIsNone(reconstruct_schedule(image, request, tables))
+        request["tables"][0]["cells"][1][1:] = ["18", "36"]
+        self.assertIsNone(reconstruct_schedule(image, request, tables))
+
+    def test_unrelated_tables_and_ambiguous_dates_abstain(self):
+        image, request, tables = self.collapsed()
+        request["tables"] *= 2
+        self.assertIsNone(reconstruct_schedule(image, request, tables))
+        for top in (("", "2019", "2018"), ("", "April 30", "May 1")):
+            self.assertIsNone(reconstruct_schedule(*self.collapsed([top, ("", "2021", "2020")])))
+
+    def test_overlapping_columns_and_missing_rails_abstain(self):
+        image, request, tables = self.collapsed()
+        request["lineRects"][3][2] = 345
+        self.assertIsNone(reconstruct_schedule(image, request, tables))
+        image, request, tables = self.collapsed()
+        # The line coordinates remain regular, but the ink is not aligned.
+        image.paste(255, (235, 76, 265, 92))
+        image.paste(40, (221, 78, 225, 88))
+        request["lineRects"][3][0] = 218
+        self.assertIsNone(reconstruct_schedule(image, request, tables))
+
+    def test_hanging_label_checks_entire_value_region(self):
+        image, request, tables = self.collapsed([
+            ("", "2021", "2020"), ("Interest on loans of", "", ""), ("foreign subsidiaries", "(26)", "18")])
+        result = reconstruct_schedule(image, request, tables)
+        self.assertEqual(result["cells"][1], ["Interest on loans of foreign subsidiaries", "(26)", "18"])
+        image.paste(0, (321, 78, 339, 79))
+        self.assertIsNone(reconstruct_schedule(image, request, tables))
+
+    def test_same_indent_suggests_siblings_not_a_wrapped_label(self):
+        args = self.collapsed([("", "2021", "2020"), ("Interest on loans of", "", ""),
+                               ("foreign subsidiaries", "(26)", "18"), ("domestic subsidiaries", "53", "42")])
+        self.assertIsNone(reconstruct_schedule(*args))
+
+    def test_left_period_caption_needs_clear_space_beside_it(self):
+        image, request, tables = self.collapsed([("Year ended", "", ""), ("March 31", "2021", "2020")])
+        result = reconstruct_schedule(image, request, tables)
+        self.assertEqual(result["cells"][0], ["Year ended March 31", "2021", "2020"])
+        image.paste(0, (231, 58, 252, 59))
+        self.assertIsNone(reconstruct_schedule(image, request, tables))
+
+    def test_currency_band_distinct_from_the_following_section(self):
+        image, request, (table,) = RestoredRowsTests.schedule([
+            ("", "2021", "2020"), ("", "$", "$"), ("Expenses:", "", "")])
+        draft = {key: [row[:] for row in table[key]] for key in ("cells", "boxes")}
+        for key in draft:
+            draft[key][1][0] = draft[key].pop(2)[0]
+        result = reconstruct_schedule(image, request, [draft])
+        self.assertTrue(result["layoutWarning"])
+        self.assertEqual(result["cells"], table["cells"])
 
 
 if __name__ == "__main__":

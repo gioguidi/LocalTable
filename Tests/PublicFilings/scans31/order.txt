@@ -1,0 +1,126 @@
+McGillLibrary-630351-32965 Consolidated Diversified Standard Industries Ltd.
+McGillLibrary-632634-35900 Falconbridge Limited
+McGillLibrary-633539-34553 Dominion Life Assurance Company
+McGillLibrary-639093-41329 Lake of the Woods Milling Company
+McGillLibrary-633075-42274 Mark Resources Inc.
+McGillLibrary-631870-24061 AGRA Industries Limited
+McGillLibrary-640376-42334 McGill University
+McGillLibrary-631816-24514 Algoma Central Railway
+McGillLibrary-630141-29540 Canada Starch Co. Ltd.
+McGillLibrary-636628-25183 Barrick Gold Corporation
+McGillLibrary-631421-27746 Brinco Limited
+McGillLibrary-638829-34160 Delrina Corporation
+McGillLibrary-636882-32236 CanDel Oil Ltd.
+McGillLibrary-640532-48658 Standard Paving & Materials, Ltd.
+McGillLibrary-640076-43709 Noranda (Firm)
+McGillLibrary-632875-41575 Lever Brothers Limited
+McGillLibrary-639313-45287 Produits Forestiers Canadien Pacifique LimiteÌ¹e
+McGillLibrary-636524-31309 Canadian Pacific Railway Company
+McGillLibrary-634913-41131 Kilembe Copper Cobalt Ltd.
+McGillLibrary-639859-39449 ICG Utilities (Ontario) Ltd.
+McGillLibrary-637819-33580 Crédit Foncier
+McGillLibrary-636780-35498 Empire Company Limited
+McGillLibrary-639495-44906 Pembina Pipe Line Ltd.
+McGillLibrary-634283-32917 Consolidated Denison Mines Limited
+McGillLibrary-637199-33241 Cooper Canada Limited
+McGillLibrary-637303-32548 Château Stores of Canada Ltd.
+McGillLibrary-635060-50528 United Financial Management Ltd.
+McGillLibrary-631302-39014 Henry Morgan and Company, Ltd.
+McGillLibrary-634130-39992 IRSST (Québec)
+McGillLibrary-637454-36197 Fidelity International Funds
+McGillLibrary-630410-47332 Scarboro Resources Ltd.
+McGillLibrary-633085-42313 Masco Industries
+McGillLibrary-630702-43439 National Victoria and Grey Trust Company
+McGillLibrary-634579-40669 ITT Canada Limited
+McGillLibrary-635360-50102 Trimac Corporation
+McGillLibrary-634053-40183 International Metal Industries Ltd.
+McGillLibrary-631087-50150 Trustco Desjardins
+McGillLibrary-636263-32281 Cara Operations Limited
+McGillLibrary-639218-45770 Reynolds Aluminum Company of Canada Ltd.
+McGillLibrary-639370-43682 Niagara Wire Weaving Company Limited
+McGillLibrary-631938-29273 Canada Mortgage and Housing Corporation
+McGillLibrary-637627-25180 AMCA International Limited
+McGillLibrary-639125-46330 Rothmans of Pall Mall Canada Limited
+McGillLibrary-638895-32707 Cockshutt Farm Equipment
+McGillLibrary-635188-34196 Digital Equipment Corporation
+McGillLibrary-637188-33535 Coscan Development Corporation
+McGillLibrary-638003-33094 Consumers Distributing Co. Ltd.
+McGillLibrary-631843-24049 Agnew-Surpass Shoe Stores, Limited
+McGillLibrary-631289-27245 Biotech Electronics Ltd.
+McGillLibrary-634791-40432 International Verifact Inc.
+McGillLibrary-634243-50855 Versatile Cornat Corporation
+McGillLibrary-632025-23917 Acadia-Atlantic Sugar Refineries Limited
+McGillLibrary-632194-38110 General Foods Limited
+McGillLibrary-638474-31801 Canadian Tire Corporation
+McGillLibrary-630655-36317 Firestone Tire and Rubber Company
+McGillLibrary-638509-31441 Canadian Petrofina Limited
+McGillLibrary-634366-47989 SNC Group
+McGillLibrary-639731-50279 Union Gas Limited
+McGillLibrary-635503-44996 Petro-Canada
+McGillLibrary-639389-44714 Orange Crush, Ltd.
+McGillLibrary-636502-33214 Continental Bank of Canada
+McGillLibrary-633614-50246 Ulster Petroleums Ltd.
+McGillLibrary-634975-48874 Steep Rock Resources Inc.
+McGillLibrary-631178-51803 Wilsil Limited
+McGillLibrary-631777-24649 Allied Canada Inc.
+McGillLibrary-639135-46327 Rothmans Inc.
+McGillLibrary-639531-44834 Pamour Porcupine Mines, Limited
+McGillLibrary-633537-34583 Dominion Malting Company, Limited
+McGillLibrary-630687-23147 A.C. Nielsen Company of Canada
+McGillLibrary-631863-24058 AGRA Inc.
+McGillLibrary-630262-28253 Brooke Bond Foods Limited
+McGillLibrary-631005-27695 Brazilian Traction, Light and Power Company, Limited
+McGillLibrary-635236-38707 Guardian Short Term Money Fund
+McGillLibrary-639408-47506 Seagram Company
+McGillLibrary-634839-39821 Indusmin Limited
+McGillLibrary-637294-42634 Molson Breweries Ltd.
+McGillLibrary-632846-50261 Union Bank of Switzerland (Canada)
+McGillLibrary-634450-38206 Goldbelt Resources Ltd.
+McGillLibrary-630205-45719 Revelstoke Companies Ltd.
+McGillLibrary-639493-44933 Penmans (Firm)
+McGillLibrary-635332-38647 Groupe André Perry Inc.
+McGillLibrary-638504-31627 Canadian Radio-Television and Telecommunications Commission
+McGillLibrary-631191-51764 Wiley Oilfield Hauling Ltd.
+McGillLibrary-637906-29936 Canadian Canners Limited
+McGillLibrary-640375-50795 Varity Corporation
+McGillLibrary-640444-44093 North Canadian Oils Limited
+McGillLibrary-630671-43171 Murphy Oil Company Ltd.
+McGillLibrary-638395-29828 Canadian Bank of Commerce
+McGillLibrary-631173-51962 XL Food Systems Ltd.
+McGillLibrary-630200-45710 Resource Service Group Ltd.
+McGillLibrary-639821-44264 Northstar Resources Ltd.
+McGillLibrary-631842-23962 Advocate Mines Limited
+McGillLibrary-638461-45173 Power Corporation of Canada, Limited
+McGillLibrary-632685-31009 Canadian Merrill Ltd.
+McGillLibrary-635319-38650 Groupe des Epiciers Unis Metro-Richelieu Inc.
+McGillLibrary-634956-48901 Steinberg Inc.
+McGillLibrary-639030-45512 Radiomutuel Inc.
+McGillLibrary-640224-41857 Lomnex Mining Corporation
+McGillLibrary-636503-33208 Consumers Packaging Inc.
+McGillLibrary-635277-51269 WCI Canada Inc.
+McGillLibrary-630678-43538 New Harding Group Inc.
+McGillLibrary-630259-28262 Brooke Bond Inc.
+McGillLibrary-633887-36395 Fondation Desjardins
+McGillLibrary-635838-24181 Alberta Energy Company Ltd
+McGillLibrary-639530-44828 Pamour Inc.
+McGillLibrary-636498-33220 Continental Can Company of Canada Limited
+McGillLibrary-636884-32224 Canbra Foods Ltd.
+McGillLibrary-633552-34526 Dominion Foundries and Steel, Limited
+McGillLibrary-630590-30721 Canadian Industrial Innovation Centre, Waterloo
+McGillLibrary-632419-35372 Economic Investment Trust Limited
+McGillLibrary-631294-27233 Bethlehem Copper Corporation
+McGillLibrary-633853-35336 Eaton Bay Growth Fund Ltd.
+McGillLibrary-635638-37828 Francana Oil & Gas Ltd.
+McGillLibrary-633796-33874 Crown Trust Company
+McGillLibrary-633615-50207 UAP Inc.
+McGillLibrary-635321-38554 Groupe Metro-Richelieu Inc.
+McGillLibrary-636214-28832 Campbell Resources Inc.
+McGillLibrary-631213-39344 Husky Oil Ltd.
+McGillLibrary-630741-45464 QueÌ¹bec Industrial Development Corporation
+McGillLibrary-634010-50663 United Grain Growers
+McGillLibrary-635865-39074 Hollinger Argus Limited
+McGillLibrary-632209-47416 Scott-LaSalle Ltd.
+McGillLibrary-631068-28775 Calgary Power Ltd.
+McGillLibrary-639848-44276 Northwestern Utilities Limited
+McGillLibrary-640214-44570 Ogilvie Mills Ltd.
+McGillLibrary-632544-38875 Hardee Farms International Ltd.

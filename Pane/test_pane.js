@@ -1224,6 +1224,47 @@ test("column review narrows the queue without accepting other figures or labels"
   assert.equal(writes.length,0);
 });
 
+test("repeated measured borders can resolve exact amounts but never authorize insertion",async()=>{
+  async function check(change,resolve) {
+    const cells=[["Item","Amount"],["Sales","45"],["Costs","(34)"]];
+    const checks=[cells[0],["Sales","| 45"],["Costs","| (34)"]];
+    const decisions={};
+    for (const r of [1,2]) decisions[r+":1"]={
+      value:cells[r][1], uncertain:true, passes:2, reason:"Readings differ.", detachedRule:checks[r][1]
+    };
+    const values=[cells[0],["Sales",45],["Costs",-34]];
+    const report={...clean};
+    const table={cells,checks,decisions,checkStatus:"complete"};
+    change(decisions["1:1"],decisions["2:1"],table,values,report);
+    const {$,state,writes,toggle,flush}=await pane(()=>({
+      values,percent:values.map(row=>row.map(()=>false)),reports:[report]
+    }));
+    state.scan={tables:[table]};
+    toggle("autoInsert");
+    $("paste").onclick();
+    await flush();await flush();
+    assert.equal(writes.length,0);
+    const rows=$("grid").tBodies[0].rows;
+    for (const r of [1,2])
+      assert.equal(rows[r].cells[2].classList.contains("flag"),!resolve,String(change));
+    if (resolve) {
+      assert.match($("confidence").textContent,/alignment/);
+      $("resolvedChoices").onclick();
+      assert.equal($("tessText").textContent,checks[1][1]);
+    }
+  }
+  await check(()=>{},true);
+  for (const change of [
+    a=>{delete a.detachedRule;}, a=>{a.detachedRule="| 46";}, a=>{a.reviewConflict=true;},
+    a=>{a.targetedRetry=true;}, a=>{a.previousCheck="145";}, a=>{a.crossCheck="145";},
+    a=>{a.contested=true;}, a=>{a.reviewRepeat="145";}, (a,b,t)=>{t.layoutWarning=true;},
+    (a,b,t)=>{b.detachedRule=t.checks[2][1]="(34) |";},
+    (a,b,t)=>{b.detachedRule=t.checks[2][1]="| 34";},
+    (a,b,t)=>{b.detachedRule=t.checks[2][1]="|(34)";},
+    (a,b,t,v)=>{v[2][1]=34;}, (a,b,t,v,q)=>{q.scaleRisk=[[2,1]];}
+  ]) await check(change,false);
+});
+
 test("separator previews reflect converted percentages and leave raw text editable",async()=>{
   const {$,state,writes,toggle,flush}=await pane(()=>({
     values:[["Item","Amount"],["Sales",.073]],percent:[[false,false],[false,true]],

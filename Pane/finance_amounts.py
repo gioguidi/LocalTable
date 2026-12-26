@@ -176,13 +176,50 @@ def _dense_decimal_grid(rows):
     return set()
 
 
+def _column_spaces(rows):
+    """Check unsigned decimal series beside a column of distinct counts."""
+    if not 3<=len(rows)<=150 or len(rows[0])>16:
+        return set()
+    points,marks,anchors = set(),set(),set()
+    counts = False
+    for c,col in enumerate(zip(*rows)):
+        places,values,spaced,unbroken = set(),set(),set(),set()
+        for r,raw in enumerate(col):
+            if not raw:
+                continue
+            if re.fullmatch(r"(?:0|[1-9][0-9]{0,9})",raw):
+                places.add(0)
+            else:
+                match = re.fullmatch(r"(0|[1-9][0-9]{0,2})([.,])( ?)([0-9]{1,6})",raw)
+                if not match:
+                    return set()
+                whole,mark,space,tail = match.groups()
+                marks.add(mark)
+                places.add(len(tail))
+                # Only a leading zero rules out grouping at high precision.
+                if len(tail)>=3 and whole!="0":
+                    continue
+                if space:
+                    spaced.add((r,c))
+                else:
+                    unbroken.add(raw)
+            values.add(_compact_decimal(raw))
+        if len(places)==1:
+            anchors.update(unbroken)
+        if len(places)==1 and len(values)>=3:
+            counts |= places=={0}
+            points |= spaced
+    return points if counts and len(marks)==1 and len(anchors)>=2 else set()
+
+
 def _decimal_spaces(rows):
     """Propose repairs from a consistent grid of decimals in the same table."""
     if len(rows)<2 or len(rows[0])<2 or not any(". " in s or ", " in s for row in rows for s in row):
         return set()
-    dense = _dense_decimal_grid(rows)
-    if dense:
-        return dense
+    return _dense_decimal_grid(rows) or _grid_spaces(rows) or _column_spaces(rows)
+
+
+def _grid_spaces(rows):
     shapes,anchors,points = set(),set(),set()
     rates = {}
     spaced_group = False

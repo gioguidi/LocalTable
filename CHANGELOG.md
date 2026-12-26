@@ -1,5 +1,14 @@
 # Release history
 
+## 2.9.0 candidate
+
+This development build keeps recognition on the Mac and uses the existing models. Homebrew remains on [2.6.1](#261).
+
+- Recover missing headings, split joined year columns, and match detached currency symbols to amounts on scanned statements
+- Check borders in photographed tables before removing an empty first row. Keep repaired layouts subject to review
+- Offer more grouped numbers and spaced decimals for confirmation. Resolve some warnings from verified vertical rules while retaining disagreements about digits and signs
+- Compare [200 new public examples](docs/ACCURACY-2.9.md) with 2.6.1 and revised 2.8. Correct placements rose from 1,892 in 2.6.1 to 2,009 out of 3,015. Unmarked errors at expected numeric positions fell from 271 to 233, but the percentage of correct numbers flagged rose from 32.2% to 33.0%
+
 ## 2.6.1
 
 This maintenance release makes it easier to check a column and keeps warnings for disputed digits. The [public comparison](docs/VALIDATION.md) found no broad gain in recognition accuracy.

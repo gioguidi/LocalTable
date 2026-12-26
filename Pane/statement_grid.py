@@ -24,6 +24,17 @@ LOOSE_MARKS = ("-", "−", "–", "—", "+", "(", "$", "€", "£", "¥", "%")
 _CURRENCY_ROW = re.compile(r"[$€£¥] *[0-9][0-9,.]*")
 
 
+def printed_rows(lines, rects, tolerance=None):
+    """Group text baselines independently of Vision's table cells."""
+    tolerance = tolerance or .5 * median(b - t for _, t, _, b in rects)
+    rows = []
+    for mark in sorted(lines, key=lambda entry: entry[2]):
+        if not rows or mark[2] - rows[-1][0][2] > tolerance:
+            rows.append([])
+        rows[-1].append(tuple(mark))
+    return [sorted(row, key=lambda v: v[1]) for row in rows]
+
+
 def _periods(lines, anchors, pitch, height):
     """Require a one-to-one correspondence between year marks and amount columns."""
     years = []
@@ -497,7 +508,7 @@ def _split_unit(image, rows, boxes, start, lines):
     boxes.insert(start, [None, [left, top, right, bottom]] + [None]*(len(values)-1))
 
 
-def _split_sections(image, rows, boxes, start, request):
+def _split_sections(image, rows, boxes, start, request, *, leading=False):
     """A section ending in a colon can share a native cell with its first item."""
     lines, rects = request["lines"], request.get("lineRects", [])
     if len(lines) != len(rects):
@@ -514,10 +525,11 @@ def _split_sections(image, rows, boxes, start, request):
         (cy, title, a), (y, item, b) = parts
         height = b[3] - b[1]
         if (title + " " + item != row[0] or not title.endswith(":") or not title[:1].isupper()
-                or not item[:1].isupper() or a[3] >= b[1] or b[0]-a[0] < .5*height):
+                or not item[:1].isupper() or a[3] >= b[1]
+                or b[0]-a[0] < (0 if leading and i == start else .5*height)):
             continue
         cut = (a[3] + b[1]) // 2
-        # Every value belongs to the indented line. Keep those crops exactly
+        # Every value belongs to the item line. Keep those crops exactly
         # as they were and give only the printed heading its own new cell.
         heading = [left, top, right, cut]
         if (not cy < cut < y or not _empty_value_region(image, [heading], height, False, section=True)
@@ -1001,3 +1013,192 @@ def restore_rows(image, request, tables):
         return
     if cells != old:
         return reviewed_grid(image, request, table, cells, bounds)
+
+
+def _schedule_columns(rows, year, years, width, height):
+    """Use the years to find candidate columns, then require clear vertical gutters."""
+    xs = [x for _, x, _, _ in years]
+    pitch = median(b-a for a, b in zip(xs, xs[1:]))
+    if (pitch < 3*height or xs[0]-pitch/2 < .2*width or width-xs[-1] > 1.25*pitch
+            or any(abs(b-a-pitch) > .15*pitch for a, b in zip(xs, xs[1:]))):
+        return
+    centers = [xs[0]-pitch/2] + [(a+b)/2 for a, b in zip(xs, xs[1:])]
+    columns = [[] for _ in range(len(xs)+1)]
+    for row in rows[year:]:
+        for _, x, _, rect in row:
+            columns[sum(x >= c for c in centers)].append(rect)
+    if not all(columns):
+        return
+    gaps = [(max(a[2] for a in left), min(b[0] for b in right))
+            for left, right in zip(columns, columns[1:])]
+    if all(b-a >= .2*height for a, b in gaps):
+        return [0] + [round((a+b)/2) for a, b in gaps] + [width]
+
+
+def _printed_schedule(image, rows, year, years, edges, height):
+    """Verify repeated numeric baselines against ink edges, independently of table OCR."""
+    ink = image.point(lambda p: int(p < 140))
+    right = [[] for _ in years]
+    full = 0
+    cells, bounds = [], []
+    ys = [median(p[2] for p in row) for row in rows]
+    if any(b-a > 3*height for a, b in zip(ys[year:], ys[year+1:])):
+        return
+    cuts = [0] + [round((a+b)/2) for a, b in zip(ys, ys[1:])] + [image.height]
+    for i, marks in enumerate(rows):
+        line = [""]*(len(years)+1)
+        if i < year:
+            s, x, _, _ = marks[0]
+            if len(marks) != 1 or not any(c.isalpha() for c in s) or MONTH_DAY.fullmatch(s):
+                return
+            j = int(x > years[0][1])
+            line[j] = s
+            band = [None]*len(line)
+            band[j] = [0, cuts[i], image.width, cuts[i+1]]
+        else:
+            band = [[l, cuts[i], r, cuts[i+1]] for l, r in zip(edges, edges[1:])]
+            groups = [_marks(box, marks) for box in band]
+            if any(len(group) > 1 for group in groups) or sum(map(len, groups)) != len(marks):
+                return
+            line = [g[0][0] if g else "" for g in groups]
+            # Preserve a printed symbol row verbatim, including an OCR 'S'.
+            unit = i == year+1 and not line[0] and all(s in ("$", "S", "£", "€", "¥") for s in line[1:])
+            if i > year and not unit:
+                if line[0] and not any(c.isalpha() for c in line[0]):
+                    return
+                full += all(line[1:])
+                for g, col in zip(groups[1:], right):
+                    if not g:
+                        continue
+                    s, _, _, box = g[0]
+                    occupied = ink.crop(tuple(box)).getbbox()
+                    if (not occupied or not finance_amounts.parse(s, finance_amounts.US)
+                            or fast_layout.redacted(image, box)):
+                        return
+                    col.append(box[0] + occupied[2])
+        cells.append(line)
+        bounds.append(band)
+    if full >= 3 and all(max(col)-min(col) <= height for col in right):
+        return cells, bounds
+
+
+def _schedule_continuations(image, rows, cells, bounds, year, height):
+    """Allow a tightly wrapped label only if its entire value region is empty."""
+    for i in reversed(range(year+1, len(cells)-1)):
+        a, b = cells[i][0], cells[i+1][0]
+        if any(cells[i][1:]) or not a or not b or a.endswith(":"):
+            continue
+        _, _, y, upper = rows[i][0]
+        _, _, z, lower = rows[i+1][0]
+        hanging = lower[0]-upper[0] >= .45*height
+        near_edge = upper[2]-upper[0] > .8*bounds[i][0][2]
+        if (len(a.split()) >= 4 and any(cells[i+1][1:]) and 0 < z-y < 1.6*height
+                and hanging and (near_edge or _continuation(a, b, True))):
+            # Two indented siblings can be a list under a section title.
+            if (i+2 < len(cells) and cells[i+2][0] and not a.endswith("-")
+                    and abs(rows[i+2][0][3][0]-lower[0]) < .4*height):
+                return False
+            if not _empty_value_region(image, bounds[i], height, False, annual=True):
+                return False
+            cells[i+1][0] = a+" "+b
+            bounds[i+1][0][1] = bounds[i][0][1]
+            del cells[i], bounds[i]
+        elif b[:1].islower():
+            return False
+    # A two-line period caption at the left of the years.
+    if year and MONTH_DAY.fullmatch(cells[year][0]):
+        _, _, y, upper = rows[year-1][0]
+        _, _, z, lower = rows[year][0]
+        if (not cells[year-1][0] or abs(upper[0]-lower[0]) > .5*height
+                or z-y > 1.6*height or upper[2] >= bounds[year][0][2]
+                or not _empty_value_region(image, [[0, bounds[year-1][0][1], bounds[year][0][2],
+                                                    bounds[year-1][0][3]]], height, False)):
+            return False
+        cells[year][0] = cells[year-1][0] + " " + cells[year][0]
+        bounds[year][0][1] = bounds[year-1][0][1]
+        del cells[year-1], bounds[year-1]
+    return True
+
+
+def reconstruct_schedule(image, request, tables):
+    """Replace a broken annual grid only when every printed amount has a unique home."""
+    lines, rects = request.get("lines", []), request.get("lineRects", [])
+    if (not 1 <= len(tables) <= 4 or len(request.get("tables", [])) != 1 or request.get("factor", 1) != 1
+            or not 8 <= len(lines) == len(rects) <= 400 or image.width*image.height > 4_000_000
+            or any(t.get("fallback") or t.get("_headerParts") or "_image" in t for t in tables)):
+        return
+    marks = [(*w, rect) for w, rect in zip(lines, rects)]
+    if any(not (0 <= l <= x < r <= image.width and 0 <= t <= y < b <= image.height)
+           for s, x, y, (l, t, r, b) in marks):
+        return
+    height = median(b-t for _, t, _, b in rects)
+    rows = printed_rows(marks, rects)
+    dates = [[p for p in row if _YEAR.fullmatch(p[0])] for row in rows]
+    indices = [i for i, axis in enumerate(dates) if len(axis) >= 2]
+    if len(indices) != 1 or indices[0] > 5:
+        return
+    year = indices[0]
+    years = dates[year]
+    if (len(years) > 6 or len(rows)*(len(years)+1) > 500
+            or {int(b[0][:4])-int(a[0][:4]) for a, b in zip(years, years[1:])} not in ({1}, {-1})):
+        return
+    old = [row for table in tables for row in table["cells"]]
+    boxes = [row for table in tables for row in table.get("boxes", [])]
+    if (not old or len(old) != len(boxes) or sum(map(len, old)) > 500
+            or any(len(row) != len(band) for row, band in zip(old, boxes))):
+        return
+    # Respect intact year grids and additional label or note columns.
+    if len(tables) == 1:
+        labels = [p[0] for p in years]
+        for row in old:
+            if [s for s in row if _YEAR.fullmatch(s)] != labels:
+                continue
+            if len(row) > len(labels)+1:
+                return
+            if row[1:] == labels and year+1 < len(rows):
+                units = [m[0] for m in rows[year+1]]
+                if (len(units) != len(labels) or not all(s in ("$", "£", "€", "¥") for s in units)
+                        or [""]+units in old):
+                    return
+    edges = _schedule_columns(rows, year, years, image.width, height)
+    if not edges:
+        return
+    projected = _printed_schedule(image, rows, year, years, edges, height)
+    if not projected:
+        return
+    cells, bounds = projected
+    if not _schedule_continuations(image, rows, cells, bounds, year, height):
+        return
+    if len(cells) == len(old) and all(len(row) == len(years)+1 for row in old):
+        return
+    # Counts alone miss a pair of swapped amounts. Compare in reading
+    # order, accounting for an earlier cell that spanned multiple rows.
+    ordered = [point for row in rows for point in row]
+    words = [word for s, _, _, _ in ordered for word in s.split()]
+    original = request["tables"][0]
+    for grid, areas in ((old, boxes), (original.get("cells", []), original.get("boxes") or [])):
+        if sum(map(len, grid)) > 500:
+            return
+        previous = [word for row in grid for value in row for word in value.split()]
+        if Counter(previous) - Counter(words):
+            return
+        transcript = iter(words)
+        if grid is not old and all(word in transcript for word in previous):
+            continue
+        if len(grid) != len(areas):
+            return
+        for row, band in zip(grid, areas):
+            if len(row) != len(band):
+                return
+            for s, box in zip(row, band):
+                if not s:
+                    continue
+                if not box:
+                    return
+                l, t, r, b = box
+                printed = (w for text, x, y, _ in ordered if l <= x < r and t <= y < b for w in text.split())
+                if not all(word in printed for word in s.split()):
+                    return
+    if fast_layout.solid_bar(image):
+        return
+    return reviewed_grid(image, request, dict(boxes=boxes, _schedule=True), cells, bounds)

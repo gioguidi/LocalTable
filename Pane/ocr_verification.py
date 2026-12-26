@@ -643,35 +643,57 @@ def _review_pair(a, b):
             and not finance._units(b))
 
 
+def _detached_number(a, b):
+    return (2 <= len(a) <= 24 and b in ("| " + a, a + " |")
+            and finance.parse(a, finance.US) is not None)
+
+
 def check_review_conflict(item, a, b, *readings):
     """A disputed number must remain in review even if later crops agree."""
-    if _review_pair(a, b) and any(v and v != b and v.strip("| ") != a and
-                                 any(ch.isdigit() for ch in v) for v in readings):
+    if (_review_pair(a, b) or _detached_number(a, b)) and any(
+            v and v != b and v.strip("| ") != a and any(ch.isdigit() for ch in v) for v in readings):
         item["reviewConflict"] = True
+
+
+def _grid_candidates(table, result, until, match):
+    """Keep only unedited original amounts without competing evidence or identifiers."""
+    if (not result or result.get("redacted") or any(table.get(flag) for flag in
+            ("estimated", "recovered", "fallback", "layoutWarning"))):
+        return
+    first = table["cells"]
+    for key, snippet in result["snippets"].items():
+        if time.monotonic() >= until:
+            break
+        item = result["decisions"].get(key)
+        if not item or "previousCheck" in item or any(item.get(k) for k in
+                ("targetedRetry", "signRetry", "separatorRetry", "contested", "reviewConflict")):
+            continue
+        r, c = map(int, key.split(":"))
+        a, b = first[r][c], result["checks"][r][c]
+        if (r and c and item["value"] == a and match(a, b)
+                and not any(finance.IDS.fullmatch(finance.label(v)) for grid in (first, result["checks"])
+                            for v in (grid[0][c], grid[r][0]) if v)):
+            yield item, snippet, a, b
+
+
+def _measure_rules(table, result, until):
+    """Record a separate, nearly full-height border without changing or retrying OCR."""
+    if len(table["cells"]) < 3:
+        return
+    # Publish only after reading the crops so an invalid image cannot
+    # leave partial evidence behind before the final votes are checked.
+    measured = [(item, b) for item, snippet, _, b in _grid_candidates(table, result, until, _detached_number)
+                if crops.verification_views(snippet, ruled=b)]
+    for item, b in measured:
+        item["detachedRule"] = b
 
 
 def _grid_reviews(table, result, deadline):
     """Only inspect original, fully checked grids. Keep both raw readings."""
-    if (not result or result.get("redacted") or any(table.get(flag) for flag in
-            ("estimated", "recovered", "fallback", "layoutWarning"))
-            or any(None in row for row in result["checks"])):
+    if not result or any(None in row for row in result["checks"]):
         return
     shadows = []
-    first = table["cells"]
-    for key, snippet in result["snippets"].items():
-        if time.monotonic() >= deadline:
-            return
-        item = result["decisions"].get(key)
-        r, c = map(int, key.split(":"))
-        if (not item or not r or not c or item.get("contested") or "previousCheck" in item
-                or item.get("reviewConflict") or item.get("targetedRetry")
-                or item.get("separatorRetry") or item.get("signRetry")):
-            continue
-        a, b = first[r][c], result["checks"][r][c]
-        if (item["value"] != a or not _review_pair(a, b)
-                or finance.IDS.fullmatch(finance.label(first[0][c]))
-                or finance.IDS.fullmatch(finance.label(first[r][0]))):
-            continue
+    for item, snippet, a, b in _grid_candidates(table, result, deadline, _review_pair):
         if ("|" in b and a in b and (item.get("corroborated") or item.get("cropConfirmed")
                                      or item.get("cropRepeat") == a)):
             continue
@@ -692,37 +714,49 @@ def _grid_reviews(table, result, deadline):
             yield item, views
 
 
+def _grid_votes(table, result, until, allowance):
+    if allowance[0] <= 0 or until - time.monotonic() < .10:
+        return []
+    jobs = list(islice(_grid_reviews(table, result, until), min(12, allowance[0])))
+    if not jobs or time.monotonic() >= until:
+        return []
+    attempts = []
+    with crops.line_reader() as api:
+        for item, views in jobs:
+            if time.monotonic() >= until:
+                break
+            allowance[0] -= 1
+            votes = []
+            for view in views:
+                if time.monotonic() >= until:
+                    break
+                votes.append(crops.recognize(api, view))
+            attempts.append((item, votes))
+    return attempts
+
+
 def review_grid_amounts(tables, results, deadline, allowance):
     """Spend only unused retry time. These repeats cannot choose or replace a value."""
     start = time.monotonic()
-    until = min(deadline - .15, start + .30, start + allowance[1])
-    if len(tables) != 1 or len(results) != 1 or allowance[0] <= 0 or until - start < .10:
+    until = min(deadline - .15, start + .30)
+    if len(tables) != 1 or len(results) != 1:
         return
     try:
-        jobs = list(islice(_grid_reviews(tables[0], results[0], until), min(12, allowance[0])))
-        if not jobs or time.monotonic() >= until:
-            return
-        attempts = []
-        with crops.line_reader() as api:
-            for item, views in jobs:
-                if time.monotonic() >= until:
-                    break
-                allowance[0] -= 1
-                votes = []
-                for view in views:
-                    if time.monotonic() >= until:
-                        break
-                    votes.append(crops.recognize(api, view))
-                attempts.append((item, votes))
+        attempts = _grid_votes(tables[0], results[0], min(until, start + allowance[1]), allowance)
+        # Measure borders only after the existing OCR work, within the same deadline.
+        _measure_rules(tables[0], results[0], min(until, time.monotonic() + .05))
         for item, votes in attempts:
             item["passes"] += len(votes)
+            if item.get("detachedRule"):
+                check_review_conflict(item, item["value"], item["detachedRule"],
+                                      *(v for v, score in votes if score >= 85))
             if len(votes) == 2 and all(text == item["value"] and score >= 85 for text, score in votes):
                 # Separate from cropRepeat, which can affect automatic insertion.
                 item["reviewRepeat"] = item["value"]
     except (OSError, RuntimeError, ValueError, IndexError, KeyError, TypeError):
         return
     finally:
-        allowance[1] -= time.monotonic() - start
+        allowance[1] = max(0, allowance[1] - (time.monotonic() - start))
 
 
 def corroborate(tables, results, deadline):

@@ -383,17 +383,31 @@ function resolveGridlines(t,data,offset,grouped,excluded) {
     unchangedReading(t,f,true) && t.decisions[f.key].previousCheck===undefined);
   const lines=new Set(candidates.filter(f=>f.second.replace(/^\| ?| ?\|$/g,"")===f.vision));
   const left=new Map(), right=new Map(), decimal=new Map();
-  const headers=new Set();
-  for (const {r,c,chosen,vision,second} of lines) {
+  const headers=new Set(), measured=new Map(), repeated=new Set();
+  const disagrees=(d,value)=>[d.crossCheck,d.cropRepeat,d.reviewRepeat].some(s=>s && s!==value);
+  for (const f of lines) {
+    const {r,c,key,chosen,vision,second}=f, d=t.decisions[key];
     if (!r && (second.startsWith("| ") || second.endsWith(" |"))) headers.add(c);
     if (chosen!==vision) continue;
     if (second.startsWith("| ")) left.set(c,(left.get(c)||0)+1);
     if (second.endsWith(" |")) right.set(c,(right.get(c)||0)+1);
+    // Both readers agree verbatim apart from a separate stroke. Require a
+    // measured border on that same edge in another checked amount, too.
+    if (!r || d.detachedRule!==second || d.targetedRetry || /^\d$/.test(chosen) ||
+        disagrees(d,chosen) ||
+        !gridlineAmount(chosen,data.values?.[r+offset]?.[c],data.percent?.[r+offset]?.[c],grouped.has(key))) continue;
+    const edge=second==="| "+chosen ? "left" : second===chosen+" |" ? "right" : "";
+    if (!edge) continue;
+    const id=edge+c;
+    if (measured.has(id)) {
+      repeated.add(measured.get(id));
+      repeated.add(f);
+    } else measured.set(id,f);
   }
   for (const f of candidates) {
     if (!f.r || f.resolution) continue;
     const {r,c,key,chosen,second}=f, d=t.decisions[key];
-    if ((d.crossCheck && d.crossCheck!==chosen) || (d.cropRepeat && d.cropRepeat!==chosen)) continue;
+    if (disagrees(d,chosen)) continue;
     // Two new crops can support a printed amount only after removing a
     // measured border. Never transfer this evidence to the insertion gate.
     const eligible=!d.reviewConflict && !d.targetedRetry && t.checkStatus==="complete" &&
@@ -408,7 +422,7 @@ function resolveGridlines(t,data,offset,grouped,excluded) {
       const repeatedEdge=eligible && d.crossCheck===chosen && !/^\d$/.test(chosen) &&
         ((second==="| "+chosen && left.get(c)>=2) || (second===chosen+" |" && right.get(c)>=2));
       if (!(d.corroborated===true || d.cropConfirmed===true || d.cropRepeat===chosen ||
-            (cleanCrop && !/^\d$/.test(chosen)) || repeatedEdge)) continue;
+            (cleanCrop && !/^\d$/.test(chosen)) || repeatedEdge || repeated.has(f))) continue;
     }
     // Retain isolated strokes, single-digit identifiers, and any retry
     // with a history of different printed digits, signs, or units.

@@ -163,6 +163,20 @@ class PayloadTests(unittest.TestCase):
         self.assertEqual(payload(signed)["values"][1][3],"0. 8")
         self.assertEqual(payload([["1","2","3","4"],["0.9","0.1","0.4","0. 8"]])["values"][1][3],0.8)
 
+    def test_reviewed_dollars_and_fraction_columns_keep_separate_modes_and_offsets(self):
+        money = [["Rate","Debt","Value"],["5%","$8 500","$11"],["10%","($3,500)","$101"],
+                 ["15%","$7,200","$1,520"]]
+        fractions = [["4","0. 234","0.55"],["6","0. 482","0.76"],["12","0. 915","0. 42"]]
+        cells = money+[["","",""]]+fractions
+        data = payload(cells,blockHeights=[4,3])
+        self.assertEqual(data["values"][2:4],[[.1,-3500,101],[.15,7200,1520]])
+        self.assertEqual(data["values"][5:],[[4,.234,.55],[6,.482,.76],[12,.915,.42]])
+        self.assertEqual([report["groupingReview"] for report in data["reports"]],
+                         [[[2,1],[3,1],[3,2]],[[0,1],[1,1],[2,1],[2,2]]])
+        self.assertEqual(payload(cells,"text",blockHeights=[4,3])["values"],cells)
+        self.assertEqual(payload(money,"italian")["values"][2][1],-3.5)
+        self.assertNotIn("groupingReview",payload([row+[""] for row in money],redacted=[["1:3"]])["reports"][0])
+
     def test_grouped_product_totals_do_not_set_a_column_convention(self):
         rows = [["Metric","Copper","Steel"],["Units sold","4,000","7,100"],
                 ["Sales price","$13.50","$18.75"],["Machine-hours (total)","8,250","9,650"],

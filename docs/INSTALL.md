@@ -1,5 +1,7 @@
 # Install LocalTable 2.6.1 on Mac
 
+These instructions install the signed **2.6.1** release. The **2.9.0 candidate** uses the same Mac requirements and optional local models. The Homebrew command below continues to install the stable release.
+
 [Walkthrough](../README.md) · [Homebrew](#homebrew) · [Dependencies](#dependencies) · [Manual install](#build-and-install) · [Optional reader](#optional-third-reader) · [Update](#update) · [Remove](#remove) · [Troubleshooting](#troubleshooting)
 
 **Homebrew is the simplest way to install LocalTable.** The first build downloads dependencies. The sidebar then reads tables on your Mac. Opening it leaves the clipboard untouched until you choose **From Clipboard** or paste. You can also [build from source](#build-and-install) or [prepare a personal offline installer](#make-a-personal-offline-installer).

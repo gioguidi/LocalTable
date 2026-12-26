@@ -11,7 +11,8 @@ sys.path[:0] = [str(HERE), str(ROOT / "dist/pane/stage/ocr-vendor")]
 from PIL import Image
 
 from recover_layout import _restore_left_edge, _split_dates, printed_crop, recover, restore_headings, separate_periods
-from recover_layout import item_columns, read_header, prefer_header
+from table_structure import ruled_photo
+from recover_layout import item_columns, leading_rows, read_header, prefer_header
 from second_reader import recover_layout, redundant_column
 import statement_grid
 
@@ -42,6 +43,126 @@ def schedule(textured=False, caption=False):
         cells.append(row)
         lines.extend((text,x,y+7) for text,x in zip(row,(70,482,673)))
     return image,cells,lines
+
+
+class PrintedHeadingTests(unittest.TestCase):
+    def setUp(self):
+        self.image = Image.new("L", (400, 180), 255)
+        self.rows = [["", "2022", "2021"]] + [
+            ["Line " + str(i), str(i+20), str(i+70)] for i in range(4)]
+        self.boxes = [[[l, y, r, y+20] for l, r in ((0, 200), (200, 300), (300, 400))]
+                      for y in range(80, 180, 20)]
+        self.table = {"cells": self.rows, "boxes": self.boxes}
+        self.lines = [["Statement of", 75, 12], ["changes", 70, 32], ["(in millions)", 65, 54]]
+        for row, boxes in zip(self.rows, self.boxes):
+            self.lines.extend([s, (l+r)//2, t+10] for s, (l, t, r, b) in zip(row, boxes) if s)
+
+    def project(self):
+        rects = [[x-20, y-7, x+20, y+7] for s, x, y in self.lines]
+        request = {"lines": self.lines, "lineRects": rects, "tables": [self.table]}
+        return leading_rows(self.image, request, [self.table])
+
+    def test_title_and_units_are_separate_and_require_review(self):
+        result = self.project()
+        self.assertEqual(result["cells"][:2], [["Statement of changes", "", ""], ["(in millions)", "", ""]])
+        self.assertEqual(result["cells"][2:], self.rows)
+        self.assertEqual(result["boxes"][2:], self.boxes)
+        self.assertTrue(result["layoutWarning"] and result["recovered"])
+        self.assertEqual(len(self.rows), 5)
+
+    def test_merged_captions_must_preserve_existing_text(self):
+        self.rows.insert(0, ["Statement of changes (in millions)", "", ""])
+        self.boxes.insert(0, [[0, 0, 400, 80], None, None])
+        self.assertEqual(len(self.project()["cells"]), 7)
+        self.rows[0][0] = "Statement of changes (in thousands)"
+        self.assertIsNone(self.project())
+
+    def test_require_the_printed_years_in_order(self):
+        self.lines[3][0], self.lines[4][0] = self.lines[4][0], self.lines[3][0]
+        self.assertIsNone(self.project())
+
+    def test_require_an_intact_first_amount_row(self):
+        self.lines.append(["80", 252, 114])
+        self.assertIsNone(self.project())
+        self.lines.pop()
+        self.rows[1] = ["", "", ""]
+        self.assertIsNone(self.project())
+
+    def test_restore_separate_section_only_with_its_own_printed_line(self):
+        self.rows[1][0] = "Assets: Cash"
+        self.assertIsNone(self.project())
+        self.lines[5] = ["Cash", 100, 114]
+        self.lines.append(["Assets:", 100, 98])
+        self.boxes[1][0][1] = 96
+        self.boxes[0][0][3] = 96
+        self.image.paste(40, (84, 99, 109, 102))
+        projected = self.project()
+        self.assertEqual(projected["cells"][3:5], [["Assets:", "", ""], ["Cash", "20", "70"]])
+        self.assertEqual(self.rows[1][0], "Assets: Cash")
+
+    def test_reject_mask_and_uncertain_header_break(self):
+        self.image.paste(0, (210, 115, 245, 125))
+        self.assertIsNone(self.project())
+        self.image.paste(255, (210, 115, 245, 125))
+        self.image.paste(0, (220, 14, 267, 23))
+        self.assertIsNone(self.project())
+        self.image.paste(255, (220, 14, 267, 23))
+        self.lines[2][2] = 78
+        self.assertIsNone(self.project())
+
+    def test_reject_competing_amount_and_hanging_continuation(self):
+        self.lines.append(["800", 330, 54])
+        self.assertIsNone(self.project())
+        self.lines.pop()
+        self.rows[1] = ["A long label running", "", ""]
+        self.rows[2][0] = "onto another line"
+        self.assertIsNone(self.project())
+
+
+class ClippedMarginTests(unittest.TestCase):
+    def setUp(self):
+        self.image = Image.new("L", (200, 66), 240)
+        for y in (5, 25, 45, 64):
+            self.image.paste(50, (0, y, 200, y+1))
+        self.rows = [["", ""], ["18", "32"], ["12", "85"], ["76", "72"]]
+        self.boxes = [[[0, y, 100, b], [100, y, 200, b]]
+                      for y, b in ((0, 6), (6, 26), (26, 46), (46, 66))]
+        self.lines = [[text, x, y] for row, y in zip(self.rows[1:], (16, 36, 56))
+                      for text, x in zip(row, (50, 150))]
+        self.table = {"cells": self.rows, "boxes": self.boxes}
+
+    def project(self):
+        rects = [[x-12, y-6, x+12, y+6] for _, x, y in self.lines]
+        request = {"lines": self.lines, "lineRects": rects, "tables": [self.table]}
+        return ruled_photo(self.image, request, [self.table])
+
+    def test_preserve_cells_and_review_clipped_grid(self):
+        result = self.project()
+        self.assertEqual(result["cells"], self.rows[1:])
+        self.assertEqual(result["boxes"], self.boxes[1:])
+        self.assertTrue(result["layoutWarning"])
+
+    def test_require_the_printed_boundary_and_no_short_stroke(self):
+        self.image.paste(0, (20, 2, 35, 3))
+        self.assertIsNone(self.project())
+        self.image.paste(240, (0, 0, 200, 6))
+        self.assertIsNone(self.project())
+
+    def test_keep_observed_content_and_regular_blank_rows(self):
+        self.lines.append(["Year", 45, 3])
+        self.assertIsNone(self.project())
+        self.lines.pop()
+        self.boxes[0][0][3] = 15
+        self.assertIsNone(self.project())
+
+    def test_abstain_on_merged_amounts_or_redaction(self):
+        self.lines[0][0] = "1"
+        self.lines.append(["8", 58, 18])
+        self.assertIsNone(self.project())
+        self.lines.pop()
+        self.lines[0][0] = "18"
+        self.image.paste(0, (25, 0, 80, 7))
+        self.assertIsNone(self.project())
 
 
 class ItemColumnTests(unittest.TestCase):
