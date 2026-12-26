@@ -1,6 +1,6 @@
 # LocalTable for Excel on Mac
 
-**Turn a screenshot into editable Excel cells on your Mac.** Choose **Home → LocalTable → From Clipboard**, check the preview in the sidebar, and insert the table at the selected cell. Recognition works offline after installation.
+**Copy a table from a screenshot into Excel without uploading the image.** Open **Home → LocalTable**, click **From Clipboard**, and check the rows and numbers in the sidebar. Choose **Insert table** to write them at the selected cell. Recognition works offline after installation.
 
 LocalTable also reads image files, PDF pages, and copied web tables. If you can select the original cells, copy them directly to avoid recognition errors.
 
@@ -56,13 +56,13 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 <td width="35%" align="center" valign="top"><a href="docs/images/compare.png"><img src="docs/images/compare.png" width="270" alt="The sidebar compares 350 and 850 for Cash in 2025 and offers Review column B for three flagged figures"></a></td>
 <td valign="top">
 
-**Start with the headings.** The right number under the wrong year can pass a digit check. If rows or columns shifted, recapture a smaller section with its headings.
+**Check the first and last amounts against their labels and years.** A missing heading can shift an entire column. If the rows or columns moved, capture a smaller section with its headings, units, and complete borders.
 
 **Check red figures first.** In the example, one reader saw `350` for Cash in 2025 and another saw `850`. Click **Review choices** to compare them. Orange cells also need a look.
 
 **Check one column at a time.** Choose **Review column B (3)** to step through the three flagged figures in B. Each decision applies to a single cell.
 
-**Check the scale.** A lone `5,500` can mean `5500` or `5.5`. If it stays as text, choose **Numbers → US** for thousands separated by commas or **European** for decimal commas. Check the proposed value before inserting. A total can balance even when every amount is off by a factor of 1,000.
+**Check the scale.** A lone `5,500` can mean `5500` or `5.5`. Start with **Numbers → Automatic**. If the figure stays as text, choose **US** for comma thousands or **European** for decimal commas only when the convention fits every table in the pane. Even an exact total can be off by a factor of 1,000.
 
 **Auto-insert is off by default.** Leave it off for financial statements, scans, and photos. The sidebar can flag conflicts, but readers can agree on the same error.
 
@@ -76,13 +76,11 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 
 ## Accuracy and speed
 
-**Homebrew installs 2.6.1.** On [650 new public images](docs/ACCURACY.md), that release placed **5,668 of 8,198 numbers (69.1%)** in the correct Excel cell. It matched every figure and the grid on 307 tables, and all cells including headings and labels on 140. Scans took a median of 1.83 seconds on a warmed-up M1 Pro. The slowest took 7.40 seconds.
+**Homebrew installs 2.6.1.** On [650 public images](docs/ACCURACY.md), it placed 69.1% of the numbers in the correct Excel cell. On [240 more challenging examples](docs/ACCURACY-2.8.md), it placed 53.3% correctly. These samples cover different documents. The numbers describe those examples, not your next import.
 
-**Check the headings before inserting.** The released reader placed 82.1% of numbers correctly on digital annual reports, 57.6% on paper scans, and 7.5% on receipts. A missing heading can shift an entire table even when the digits look right. Keep Auto-insert off for financial work.
+**The 2.8 research build is experimental.** Its first evaluation placed 2,263 of 4,053 numbers correctly (55.8%) on the 240 tables, with a median scan time of 2.73 seconds. It moved 19 numbers out of position on one report by combining two date rows. That comparison did not meet the release criteria.
 
-This research branch reached **70.5%** on the same images. Most of the gain came from receipts. More correct figures required review. A [separate safety check](docs/ACCURACY.md#separate-safety-follow-up) paused two known imports with missing headings in the simulator. Both changes remain experimental.
-
-[Results by source and repeatability](docs/ACCURACY.md#breakdown-by-source) · [Earlier 370-image release check](docs/VALIDATION.md)
+[Results and limitations](docs/ACCURACY-2.8.md) · [Published release validation](docs/VALIDATION.md)
 
 ## What stays local
 

@@ -273,13 +273,15 @@ def separate_periods(table, lines):
                  "estimated":True, "fallback":False}]
 
 
-def _quantity_cut(image, box):
+def _quantity_cut(image, box, *, tall=False):
     """Locate a visible gutter after an isolated single digit."""
     x,y,end,bottom = box
     h = bottom-y
     if not 10 <= h <= 160 or end-x < 2*h:
         return None
-    strip = image.crop((x,y+h//5,x+2*h,bottom-h//5))
+    # A thin 1 may only be wide enough to identify near its top.
+    margin = h//10 if tall else h//5
+    strip = image.crop((x,y+margin,x+2*h,bottom-margin))
     strip = ImageOps.autocontrast(strip, cutoff=2).transpose(Image.Transpose.TRANSPOSE)
     ink = strip.point(lambda v: 255 if v < 128 else 0).tobytes()
     width = strip.width
@@ -301,6 +303,17 @@ def _quantity_cut(image, box):
     return None
 
 
+def _line_box(image, box, line):
+    """Clamp only a one-pixel rounding excess with a matching text midpoint."""
+    l,t,r,b = box
+    _,x,y = line
+    # Swift truncates both edges and independently rounds the midpoint.
+    if (r <= image.width+1 and b <= image.height+1
+            and abs((l+r)/2-x) <= 1.5 and abs((t+b)/2-y) <= 1.5):
+        return [l,t,min(r,image.width),min(b,image.height)]
+    return None
+
+
 def item_columns(image, request, tables):
     """Separate quantities fused to descriptions in a headerless list of items.
 
@@ -309,22 +322,31 @@ def item_columns(image, request, tables):
     """
     lines, rects = request.get("lines",[]), request.get("lineRects",[])
     if (len(tables) != 1 or request.get("factor",1) != 1 or len(lines) != len(rects)
-            or any(tables[0].get(k) for k in ("estimated","recovered","fallback"))):
+            or any(tables[0].get(k) for k in ("estimated","recovered","fallback","redacted"))):
         return None
     native = tables[0]["cells"]
-    if not 3 <= len(native) <= 80 or len(lines) != 2*len(native):
+    if (not 3 <= len(native) <= 80 or len(lines) != 2*len(native)
+            or image.mode != "L" or image.width*image.height > 4_000_000):
         return None
-    cells, boxes = [], []
+    cells, boxes, cuts = [], [], []
+    missing = None
     for i,row in enumerate(native):
         if len(row) != 2 and not (len(row) == 3 and not row[0]):
             return None
         (name,_,y),(price,_,py) = lines[2*i:2*i+2]
         qty,_,label = name.partition(" ")
-        if (len(qty) != 1 or qty not in "123456789" or not label[:1].isalpha()
-                or not re.fullmatch(r"[$€£]? ?[1-9][0-9]{0,5}(?:[.,][0-9]{2,3}){1,2}",price)
+        if name[:1].isalpha() and missing is None:
+            # One quantity can be absent. Preserve the label and leave its count blank.
+            qty, label, missing = "", name, i
+        elif len(qty) != 1 or qty not in "123456789":
+            return None
+        if (not label.lstrip("([")[:1].isalpha()
+                or not re.fullmatch(r"[$€£]? ?[1-9][0-9]{0,5}(?:[.,] ?[0-9]{2,3}){1,2}",price)
                 or " ".join(filter(None,row)) != name+" "+price):
             return None
-        item, amount = rects[2*i:2*i+2]
+        item, amount = [_line_box(image, rects[j], lines[j]) for j in (2*i, 2*i+1)]
+        if not item or not amount:
+            return None
         x,top,right,bottom = item
         h = bottom-top
         if (not 0 <= x < right < amount[0] < amount[2] <= image.width
@@ -334,19 +356,30 @@ def item_columns(image, request, tables):
                 or abs(y-py) > .5*h or right+h*.5 > amount[0]
                 or (i and y-lines[2*i-2][2] < .6*h)):
             return None
+        cells.append([qty,label,price])
+        if not qty:
+            boxes.append([None,item,amount])
+            continue
         cut = _quantity_cut(image,item)
+        if cut:
+            cuts.append(cut)
+        elif qty == "1":
+            cut = _quantity_cut(image,item,tall=True)
         if not cut:
             return None
-        cells.append([qty,label,price])
         boxes.append([[x,top,cut,bottom],[cut,top,right,bottom],amount])
-    if (len({c[0] for c in cells}) == len(cells) or len({c[1] for c in cells}) < 2
-            or len({c[2] for c in cells}) < 2):
+    if (len(cuts) < 3 or len({c[0] for c in cells}) == len(cells)
+            or len({c[1] for c in cells}) < 2 or len({c[2].replace(" ", "") for c in cells}) < 2):
         return None
-    height = median(row[0][3]-row[0][1] for row in boxes)
+    height = median(row[1][3]-row[1][1] for row in boxes)
+    if missing is not None and abs(boxes[missing][1][0]-median(cuts)) > .5*height:
+        return None
     for col,edge in ((0,0),(0,2),(2,2)):
-        anchors = [row[col][edge] for row in boxes]
+        anchors = [row[col][edge] for row in boxes if row[col]]
         if max(anchors)-min(anchors) > height:
             return None
+    if fast_layout.solid_bar(image):
+        return None
     return statement_grid.reviewed_grid(image, request, tables[0], cells, boxes)
 
 

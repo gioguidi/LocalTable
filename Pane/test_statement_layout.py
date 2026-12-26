@@ -12,7 +12,7 @@ import finance
 import ocr_crops as crops
 import second_reader as reader
 from choose_reading import choose
-from statement_grid import align_rows, refine_periods, single_period
+from statement_grid import align_rows, refine_periods, restore_rows, single_period
 from PIL import Image
 
 
@@ -483,6 +483,114 @@ class ReadingTests(unittest.TestCase):
             self.assertEqual(result["redacted"],["0:1"])
             self.assertEqual((table["cells"][0][1],result["checks"][0][1]),("",""))
             self.assertFalse(result["snippets"])
+
+
+class RestoredRowsTests(unittest.TestCase):
+    @staticmethod
+    def schedule(headers=(("", "2021", "2020"),), *, wrap=False, missing=()):
+        """Synthetic crop grid and a separate positioned transcript."""
+        rows = [list(r) for r in headers]
+        if wrap:
+            rows.extend([["Interest on long term debt", "", ""], ["due in December", "(82)", "14"]])
+        rows.extend([["Rent", "36", "18"], ["Insurance", "104", "101"], ["Tax", "52", "44"]])
+        image = Image.new("L", (400, 60+24*len(rows)), 255)
+        boxes, lines, rects = [], [], []
+
+        def print_line(s, x, y):
+            lines.append([s, x, y])
+            rects.append([x-15, y-8, x+15, y+8])
+            image.paste(40, (x-2, y-5, x+2, y+5))
+
+        for i, row in enumerate(rows):
+            top = 48+24*i
+            boxes.append([[0, top, 200, top+24], [200, top, 300, top+24], [300, top, 400, top+24]])
+            for text, x in zip(row, (90 if row[0][:1].islower() else 70, 250, 350)):
+                if text:
+                    print_line(text, x, top+12)
+        for args in missing:
+            print_line(*args)
+        tables = [{"cells": rows, "boxes": boxes}]
+        return image, {"lines": lines, "lineRects": rects, "tables": tables}, tables
+
+    def test_detached_scale_preserves_body_and_requires_review(self):
+        image, request, tables = self.schedule(missing=[("(in millions)", 300, 36)])
+        result = restore_rows(image, request, tables)
+        self.assertTrue(result["layoutWarning"] and result["recovered"])
+        self.assertEqual(result["cells"][0], ["", "(in millions)", ""])
+        self.assertEqual(result["cells"][1:], tables[0]["cells"])
+        self.assertEqual(result["boxes"][1:], tables[0]["boxes"])
+
+    def test_unmatched_data_conflicting_units_and_masks_abstain(self):
+        for extra in ("(42)", "−", "(in thousands)"):
+            args = self.schedule(missing=[("(in millions)", 300, 44), (extra, 300, 28)])
+            self.assertIsNone(restore_rows(*args))
+        image, request, tables = self.schedule(missing=[("($000)", 300, 36)])
+        image.paste(0, (215, 78, 285, 92))
+        self.assertIsNone(restore_rows(image, request, tables))
+
+    def test_stacked_periods_preserve_shared_caption_and_amount_crops(self):
+        headers = [("", "Years ended", ""), ("", "April 30", "May 1"), ("", "2021", "2020")]
+        image, request, tables = self.schedule(headers)
+        result = restore_rows(image, request, tables)
+        self.assertEqual(result["cells"][:2], [["", "Years ended", ""], ["", "April 30 2021", "May 1 2020"]])
+        self.assertEqual(result["boxes"][2:], tables[0]["boxes"][3:])
+        self.assertEqual(tables[0]["cells"][1][1], "April 30")
+        # Plain two-line headings have more than one legitimate representation.
+        self.assertIsNone(restore_rows(*self.schedule(headers[1:])))
+
+    def test_parallel_periods_must_match_each_printed_column(self):
+        headers = [("", "Year ended", "Quarter ended"), ("", "July 1", "June 30"), ("", "2021", "2020")]
+        image, request, tables = self.schedule(headers)
+        result = restore_rows(image, request, tables)
+        self.assertEqual(result["cells"][0], ["", "Year ended July 1 2021", "Quarter ended June 30 2020"])
+        request["lines"][1][1] -= 40
+        self.assertIsNone(restore_rows(image, request, tables))
+        request["lines"][1][1] += 40
+        request["lines"][4][0] = "2023"
+        self.assertIsNone(restore_rows(image, request, tables))
+
+    def test_wrap_keeps_signed_figures_and_requires_return_to_margin(self):
+        image, request, tables = self.schedule(wrap=True)
+        result = restore_rows(image, request, tables)
+        self.assertEqual(result["cells"][1], ["Interest on long term debt due in December", "(82)", "14"])
+        self.assertEqual(result["boxes"][1][1:], tables[0]["boxes"][2][1:])
+        self.assertTrue(result["layoutWarning"])
+        rent = next(i for i, line in enumerate(request["lines"]) if line[0] == "Rent")
+        request["lineRects"][rent][0] += 20
+        self.assertIsNone(restore_rows(image, request, tables))
+
+    def test_printed_amount_must_be_present_on_the_continuation_baseline(self):
+        image, request, tables = self.schedule(wrap=True)
+        for line in request["lines"]:
+            if line[0] in ("(82)", "14"):
+                line[2] += 11
+        self.assertIsNone(restore_rows(image, request, tables))
+
+    def test_detached_section_needs_an_indented_item_below_it(self):
+        image, request, tables = self.schedule(
+            [("", "2021", "2020"), ("", "", "")], missing=[("Expenditure:", 50, 84)])
+        del tables[0]["boxes"][1], tables[0]["cells"][1]
+        result = restore_rows(image, request, tables)
+        self.assertEqual(result["cells"][1], ["Expenditure:", "", ""])
+        request["lineRects"][-1][0] = 49
+        self.assertIsNone(restore_rows(image, request, tables))
+
+    def test_separate_periods_and_unrelated_earlier_amounts_abstain(self):
+        for prior in (("Receipts", "29", "61"), ("", "2019", "2018")):
+            args = self.schedule([prior, ("", "March 30", "March 31"), ("", "2021", "2020")])
+            self.assertIsNone(restore_rows(*args))
+
+    def test_shorter_label_and_overlapping_empty_amount_crop_cannot_hide_a_dash(self):
+        image, request, tables = self.schedule(wrap=True)
+        boxes = tables[0]["boxes"]
+        boxes[1][0][3] -= 8
+        boxes[1][1][3] += 6
+        boxes[2][1][0] += 24
+        self.assertIsNotNone(restore_rows(image, request, tables))
+        for y in (92, 99):
+            marked = image.copy()
+            marked.paste(32, (203, y, 219, y+1))
+            self.assertIsNone(restore_rows(marked, request, tables))
 
 
 if __name__ == "__main__":

@@ -143,16 +143,52 @@ def _compact_decimal(raw):
     return raw.replace(". ",".").replace(", ",",")
 
 
+def _dense_decimal_grid(rows):
+    """Repeated sub-unit values can establish a decimal even in a noisy grid."""
+    if not 3<=len(rows)<=150 or len(rows[0])>16:
+        return set()
+    points,marks,fractions,anchors = set(),set(),set(),set()
+    damaged = False
+    for r,row in enumerate(rows):
+        for c,raw in enumerate(row):
+            if not raw or (c==0 and len(raw)==1 and raw.isalpha()):
+                continue
+            match = re.fullmatch(r"([0-9])([.,])( ?)([0-9]{1,2})",raw)
+            if not match:
+                # A single broken token can be left intact. Never join
+                # neighbouring values or edit signs, digits or letters.
+                if (damaged or not re.fullmatch(r"[0-9][.,] (?:[A-Za-z]|[0-9., ]{1,15})",raw)
+                        or parse(_compact_decimal(raw),US) or parse(_compact_decimal(raw),IT)):
+                    return set()
+                marks.update(ch for ch in raw if ch in ".,")
+                damaged = True
+                continue
+            marks.add(match[2])
+            if match[1]=="0":
+                fractions.add(match[4])
+            if match[3]:
+                points.add((r,c))
+            else:
+                anchors.add(raw)
+    if (len(points)>=6 and len(marks)==1 and (len(fractions)>=2 or fractions and anchors)
+            and len({r for r,c in points})>=3 and len({c for r,c in points})>=2):
+        return points
+    return set()
+
+
 def _decimal_spaces(rows):
-    """Propose repairs only in a consistent numeric grid with intact decimal neighbours."""
+    """Propose repairs from a consistent grid of decimals in the same table."""
     if len(rows)<2 or len(rows[0])<2 or not any(". " in s or ", " in s for row in rows for s in row):
         return set()
+    dense = _dense_decimal_grid(rows)
+    if dense:
+        return dense
     shapes,anchors,points = set(),set(),set()
     rates = {}
     spaced_group = False
     for r,row in enumerate(rows):
         for c,raw in enumerate(row):
-            if not raw or raw in ("—","–"):
+            if not raw or raw in ("—","–","?"):
                 continue
             if len(raw)>32:
                 return set()
@@ -160,7 +196,7 @@ def _decimal_spaces(rows):
             rate = text.endswith("%")
             if rates.setdefault(c,rate) != rate:
                 return set()
-            if re.fullmatch(r"(?:0|[1-9][0-9]{0,14})%?",text):
+            if re.fullmatch(r"(?:[+-] ?)?(?:0|[1-9][0-9]{0,14})%?",text):
                 continue
             # Split once at the last separator. The amount parser still
             # validates grouping, sign, and precision in the original token.
@@ -181,7 +217,12 @@ def _decimal_spaces(rows):
                 spaced_group |= (", " if separator=="." else ". ") in raw
     # A fully grouped decimal establishes both separators. Otherwise
     # insist on two different unbroken examples with the same decimal mark.
-    if (len({mark for mark,_ in shapes})!=1 or len({r for r,c in points})<2
+    # A single spaced row needs more support. Signed neighbours can
+    # indicate a missing sign, which a separator repair cannot address.
+    if len({r for r,c in points})<2:
+        if len(anchors)<3 or len(shapes)!=1 or any(s.startswith("-") for row in rows for s in row):
+            return set()
+    if (len({mark for mark,_ in shapes})!=1
             or ((len(shapes)>1 or len(set(rates.values()))>1) and len(rows)<3)
             or (spaced_group or len(anchors)<2) and not any("," in s and "." in s for s in anchors)):
         return set()

@@ -524,6 +524,19 @@ def _digit_pair(a, b):
             and any(x == y and x.isdigit() for x,y in zip(a,b)))
 
 
+def _amount_context(first, checks, header, r, c):
+    if len(first[r]) > 2:
+        return any(j and j != c and finance.parse(v, finance.US) for j,v in enumerate(first[r][:64]))
+    # With no adjacent amount, require a matching row label and two
+    # distinct amounts in other labeled rows below the heading.
+    label = first[r][0]
+    if checks[r][0] != label or not any(ch.isalpha() for ch in label):
+        return False
+    amounts = {abs(p[0]) for i,row in enumerate(first[:301]) if i > header and i != r
+               and row[0] and (p := finance.parse(row[c], finance.US))}
+    return len(amounts) >= 2
+
+
 def _digit_views(tables, results, jobs, deadline):
     """Give the third reader a larger view in its existing slot, with no answer hint."""
     retries = set()
@@ -548,7 +561,7 @@ def _digit_views(tables, results, jobs, deadline):
         if (r <= header or not c or item["value"] != b or not _digit_pair(a, b)
                 or "previousCheck" in item or any(item.get(k) for k in
                     ("targetedRetry", "signRetry", "reviewConflict", "cropConfirmed", "crossCheck"))
-                or not any(j and j != c and finance.parse(v, finance.US) for j,v in enumerate(first[r][:64]))
+                or not _amount_context(first, result["checks"], header, r, c)
                 or any(finance.IDS.fullmatch(finance.label(v)) for grid in (first, result["checks"])
                        for v in (grid[header][c], grid[r][0]))):
             continue

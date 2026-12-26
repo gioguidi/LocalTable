@@ -47,7 +47,7 @@ def schedule(textured=False, caption=False):
 class ItemColumnTests(unittest.TestCase):
     @staticmethod
     def receipt(names=("1 Paper","2 Coffee","1 Milk"), prices=("1.50","2.50","3.50")):
-        image = Image.new("L",(300,110),255)
+        image = Image.new("L",(300,34*len(names)+8),255)
         lines, rects, boxes = [], [], []
         for i,(name,price) in enumerate(zip(names,prices)):
             y = 6+i*34
@@ -75,6 +75,65 @@ class ItemColumnTests(unittest.TestCase):
             self.assertTrue(result["estimated"] and result["recovered"] and result["layoutWarning"])
             self.assertEqual(tables[0]["cells"][1][-2:],["2 Coffee","2.50"])
 
+    def test_missing_quantity_needs_three_other_cuts_and_an_aligned_label(self):
+        names = ("1 Paper","2 Coffee","1 Milk","Tea")
+        prices = ("1.50","2.50","3.50","4. 50")
+        image,request,tables = self.receipt(names,prices)
+        image.paste(255,(10,108,30,128))
+        request["lineRects"][6][0] = 32
+        request["lines"][6][1] = 71
+        result = item_columns(image,request,tables)
+        self.assertEqual(result["cells"][-1],["","Tea","4. 50"])
+        self.assertEqual(result["boxes"][-1],[None,[32,108,110,128],[230,108,280,128]])
+        self.assertTrue(result["estimated"] and result["layoutWarning"])
+        request["lineRects"][6][0] = 70
+        request["lines"][6][1] = 90
+        self.assertIsNone(item_columns(image,request,tables))
+        self.assertIsNone(item_columns(*self.receipt(names[1:],prices[1:])))
+
+    def test_narrow_one_requires_a_visible_gap_and_three_regular_cuts(self):
+        for count in (3,4):
+            names = ("1 Paper","2 Coffee","1 Milk","1 [Box] Tea")[-count:]
+            prices = ("1,500","2, 500","3,500","4,500")[-count:]
+            image,request,tables = self.receipt(names,prices)
+            y = 6+34*(count-1)
+            image.paste(255,(10,y,33,y+20))
+            image.paste(46,(18,y+2,19,y+18))
+            self.assertIsNone(item_columns(image,request,tables))
+            # Only the taller crop sees the serif.
+            image.paste(46,(14,y+2,19,y+4))
+            result = item_columns(image,request,tables)
+            if count == 3:
+                self.assertIsNone(result)
+                continue
+            self.assertEqual(result["cells"][-1],["1","[Box] Tea","4,500"])
+            self.assertEqual([row[2] for row in result["cells"]],list(prices))
+            self.assertTrue(result["layoutWarning"])
+            request["lines"][-2][0] = tables[0]["cells"][-1][0] = "2 [Box] Tea"
+            self.assertIsNone(item_columns(image,request,tables))
+
+    def test_clip_only_one_pixel_when_the_line_midpoint_agrees(self):
+        image,request,tables = self.receipt()
+        image = image.crop((0,0,300,94))
+        rect = request["lineRects"][-2]
+        request["lines"][-2][1] = 55
+        self.assertIsNone(item_columns(image,request,tables))
+        request["lines"][-2][1] = 60
+        rect[3] = 95
+        self.assertEqual(item_columns(image,request,tables)["boxes"][-1][0][3],94)
+        self.assertEqual(rect[3],95)
+        rect[3] = 96
+        self.assertIsNone(item_columns(image,request,tables))
+        rect[3] = 95
+        request["lines"][-2][2] = 80
+        self.assertIsNone(item_columns(image,request,tables))
+
+    def test_partial_bars_on_ink_across_cuts_and_in_margins_abstain(self):
+        for rectangle in ((246,46,256,52),(20,44,30,50),(196,2,206,8),(290,104,300,110)):
+            image,request,tables = self.receipt()
+            image.paste(0,rectangle)
+            self.assertIsNone(item_columns(image,request,tables),rectangle)
+
     def test_mask_outside_proposed_crops_still_protects_the_original_cell(self):
         image,request,tables = self.receipt()
         image.paste(0,(125,44,174,56))
@@ -89,7 +148,7 @@ class ItemColumnTests(unittest.TestCase):
         self.assertIsNone(item_columns(image,request,tables))
 
     def test_quantity_requires_an_ink_gap_and_aligned_unscaled_rows(self):
-        for issue in ("gap","scale","baseline","stale","column","edge","rect","line"):
+        for issue in ("gap","scale","baseline","stale","height","reused","column","edge","rect","line"):
             image,request,tables = self.receipt()
             if issue=="gap":
                 image.paste(46,(18,42,33,58))
@@ -102,7 +161,7 @@ class ItemColumnTests(unittest.TestCase):
                 request["lineRects"][3] = [230,74,280,94]
             elif issue=="height":
                 request["lineRects"][3] = [230,47,280,53]
-            elif issue=="stale":
+            elif issue=="reused":
                 request["lineRects"][3] = request["lineRects"][1]
             elif issue=="column":
                 request["lineRects"][3] = [202,40,252,60]
@@ -121,6 +180,7 @@ class ItemColumnTests(unittest.TestCase):
                         dict(names=("1 Paper","2 Paper","1 Paper")),
                         dict(names=("1 Paper","2 Coffee","1 #5")),
                         dict(prices=("1.50","1.50","1.50")),
+                        dict(prices=("1.50","1. 50","1.50")),
                         dict(prices=("1.50","2.50","3.5"))]:
             self.assertIsNone(item_columns(*self.receipt(**options)),options)
         for row in (["1","Paper","1.50"], ["1 Paper extra","1.50"], ["Paper","1.50"], ["1 Paper","1.05"]):
@@ -131,7 +191,7 @@ class ItemColumnTests(unittest.TestCase):
     def test_only_one_original_grid_can_be_reconsidered(self):
         image,request,tables = self.receipt()
         self.assertIsNone(item_columns(image,request,tables*2))
-        for flag in ("estimated","recovered","fallback"):
+        for flag in ("estimated","recovered","fallback","redacted"):
             self.assertIsNone(item_columns(image,request,[{**tables[0],flag:True}]),flag)
 
 

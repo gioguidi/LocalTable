@@ -10,7 +10,7 @@ if __name__ == "__main__":
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parent / "ocr-vendor"))
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageChops, ImageOps
 
 
 def _runs(bits, gap=1):
@@ -225,6 +225,24 @@ def enlargement(image):
         if 3 * sum(ink[:40]) < sum(ink):
             return 2
     return 1
+
+
+def solid_bar(image):
+    """Stop a grid repair on a dark 10 by 6 block, even if it straddles a rule."""
+    if image.width < 10 or image.height < 6:
+        return False
+    ink = image.point(lambda p: 255 if p < 35 else 0, "1")
+    # Intersect adjoining runs. Double their length up to the target
+    # width and height without wrapping pixels across opposite edges.
+    for axis, span in enumerate((10, 6)):
+        covered = 1
+        while covered < span:
+            step = min(covered, span-covered)
+            dx, dy = (step, 0) if axis == 0 else (0, step)
+            w, h = ink.size
+            ink = ImageChops.logical_and(ink.crop((0, 0, w-dx, h-dy)), ink.crop((dx, dy, w, h)))
+            covered += step
+    return ink.getbbox() is not None
 
 
 def redacted(image, box):

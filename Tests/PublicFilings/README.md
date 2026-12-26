@@ -13,9 +13,22 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Collection 29
+
+The [2.8 study](../../docs/ACCURACY-2.8.md) compares the public release, the prior research build, and the new candidate. Rebuild the four groups below into separate folders. Verify the input locks, then use the [same readers and scoring procedure](#version-27) for each comparison. Collection numbers are independent of release numbers.
+
+| Group | Tables | Sources and reconstruction |
+| --- | ---: | --- |
+| `financial-test` | 50 | [Digital annual reports](filings29/README.md) |
+| `scans-test` | 100 | [Historical paper scans](scans29/README.md) |
+| `photos-test` | 50 | [Photographed tables and receipts](photos29/README.md) |
+| `textbook-test` | 40 | [Textbooks](textbooks29/README.md) |
+
+Use the [2.6.1 release](https://github.com/gioguidi/LocalTable/tree/v2.6.1) first on financial reports, followed by [the previous research build](https://github.com/gioguidi/LocalTable/tree/e5e2bd4f8412e8b3406538ff9b1c28595e78d512) and the 2.8 candidate. Move the first reader to the end of the sequence for each subsequent group in the order shown above. Repeat with the order reversed within each group. Run `compare.py`, `quality.py`, `impact.py`, and `readiness.py` separately for each pair and pass. Keep every failure.
+
 ## Collection 28
 
-Use the [650-table study](../../docs/ACCURACY.md) to compare the research branch with the released 2.6.1 reader. Collection numbers identify datasets independently of release numbers. All 650 cases were reserved for evaluation. The 370 images used for the previous release are now development data.
+Use the [650-table study](../../docs/ACCURACY.md) to compare the previous candidate with the released 2.6.1 reader. Those images and the earlier 370 examples now serve as development data.
 
 | Group | Tables | Sources and reconstruction |
 | --- | ---: | --- |

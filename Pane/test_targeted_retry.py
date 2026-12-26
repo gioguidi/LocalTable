@@ -61,6 +61,29 @@ class DigitViewTests(unittest.TestCase):
         for response in ("10.01","19.99","10.0","-10.00","10.00%",None):
             self.assertEqual(self.retry(response=response)[0]["value"],"19.99")
 
+    def test_two_columns_require_matching_label_distinct_peers_and_exact_confirmation(self):
+        def retry(label="North", check="North", heading="Revenue", peer="75", response="$320"):
+            first = [["Item",heading], ["East","25"], [label,"$320"], ["West",peer]]
+            checks = copy.deepcopy(first)
+            checks[2] = [check,"$329"]
+            item = decision("$329")
+            result = dict(checks=checks, decisions={"2:1":item}, snippets={"2:1":preview()})
+            with patch.object(verify.third_reader,"available",return_value=True), \
+                 patch.object(verify.third_reader,"confirm",return_value={(0,"2:1"):response}) as confirm:
+                verify.corroborate([{"cells":first}], [result], time.monotonic()+3)
+            self.assertEqual(list(confirm.call_args.args[0]), [(0,"2:1")])
+            self.assertEqual((first[2][1], checks[2][1]), ("$320","$329"))
+            return item
+
+        item = retry()
+        self.assertEqual(item["value"], "$320")
+        self.assertTrue(item["reviewConflict"] and item["targetedRetry"] and item["uncertain"])
+        for options in [dict(check="South"), dict(label="",check=""), dict(label="17",check="17"),
+                        dict(heading="SKU"), dict(peer=""), dict(peer="$25.00"), dict(peer="(25)"),
+                        dict(response="320"), dict(response="$329"), dict(response="$328")]:
+            with self.subTest(options=options):
+                self.assertEqual(retry(**options)["value"], "$329")
+
     def test_digit_review_cannot_change_symbols_signs_precision_or_codes(self):
         for a,b in [("19","1.9"),("9.10","9,10"),("19","-19"),("$19","€19"),("19","19%"),
                     ("19","(19)"),("2025","2026"),("19","78"),("108","197"),("128","0128"),

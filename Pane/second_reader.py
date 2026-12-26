@@ -454,7 +454,8 @@ def check(request):
             return table_structure.choose_grid(image, request, current, tables)
 
         for refine in (table_structure.aligned_periods, statement_grid.refine_periods,
-                       statement_grid.align_rows, compare_grids, geometry.item_columns):
+                       statement_grid.align_rows, compare_grids, geometry.item_columns,
+                       statement_grid.restore_rows, table_structure.ruled_photo):
             if time.monotonic() + 1 >= deadline:
                 break
             try:

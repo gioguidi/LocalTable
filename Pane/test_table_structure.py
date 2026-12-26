@@ -582,5 +582,78 @@ class NumericLayoutTests(unittest.TestCase):
             self.assertIsNone(layout.choose_grid(image, req, fragments, fragments), other)
 
 
+class RuledPhotoTests(unittest.TestCase):
+    def setUp(self):
+        image = self.image = Image.new("L", (330, 158), 220)
+        self.body = [["101", "200", "30"], ["300", "20", "90"],
+                     ["808", "72", "33"], ["42", "90", "852"]]
+        for x in range(image.width):
+            for y in range(8, 149, 35):
+                image.putpixel((x, y + round((x-165)/28)), 32)
+        for x in (4, 110, 220, 325):
+            image.paste(40, (x, 0, x+1, 158))
+        native = dict(cells=[["", "", ""]] + self.body, boxes=[], estimated=False)
+        lines = [(s, 55 + j*110, 25 + i*35) for i, row in enumerate(self.body)
+                 for j, s in enumerate(row)]
+        self.req = dict(lines=lines, tables=[native],
+                        lineRects=[[x-10, y-5, x+10, y+5] for _, x, y in lines])
+
+    def repair(self):
+        return layout.ruled_photo(self.image, self.req, self.req["tables"])
+
+    def test_sloping_borders_confirm_extra_empty_band_and_force_review(self):
+        result = self.repair()
+        self.assertEqual(self.body, result["cells"])
+        self.assertTrue(result["layoutWarning"] and result["recovered"])
+        self.assertEqual(5, len(self.req["tables"][0]["cells"]))
+
+    def test_closed_grid_reassembles_fragmented_estimate_only(self):
+        data = [v for row in self.body for v in row]
+        draft = self.req["tables"][0]
+        draft["cells"] = [data[i:i+2] for i in range(0, len(data), 2)]
+        self.assertIsNone(self.repair())
+        draft["estimated"] = True
+        self.assertEqual(self.repair()["cells"], self.body)
+
+        self.req["lineRects"][0][2] = 170
+        self.assertIsNone(self.repair())
+
+    def test_outside_amount_duplicate_missing_digit_and_real_heading_block_repair(self):
+        for line in (("25", 80, 155), ("other", 80, 25), ("Name", 50, 1)):
+            self.req["lines"].append(line)
+            self.assertIsNone(self.repair())
+            self.req["lines"].pop()
+        self.req["tables"][0]["cells"][0][0] = "Item"
+        self.assertIsNone(self.repair())
+        self.req["tables"][0]["cells"][0][0] = ""
+        self.req["lines"].pop()
+        self.assertIsNone(self.repair())
+
+    def test_local_slope_and_crop_must_agree_at_the_text(self):
+        xs = [(4, 0), (110, 0), (220, 0), (325, 0)]
+        ys = [(y, 36) for y in range(8, 149, 35)]
+        self.req["lines"][0] = ("101", 12, 29)
+        # At x=12 the lower border is at 26, but the crop ends at 31.
+        with patch.object(layout, "_rules", side_effect=[ys, xs]):
+            self.assertIsNone(self.repair())
+
+    def test_same_digits_different_sign_or_scale_keeps_original(self):
+        for value in ("-101", "1.01", "101%", "110"):
+            self.req["lines"][0] = (value, 55, 25)
+            self.assertIsNone(self.repair())
+
+    def test_redaction_at_either_width_and_open_grid_preserve_original(self):
+        self.image.paste(0, (25, 70, 88, 85))
+        self.req["tables"][0]["boxes"] = [[[25, 70, 88, 85]]]
+        self.assertIsNone(self.repair())
+        self.req["tables"][0]["boxes"] = []
+        self.image.paste(0, (13, 16, 94, 33))
+        self.assertIsNone(self.repair())
+        self.image.paste(220, (0, 0, 15, 158))
+        self.image.paste(220, (13, 16, 94, 33))
+        self.image.paste(220, (25, 70, 88, 85))
+        self.assertIsNone(self.repair())
+
+
 if __name__ == "__main__":
     unittest.main()

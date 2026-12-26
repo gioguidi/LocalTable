@@ -867,3 +867,184 @@ def compact_rows(image, request, rows, boxes, matches, height):
         bounds.append(crops)
     if len(result) < len(rows):
         return result, bounds
+
+
+def _marks(box, lines):
+    """Positioned observations in one crop, in vertical order."""
+    if not box:
+        return []
+    l, t, r, b = box
+    return sorted((mark for mark in lines if l <= mark[1] < r and t <= mark[2] < b),
+                  key=lambda mark: mark[2])
+
+
+def _fold_dates(cells, bounds, year, lines, height):
+    """Reunite parallel date stacks. A lone row of month/day labels is ambiguous."""
+    above = cells[year-1] if year else []
+    dates = {j for j, s in enumerate(above) if MONTH_DAY.fullmatch(s)}
+    if (len(dates) < 2 or above[0] or any(s and j not in dates for j, s in enumerate(above))
+            or year == 1 and (not cells[year][0].replace(" ", "").isalpha() or _SCALE.fullmatch(cells[year][0]))):
+        return year
+    # Keep a spanning caption separate. Keep the years on their own
+    # row too if only a subset has dates, as in grouped comparisons.
+    end = year if len(dates) == len(above)-1 else year-1
+    start = year-1
+    while start:
+        prefix = cells[start-1]
+        if (start == year-1 and sum(map(bool, prefix)) != len(dates)
+                or any(s and (j not in dates or not s.replace(" ", "").isalpha())
+                       for j, s in enumerate(prefix))):
+            break
+        start -= 1
+    if start == end:
+        return year
+    row, band = [], []
+    for j in range(len(above)):
+        parts = [b[j] for b in bounds[start:end+1]]
+        if not all(parts):
+            return
+        text = " ".join(r[j] for r in cells[start:end+1] if r[j])
+        box = [min(v[0] for v in parts), min(v[1] for v in parts),
+               max(v[2] for v in parts), max(v[3] for v in parts)]
+        # The top of one stack can extend just outside the original table.
+        if start == 0 and j in dates:
+            extra = _marks([box[0], 0, box[2], box[1]], lines)
+            if (len(extra) == 1 and extra[0][0].replace(" ", "").isalpha()
+                    and not _SCALE.fullmatch(extra[0][0])):
+                text = extra[0][0] + " " + text
+                box[1] = extra[0][3][1]
+        marks = _marks(box, lines)
+        if (" ".join(p[0] for p in marks) != text or any(
+                abs(x-u) > 1.5*height or not 0 < w-y <= 2*height
+                for (_, x, y, _), (_, u, w, _) in zip(marks, marks[1:]))):
+            return
+        row.append(text)
+        band.append(box)
+    cells[start:end+1], bounds[start:end+1] = [row], [band]
+    return year - (end-start)
+
+
+def _schedule_unit(text):
+    return (re.fullmatch(r"\([$€£¥]?000(?:['’]s)?\)", text, re.I)
+            or _SCALE.fullmatch(text) and not any(c.isdigit() for c in text))
+
+
+def _missing_headings(cells, bounds, year, lines, height, anchors):
+    """Reinstate isolated lines between bands, preserving the original print."""
+    left, right = anchors[0][1], anchors[-1][1]
+    for text, x, y, rect in sorted(lines, key=lambda p: p[2], reverse=True):
+        if any(c and c[0] <= x < c[2] and c[1] <= y < c[3] for row in bounds for c in row):
+            continue
+        before = next((i for i, band in enumerate(bounds)
+                       if all(not c or c[1] > y for c in band)), len(bounds))
+        if (before == len(cells) or any(c and c[3] > y for band in bounds[:before] for c in band)
+                or any(text in s for row in cells for s in row) or rect[3]-rect[1] > 2*height
+                or sum(rect[1] <= v < rect[3] for _, _, v, _ in lines) != 1):
+            return False
+        section = text.endswith(":") and text[:1].isupper() and rect[2] < left
+        if section and before > year:
+            items = _marks(bounds[before][0], lines)
+            if (len(items) != 1 or items[0][3][0]-rect[0] < .5*height
+                    or not 0 < items[0][2]-y <= 2*height):
+                return False
+            col = 0
+        else:
+            scale = _schedule_unit(text)
+            if scale and any(_schedule_unit(s) for row in cells for s in row):
+                return False
+            caption = re.fullmatch(r"(?:for (?:the )?)?(?:fiscal )?years? ended +(.+)", text, re.I)
+            if not (left < x < right and abs(y-anchors[0][2]) <= 2*height
+                    and (scale or caption and MONTH_DAY.fullmatch(caption[1]) and before <= year)):
+                return False
+            col = 1
+        row, boxes = [""]*len(cells[0]), [None]*len(cells[0])
+        row[col], boxes[col] = text, rect
+        cells.insert(before, row)
+        bounds.insert(before, boxes)
+    return True
+
+
+def _empty_above(image, upper, lower, height):
+    """Check all ink that would disappear, including margins of overlapping crops."""
+    if not all(upper+lower) or upper[0][2] != lower[0][2] or len({box[1] for box in lower}) != 1:
+        return False
+    l, t, r, _ = upper[0]
+    cut, bottom = lower[0][1], max(box[3] for box in upper)
+    if (not 0 <= t < cut <= image.height or not 0 < r < image.width or bottom > image.height
+            or any(box[1] < t or box[0] < r for box in upper[1:]+lower[1:])
+            or not _empty_value_region(image, [[l, t, r, cut]], height, False, annual=True)):
+        return False
+    if bottom <= cut:
+        return True
+    # Only pixels already retained by a lower figure are exempt.
+    overlap = image.crop((r, cut, image.width, bottom))
+    for x, _, right, b in lower[1:]:
+        overlap.paste(255, (x-r, 0, right-r, min(b, bottom)-cut))
+    return overlap.getextrema()[0] >= 140
+
+
+def _restore_wraps(image, cells, bounds, year, lines, height):
+    """Require a hanging indent followed by a return to the margin."""
+    for i in reversed(range(year+1, len(cells)-2)):
+        a, b = cells[i], cells[i+1]
+        if (any(a[1:]) or len(a[0].split()) < 4 or a[0].endswith((":", ".")) or a[0].isupper()
+                or not b[0][:1].islower() or len(b[0].split()) < 2):
+            continue
+        upper, lower = bounds[i], bounds[i+1]
+        first, follow = _marks(upper[0], lines), _marks(lower[0], lines)
+        after = _marks(bounds[i+2][0], lines)
+        if (not first or len(follow) != 1 or follow[0][0] != b[0]
+                or len(after) != 1 or after[0][0] != cells[i+2][0]):
+            continue
+        if not any(s == value and abs(y-follow[0][2]) <= .5*height
+                   for value, box in zip(b[1:], lower[1:]) if finance_amounts.parse(value, finance_amounts.US)
+                   for s, _, y, _ in _marks(box, lines)):
+            continue
+        if first[-1][2]-first[0][2] < .5*height:
+            first.sort(key=lambda mark: mark[1])
+        if (" ".join(p[0] for p in first) != a[0] or not 0 < follow[0][2]-max(p[2] for p in first) < 1.6*height
+                or follow[0][3][0]-max(first[0][3][0], after[0][3][0]) < .4*height
+                or not _empty_above(image, upper, lower, height)):
+            continue
+        b[0] = a[0] + " " + b[0]
+        lower[0] = [min(upper[0][0], lower[0][0]), upper[0][1], lower[0][2], lower[0][3]]
+        del cells[i], bounds[i]
+
+
+def restore_rows(image, request, tables):
+    """Check one annual schedule without changing an amount or its crop."""
+    lines, rects = request.get("lines", []), request.get("lineRects", [])
+    if (len(tables) != 1 or len(request.get("tables", [])) > 1 or request.get("factor", 1) != 1
+            or not 8 <= len(lines) <= 500 or len(lines) != len(rects) or image.width*image.height > 4_000_000):
+        return
+    table = tables[0]
+    old, boxes = table["cells"], table.get("boxes") or []
+    if (not 4 <= len(old) == len(boxes) <= 100 or not 3 <= len(old[0]) <= 6 or table.get("fallback")
+            or table.get("_headerParts") or any(not any(row) or len(row) != len(old[0]) or len(row) != len(band)
+                                                for row, band in zip(old, boxes))):
+        return
+    calendars = [i for i, row in enumerate(old) if all(_YEAR.fullmatch(s) for s in row[1:])]
+    if len(calendars) != 1 or calendars[0] >= 4 or sum(map(len, old)) > 500:
+        return
+    year = calendars[0]
+    years = [int(s[:4]) for s in old[year][1:]]
+    counts = [sum(bool(finance_amounts.parse(s, finance_amounts.US)) for s in row[1:]) for row in old]
+    if (any(counts[:year]) or any(abs(a-b) > 1 for a, b in zip(years, years[1:]))
+            or sum(n >= 2 for n in counts[year+1:]) < 3):
+        return
+    height = median(b-t for _, t, _, b in rects)
+    marks = [(*word, box) for word, box in zip(lines, rects)]
+    headers = [_marks(box, marks) for box in boxes[year][1:]]
+    if any(len(part) != 1 or part[0][0] != s for part, s in zip(headers, old[year][1:])):
+        return
+    anchors = [part[0] for part in headers]
+    if (height <= 0 or max(p[2] for p in anchors)-min(p[2] for p in anchors) > .5*height
+            or any(b[1]-a[1] < 2*height for a, b in zip(anchors, anchors[1:]))):
+        return
+    cells, bounds = [row[:] for row in old], [band[:] for band in boxes]
+    _restore_wraps(image, cells, bounds, year, marks, height)
+    year = _fold_dates(cells, bounds, year, marks, height)
+    if year is None or not _missing_headings(cells, bounds, year, marks, height, anchors):
+        return
+    if cells != old:
+        return reviewed_grid(image, request, table, cells, bounds)

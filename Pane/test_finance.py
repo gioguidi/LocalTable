@@ -747,6 +747,100 @@ class StatementFormatTests(unittest.TestCase):
             for last in (["4"+mark+"92","1"],["4"+mark+"92%","—"],["004"+mark+"92","—"]):
                 self.assertNotIn("groupingReview",hints(rows[:2]+[last],None))
 
+    def test_receipt_quantities_attached_to_names_never_supply_missing_units(self):
+        rows = [["","1 Apricot bun","9,000"],["","2 Olive roll","32,000"],["","3 Scone","24, 000"],
+                ["","1 Coffee","6,500"],["","Cup","2,000"]]
+        self.assertEqual(hints(rows,None)["groupingReview"],{0:[[r,2] for r in range(4)]})
+        for row in (["","1 Bag","€9,000"],["","1 Voucher","9.000"],["","1 Bread","9,010"],
+                    ["","1 Weight (kg)","9,000"],["","1 Item ID","9,000"],["01","Cookie","9,000"]):
+            self.assertNotIn("groupingReview",hints([row]+rows[1:],None),row)
+        self.assertNotIn("groupingReview",hints(rows,None,[["1:0"]]))
+        sparse = [["","Tea","11,000"],["1","Rice","24,000"],["1","Soup","15,000"],["1","Bread","18,000"]]
+        self.assertNotIn("groupingReview",hints(sparse,None))
+
+    def test_price_proposals_preserve_count_and_currency_context(self):
+        rows = [["Item","Qty.","Charges"],["Belt","2","1,250"],["Cap","1","120"],["Ring","2","250"],
+                ["Filter","1","1,640"],["Plug","3","1,290"],["Light","1","2,460"]]
+        self.assertEqual(hints(rows,None)["groupingReview"],{0:[[r,2] for r in (1,4,5,6)]})
+        for title in ("Charge per unit","Charges kg","Euro Price","Amount ID","Exchange rate"):
+            self.assertNotIn("groupingReview",hints([["Item","Qty.",title]]+rows[1:],None),title)
+        for raw in ("2,46","2.460","€2,460","2,460%","02,460"):
+            self.assertNotIn("groupingReview",hints(rows[:-1]+[["Light","1",raw]],None),raw)
+        products = [["Product","Quantity","Unit Price"],["A","8,400","$8.90"],["B","6,710","$6.25"],
+                    ["C","950","$7.50"],["D","4,510","$9.80"]]
+        self.assertEqual(hints(products,None)["groupingReview"],{0:[[1,1],[2,1],[4,1]]})
+        self.assertNotIn("groupingReview",hints(products[:-1]+[["D","4,510","$9,80"]],None))
+
+    def test_repeated_prices_cannot_lend_support_to_other_quantity_columns(self):
+        rows = [["Product","Unit Price","Unit Sales","Unit Price","Unit Sales"],
+                ["First","$6.85","3,241","$6.99","4,568"],["Second","$8.69","5,540","$8.85","4,122"],
+                ["Third","$5.25","2,300","$5.95","2,407"]]
+        self.assertEqual(hints(rows,None)["groupingReview"],{0:[[r,c] for r in range(1,4) for c in (2,4)]})
+        rows[1][1] = ""
+        self.assertEqual(hints(rows,None)["groupingReview"],{0:[[r,4] for r in range(1,4)]})
+
+    def test_grouped_count_requires_matching_multiplication_in_all_rows(self):
+        rows = [["Units Sold","Total Costs","Per Unit Cost"],["1","$22","$22"],
+                ["5,000","$45,000","$9.00"],["3,000","$31,500","$10.50"]]
+        self.assertEqual(hints(rows,None)["groupingReview"],{0:[[2,0],[3,0]]})
+        for raw in ("$31,501","$31.500","($31,500)","€31,500","31,500"):
+            self.assertNotIn("groupingReview",hints(rows[:-1]+[["3,000",raw,"$10.50"]],None),raw)
+
+    def test_period_costs_do_not_set_a_rate_or_measurement_convention(self):
+        rows = [["Period","Total Costs","Machine hours"]]+[
+            [name,f"${n*100:,}",f"{n:,}"] for name,n in zip("ABCDEF",(8600,7520,6300,5820,6800,3900))]
+        self.assertEqual(hints(rows,None)["groupingReview"],{0:[[r,2] for r in range(1,7)]})
+        for head in ("Machine hours per unit","Hours (thousands)","Weight","Revenue growth","ID"):
+            self.assertNotIn("groupingReview",hints([["Period","Total Costs",head]]+rows[1:],None),head)
+        for amount,qty in (("390,000","3,900"),("$390,000","3,901"),("$390,000","3.900"),("€390,000","3,900")):
+            self.assertNotIn("groupingReview",hints(rows[:-1]+[["F",amount,qty]],None))
+
+    def test_cash_flows_require_consistent_periods_and_signed_dollar_series(self):
+        rows = [["Year","0","1","2","3"],["North ($)","(31,000)","4,500","6,000","6,500"],
+                ["East ($)","(25,000)","2,000","3,000","5,000"],["West ($)","(11,000)","2,000","4,000","4,000"]]
+        self.assertEqual(len(hints(rows,None)["groupingReview"][0]),12)
+        for r,c,value in ((0,3,"4"),(1,0,"ID"),(1,0,"Unit price ($)"),(1,0,"North (€)"),
+                          (2,1,"25,000"),(2,2,"2.000"),(3,3,"4000%"),(3,3,"(4,000)")):
+            changed = [row[:] for row in rows]
+            changed[r][c] = value
+            self.assertNotIn("groupingReview",hints(changed,None),value)
+
+    def test_itemized_summary_requires_exact_balance_and_printed_tax(self):
+        rows = [["Meals","41,000"],["Drinks","5,000"],["Extras","4,000"],
+                ["Subtotal","50,000"],["Service charge","5,000"],["VAT 8%","4,400"]]
+        self.assertEqual(hints(rows,None)["groupingReview"],{0:[[r,1] for r in range(6)]})
+        for r,c,value in ((0,1,"41,001"),(4,1,"5,100"),(5,1,"4,401"),(5,0,"VAT 108%"),(0,0,"Price per kg")):
+            changed = [row[:] for row in rows]
+            changed[r][c] = value
+            self.assertNotIn("groupingReview",hints(changed,None),value)
+        fees = [["Subtotal","","25,000"],["Service","8.00%","2,000"],["Tax","5%","1,350"],["Total","","28,350"]]
+        self.assertEqual(hints(fees,None)["groupingReview"],{0:[[r,2] for r in range(4)]})
+        self.assertNotIn("groupingReview",hints(fees[:-1]+[["Total","","28,351"]],None))
+        self.assertNotIn("groupingReview",hints(fees[:-1],None))
+        self.assertNotIn("groupingReview",hints([fees[0],["Service fee","8","2,000"]]+fees[2:],None))
+        assets = [["Assets","Value"],["Cash","1,200"],["Equities","6,500"],["Bonds","2,100"],
+                  ["Loan","(1,300)"],["Total value","8,500"]]
+        self.assertEqual(hints(assets,None)["groupingReview"],{0:[[r,1] for r in range(1,6)]})
+        self.assertNotIn("groupingReview",hints(assets[:-1]+[["Total value","8,499"]],None))
+
+    def test_repeated_grouping_and_decimal_spaces_keep_malformed_tokens_unchanged(self):
+        rows = [["1, 150, 500",""],["2, 200, 400","(3, 500)"],["1, 900, 600","1, 000"]]
+        self.assertEqual(hints(rows,None)["groupingReview"],{0:[[0,0],[1,0],[1,1],[2,0],[2,1]]})
+        self.assertNotIn("groupingReview",hints(rows[:1]+[["2. 200. 400","(3, 500)"]]+rows[2:],None))
+        self.assertNotIn("groupingReview",hints(rows[:1]+[["1, 000","(3, 500)"],["3, 000","1, 000"]],None))
+        first = [["1,150,500",""]]
+        self.assertEqual(hints(first+rows[1:],None)["groupingReview"],{0:[[1,0],[1,1],[2,0],[2,1]]})
+        grid = [["0. 40","1. 55"],["1. 90","2. 70"],["0. 50","1. 55"]]
+        for extra in ("1. 235","1. EUR","1. 23 0, 30","1. USD","1. -5"):
+            sample = [row+[""] for row in grid]
+            sample[-1][-1] = extra
+            self.assertNotIn("groupingReview",hints(sample,None),extra)
+        self.assertEqual(len(hints(grid,None)["groupingReview"][0]),6)
+        for row in (["0, 40","1. 55"],["00. 40","1. 55"],["ID","1. 55"],["0. 40","1. 55%"]):
+            self.assertNotIn("groupingReview",hints([row]+grid[1:],None))
+        self.assertNotIn("groupingReview",hints([["-0.8","0.1","0.2","0. 8"]],None))
+        self.assertNotIn("groupingReview",hints([["1","2","3","4"],["-0.8","0.1","0.2","0. 8"]],None))
+
     def test_horizontal_checks_keep_rounding_and_conflicts_separate(self):
         rows = [["Region","West","East","Total"],["A",20,30,50],["B",30,20,51],
                 ["C",10,30,45],["D","",20,20]]

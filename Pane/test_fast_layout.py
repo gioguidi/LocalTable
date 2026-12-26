@@ -10,10 +10,20 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path[:0] = [str(HERE), str(ROOT / "dist/pane/stage/ocr-vendor")]
 from PIL import Image, ImageOps
-from fast_layout import clean_crop, detect, enlargement, redacted
+from fast_layout import clean_crop, detect, enlargement, redacted, solid_bar
 
 
 class LayoutTests(unittest.TestCase):
+    def test_solid_bar_rejects_small_masks_without_wrapping_edges(self):
+        for size in ((9, 8), (12, 5), (10, 6), (11, 6)):
+            self.assertEqual(solid_bar(Image.new("L", size, 34)), size[0] >= 10 and size[1] >= 6)
+        image = Image.new("L", (30, 20), 255)
+        image.paste(0, (0, 0, 6, 8))
+        image.paste(0, (24, 0, 30, 8))
+        self.assertFalse(solid_bar(image))
+        image.paste(0, (20, 2, 30, 8))
+        self.assertTrue(solid_bar(image))
+
     def test_mask_still_detected_when_a_glyph_touches_the_bar(self):
         image = Image.new("L", (100, 24), 255)
         image.paste(20, (48, 4, 53, 20))

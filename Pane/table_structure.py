@@ -782,3 +782,129 @@ def choose_grid(image, request, tables, prior):
         return statement_grid.reviewed_grid(image, request, source, cells, boxes)
     if len(tables) == 1 and len(prior) <= 1:
         return _restore_bands(image, request, tables[0], prior + native, height, bands)
+
+
+def _rules(image):
+    """Find thin rules across most of a photo, measuring each slope separately."""
+    from PIL import Image, ImageChops
+
+    width, height = image.size
+    # Compare each strip to the paper above and below it so shadows don't
+    # become borders. Allow one pixel of variation along a printed rule.
+    strips = image.resize((48, height), Image.Resampling.BOX)
+    light = ImageChops.darker(ImageChops.offset(strips, 0, 3), ImageChops.offset(strips, 0, -3))
+    mask = ImageChops.subtract(light, strips).point(lambda p: 255 if p >= 11 else 0)
+    mask = ImageChops.lighter(mask, ImageChops.offset(mask, 0, 1))
+    # Work in the narrow strip image. Keep only the best slope per scanline
+    # so dense texture cannot create an unbounded list of candidates.
+    limit = min(round(width*.26), round(height*.45))
+    peaks = {}
+    for slope in range(-limit, limit+1, 2):
+        sample = mask.transform(mask.size, Image.Transform.AFFINE,
+                                (1, 0, 0, slope/mask.width, 1, -slope/2))
+        projection = sample.resize((1, height), Image.Resampling.BOX).tobytes()
+        for y, score in enumerate(projection):
+            if score >= 170:
+                peaks[y] = max(peaks.get(y, ()), (score, -abs(slope), y, slope))
+    rules = []
+    for _, _, y, slope in sorted(peaks.values(), reverse=True):
+        if all(abs(y-v) > 6 for v, _ in rules):
+            rules.append((y, slope))
+            if len(rules) > 65:
+                return []
+    return sorted(rules)
+
+
+def _rule_at(rule, fraction):
+    return round(rule[0] + rule[1]*(fraction-.5))
+
+
+def _ruled_boxes(image, xs, ys, height):
+    """Evaluate cell edges at their local midpoint to follow perspective."""
+    boxes = []
+    for top, bottom in zip(ys, ys[1:]):
+        band = []
+        for left, right in zip(xs, xs[1:]):
+            u = (left[0]+right[0])/2/image.width
+            v = (_rule_at(top, u)+_rule_at(bottom, u))/2/image.height
+            l, r = max(0, _rule_at(left, v)), min(image.width, _rule_at(right, v))
+            u = (l+r)/2/image.width
+            t, b = max(0, _rule_at(top, u)), min(image.height, _rule_at(bottom, u))
+            if r-l < 12 or b-t < .6*height:
+                return
+            band.append([l, t, r, b])
+        boxes.append(band)
+    return boxes
+
+
+def ruled_photo(image, request, tables):
+    """Check a spurious top band or fragmented estimate against a closed printed grid."""
+    from PIL import Image
+
+    lines = request.get("lines", [])
+    if (len(tables) != 1 or len(request.get("tables", [])) != 1 or request.get("factor", 1) != 1
+            or not 5 <= len(lines) <= 250 or min(image.size) < 40 or max(image.size) > 1600):
+        return
+    table = tables[0]
+    old = table["cells"]
+    if (table.get("recovered") or table.get("fallback") or not 4 <= len(old) <= 100
+            or not 2 <= len(old[0]) <= 16 or not (table.get("estimated") or not any(old[0]))):
+        return
+    ys = _rules(image)
+    if not 4 <= len(ys) <= 65:
+        return
+    heights = [b[0]-a[0] for a, b in zip(ys, ys[1:])]
+    h = median(heights)
+    if (min(heights) < max(.7*h, 12) or max(heights) > 1.35*h
+            or ys[0][0] > h or image.height-ys[-1][0] > 1.5*h):
+        return
+    xs = _rules(image.transpose(Image.Transpose.TRANSPOSE))
+    nr, nc = len(ys)-1, len(xs)-1
+    if (not 2 <= nc <= 16 or nr*nc > 250 or xs[0][0] > .12*image.width
+            or xs[-1][0] < .88*image.width):
+        return
+    extra_band = nr == len(old)-1 and nc == len(old[0]) and not any(old[0])
+    fragmented = table.get("estimated") and nr < len(old) and nc > len(old[0])
+    if not (extra_band or fragmented) or fast_layout.solid_bar(image):
+        return
+    boxes = _ruled_boxes(image, xs, ys, h)
+    if not boxes:
+        return
+    rects = request.get("lineRects", [])
+    if len(rects) != len(lines):
+        return
+    cells = [[""]*nc for _ in range(nr)]
+    placed = []
+    for (s, x, y), rect in zip(lines, rects):
+        # A fragmented estimate may contain prose below the closing rule.
+        if (fragmented and y > _rule_at(ys[-1], x/image.width) + .25*h and len(s.split()) >= 3
+                and all(c.isalpha() or c in " .,‘’'-" for c in s)):
+            continue
+        hits = [(i, j) for i, band in enumerate(boxes) for j, (l, t, r, b) in enumerate(band)
+                if l <= x < r and t <= y < b]
+        if len(hits) != 1:
+            return
+        i, j = hits[0]
+        # A rectangular crop may not follow the true slope at the text
+        # itself. Require both readings of the geometry to agree.
+        u, v = x/image.width, y/image.height
+        if (cells[i][j] or not any(c.isalnum() for c in s)
+                or not _rule_at(ys[i], u) <= y < _rule_at(ys[i+1], u)
+                or not _rule_at(xs[j], v) <= x < _rule_at(xs[j+1], v)):
+            return
+        if fragmented and any(c.isdigit() for c in s):
+            if rect[0] < _rule_at(xs[j], v) or rect[2] > _rule_at(xs[j+1], v):
+                return
+        cells[i][j] = s
+        placed.append((s, x, y))
+
+    # Preserve each cell if only the empty band changed. Regrouping must
+    # preserve all original words, symbols, and duplicates.
+    if extra_band and cells != old[1:]:
+        return
+    if (not all(any(row) for row in cells) or _count(cells) < .4*nr*nc
+            or Counter(w for row in old for s in row for w in s.split())
+            != Counter(w for s, _, _ in lines for w in s.split())):
+        return
+    return statement_grid.reviewed_grid(image, dict(request, lines=placed),
+                                        dict(table, boxes=table.get("boxes") or []), cells, boxes)

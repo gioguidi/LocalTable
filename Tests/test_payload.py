@@ -141,6 +141,28 @@ class PayloadTests(unittest.TestCase):
         self.assertEqual([r["groupingReview"] for r in data["reports"]],[[[0,1],[1,1],[2,1]],[[0,1],[1,1]]])
         self.assertEqual(payload(rows,"text",blockHeights=[3,3])["values"],rows)
 
+    def test_grouped_receipt_and_spaced_grids_need_explicit_confirmation(self):
+        items = [["","1 Coffee","8,500"],["","2 Rolls","9, 000"],["","1 Cake","15,000"]]
+        money = [["1, 230, 000","",""],["2, 450, 000","(1, 500)",""],["1, 350, 000","",""]]
+        rows = items+[["","",""]]+money
+        data = payload(rows,blockHeights=[3,3])
+        self.assertEqual([row[2] for row in data["values"][:3]],[8500,9000,15000])
+        self.assertEqual(data["values"][5],[2450000,-1500,""])
+        self.assertEqual([report["groupingReview"] for report in data["reports"]],
+                         [[[0,2],[1,2],[2,2]],[[0,0],[1,0],[1,1],[2,0]]])
+        self.assertEqual(payload(rows,"text",blockHeights=[3,3])["values"],rows)
+        self.assertNotIn("groupingReview",payload(items,"italian")["reports"][0])
+        self.assertNotIn("groupingReview",payload(items,redacted=[["1:0"]])["reports"][0])
+
+    def test_decimal_repairs_do_not_fill_missing_signs_or_split_joined_tokens(self):
+        grid = [["0. 40","1. 55",""],["1. 90","2. 70",""],["0. 50","1. 55","1. 20 2. 00"]]
+        data = payload(grid)
+        self.assertEqual(data["values"],[[0.4,1.55,""],[1.9,2.7,""],[0.5,1.55,"1. 20 2. 00"]])
+        self.assertEqual(data["reports"][0]["groupingReview"],[[r,c] for r in range(3) for c in range(2)])
+        signed = [["1","2","3","4"],["-0.9","0.1","0.4","0. 8"]]
+        self.assertEqual(payload(signed)["values"][1][3],"0. 8")
+        self.assertEqual(payload([["1","2","3","4"],["0.9","0.1","0.4","0. 8"]])["values"][1][3],0.8)
+
     def test_grouped_product_totals_do_not_set_a_column_convention(self):
         rows = [["Metric","Copper","Steel"],["Units sold","4,000","7,100"],
                 ["Sales price","$13.50","$18.75"],["Machine-hours (total)","8,250","9,650"],

@@ -1221,31 +1221,208 @@ def _receipt_groups(rows):
 
 
 def _item_groups(rows):
-    """Complete item lists can place the quantity on either side of the name."""
-    if (len(rows[0])!=3 or not all(_COUNT_GROUP.fullmatch(s) and s.endswith("00") for _,_,s in rows)
-            or len({s for _,_,s in rows}) < 3):
+    """Match printed quantities beside or attached to the item names."""
+    if len(rows[0])!=3:
+        return set()
+    prices = [_compact_decimal(row[2]) for row in rows]
+    if len(set(prices))<3 or not all(_COUNT_GROUP.fullmatch(s) and s.endswith("00") for s in prices):
         return set()
     for q,name in ((0,1),(1,0)):
         seen,quantities = set(),{}
         for r,row in enumerate(rows):
             text = row[name]
-            if re.fullmatch(r"[1-9][0-9]?",row[q]):
-                quantities[r] = int(row[q])
-            elif row[q] and not (len(row[q])==1 and row[q].isalpha()):
+            count = row[q]
+            if not count:
+                prefix,_,rest = text.partition(" ")
+                if re.fullmatch(r"[1-9][0-9]?",prefix):
+                    count,text = prefix,rest
+            if re.fullmatch(r"[1-9][0-9]?",count):
+                quantities[r] = int(count)
+            elif count and count!="?" and not (len(count)==1 and count.isalpha()):
                 break
+            if "%" in text:
+                continue
             if (_NOT_AMOUNT.search(text) or _OTHER_METRIC.search(text) or _RATE_LABEL.search(text)
                     or sum(ch.isalpha() for ch in text)<3):
                 break
             seen.add(label(text))
         else:
-            if len(seen)<3 or len(quantities)<3 or len(quantities)*3<len(rows)*2:
+            if len(seen)<3 or (len(quantities)<len(rows) and len(set(quantities.values()))<2):
                 continue
-            if len(quantities)<len(rows) and len(set(quantities.values()))<2:
-                continue
-            # Test only printed quantities, never fill a missing quantity.
-            if all(int(rows[r][2].replace(",",""))%(100*n)==0 for r,n in quantities.items()):
-                return {(r,2) for r in quantities}
+            # A unit price and a line total can look alike. Offer only
+            # the rows backed by an actual count and round price lots.
+            points = {(r,2) for r,n in quantities.items()
+                      if "%" not in rows[r][name] and int(prices[r].replace(",",""))%(100*n)==0}
+            if len(points)>=3 and len(points)*3>=len(rows)*2:
+                return points
     return set()
+
+
+def _spaced_integer_groups(rows):
+    """Repeated, fully grouped numbers establish a separator in a numeric grid."""
+    if not any(", " in s and s.count(",")>=2 for row in rows for s in row):
+        return set()
+    anchors,points = set(),set()
+    for r,row in enumerate(rows):
+        for c,raw in enumerate(row):
+            if not raw or raw in ("—","–"):
+                continue
+            text = _compact_decimal(raw)
+            if not _whole_amount(parse(text,US)):
+                return set()
+            if text.count(",")>=2:
+                anchors.add(_bare_group(text))
+            if text!=raw:
+                points.add((r,c))
+    return points if len(anchors)>=2 and len({r for r,c in points})>=2 else set()
+
+
+def _period_groups(rows, header):
+    """Use complete dollar cash-flow or priced activity series, never unit rates."""
+    heads = rows[header]
+    body = range(header+1,len(rows))
+    if len(body)<3 or len({label(rows[r][0]) for r in body if rows[r][0].strip()})!=len(body):
+        return set()
+    if (len(heads)>=5 and label(heads[0]) in ("period","year","month")
+            and heads[1:]==[str(i) for i in range(len(heads)-1)]):
+        # A separate initial outflow and positive flows for each project.
+        points = set()
+        for r in body:
+            row = rows[r]
+            if (not _units(row[0]) or _numeric_text(row[0]) or _NOT_AMOUNT.search(row[0])
+                    or _OTHER_METRIC.search(row[0]) or _RATE_LABEL.search(row[0])):
+                return set()
+            values = {c:parse(raw,US) for c,raw in enumerate(row[1:],1) if raw not in ("","-","—","–")}
+            if (len(values)<4 or 1 not in values or not all(_whole_amount(v) for v in values.values())
+                    or values[1][0]>=0 or any(v[0]<=0 for c,v in values.items() if c!=1)):
+                return set()
+            points.update((r,c) for c in values)
+        return points
+    if (len(heads)!=3 or len(body)<6 or _NOT_AMOUNT.search(heads[0])
+            or not re.search(r"\b(?:month|year|period)\b",heads[0],re.I)):
+        return set()
+    for money,measure in ((1,2),(2,1)):
+        metric = label(heads[measure]).removeprefix("level of activity ").strip("()")
+        activity = _product_metric(metric)=="count" or metric in (
+            "machine hours","labour hours","labor hours","miles driven")
+        total = re.fullmatch(r"total (?:production |operating )?(?:costs?|expenses?)",label(heads[money]))
+        if not activity or not total:
+            continue
+        amounts = [parse(rows[r][money],US) for r in body]
+        counts = [rows[r][measure] for r in body]
+        if (len(set(amounts))>=3 and all(_whole_amount(v) and v[2] in ("$","USD") and v[0]>0 for v in amounts)
+                and len(set(counts))>=4 and all(s.endswith("0") and _COUNT_GROUP.fullmatch(s) for s in counts)
+                and not all(_YEAR.fullmatch(s.replace(",","")) for s in counts)):
+            return {(r,measure) for r in body}
+    return set()
+
+
+def _priced_groups(rows, header):
+    """Use an independently printed price or service amount to constrain the item count."""
+    heads = [label(s) for s in rows[header]]
+    body = range(header+1,len(rows))
+    if len(heads)<3 or len(body)<3:
+        return set()
+    price_columns = [j for j,s in enumerate(heads) if re.fullmatch(r"(?:unit )?(?:price|cost)",s)]
+    points = set()
+    for c,head in enumerate(heads):
+        if not (head.rstrip(".") in ("qty","quantity") or _product_metric(head)=="count"):
+            continue
+        counts = {r:rows[r][c] for r in body if rows[r][c]}
+        if (len(counts)<3 or
+                not all(re.fullmatch(r"[1-9][0-9]{0,2}(?:[, ][0-9]{3})?",n) for n in counts.values())):
+            continue
+        grouped = {r for r,n in counts.items() if "," in n}
+        if grouped and all(_YEAR.fullmatch(counts[r].replace(",","")) for r in grouped):
+            continue
+        repeated = heads.count(head)>=2 and _product_metric(head)=="count"
+        # Repeated price/count pairs must use their own matching price.
+        neighbours = (c-1,c+1)
+        if repeated:
+            if len(price_columns)!=heads.count(head):
+                continue
+            partner = price_columns[heads[:c].count(head)]
+            neighbours = (partner,) if partner in neighbours else ()
+        for j in neighbours:
+            if j<0 or j>=len(heads):
+                continue
+            prices = [parse(rows[r][j],US) for r in body]
+            if any(not v or v[0]<=0 or v[2]=="%" for v in prices):
+                continue
+            if (not grouped and len(body)>=6 and len(counts)*2>=len(body) and len(set(prices))>=5
+                    and not _NOT_AMOUNT.search(heads[j]) and not _OTHER_METRIC.search(heads[j])
+                    and re.fullmatch(r"(?:charges?|amounts?|totals?)(?: [a-z]{2,3})?",heads[j])
+                    and all(_whole_amount(v) for v in prices)
+                    and sum(v[0]<1000 for v in prices)>=2 and sum(v[0]>=1000 for v in prices)>=3):
+                points.update((r,j) for r in body)
+            if (len(counts)==len(body) and len({counts[r] for r in grouped})>=(2 if repeated else 3)
+                    and j in price_columns
+                    and all(v[2]=="$" and v[1]==Decimal(".005") for v in prices)
+                    and (repeated or all(counts[r].endswith("0") for r in grouped))):
+                points.update((r,c) for r in grouped)
+        if c==0 and len(heads)==3 and _product_metric(head)=="count" and len(grouped)>=2:
+            totals = [parse(rows[r][1],US) for r in body]
+            prices = [parse(rows[r][2],US) for r in body]
+            if (heads[1].startswith("total ") and heads[2].startswith("per unit ")
+                    and _VALUE_LABEL.search(heads[1]) and _VALUE_LABEL.search(heads[2])
+                    and len(counts)==len(body) and len(set(totals))>=3
+                    and all(t and p and t[2]==p[2]=="$" and p[0]>0 and t[0]==p[0]*parse(counts[r],US)[0]
+                            for r,t,p in zip(body,totals,prices))):
+                points.update((r,c) for r in grouped)
+    return points
+
+
+def _line_balances(rows):
+    """Offer only displayed amounts that reconcile to a labeled balance or tax charge."""
+    if len(rows[0]) not in (2,3):
+        return set()
+    c = len(rows[0])-1
+    labels = [label(row[0]).rstrip(".") for row in rows]
+    prices = [parse(_compact_decimal(row[c]),US) for row in rows]
+    if c==1 and labels[-1].startswith("total ") and _VALUE_LABEL.search(labels[-1][6:]):
+        heading = rows[0][1]
+        if (not _VALUE_LABEL.search(heading) or not _STATEMENT.search(rows[0][0])
+                or _NOT_AMOUNT.search(heading) or _OTHER_METRIC.search(heading) or _RATE_LABEL.search(heading)):
+            return set()
+        if (len(set(prices[1:-1]))>=4 and all(_whole_amount(v) for v in prices[1:])
+                and all(s and not _NOT_AMOUNT.search(s) and not _OTHER_METRIC.search(s) for s in labels)
+                and sum(v[0] for v in prices[1:-1])==prices[-1][0]):
+            return {(r,c) for r in range(1,len(rows))}
+    start = next((r for r,s in enumerate(labels) if s in ("sub total","subtotal")),None)
+    if start is None or not _whole_amount(prices[start]) or prices[start][0]<=0:
+        return set()
+    total = prices[start][0]
+    if c==1:
+        # A summary starting at row zero has its own payment and change
+        # checks. Never override a failed tender check.
+        if (start<3 or len(set(prices[:start]))<3 or not all(_whole_amount(v) and v[0]>0 for v in prices[:start])
+                or any(not s or _NOT_AMOUNT.search(s) or _OTHER_METRIC.search(s) for s in labels[:start])
+                or sum(v[0] for v in prices[:start])!=total):
+            return set()
+    elif start or rows[0][1]:
+        return set()
+    checked = 0
+    for r in range(start+1,len(rows)):
+        v = prices[r]
+        if not _whole_amount(v) or v[0]<=0:
+            break
+        if labels[r] in ("total","grandtotal","grand total","due"):
+            if not checked or v[0]!=total or (c==2 and rows[r][1]):
+                return set()
+            return {(i,c) for i in range(r+1)}
+        if not labels[r] or _NOT_AMOUNT.search(labels[r].split("%")[0]) or _OTHER_METRIC.search(labels[r]):
+            return set()
+        token = rows[r][1] if c==2 else labels[r].rpartition(" ")[2]
+        rate = parse(token,US)
+        if rate and rate[2]=="%" and 0<rate[0]<100:
+            if abs(rate[0]*total-v[0]*100)>50:
+                return set()
+            checked = r
+        elif c==2 or labels[r] not in ("service charge","service fee"):
+            return set()
+        total+=v[0]
+    # An independently balanced subtotal also supports a printed tax.
+    return {(i,c) for i in range(checked+1)} if start and checked else set()
 
 
 def _paired_statement(rows):
@@ -1302,16 +1479,20 @@ def _verified_groups(rows, header, risky):
             return set()
     # Arithmetic often survives a 1,000x scale error. This evidence can
     # only support a local suggestion requiring explicit confirmation.
+    spaced = set() if risky else _spaced_integer_groups(rows)
     points = set() if risky else _paired_statement(rows)
     if not any(_SCALE.search(_compact_decimal(s)) for row in rows for s in row):
         points |= _statement_lines(rows,header)
         if not risky:
             points |= _parallel_groups(rows,header) | _receipt_groups(rows) | _item_groups(rows)
+            points |= _period_groups(rows,header) | _priced_groups(rows,header) | _line_balances(rows)
     # A decimal point with three trailing places is useful for a printed
     # factor such as 1.000, never as the default for surrounding amounts.
-    return {(r,c) for r,c in points
-            if _COUNT_GROUP.fullmatch(_bare_group(_compact_decimal(rows[r][c])))
-            or "." in rows[r][c] and parse(rows[r][c],US) and parse(rows[r][c],IT)}
+    return spaced | {
+        (r,c) for r,c in points
+        if _COUNT_GROUP.fullmatch(_bare_group(_compact_decimal(rows[r][c])))
+        or "." in rows[r][c] and parse(rows[r][c],US) and parse(rows[r][c],IT)
+    }
 
 
 def hints(cells, sizes, redacted=None):
@@ -1367,7 +1548,11 @@ def hints(cells, sizes, redacted=None):
                 elif point in evidence and modes[c] == AUTO:
                     hint = evidence[point]
                 else:
-                    if point not in verified or modes[c] != AUTO:
+                    # Even a known convention needs review before removing
+                    # spaces that prevented the original amount from parsing.
+                    if point not in verified:
+                        continue
+                    if modes[c]!=AUTO and not (modes[c]==US and raw!=_compact_decimal(raw)):
                         continue
                     hint = AUTO
                 if (point in verified and modes[c] in (AUTO,US)
