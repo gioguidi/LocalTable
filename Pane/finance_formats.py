@@ -898,8 +898,16 @@ def _count_columns(rows, header, modes):
     """Offer integer counts, never infer a convention for the price alongside."""
     heads = [label(s) for s in rows[header]]
     quantity = {"units","qty","quantity","quantities"}
+    yearly = heads[0]=="year" and all(_YEAR.fullmatch(label(row[0])) or label(row[0])=="total"
+                                      for row in rows[header+1:])
+
+    def discrete(s):
+        return (_DISCRETE.fullmatch(s) or
+                (yearly and re.fullmatch(r"(?:total )?(?:count|number) of [a-z]+",s)
+                 and not _NOT_AMOUNT.search(s) and not _RATE_LABEL.search(s)))
+
     columns = [c for c,s in enumerate(heads) if c and modes[c] == AUTO and
-               (s in quantity or _DISCRETE.fullmatch(s) or _product_metric(s) == "count")]
+               (s in quantity or discrete(s) or _product_metric(s) == "count")]
     if not columns or any(_NOT_AMOUNT.search(s) or _RATE_LABEL.search(s) for c,s in enumerate(heads)
                           if c not in columns):
         return set()
@@ -999,6 +1007,14 @@ def _section_groups(rows, header, modes, annual):
     return result
 
 
+def _complete_groups(values, *, round_lots=False):
+    """Require distinct intact figures, with no gaps or column of calendar years."""
+    unique = set(values)
+    return (len(unique)>=3 and all(_COUNT_GROUP.fullmatch(s) for s in unique)
+            and not all(_YEAR.fullmatch(s.replace(",","")) for s in unique)
+            and (not round_lots or all(s.endswith("00") for s in unique)))
+
+
 def _series_groups(rows, header, modes):
     """Propose whole amounts only within a consistent labeled series."""
     rows = _unpadded(rows)
@@ -1070,6 +1086,15 @@ def _series_groups(rows, header, modes):
         if _MONEY_HEADING.search(heads[c]) and (wholes[c] >= 2 or len(values) >= 4):
             result.update(points)
     points = {p for col in columns.values() for p in col}
+    # A dollar caption can support other financial headings on a
+    # complete grid. Unrelated columns keep their original interpretation.
+    money = [c for c in columns if _STATEMENT.search(heads[c]) and not _OTHER_METRIC.search(heads[c])]
+    if (len(money)>=2 and any(_units(heads[c])=={"USD"} for c in money)
+            and len({label(heads[c]) for c in money})==len(money)
+            and len({label(row[0]) for row in rows[header+1:]})==len(rows)-header-1
+            and all(len(columns[c])==len(rows)-header-1 and
+                    _complete_groups(rows[r][c] for r,_ in columns[c]) for c in money)):
+        result.update(p for c in money for p in columns[c])
     if annual and len(columns) >= 2:
         pairs = Counter(r for r,c in points)
         # Two annual columns rounded to tens over many distinct categories
@@ -1330,6 +1355,20 @@ def _priced_groups(rows, header):
         return set()
     price_columns = [j for j,s in enumerate(heads) if re.fullmatch(r"(?:unit )?(?:price|cost)",s)]
     points = set()
+    # A schedule can pair one column of prices with several quantities.
+    # Require a full grid of round lots at distinct dollar prices.
+    if (len(body)>=5 and not _RATE_LABEL.search(heads[0]) and not _OTHER_METRIC.search(heads[0])
+            and (heads[0]=="price" or (_MONEY_HEADING.search(heads[0]) and not _NOT_AMOUNT.search(heads[0])))
+            and len(set(heads))==len(heads)
+            and all(re.fullmatch(r"(?:[a-z]+ )?quantity(?: [a-z]+)?|q[ds]",s)
+                    and not _NOT_AMOUNT.search(s.replace("quantity",""))
+                    and not _OTHER_METRIC.search(s) and not _RATE_LABEL.search(s) for s in heads[1:])):
+        prices = [parse(rows[r][0],US) for r in body]
+        if (all(v and v[0]>0 and v[2]=="$" and v[1]>=Decimal(".005") for v in prices)
+                and len({v[0] for v in prices})==len(body)
+                and all(_complete_groups((rows[r][c] for r in body),round_lots=True)
+                        for c in range(1,len(heads)))):
+            points.update((r,c) for r in body for c in range(1,len(heads)))
     for c,head in enumerate(heads):
         if not (head.rstrip(".") in ("qty","quantity") or _product_metric(head)=="count"):
             continue

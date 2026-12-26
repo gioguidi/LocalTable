@@ -24,6 +24,8 @@ The statement reader uses [printed baselines](../Pane/statement_grid.py) to chec
 
 In 3.10, [caption recovery](../Pane/recover_layout.py) checks for repeated groups of years, a detached scale, and a title sharing the label column. It checks the first body amounts before restoring a line. [Table reconstruction](../Pane/table_structure.py) can reconnect a separate heading to a continuous block of amounts. It checks the printed dates against the column positions, the vertical gap, and the original crops. Both paths keep a layout warning.
 
+A section label can also share a row with an item or the previous heading. To separate them, the reader checks two successive indented labels against their signed amounts and looks for ink beside the section label. A second possible split blocks the repair. A detached year heading cannot cross an intervening currency, percentage, or scale change.
+
 The [number parser](../Pane/finance_formats.py) can propose a reading for an amount with a second dollar sign before the next period. A scaled dollar statement can also support grouped amounts when at least two columns reconcile independently. A rounded sum can fail this exact check. In that case the rule makes no proposal. The totals never supply missing digits or authorize a write.
 
 When one reading differs only by a detached vertical stroke, the [crop verifier](../Pane/ocr_verification.py) can measure that border. The sidebar requires evidence at the same edge in another row and checks that the amount and its scale are unchanged before resolving a flag. This evidence cannot authorize an automatic insertion.
@@ -51,6 +53,8 @@ For an opened PDF, the helper checks file size and copying permissions before re
 Automatic mode looks for a header below a leading title, tracks currency columns, and separates monetary amounts from measurements. An amount such as `2025` in a body row is still a payment. An unresolved number stays as text and gets a warning. Each stacked table has independent context.
 
 For product comparisons, two or more product columns must show grouped counts on the same row. Each needs either an unambiguous dollar price with a decimal point or two whole-dollar prices. The same products can then support grouping on explicitly labeled total machine or labor hours. The hint applies only to individual cells. A per-unit measurement can still use a decimal comma.
+
+When a proposed number removes a space or duplicated dollar sign, the arithmetic check reads its precision and currency from the same corrected text used for conversion. It checks the actual Excel value against the subtotal. The original reading stays visible, and the proposed correction still requires review.
 
 For large unsigned counts on plain backgrounds, Tesseract checks Vision's reading near the original print size. If the readings disagree, the enlarged view remains available for a retry. When Tesseract supplies both fallback readings, the enlarged view can guide the size of the other crop for large comma-grouped integers. The pane still requires review of fallback results.
 
@@ -122,7 +126,13 @@ To isolate a refactor, replay a prior benchmark directory containing the recorde
 python3.13 -IBS Tests/PublicFilings/replay_saved.py --root dist/pane/stage dist/filings
 ```
 
-For the [3.10 evaluation](../Tests/PublicFilings/README.md#collection-32), score each printed amount at its original coordinates, then report position-independent recovery and warning counts separately. The [quality script](../Tests/PublicFilings/quality.py) compares matching public images and reports wrong numeric positions that lost their warning. The [impact script](../Tests/PublicFilings/impact.py) measures changes to flags on the same correct numbers and repeats the placement comparison without the largest contributor. The [readiness script](../Tests/PublicFilings/readiness.py) measures unmarked precision including extra numbers, coverage of expected amounts, and exact tables eligible for simulated automatic insertion. Related pages can share the same recognition failure. Keep results grouped by document.
+For the [first 3.10 evaluation](../Tests/PublicFilings/README.md#collection-32) and [separate follow-up](../Tests/PublicFilings/README.md#collection-33), score each printed amount at its original coordinates, then report position-independent recovery and warning counts separately. The [quality script](../Tests/PublicFilings/quality.py) compares matching public images and reports wrong numeric positions that lost their warning. The [impact script](../Tests/PublicFilings/impact.py) measures changes to flags on the same correct numbers and repeats the placement comparison without the largest contributor. The [readiness script](../Tests/PublicFilings/readiness.py) measures unmarked precision including extra numbers, coverage of expected amounts, and exact tables eligible for simulated automatic insertion. Related pages can share the same recognition failure. Keep results grouped by document.
+
+After scoring, run the [displacement check](../Tests/PublicFilings/offsets.py) on one build and one pass at a time. It validates the saved position counts and separates row shifts, column shifts, and amounts that never appear as Excel numbers. It uses reference values and never feeds back into the reader.
+
+```sh
+python3.13 -IBS Tests/PublicFilings/offsets.py "$RESULTS"/{financial,scans,photos,textbook}-test
+```
 
 For the 2.2 groups, rebuild the [filings](../Tests/PublicFilings/filings22/README.md), [paper scans](../Tests/PublicFilings/scans22/README.md), and [photos and exercises](../Tests/PublicFilings/photos22/README.md) in directories named for the groups. Use the same image and reference hashes for both readers. Keep development, held-out, and supplementary results separate. Once published, all three sets are regression data. Reserve new sources for future evaluation.
 

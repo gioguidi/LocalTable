@@ -74,19 +74,22 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 
 ## Accuracy and speed
 
-**Homebrew installs 2.6.1. This branch is the 3.10.0 candidate.** On 160 new public tables, 3.10 placed 133 more numbers correctly than 2.6.1. Most of the gain came from scanned annual reports. The gain of 5.70 percentage points fell short of the eight points required for release. The previous candidate, 2.9, placed one more number correctly than 3.10.
+**Homebrew installs 2.6.1. This branch is the 3.10.0 candidate.** On two separate sets of public tables, 3.10 placed more numbers correctly than 2.6.1 and performed about the same as 2.9. Neither comparison reached the eight percentage points required for release.
 
-| First pass on 2,332 printed amounts | 2.6.1 | 2.9 | 3.10 |
+| First pass | 2.6.1 | 2.9 | 3.10 |
 | --- | ---: | ---: | ---: |
-| Correct Excel number in the right cell | 59.3% | 65.1% | 65.0% |
-| Tables with every figure in place and the right dimensions | 63/160 | 77/160 | 76/160 |
-| Wrong numbers without a warning at expected positions | 202 | 129 | 129 |
+| 160 tables · correct number in the right cell | 59.3% | 65.1% | 65.0% |
+| All numbers in place and dimensions correct | 63/160 | 77/160 | 76/160 |
 | Correct numbers flagged for review | 33.6% | 32.3% | 32.1% |
-| Median scan time on a warmed M1 Pro | 1.67 s | 1.68 s | 1.70 s |
+| 80 additional tables · correct number in the right cell | 57.8% | 59.8% | 59.8% |
+| All numbers in place and dimensions correct | 33/80 | 34/80 | 34/80 |
+| Correct numbers flagged for review | 26.1% | 29.0% | 29.0% |
 
-**Check the first and last amounts under each year.** In 3.10, tables with the wrong dimensions accounted for 120 of 129 unmarked errors at expected positions. Another 98 unmarked numbers appeared where no amount was expected. If a column has shifted, try a tighter crop that includes the headings.
+We revised 3.10 between comparisons, so compare versions within each group. Median recognition took 1.70 seconds on the first set and 1.60 seconds on the second for 3.10 on a warmed M1 Pro. These times exclude inserting the table into Excel.
 
-[Results by source and limitations](docs/ACCURACY-3.10.md) · [Per-table scores](docs/ACCURACY-3.10.csv) · [Stable release validation](docs/VALIDATION.md)
+**Check the first and last amounts under each year.** On the second set, 3.10 found 817 of 1,001 amounts somewhere in the table, but only 599 appeared in the right cell. Of the 95 incorrect numbers without a warning at expected positions, 92 were in tables with the wrong dimensions. If a column has shifted, try a tighter crop that includes the headings.
+
+[Results and limitations](docs/ACCURACY-3.10.md) · [First 160 tables](docs/ACCURACY-3.10.csv) · [Additional 80 tables](docs/ACCURACY-3.10-replication.csv) · [Stable release validation](docs/VALIDATION.md)
 
 ## What stays local
 

@@ -817,6 +817,117 @@ def _leading_captions(request, old, bounds, index, bands, actual, height):
     return first, label, titles, edge, scale
 
 
+def _clear_section(image, right, top, bottom, height, above):
+    """Only allow narrow vertical rules that continue well beyond the heading."""
+    strip = image.crop((right, top, image.width, bottom)).point(lambda p: int(p < 140))
+    # Exclude only the printed marks above this heading. A short dash
+    # at the same height in another column still blocks the split.
+    for _, _, _, (l, t, r, b) in above:
+        strip.paste(0, (l-right, t-top, r-right, b-top))
+    for l, r in fast_layout._runs(strip.getprojection()[0]):
+        if r-l > .2*height:
+            return False
+        rule = image.crop((right+l, max(0, top-int(height)), right+r, min(image.height, bottom+int(height))))
+        if rule.height < 2*height or not all(rule.point(lambda p: int(p < 140)).getprojection()[1]):
+            return False
+    return True
+
+
+def _reconcile_sections(image, request, table, year, height):
+    """Separate an annual section from a row only when two indented items agree."""
+    rows, boxes = table["cells"], table["boxes"]
+    marks = [(*line, rect) for line, rect in zip(request["lines"], request["lineRects"])]
+    periods = rows[year][1:3]
+    if (len(request.get("tables", [])) > 1 or any(not any(row) for row in rows)
+            or abs(int(periods[0][:4])-int(periods[1][:4])) != 1
+            or any([s for s, *_ in statement_grid._marks(box, marks)] != [date]
+                   for box, date in zip(boxes[year][1:3], periods))):
+        return
+
+    def aligned(i, y):
+        """Every populated value must be printed on the item line, signs included."""
+        if not any(rows[i][1:]):
+            return False
+        for value, box in zip(rows[i][1:], boxes[i][1:]):
+            hits = sorted(statement_grid._marks(box, marks), key=lambda mark: mark[1])
+            if (value != " ".join(s for s, *_ in hits)
+                    or value and not _FIGURE.fullmatch(value)
+                    or any(abs(v-y) > .5*height for _, _, v, _ in hits)):
+                return False
+        return True
+
+    def item(i):
+        if i < len(rows):
+            parts = statement_grid._marks(boxes[i][0], marks)
+            if len(parts) == 1 and parts[0][0] == rows[i][0]:
+                return parts[0]
+
+    candidate = None
+    for i in range(year, len(rows)-1):
+        row, box = rows[i], boxes[i][0]
+        if not box or not row[0][:1].isupper():
+            continue
+        parts = statement_grid._marks(box, marks)
+        if not 1 <= len(parts) <= 2 or " ".join(s for s, *_ in parts) != row[0]:
+            continue
+        title, _, y, a = parts[0]
+        left, top, right, bottom = box
+        if (right >= image.width or a[2]+height > right or title.endswith(("-", ",", "/"))
+                or any(c and c[0] < right for c in boxes[i][1:])):
+            continue
+        # A heading may be above the first item, or below the preceding
+        # row's values. A detached unit belongs to neither amount line.
+        merged = len(parts) == 2
+        if not any(row[1:]) and not (merged and title.isupper() and statement_grid._schedule_unit(parts[1][0])):
+            continue
+        j = i if merged and any(row[1:]) else i+1
+        first = parts[1] if j == i else item(j)
+        peer = item(j+1)
+        if (not first or not peer or not first[0][:1].isupper() or not peer[0][:1].isupper()
+                or first[3][0]-a[0] < .5*height or abs(first[3][0]-peer[3][0]) > .25*height
+                or not aligned(j, first[2]) or not aligned(j+1, peer[2])):
+            continue
+        if merged:
+            second = parts[1]
+            phrases = _title_groups([[p[:3]] for p in parts])
+            # If the two labels wouldn't fit on one line, a normal wrap
+            # is plausible unless punctuation separates them.
+            if j == i and not title.endswith(":") and a[2]+second[3][2]-second[3][0] > right:
+                continue
+            if (a[3] > second[3][1] or not phrases or len(phrases) != 2
+                    or statement_grid._continuation(title, second[0], True)):
+                continue
+            cut = (a[3] + second[3][1])//2
+            label, text, area = [left, top, right, cut], second[0], [left, cut, right, bottom]
+            above = []
+        else:
+            if not (title.endswith(":") or title.isupper()):
+                continue
+            above = [m for b in boxes[i][1:] for m in statement_grid._marks(b, marks)]
+            if (not above or [m[0] for m in above] != [s for s in row[1:] if s]
+                    or y-max(m[2] for m in above) <= .5*height):
+                continue
+            if i != year and not all(s.startswith("(") and s.endswith(")") and any(c.isalpha() for c in s)
+                                     for s, *_ in above):
+                continue
+            if any(m[3][3] >= y for m in above):
+                continue
+            label, text, area = box, "", None
+        start, stop = max(a[1], top), min(a[3], bottom)
+        if (candidate or stop-start < .5*height or not _clear_section(image, right, start, stop, height, above)
+                or fast_layout.solid_bar(image)):
+            return
+        cells, areas = rows[:], boxes[:]
+        cells[i] = [text, *row[1:]]
+        areas[i] = [area, *boxes[i][1:]]
+        insert = i if merged else i+1
+        cells.insert(insert, [title]+[""]*(len(row)-1))
+        areas.insert(insert, [label]+[None]*(len(row)-1))
+        candidate = cells, areas
+    if candidate:
+        return statement_grid.reviewed_grid(image, request, table, *candidate)
+
+
 def leading_rows(image, request, tables):
     """Restore captions around intact, independently located year columns."""
     if len(tables) != 1 or request.get("factor", 1) != 1:
@@ -832,6 +943,9 @@ def leading_rows(image, request, tables):
         return
     index = next((i for i, row in enumerate(old[:6])
                   if all(statement_grid._YEAR.fullmatch(s) for s in row[1:])), None)
+    if index is None:  # Annual columns can be followed by e.g. a change column.
+        index = next((i for i, row in enumerate(old[:6])
+                      if all(statement_grid._YEAR.fullmatch(s) for s in row[1:3])), None)
     if index is None or not all(bounds[index][1:]):
         return
     years = old[index][1:]
@@ -850,8 +964,11 @@ def leading_rows(image, request, tables):
                    if [s for s, x, y in band[-len(years):]] == years), None)
     if actual is None or actual < index:
         return
-    header = _leading_captions(request, old, bounds, index, bands, actual, height)
+    header = (all(statement_grid._YEAR.fullmatch(s) for s in years)
+              and _leading_captions(request, old, bounds, index, bands, actual, height))
     if not header:
+        if actual == index:
+            return _reconcile_sections(image, request, table, index, height)
         return
     first, label, titles, edge, scale = header
     if (titles and not 0 < edge <= image.height) or fast_layout.solid_bar(image):

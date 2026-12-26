@@ -2,12 +2,13 @@
 
 ## 3.10.0 candidate
 
-Homebrew remains on [2.6.1](#261). This candidate uses the same local readers and requires no new setup.
+Homebrew remains on [2.6.1](#261). This candidate uses the existing local readers and requires no new setup.
 
-- Reconnect detached headings and combine split dates when the original rows and column positions agree
-- Offer Excel numbers for selected currency and grouping ambiguities while keeping repaired layouts and number conversions subject to review
+- Reconnect detached headings and combine split dates when the original rows and column positions agree. Keep a section title separate from the first indented item when the printed lines support that split
+- Stop a heading repair at a change in currency, units, or scale. Check proposed dollar amounts against printed subtotals even when an extra currency sign interfered with the original reading
+- Offer Excel numbers for selected grouped amounts, annual counts, and price and quantity tables. Keep repaired layouts and proposed conversions subject to review
 - Clear some false warnings caused by table borders when multiple readings confirm the figure
-- Compare [160 new public tables](docs/ACCURACY-3.10.md) against both 2.6.1 and 2.9. The first 3.10 build placed 1,516 of 2,332 numbers correctly, compared with 1,383 in 2.6.1 and 1,517 in 2.9
+- Compare [160 new public tables and a further 80 after revision](docs/ACCURACY-3.10.md). Correct placement improved by 5.70 and 2.00 percentage points respectively over 2.6.1. Neither comparison established a gain over 2.9
 
 ## 2.9.0 candidate
 

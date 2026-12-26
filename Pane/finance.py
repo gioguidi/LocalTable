@@ -173,6 +173,9 @@ def validate_converted(cells, values, percent, numbers, block_heights=None, reda
             or any(type(v) is not bool for row in percent for v in row)):
         raise ValueError("Invalid printed cells or percentage flags")
 
+    # Use the same reviewed spelling to recover precision and units for
+    # arithmetic only. Keep the original text for warnings and evidence.
+    printed = conversion_cells(cells,inferred) if numbers == AUTO and inferred else cells
     reports = []
     for offset,rows,masked in _masked_blocks(cells,block_heights,redacted):
         if offset and (any(v not in ("",None) for v in values[offset-1]) or any(percent[offset-1])):
@@ -194,7 +197,7 @@ def validate_converted(cells, values, percent, numbers, block_heights=None, reda
             if (r,c) in mixed or c in ids or (c and IDS.fullmatch(label(rows[r][0]))):
                 return None
             if (r,c) not in cache:
-                cache[r,c] = _converted_reading(rows[r][c], values[offset+r][c],
+                cache[r,c] = _converted_reading(printed[offset+r][c], values[offset+r][c],
                                                percent[offset+r][c], numbers)
             return cache[r,c]
 

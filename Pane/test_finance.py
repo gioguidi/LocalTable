@@ -444,6 +444,21 @@ class StatementFormatTests(unittest.TestCase):
         return validate_converted(rows,values,[[False]*len(row) for row in rows],AUTO,
                                   inferred=hints(rows,None))[0]
 
+    def test_reviewed_dollar_amount_still_checks_the_actual_gross_profit(self):
+        rows = [["","2025","2024"],["Revenue","$ 900 $","850"],
+                ["Cost of sales","200","200"],["Gross profit","600","650"]]
+        values = [["",2025,2024],["Revenue",900,850],["Cost of sales",200,200],["Gross profit",600,650]]
+        report = self.report(rows,values)
+        self.assertEqual(report["issues"],[[3,1]])
+        self.assertEqual((report["exact"],report["different"]),(1,1))
+        self.assertEqual(report["groupingReview"],[[1,1]])
+        self.assertEqual(rows[1][1],"$ 900 $")
+        rows[3][1], values[3][1] = "700", 700
+        report = self.report(rows,values)
+        self.assertEqual(report["exact"],2)
+        self.assertEqual(report["groupingReview"],[[1,1]])
+        self.assertNotIn("balanced",report)
+
     def test_grouped_draft_is_block_local_and_never_corroboration(self):
         pairs = [["Zone","Fee"],["A","6,325"],["B","5,470"],["C","4,615"],["D","3,710"]]
         stacked = [["Item","Code"],["One","0123"],["",""]] + pairs
@@ -579,6 +594,29 @@ class StatementFormatTests(unittest.TestCase):
         merged = [["","Fees ($)","2025 $000's"]]+[row+["1,200"] for row in body]
         self.assertNotIn("groupingReview",hints(merged,None))
         self.assertEqual(len(hints([["","Fees ($)"]]+body,None)["groupingReview"][0]),4)
+
+    def test_calendar_counts_are_not_measurements_or_identifiers(self):
+        rows = [["Year","Number of visits"],["2022","4,510"],["2023","4,144"],
+                ["2024","5,800"],["2025","7,160"]]
+        self.assertEqual(hints(rows,None)["groupingReview"],{0:[[r,1] for r in range(1,5)]})
+        for heading in ("Number of hours","Number of tons","Number of visits per day",
+                        "Number of visits (%)","Number of IDs","Count of visits in thousands"):
+            self.assertNotIn("groupingReview",hints([["Year",heading]]+rows[1:],None),heading)
+        self.assertNotIn("groupingReview",hints([rows[0],["Unknown","3,810"]]+rows[2:],None))
+
+    def test_grouped_price_schedules_require_complete_independent_support(self):
+        rows = [["Price","Quantity requested","Quantity available"],["$1.25","7,700","1,200"],
+                ["$1.50","7,100","2,300"],["$1.75","5,400","4,200"],
+                ["$2.00","4,100","6,500"],["$2.25","3,800","8,600"]]
+        points = [[r,c] for r in range(1,6) for c in (1,2)]
+        self.assertEqual(hints(rows,None)["groupingReview"],{0:points})
+        self.assertEqual(hints([["Price","Qd","Qs"]]+rows[1:],None)["groupingReview"],{0:points})
+        for r,c,value in [(0,1,"Quantity kg"),(0,1,"Quantity ID"),(0,2,"Quantity per unit"),
+                          (0,2,"Quantity (%)"),(2,0,"$1.25"),(2,0,"€1,50"),(1,0,"1.25"),
+                          (2,1,""),(2,1,"07,100"),(2,1,"7.100"),(2,1,"7,120"),(2,1,"(7,100)")]:
+            changed = [row[:] for row in rows]
+            changed[r][c] = value
+            self.assertNotIn("groupingReview",hints(changed,None),value)
 
     def test_count_proposals_are_local_to_explicit_quantity_columns(self):
         rows = [["Item","Quantity","Cost"],["Alpha","3,420","$2.65"],["Beta","7,110","2.85"],

@@ -11,6 +11,7 @@ import sys
 import time
 
 import fast_layout
+from finance_amounts import SIGNS, _SCALE, _units
 import statement_grid
 import third_integrity
 import third_reader
@@ -880,7 +881,13 @@ def _fold_labels(image, request, cells, boxes, height, index):
         return grid, bounds
 
 
-_NEW_SCALE = re.compile(r"\b(?:thousands|millions|billions|years|months)\b", re.I)
+_NEW_UNIT = re.compile(r"%|\b(?:years?|months?|percent(?:ages?)?|per cent|euros?|dollars?|pounds?|yen)\b", re.I)
+
+
+def _changes_units(label):
+    """Treat a new unit heading between fragments as a possible table boundary."""
+    text = label.translate(SIGNS)
+    return bool(_SCALE.search(text) or _NEW_UNIT.search(text) or _units(text))
 
 
 def _continuous_statement(image, tables, body, matches, height, detached):
@@ -893,7 +900,7 @@ def _continuous_statement(image, tables, body, matches, height, detached):
         # A new scale, a different year run or a switch to ratios may
         # introduce a distinct schedule even with identical column edges.
         if not values and (not row[0].endswith(":")
-                           or any(c.isdigit() for c in row[0]) or _NEW_SCALE.search(row[0])):
+                           or any(c.isdigit() for c in row[0]) or _changes_units(row[0])):
             return False
         if (any("%" in v for v in values) or all(_YEAR.fullmatch(v) for v in row[1:])
                 or sum(_intact_figures(row).values()) != len(values)):
@@ -979,7 +986,7 @@ def _detached_header(rows, cells, boxes, anchors, bands, cut, matches):
                     return
         elif len(rows[i]) == 1:
             if (not row[0] or rows[i][0][1] >= centers[0] - pitch/2 or any(c.isdigit() for c in row[0])
-                    or (i > index and _NEW_SCALE.search(row[0]))):
+                    or (i > index and _changes_units(row[0]))):
                 return
         elif (i > index or len(rows[i]) != count or row[0]
               or any(not statement_grid.MONTH_DAY.fullmatch(s) or abs(x-c) > .2*pitch

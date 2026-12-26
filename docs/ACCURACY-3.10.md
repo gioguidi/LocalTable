@@ -1,6 +1,8 @@
 # LocalTable 3.10 evaluation
 
-**Keep 2.6.1 as the supported release.** On 160 new tables, the first 3.10 build placed 133 more numbers correctly than 2.6.1 and one fewer than 2.9. It fell short of the eight percentage points required over the release and showed no clear advantage over the previous candidate. An unmarked number still needs checking, especially when a heading spans several rows.
+**Keep 2.6.1 as the supported release.** The 3.10 candidate did not establish an improvement over 2.9. It gained 5.70 percentage points over 2.6.1 on 160 new tables. After revision it gained 2.00 points over 2.6.1 on [80 additional tables](#second-comparison). Neither reached the minimum of eight points. The review burden also increased on the second sample.
+
+The [first build](https://github.com/gioguidi/LocalTable/tree/8c196f0e6d440d845d3a271c7ff29cb1c9998549) and the revision used different evaluation samples. Compare readers within each sample. Repeats measure stability and add no new tables. The [displacement analysis](#where-the-missing-figures-went) describes what went wrong when the digits were present.
 
 ## First comparison
 
@@ -53,7 +55,7 @@ On the [reverse-order repeat](ACCURACY-3.10-repeat.csv), 3.10 placed 1,509 numbe
 
 Exactly four table and reader combinations changed counts between passes. In each, one pass used fallback recognition. On 3.10, the teaching example recovered three numbers while `633228-funds` lost ten. On 2.9, `637478-income` lost ten, and on 2.6.1, `635816-funds` gained three. Both runs left 129 wrong numbers without cell warnings on 3.10. The insertion counts were unchanged.
 
-## What changed in 3.10
+## Changes in the first build
 
 - Keep the right year above each column when two sets of figures share the same years. Check the original table and positioned words before restoring a title or a line of units
 - Reconnect a heading that the reader separated from a block of amounts. Require aligned years, matching printed rows, a small gap, and consistent column positions
@@ -63,7 +65,7 @@ Exactly four table and reader combinations changed counts between passes. In eac
 
 Repaired tables and proposed number conversions still require confirmation. The reader uses the existing local models with no new setup or online inference.
 
-## How we tested
+## How we tested the first build
 
 We compared [2.6.1](https://github.com/gioguidi/LocalTable/tree/v2.6.1), [2.9](https://github.com/gioguidi/LocalTable/tree/f35d2fbff8a5ed631b752214b8c2bd01c1e1bcdf), and the frozen 3.10 build. Each reader used the same local model files, including the optional reader. The earlier runtimes matched the checksums from the [2.9 comparison](ACCURACY-2.9.md). We set the minimum release gain at eight percentage points over 2.6.1, with further gains over 2.9, improvement across sources, fewer unmarked errors, and no new erroneous automatic writes. The longer-term targets are 90% correct placement, 95% recovery anywhere, 96% correct dimensions, 80% of tables with all numbers and dimensions correct, at most 8% of correct numbers flagged, and at most five unmarked mistakes per 1,000 figures.
 
@@ -77,7 +79,7 @@ We reserved [160 fresh public tables](../Tests/PublicFilings/README.md#collectio
 
 **Reproduction.** Rebuild the [four groups](../Tests/PublicFilings/README.md#collection-32) from the pinned sources and verify the hashes. See the [paired comparison](../Tests/PublicFilings/compare.py) and [unmarked output check](../Tests/PublicFilings/readiness.py). The [primary scores](ACCURACY-3.10.csv) contain one row per table and build. Filter to a single build, then divide the sum of `placed` by the sum of `amounts`. For review burden divide `markedCorrect` by `placed`. The two fields `unmarkedWrong` and `unmarkedExtra` distinguish misplaced or incorrect numbers from additional numbers. The `cluster` column groups related pages. Keep these cases for regression tests and reserve new sources for future comparisons.
 
-## Development and safety checks
+## Development and safety checks for the first build
 
 These older inputs were deliberately selected because they illustrated known problems or prior simulated insertions. Their gains cannot predict the improvement on new documents.
 
@@ -95,3 +97,81 @@ The targeted repairs added 243 correct numbers with no lost positions, including
 The two versions produced the same output on the 60 shared automatic writes. Those writes contained no incorrect numeric values. Both substituted `x` for `×` in one label. For `textbook26-044`, the first 3.10 scan added four warnings and blocked an insertion. Replaying both archived readings through both versions reproduced the decision for each reading. In a separate retry both readers returned ten correct numbers and allowed the write. We kept the original results.
 
 Both the standard and offline packages passed the same 889 Python, 177 JavaScript, and 18 Swift tests. A disposable workbook in Excel 16.118.1 verified numeric types, visible formatting, literal text, overwrite prevention, Undo, and protection for edited cells. This checks the write path with known inputs. It does not drive the ribbon or certify the registered Office.js transport.
+
+## Second comparison
+
+We kept the first comparison above and reserved [80 more public tables](../Tests/PublicFilings/README.md#collection-33) for one revision. That revision used only older examples for development. It keeps the following checks on the Mac.
+
+- If a section label and its first amount share a row, check that two indented items align with the printed amounts and that the heading has no amount alongside it. Leave competing interpretations alone
+- Decline to join separated headings across a change in currency, units, or scale
+- Propose numeric values for some columns of annual counts, quantities at different dollar prices, and amounts under separate financial headings. Each proposal still requires confirmation
+- Check proposed numbers against subtotals using the original printed precision. Previously, a second dollar sign could hide a mismatch. For example, when a repaired amount is $900 and costs are $200, the preview now warns if the statement reports a gross profit of $600
+
+The same model files, mode, scoring scripts, and reader rotation apply. None of the 80 new images matched the previous 4,410 hashes. There are 55 document or photo groups. The 32 scans come from 16 further annual reports in the same archive. The other excerpts cover 16 digital reports, 12 table photographs, four receipts, and 16 teaching examples from seven PDFs. Only 11 targets in the photographs are percentages, and only one teaching example contains negatives. Repeated layouts and related scenarios limit the reach of this comparison. Keep the two samples separate.
+
+### Results on the additional 80 tables
+
+**The revision tied 2.9 on every table for correct positions.** The paired difference from 2.6.1 was +2.00 percentage points (95% interval −2.16 to +7.17). Removing the largest positive source reduced it to +0.20 points. [Per-table scores](ACCURACY-3.10-replication.csv) include both comparison versions.
+
+| First pass | 2.6.1 | 2.9 | Revised 3.10 |
+| --- | ---: | ---: | ---: |
+| Correct cell, out of 1,001 | 579 (57.8%) | 599 (59.8%) | 599 (59.8%) |
+| Number recovered somewhere in the body | 805 (80.4%) | 817 (81.6%) | 817 (81.6%) |
+| Negative amounts in the right cell, out of 57 | 26 | 31 | 31 |
+| Wrong number at a target | 144 | 133 | 133 |
+| Of those, no cell warning | 98 | 95 | 95 |
+| Text at target | 79 | 76 | 76 |
+| Missing target | 199 | 193 | 193 |
+| Additional numbers outside targets | 86 | 89 | 89 |
+| Of those, no cell warning | 66 | 69 | 69 |
+| Correct share of unmarked numbers including extras | 72.3% | 72.2% | 72.2% |
+| Correct numbers with a cell warning | 151 (26.1%) | 174 (29.0%) | 174 (29.0%) |
+| Tables with correct dimensions | 50 | 50 | 50 |
+| Tables with correct dimensions and every amount in place | 33 | 34 | 34 |
+| Tables passing the full check including text | 11 | 12 | 12 |
+| Simulated automatic insertions | 1 | 1 | 1 |
+| Of those, failed the full check | 0 | 0 | 0 |
+| Median recognition time | 1.57 s | 1.58 s | 1.60 s |
+| 95th percentile | 2.89 s | 2.85 s | 2.91 s |
+| Longest recognition time | 3.60 s | 3.29 s | 3.45 s |
+
+| Source | 2.6.1 | 2.9 | Revised 3.10 |
+| --- | ---: | ---: | ---: |
+| Digital reports | 168/206 | 186/206 | 186/206 |
+| Scans of printed reports | 155/434 | 153/434 | 153/434 |
+| Table photographs | 46/97 | 46/97 | 46/97 |
+| Receipts | 0/23 | 4/23 | 4/23 |
+| Teaching examples | 210/241 | 210/241 | 210/241 |
+
+The revised reader gained 33 correct positions over 2.6.1 and lost 13. Only four images changed their correct counts. One digital report accounted for 18 of the 20 net gains. One paper scan, `636957-income`, lost 13 correct positions and gained two. It accounted for ten of the 11 newly unmarked wrong figures. Correct numbers acquired ten new warnings at unchanged positions. The only simulated automatic write, `textbook33-012`, passed the full check. There were no failed reads or fallbacks in this pass.
+
+Across the 30 tables with incorrect dimensions, only 32 of 385 numbers were in place. These tables accounted for 92 of the 95 unmarked mistakes at expected positions. Counting unmarked extra numbers as well left both the release and the revision with 164 unmarked errors. The review burden increased and the candidate did not meet the release criteria.
+
+### Second stability check
+
+On the [reverse-order repeat](ACCURACY-3.10-replication-repeat.csv), 3.10 and 2.9 each retained 599 correct positions. The release improved to 590 after gaining 11 positions on `639937-assets`. The gain over 2.6.1 narrowed to 0.90 percentage points (95% interval −3.91 to +6.33). The revised reader marked one additional incorrect number on `637288-income`, leaving 94 unmarked at expected positions. Its median, 95th percentile, and maximum rose to 2.04, 3.90, and 7.67 seconds. There were no failed reads, fallbacks, or new automatic writes.
+
+### Revised development checks
+
+The revised build retained the results on the 30 targeted layouts and six border cases. Across the 63 earlier automatic insertion cases, the revision made exactly the same 61 simulated writes as 2.9, with identical values and formats, including the existing label difference.
+
+We separately selected 13 older tables that illustrated the additional changes. On seven scans the revised reader placed 91 of 92 amounts, up from four in the first 3.10 build. On six teaching examples it placed 107 of 119, up from 39. In total it gained 155 positions, lost none, and introduced no new wrong numbers. Cell warnings remained on 45 of the gains, and one previously correct figure acquired a warning. None of these 13 tables qualified for automatic insertion in either build. This targeted test is useful for detecting regressions. It cannot establish how often these layouts occur.
+
+The standard and offline builds each passed 925 Python tests, 177 JavaScript tests, and 18 Swift tests. The Python count includes four tests of the displacement diagnostic added after scoring. It runs separately from recognition and leaves the scores unchanged.
+
+## Where the missing figures went
+
+After scoring, we used a separate [diagnostic](../Tests/PublicFilings/offsets.py) to locate numbers that appeared elsewhere. It compares signed Excel numbers and percentage scale within each table body. When an amount occurs more than once in either grid, the diagnostic counts the remaining matches as ambiguous. A missing value may still be visible as text. This analysis uses the answer key and cannot be used to move values in a real import.
+
+| Printed targets, first pass | First 3.10 on 160 tables | Revised 3.10 on 80 tables |
+| --- | ---: | ---: |
+| Correct | 1,516 | 599 |
+| Missing as a matching Excel number | 488 | 184 |
+| Same column, one row away | 157 | 89 |
+| Same column, two or more rows away | 71 | 75 |
+| Same row, wrong column | 41 | 14 |
+| Both row and column differ | 43 | 34 |
+| Repeated value, displacement unclear | 16 | 6 |
+| Total | 2,332 | 1,001 |
+
+The largest identifiable placement problem in both samples was a vertical shift. In particular, paper scans accounted for 151 of the 164 same-column displacements on the second sample. Future work should test whether an independent count of printed lines can distinguish section titles and wrapped labels from rows of amounts. A coincidental numeric match can also look like a shift. These counts do not estimate a possible gain.

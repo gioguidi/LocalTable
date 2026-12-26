@@ -13,6 +13,19 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Collection 33
+
+The [second 3.10 comparison](../../docs/ACCURACY-3.10.md#second-comparison) reserves another 80 public tables. The readers use the same local models, scoring, and rotation as [collection 32](#collection-32). Each source group has a separate input lock. No image hash matched the previous 4,410. These sources share archives and document styles with earlier tests.
+
+| Group | Tables | Amounts | Reconstruction |
+| --- | ---: | ---: | --- |
+| `financial-test` | 16 | 206 | [Digital annual reports](filings33/README.md) |
+| `scans-test` | 32 | 434 | [Scans of printed annual reports](scans33/README.md) |
+| `photos-test` | 16 | 120 | [12 table photos and four receipts](photos33/README.md) |
+| `textbook-test` | 16 | 241 | [Textbooks and other teaching material](textbooks33/README.md) |
+
+Keep the two comparisons separate. The second uses a revised reader. Rerunning these images measures stability. Use new documents for future accuracy claims.
+
 ## Collection 32
 
 The [3.10 comparison](../../docs/ACCURACY-3.10.md) uses 160 new images. Compare the candidate separately with [2.6.1](https://github.com/gioguidi/LocalTable/tree/v2.6.1) and [2.9](https://github.com/gioguidi/LocalTable/tree/f35d2fbff8a5ed631b752214b8c2bd01c1e1bcdf). The 4,250 prior inputs are development data.

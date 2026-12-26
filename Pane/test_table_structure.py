@@ -724,8 +724,10 @@ class AnnualRepairTests(unittest.TestCase):
                       layoutWarning=True, recovered=True, estimated=True)
                  for part in (slice(2), slice(3, None))]
         self.assertIsNotNone(layout.financial_grid(image, req, parts))
-        parts[1]["cells"][0][0] = req["lines"][4][0] = "In millions"
-        self.assertIsNone(layout.financial_grid(image, req, parts))
+        for unit in ("In millions", "In euros", "USD", "EUR:", "＄", "%", "Percentages", "In mn"):
+            with self.subTest(unit=unit):
+                parts[1]["cells"][0][0] = req["lines"][4][0] = unit
+                self.assertIsNone(layout.financial_grid(image, req, parts))
 
     def test_reject_ambiguous_or_misaligned_detached_headers(self):
         for issue in ("gap", "year", "mask", "native", "heading", "shift", "sign"):

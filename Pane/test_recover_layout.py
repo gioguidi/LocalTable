@@ -196,6 +196,86 @@ class PrintedHeadingTests(unittest.TestCase):
         self.assertIsNone(self.project())
 
 
+class AnnualSectionTests(unittest.TestCase):
+    def setUp(self):
+        self.image = Image.new("L", (400, 154), 255)
+        self.rows = [["", "2021", "2020"], ["Costs Freight", "(12)", "23"],
+                     ["Supplies", "24", "31"], ["Rent", "27", "15"], ["Insurance", "17", "12"]]
+        self.boxes = [[[l, t, r, b] for l, r in ((0, 200), (200, 300), (300, 400))]
+                      for t, b in ((0, 22), (22, 66), (66, 88), (88, 110), (110, 132))]
+        self.lines = [["2021", 250, 11], ["2020", 350, 11], ["Costs", 45, 33], ["Freight", 78, 55]]
+        for i, row in enumerate(self.rows[1:], 1):
+            y = 33+22*i
+            if i > 1:
+                self.lines.append([row[0], 78, y])
+            self.lines.extend([[row[1], 250, y], [row[2], 350, y]])
+
+    def project(self):
+        table = {"cells": self.rows, "boxes": self.boxes}
+        rects = [[x-18, y-7, x+18, y+7] for s, x, y in self.lines]
+        request = {"lines": self.lines, "lineRects": rects, "tables": [table]}
+        return leading_rows(self.image, request, [table])
+
+    def test_require_two_aligned_siblings_and_preserve_signed_values(self):
+        result = self.project()
+        self.assertEqual(result["cells"][1:3], [["Costs", "", ""], ["Freight", "(12)", "23"]])
+        self.assertEqual(result["boxes"][2][1:], self.boxes[1][1:])
+        self.assertEqual(result["boxes"][3:], self.boxes[2:])
+        self.assertTrue(result["layoutWarning"])
+        self.assertEqual(self.rows[1][0], "Costs Freight")
+        self.lines[6][1] = 45
+        self.assertIsNone(self.project())
+
+    def test_reject_staggered_amounts_changed_sign_and_hanging_wrap(self):
+        self.lines[4][2] = 33
+        self.assertIsNone(self.project())
+        self.lines[4][2] = 55
+        self.lines[4][0] = "12"
+        self.assertIsNone(self.project())
+        self.lines[4][0] = "(12)"
+        self.lines[2][0] = "Amount allocated to the"
+        self.rows[1][0] = "Amount allocated to the Freight"
+        self.assertIsNone(self.project())
+
+    def test_detach_section_below_years_only_with_independent_baselines(self):
+        self.rows[0][0] = self.lines[2][0] = "Costs:"
+        self.rows[1][0] = "Freight"
+        for upper, lower in zip(self.boxes[0], self.boxes[1]):
+            upper[3] = lower[1] = 44
+        self.assertEqual(self.project()["cells"][:2], [["", "2021", "2020"], ["Costs:", "", ""]])
+        self.lines[2][2] = 12
+        self.assertIsNone(self.project())
+
+    def test_overlapping_qualifier_does_not_hide_dash_in_another_column(self):
+        self.rows[1][0] = "Freight"
+        self.lines[2][0] = "Costs:"
+        self.lines.append(["(Note 1)", 350, 24])
+        for box in self.boxes[1]:
+            box[1] = 44
+        self.rows.insert(1, ["Costs:", "", "(Note 1)"])
+        self.boxes.insert(1, [[0, 22, 200, 44], [200, 22, 300, 44], [300, 22, 400, 44]])
+        self.assertEqual(self.project()["cells"][1:3], [["", "", "(Note 1)"], ["Costs:", "", ""]])
+        self.image.paste(0, (240, 27, 249, 29))
+        self.assertIsNone(self.project())
+
+    def test_unit_needs_its_own_printed_line(self):
+        self.lines[2][0], self.lines[3][0] = "COSTS", "(in millions)"
+        self.rows[1] = ["COSTS (in millions)", "", ""]
+        del self.lines[4:6]
+        self.assertEqual(self.project()["cells"][1:3], [["COSTS", "", ""], ["(in millions)", "", ""]])
+        self.lines[3][2] = 35
+        self.assertIsNone(self.project())
+
+    def test_keep_vertical_rule_but_reject_unread_dash_or_redaction(self):
+        self.image.paste(0, (300, 0, 301, 140))
+        self.assertTrue(self.project()["layoutWarning"])
+        self.image.paste(0, (240, 33, 248, 35))
+        self.assertIsNone(self.project())
+        self.image.paste(255, (240, 33, 248, 35))
+        self.image.paste(0, (320, 90, 365, 102))
+        self.assertIsNone(self.project())
+
+
 class ClippedMarginTests(unittest.TestCase):
     def setUp(self):
         self.image = Image.new("L", (200, 66), 240)

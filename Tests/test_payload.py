@@ -119,6 +119,19 @@ class PayloadTests(unittest.TestCase):
             self.assertFalse(any(report.get("groupingReview") for report in forced["reports"]))
         self.assertEqual(payload([["3. 10"]],groupingReview={"0":[[0,0]]})["values"],[["3. 10"]])
 
+    def test_grouped_financial_headings_only_suggest_their_own_columns(self):
+        rows = [["Region","Earnings","Income ($)","Other"],["South","3,800","4,150","3,510"],
+                ["West","4,350","5,120","6,171"],["North","9,275","8,750","7,250"]]
+        data = payload(rows)
+        self.assertEqual(data["reports"][0]["groupingReview"],[[r,c] for r in range(1,4) for c in (1,2)])
+        self.assertEqual(data["values"][1],["South",3800,4150,"3,510"])
+        self.assertEqual(payload(rows,"text")["values"],rows)
+        self.assertEqual(payload(rows,"italian")["values"][1][1:], [3.8,4.15,3.51])
+        self.assertNotIn("groupingReview",payload([row+[""] for row in rows],redacted=[["1:4"]])["reports"][0])
+        for title in ("Income","Income (€)","Income per share ($)","Earnings growth ($)"):
+            other = [["Region","Earnings",title,"Other"]]+rows[1:]
+            self.assertNotIn("groupingReview",payload(other)["reports"][0],title)
+
     def test_priced_sales_quantities_and_related_hours_stay_review_only(self):
         rows = [["Metric","Copper","Steel"],["Sales quantity","4,000","7,100"],
                 ["Sales price","$13.50","$18.75"],["Machine-hours (total)","8,250","9,650"],
