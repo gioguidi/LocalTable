@@ -48,6 +48,14 @@ Over half the gain came from receipts, where placement remained low at 22.8%. Ex
 - The candidate introduced four newly unmarked wrong positions in the first run. Two of these recurred on the repeat. A lower total error count can hide local regressions
 - Both versions attempted the same two incomplete textbook imports on both runs. One lost the heading. The other also added an empty first column. The amounts remained in sequence but appeared at the wrong coordinates. **Leave Auto-insert off** when a missing header could affect downstream work
 
+### Separate safety follow-up
+
+The comparison above uses [the frozen candidate](https://github.com/gioguidi/LocalTable/commit/18f746096da46dcc615177e2676359c050465f94). The next change asks for review when a native table has an entirely blank first column or when Vision places letters or digits outside the detected table. It leaves the preview editable. It cannot catch a heading that Vision never detects.
+
+We reran all 56 distinct images that triggered a simulated automatic write in either the 123-case regression check or the 650-image comparison. On both reruns, the safeguard stopped the two shifted textbook imports and retained all 53 previously exact writes. One earlier label error remained (a multiplication sign read as a lowercase x). The simulator wrote all 29 numbers in that table correctly.
+
+This is a regression check on known failures. It does not show how often the safeguard will pause correct imports on new tables. The safeguard needs an independent test before release.
+
 ## How to interpret the experiment
 
 We locked both readers, the scoring code, and all 650 [input images](../Tests/PublicFilings/README.md#collection-28) before starting. During the digital-report run, an independent subtotal check caught one paper-scan transcription error. We corrected `64 610` to `64 510` in the reference for `635828-expenditures` before either reader processed any paper scan. Reversing this one change reproduced the original reference checksum. Both readers used the same corrected reference. The comparison uses the [2.6.1 release](https://github.com/gioguidi/LocalTable/tree/v2.6.1) and the research code on the same Mac (M1 Pro, macOS 27.3.1). Both have the same optional readers, the same eight-second production deadline, and the same [scoring rules](../Tests/PublicFilings/independent.py). Each sees only the PNG. The reference transcription, document text, and original PDF stay outside the reader. The Excel host is simulated. The test measures what the add-in would write in **Automatic** mode.

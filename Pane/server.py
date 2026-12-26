@@ -130,13 +130,33 @@ def _run_secondary(command, raw, environment, deadline):
         return output
 
 
+def _unplaced_content(table, lines):
+    """Ask before writing if a native table omits print or has an empty left edge."""
+    rows = table.get("cells", [])
+    if rows and all(row and not row[0].strip() for row in rows):
+        return True
+    boxes = [b for row in table.get("boxes") or [] for b in row if b]
+    if not boxes or not lines:
+        return False
+    left = min(b[0] for b in boxes)
+    top = min(b[1] for b in boxes)
+    right = max(b[2] for b in boxes)
+    bottom = max(b[3] for b in boxes)
+    return any(not (left <= x < right and top <= y < bottom)
+               and any(c.isalnum() for c in text) for text, x, y in lines)
+
+
 def add_second_reading(root, result, raw, deadline=None):
     """Share only the strings and preview with Excel. Never discard the Vision draft."""
     image = result.pop("scanPNG", None)
-    result.pop("lines", None)
+    lines = result.pop("lines", None)
     result.pop("lineRects", None)
     result.pop("factor", None)
     tables = result.get("tables", [])
+    # Cell agreement cannot establish that the whole table was captured.
+    # This applies to one native grid. A replacement has its own layout checks.
+    if len(tables) == 1 and not tables[0].get("estimated") and _unplaced_content(tables[0], lines):
+        tables[0]["layoutWarning"] = True
     for table in tables:
         table.pop("boxes", None)
         table["checkStatus"] = "estimated" if table.get("estimated") else "unavailable"

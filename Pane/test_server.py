@@ -438,6 +438,34 @@ class ReaderTests(unittest.TestCase):
         self.assertNotIn("checks", result["tables"][1])
         return result["tables"][0]
 
+    def test_unplaced_print_blocks_a_fully_checked_table(self):
+        for text, x, y in (("Units", 48, 5), ("5", 48, 70), ("other", 120, 35)):
+            with self.subTest(text=text):
+                cells = [["Parts", "200"], ["Labor", "100"]]
+                boxes = [[[0,20,50,40],[50,20,100,40]], [[0,40,50,60],[50,40,100,60]]]
+                result = {"scanPNG":"pixels", "lines":[[text,x,y]],
+                          "tables":[{"cells":cells, "boxes":boxes}]}
+                checked = json.dumps([{"checks":cells}]).encode()
+                with patch.object(server, "_run_secondary", return_value=checked):
+                    server.add_second_reading(Path("/private/helper"), result, json.dumps(result).encode())
+                table = result["tables"][0]
+                self.assertEqual(table["checkStatus"], "complete")
+                self.assertTrue(table["layoutWarning"])
+                self.assertEqual(table["cells"], cells)
+                self.assertNotIn("lines", result)
+                self.assertNotIn("boxes", table)
+
+    def test_allow_blank_corner_but_review_an_empty_first_column(self):
+        table = {"cells":[["", "Costs"], ["Parts", "20"]], "boxes":[[[0,10,120,90]]]}
+        self.assertFalse(server._unplaced_content(table, [["Costs",80,20], ["—",60,95]]))
+        table["cells"][1][0] = ""
+        self.assertTrue(server._unplaced_content(table, [["Costs",80,20]]))
+
+    def test_multiple_native_grids_do_not_inherit_other_tables_text(self):
+        result = self.sample()
+        result["lines"] = [["header", 2, 75]]
+        self.assertNotIn("layoutWarning", self.run_readers(result, [None, None]))
+
     def test_partial_keeps_empty_and_zero_distinct(self):
         table = self.run_readers(self.sample(), [
             {"checks": [["0", None, ""]], "snippets": {"0:0": "snippet"}}, None])

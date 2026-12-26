@@ -80,7 +80,7 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 
 **Check the headings before inserting.** The released reader placed 82.1% of numbers correctly on digital annual reports, 57.6% on paper scans, and 7.5% on receipts. A missing heading can shift an entire table even when the digits look right. Keep Auto-insert off for financial work.
 
-This research branch reached **70.5%** on the same images. Most of the gain came from receipts. More correct figures required review. The branch is outside the Homebrew release.
+This research branch reached **70.5%** on the same images. Most of the gain came from receipts. More correct figures required review. A [separate safety check](docs/ACCURACY.md#separate-safety-follow-up) paused two known imports with missing headings in the simulator. Both changes remain experimental.
 
 [Results by source and repeatability](docs/ACCURACY.md#breakdown-by-source) · [Earlier 370-image release check](docs/VALIDATION.md)
 
