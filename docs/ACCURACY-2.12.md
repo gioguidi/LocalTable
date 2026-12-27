@@ -1,10 +1,12 @@
 # LocalTable 2.12 evaluation
 
-**Keep 2.6.1 as the supported release.** Compared with 2.11, the candidate placed 100 more figures correctly on the first pass and 85 more on the repeat. Four documents accounted for all 85 gains that held up on both runs. Three Census scans accounted for 69 of the repeatable gains. Unmarked errors barely changed.
+**2.12.0 improves placement over 2.6.1, but still needs review.** On the same public images it placed 190 more numbers correctly on the first pass and 198 more on the repeat. We released the tested reader with manual insertion required for all reconstructed tables. The improvements fell short of the targets for paper scans, complete numeric tables, and unmarked errors. Leave Auto-insert off for financial statements.
+
+Compared with the 2.11 development build, 2.12 placed 100 more figures correctly on the first pass and 85 more on the repeat. Four documents accounted for all 85 gains that held up on both runs. Three Census scans accounted for 69 of the repeatable gains. Unmarked errors barely changed.
 
 [First pass by table](ACCURACY-2.12.csv) · [Reverse-order repeat](ACCURACY-2.12-repeat.csv) · [Public source and reproduction notes](../Tests/PublicFilings/README.md#collection-35) · [Frozen candidate](https://github.com/gioguidi/LocalTable/tree/41155dfaf6c1dc3e7860e99292cb91e3fcebc9e8)
 
-## Decision
+## Release decision and original targets
 
 The comparison used the same 120 public images for each build. Entries below show the first pass followed by the reverse-order repeat. The two runs check reliability on the same inputs. We did not change the reader or the reference answers between passes.
 

@@ -1,5 +1,7 @@
 # LocalTable 2.6.1 validation
 
+For the latest comparison on a different set of public documents, see the [2.12 evaluation](ACCURACY-2.12.md).
+
 **Check the headings and years before trusting the digits.** In the second paired run, both versions put 2,947 of 4,747 numbers in the correct Excel cell. Only 45 of 370 tables matched completely. Keep Auto-insert off for financial statements.
 
 We aimed for a larger 2.7 release. The candidate missed the accuracy goals, and one proposed shortcut hid a wrong amount on a scan. We removed that rule. Version 2.6.1 keeps the column review workflow, stricter checks for conflicting figures, and limited layout and number repairs. The new tests do not establish an overall accuracy gain.

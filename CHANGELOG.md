@@ -1,16 +1,19 @@
 # Release history
 
-## 2.12.0 candidate
+## 2.12.0
 
-Homebrew remains on [2.6.1](#261). The local workflow and model files are unchanged.
+This release brings the layout and number checks developed since 2.6.1 to Homebrew. Recognition stays on your Mac. The installation steps and model files are unchanged.
 
-- Find rows and column boundaries from the image without requiring dates, then compare the proposed layout with the current table before checking individual crops
-- Keep the original warning policy and require review for all reconstructed tables
-- Compare [120 public tables](docs/ACCURACY-2.12.md) twice against 2.6.1 and 2.11. Correct placement improved by 4.64 and 3.94 percentage points over 2.11. Unmarked errors fell by only 1.1% and 2.2%, below the 30% target
+- Detect rows and column boundaries without requiring dates, then compare the proposed layout with the existing table before checking individual crops
+- Restore some detached headings, split dates, and wrapped labels on statements. Offer additional grouped numbers and decimal formats for confirmation
+- Require manual insertion whenever the reader rebuilds a table, even when the readers agree. Auto-insert stays off by default
+- Compare [120 public tables](docs/ACCURACY-2.12.md) twice against 2.6.1 and 2.11. Correct placement improved by 8.82 and 9.19 percentage points over 2.6.1. Paper scans remain difficult, and unmarked errors fell short of the improvement target
+
+The entries below for 2.9 through 2.11 describe development builds. They were never separate Homebrew releases.
 
 ## 2.11.0 candidate
 
-Homebrew remains on [2.6.1](#261). The local models and installation requirements are unchanged.
+The local models and installation requirements are unchanged.
 
 - Compare printed amount lines and label indentation to check for wrapped labels, split captions, and section headings on annual statements
 - Keep the original table when a proposed repair leaves a possible continuation unresolved. Preserve signs, amounts, and their source crops
@@ -19,7 +22,7 @@ Homebrew remains on [2.6.1](#261). The local models and installation requirement
 
 ## 2.10.0 candidate
 
-Homebrew remains on [2.6.1](#261). This candidate uses the existing local readers and requires no new setup.
+This candidate uses the existing local readers and requires no new setup.
 
 - Reconnect detached headings and combine split dates when the original rows and column positions agree. Keep a section title separate from the first indented item when the printed lines support that split
 - Stop a heading repair at a change in currency, units, or scale. Check proposed dollar amounts against printed subtotals even when an extra currency sign interfered with the original reading
@@ -29,7 +32,7 @@ Homebrew remains on [2.6.1](#261). This candidate uses the existing local reader
 
 ## 2.9.0 candidate
 
-This development build keeps recognition on the Mac and uses the existing models. Homebrew remains on [2.6.1](#261).
+This development build keeps recognition on the Mac and uses the existing models.
 
 - Recover missing headings, split joined year columns, and match detached currency symbols to amounts on scanned statements
 - Check borders in photographed tables before removing an empty first row. Keep repaired layouts subject to review

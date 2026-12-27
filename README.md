@@ -74,7 +74,7 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 
 ## Accuracy and speed
 
-**Homebrew installs 2.6.1.** This branch tests 2.12, which looks for rows and gaps between columns in the image before assigning words to cells. It improved placement on some paper scans. The gains were concentrated in four documents, and too many errors still went unmarked to recommend a release.
+**LocalTable 2.12.0** detects rows and the gaps between columns before assigning words to cells. Compared with 2.6.1, it placed 190 more numbers correctly in the first test below. Paper scans remain difficult, especially when titles span several columns. Check the preview even when no cells are highlighted.
 
 We compared 120 new public images, including 60 paper scans. The first pass scored 2,155 printed amounts. A number counted only if Excel received the right value, sign, and scale in the right cell.
 
@@ -90,9 +90,9 @@ We compared 120 new public images, including 60 paper scans. The first pass scor
 
 Reversing the order of the readers on the same images gave 45.2% correct placement for 2.12 and 41.3% for 2.11. Timings exclude Excel insertion. These figures describe this collection of images. Copying a selectable table directly skips OCR.
 
-**Check the first amount after each heading.** If the reader misses a caption, a column of correct numbers can land one row too high. Compare the last amount with its label too. On this branch, rebuilt grids always need manual insertion, even when no individual cells are flagged.
+**Check the first amount after each heading.** If the reader misses a caption, a column of correct numbers can land one row too high. Compare the last amount with its label too. In 2.12, every rebuilt grid requires you to choose **Insert table**, even with Auto-insert enabled.
 
-[Results and limitations](docs/ACCURACY-2.12.md) · [Test sources](Tests/PublicFilings/README.md#collection-35) · [First pass](docs/ACCURACY-2.12.csv) · [Repeat](docs/ACCURACY-2.12-repeat.csv) · [Stable release validation](docs/VALIDATION.md)
+[Results and limitations](docs/ACCURACY-2.12.md) · [Test sources](Tests/PublicFilings/README.md#collection-35) · [First pass](docs/ACCURACY-2.12.csv) · [Repeat](docs/ACCURACY-2.12-repeat.csv) · [Earlier 2.6.1 results](docs/VALIDATION.md)
 
 ## What stays local
 
