@@ -27,7 +27,7 @@ STATE = {"localhost.pem", "localhost.key", "token", "LocalTable.xml", "local.ggu
 MODULES = (
     "server.py", "structured.py", "second_reader.py", "third_reader.py", "third_integrity.py",
     "ocr_crops.py", "ocr_verification.py", "choose_reading.py", "visual_style.py",
-    "fast_layout.py", "recover_layout.py", "statement_grid.py", "table_structure.py", "structure_model.py",
+    "fast_layout.py", "recover_layout.py", "row_alignment.py", "statement_grid.py", "table_structure.py", "structure_model.py",
     "finance.py", "finance_amounts.py", "finance_formats.py", "finance_relations.py",
 )
 SCRIPTS = ("pane.js", "excel.js", "document.js", "policy.js", "validation.js")

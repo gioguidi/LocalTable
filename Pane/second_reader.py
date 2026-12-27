@@ -21,6 +21,7 @@ import tesserocr
 import fast_layout
 import statement_grid
 import table_structure
+import row_alignment
 import recover_layout as geometry
 import finance
 import visual_style
@@ -457,7 +458,7 @@ def check(request):
                        statement_grid.align_rows, compare_grids, geometry.item_columns,
                        statement_grid.restore_rows, table_structure.ruled_photo,
                        table_structure.financial_grid, statement_grid.reconstruct_schedule,
-                       geometry.leading_rows):
+                       geometry.leading_rows, row_alignment.align):
             if time.monotonic() + 1 >= deadline:
                 break
             try:

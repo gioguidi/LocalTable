@@ -20,6 +20,7 @@ SCAN_SETS_30 = ("scans30-test",)
 SCAN_SETS_31 = ("scans31-test",)
 SCAN_SETS_32 = ("scans32-test",)
 SCAN_SETS_33 = ("scans33-test",)
+SCAN_SETS_34 = ("scans34-test",)
 MANIFESTS = {group: HERE.parent / directory / (group + ".json")
              for directory, groups in (("scans22", SCAN_SETS), ("scans23", SCAN_SETS_23))
              for group in groups}
@@ -27,9 +28,12 @@ for directory, groups in (("scans24", SCAN_SETS_24), ("scans25", SCAN_SETS_25),
                           ("scans26", SCAN_SETS_26), ("scans27", SCAN_SETS_27),
                           ("scans28", SCAN_SETS_28), ("scans29", SCAN_SETS_29),
                           ("scans30", SCAN_SETS_30), ("scans31", SCAN_SETS_31),
-                          ("scans32", SCAN_SETS_32), ("scans33", SCAN_SETS_33)):
+                          ("scans32", SCAN_SETS_32), ("scans33", SCAN_SETS_33),
+                          ("scans34", SCAN_SETS_34)):
     MANIFESTS.update({group: HERE.parent / directory / (group.replace(directory, "scans") + ".json")
                       for group in groups})
+MANIFESTS["banks34-test"] = HERE.parent / "banks34" / "banks-test.json"
+MANIFESTS["history34-test"] = HERE.parent / "history34" / "history-test.json"
 sys.path.insert(0, str(HERE.parent / "independent"))
 try:
     from prepare import crop, digest, run

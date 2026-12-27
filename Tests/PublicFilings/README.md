@@ -13,6 +13,23 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Collection 34
+
+The [2.11 evaluation](../../docs/ACCURACY-2.11.md) covers 240 new public excerpts and 4,095 scored amounts. Half the images are scans of printed pages. The [plan](../../docs/PLAN-2.11.md) predates the experiment. Keep these cases separate from the previous 4,490 images and from synthetic unit tests.
+
+| Group | Tables | Amounts | Rebuild instructions |
+| --- | ---: | ---: | --- |
+| `financial-test` | 40 | 691 | [Digital annual reports](filings34/README.md) |
+| `scans-test` | 64 | 862 | [McGill annual report scans](scans34/README.md) |
+| `banks-test` | 28 | 447 | [Federal Reserve reports from FRASER](banks34/README.md) |
+| `history-test` | 28 | 979 | [Historical U.S. Census scans](history34/README.md) |
+| `photos-test` | 40 | 415 | [32 table photos and eight receipts](photos34/README.md) |
+| `textbook-test` | 40 | 701 | [Teaching material](textbooks34/README.md) |
+
+Use the [paired comparison procedure](#version-27) with the same model assets and scoring files. Check each group’s `LOCK.sha256` and individual image hashes before recognition. Start with 2.6.1, [2.10](https://github.com/gioguidi/LocalTable/commit/0768a9eb732de5a8d0343dd1d5ea6950189d0949), then 2.11. Move the first reader to the end for each subsequent group in the order above. Repeat with the order reversed inside each group. Report the runs separately. For paper scans, run the comparison again on `scans-test banks-test history-test` together.
+
+The references preserve printed discrepancies, including two bank totals that disagree with the line items. The scorer excludes some currency formats. See the group notes for coverage and selection limits. Use new documents to evaluate changes informed by this comparison.
+
 ## Collection 33
 
 The [second 2.10 comparison](../../docs/ACCURACY-2.10.md#second-comparison) reserves another 80 public tables. The readers use the same local models, scoring, and rotation as [collection 32](#collection-32). Each source group has a separate input lock. No image hash matched the previous 4,410. These sources share archives and document styles with earlier tests.

@@ -1,6 +1,6 @@
 # Install LocalTable 2.6.1 on Mac
 
-These instructions install the signed **2.6.1** release. The **2.10.0 candidate** uses the same Mac requirements and optional local models. The Homebrew command below continues to install the stable release.
+These instructions install the signed **2.6.1** release. The **2.11.0 candidate** uses the same Mac requirements and optional local models. The Homebrew command below continues to install the stable release.
 
 [Walkthrough](../README.md) · [Homebrew](#homebrew) · [Dependencies](#dependencies) · [Manual install](#build-and-install) · [Optional reader](#optional-third-reader) · [Update](#update) · [Remove](#remove) · [Troubleshooting](#troubleshooting)
 
