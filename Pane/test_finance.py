@@ -10,6 +10,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from finance import (AUTO, IT, US, balance, convention, hints, infer, parse,
                      reconcile, relations, validate_converted)
+from finance_formats import _quantity_heading, _unit_count_heading
 
 
 def fixture(name):
@@ -21,6 +22,21 @@ SUM = ((0, 0, 1), (0, 1, 1), (0, 2, -1))
 
 
 class AmountTests(unittest.TestCase):
+    def test_unit_count_headings(self):
+        for heading in ("1 units", "12,000 units", "1" * 250 + " units"):
+            self.assertTrue(_unit_count_heading(heading), heading)
+        for heading in (" units", "0 units", "01 units", "١ units", "1.5 units",
+                        "1  units", "12 units sold", "1" * 250 + " unitX"):
+            self.assertFalse(_unit_count_heading(heading), heading)
+
+    def test_quantity_headings(self):
+        for heading in ("qd", "qs", "quantity", "total quantity", "quantity requested",
+                        "total quantity supplied", "a" * 246 + " quantity"):
+            self.assertTrue(_quantity_heading(heading), heading)
+        for heading in ("q", "qds", "quantity2", "net total quantity", "quantity per item",
+                        "α quantity", "quantity  supplied", "a" * 246 + " quantitx"):
+            self.assertFalse(_quantity_heading(heading), heading)
+
     def test_section_qualifier_can_be_absent_from_total(self):
         rows = [["Taxes", "2025"], ["Current tax (benefit)", ""],
                 ["Local", "4"], ["Federal", "5"], ["Total current tax", "9"]]

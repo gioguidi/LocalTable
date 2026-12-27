@@ -1125,6 +1125,12 @@ def _whole_amount(value):
     return value is not None and value[1] == UNIT and value[2] in ("","$","USD")
 
 
+def _unit_count_heading(text):
+    count, _, unit = text.partition(" ")
+    return (unit == "units" and bool(count) and count[0] in "123456789"
+            and all(c in "0123456789," for c in count))
+
+
 def _statement_lines(rows, header):
     """Match complete printed subtotals to their own components."""
     result = set()
@@ -1146,7 +1152,7 @@ def _statement_lines(rows, header):
             continue
         for j in range(1,len(first)):
             heading = rows[header][j]
-            if header < r-2 and not re.fullmatch(r"[1-9][0-9,]* units",label(heading)):
+            if header < r-2 and not _unit_count_heading(label(heading)):
                 if _RATE_LABEL.search(heading) or _OTHER_METRIC.search(heading) or _NOT_AMOUNT.search(heading):
                     continue
             raw = [row[j] for row in (first,second,third)]
@@ -1347,6 +1353,16 @@ def _period_groups(rows, header):
     return set()
 
 
+def _quantity_heading(text):
+    """Allow one optional lowercase ASCII word on each side of quantity."""
+    if text in ("qd", "qs", "quantity"):
+        return True
+    words = text.split(" ", 3)
+    positioned = ((len(words) == 2 and "quantity" in words)
+                  or (len(words) == 3 and words[1] == "quantity"))
+    return positioned and all(w.isascii() and w.isalpha() and w.islower() for w in words)
+
+
 def _priced_groups(rows, header):
     """Use an independently printed price or service amount to constrain the item count."""
     heads = [label(s) for s in rows[header]]
@@ -1360,7 +1376,7 @@ def _priced_groups(rows, header):
     if (len(body)>=5 and not _RATE_LABEL.search(heads[0]) and not _OTHER_METRIC.search(heads[0])
             and (heads[0]=="price" or (_MONEY_HEADING.search(heads[0]) and not _NOT_AMOUNT.search(heads[0])))
             and len(set(heads))==len(heads)
-            and all(re.fullmatch(r"(?:[a-z]+ )?quantity(?: [a-z]+)?|q[ds]",s)
+            and all(_quantity_heading(s)
                     and not _NOT_AMOUNT.search(s.replace("quantity",""))
                     and not _OTHER_METRIC.search(s) and not _RATE_LABEL.search(s) for s in heads[1:])):
         prices = [parse(rows[r][0],US) for r in body]

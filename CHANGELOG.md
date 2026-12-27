@@ -7,6 +7,7 @@ This release brings the layout and number checks developed since 2.6.1 to Homebr
 - Detect rows and column boundaries without requiring dates, then compare the proposed layout with the existing table before checking individual crops
 - Restore some detached headings, split dates, and wrapped labels on statements. Offer additional grouped numbers and decimal formats for confirmation
 - Require manual insertion whenever the reader rebuilds a table, even when the readers agree. Auto-insert stays off by default
+- Use literal checks for unit and quantity headings to keep parsing predictable on long or malformed input
 - Compare [120 public tables](docs/ACCURACY-2.12.md) twice against 2.6.1 and 2.11. Correct placement improved by 8.82 and 9.19 percentage points over 2.6.1. Paper scans remain difficult, and unmarked errors fell short of the improvement target
 
 The entries below for 2.9 through 2.11 describe development builds. They were never separate Homebrew releases.
