@@ -19,6 +19,7 @@ sys.path.insert(0, str(VENDOR))
 from PIL import Image, ImageOps
 import tesserocr
 import fast_layout
+import ink_grid
 import statement_grid
 import table_structure
 import row_alignment
@@ -458,7 +459,7 @@ def check(request):
                        statement_grid.align_rows, compare_grids, geometry.item_columns,
                        statement_grid.restore_rows, table_structure.ruled_photo,
                        table_structure.financial_grid, statement_grid.reconstruct_schedule,
-                       geometry.leading_rows, row_alignment.align):
+                       geometry.leading_rows, row_alignment.align, ink_grid.propose):
             if time.monotonic() + 1 >= deadline:
                 break
             try:

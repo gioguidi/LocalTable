@@ -1,0 +1,5 @@
+# Sampling plan for bank collection 35
+
+Select two excerpts on different pages of each of seven previously unused annual reports, with at most one report per district. Start with the six unused report candidates from [collection 34](../banks34/order.txt), followed by six more districts in the [specified order](order.txt). Stop at seven eligible districts. Skip inaccessible PDFs, reports above 32 MiB, reprints or figures repeated from earlier samples, and reports without two suitable tables.
+
+Follow the [earlier selection rules](../banks34/selection.md). Retain complete headers, units, labels, and intervening section rows in continuous, full-width blocks. Prefer three to nine rows of amounts, a statement of condition and earnings or expenses, with independent operating or statistical schedules as alternatives. Require a legible original page raster. Keep printed values even if an arithmetic check disagrees. Use the existing search layer only to locate schedules and check transcriptions against the scan. Use no new OCR, LocalTable outputs, or evaluation results in selection or annotation. Lock the grid and image digests before product evaluation.

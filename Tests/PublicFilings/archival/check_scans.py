@@ -1,4 +1,4 @@
-"""Offline checks for the collection 34 public paper samples."""
+"""Offline checks for the public paper samples."""
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -39,15 +39,21 @@ def check_distinct(test, data, group):
     test.assertEqual(len(pdfs), len(reports))
     test.assertEqual(len(urls), len(reports))
     test.assertEqual(len(images), len(data["tables"]))
-    others = [HERE / "scans.json", HERE / "field.json"]
-    others.extend(path for key, path in MANIFESTS.items() if key != group)
-    for path in others:
+    others = {"scans": HERE / "scans.json", "field": HERE / "field.json", **MANIFESTS}
+    for key, path in others.items():
+        if key == group:
+            continue
+        # The Census and Reserve Bank replications use new reports by the
+        # same institutions. Only these pairs may share an issuer name.
+        same_series = {group, key} in ({"history34-test", "history35-test"},
+                                        {"banks34-test", "banks35-test"})
         old = json.loads(path.read_text())
         test.assertTrue(reports.keys().isdisjoint(old["reports"]), path)
         for report in old["reports"].values():
             test.assertNotIn(report["sha256"], pdfs, path)
             test.assertNotIn(report["url"], urls, path)
-            test.assertNotIn(report.get("issuer", "").casefold(), issuers, path)
+            if not same_series:
+                test.assertNotIn(report.get("issuer", "").casefold(), issuers, path)
         test.assertTrue(images.isdisjoint(image_hashes(old).values()), path)
 
 
@@ -62,11 +68,16 @@ def signature(case):
     return sequence, magnitudes
 
 
-def check_prior_inputs(test, data, cases, prior_root):
-    """Check all archived image manifests and available printed grids through 2.10."""
+def check_prior_inputs(test, data, cases, prior_root, *, collection=34):
+    """Compare with the inputs that preceded this collection, excluding itself."""
+    test.assertIn(collection, (34, 35))
     roots = ["2.2.0/release", *(f"2.{i}.0/datasets" for i in range(3, 8)),
              "accuracy-27/datasets", "accuracy-28/datasets", "accuracy-28/replication",
              "accuracy-29/datasets", "accuracy-210/datasets", "accuracy-210/replication"]
+    expected = (4490, 4490, 3979)
+    if collection == 35:
+        roots.append("accuracy-211/datasets")
+        expected = (4730, 4730, 4219)
     hashes, prior = [], []
     for root in roots:
         pattern = "*/images.json" if root.endswith("/release") else "*-*/images.json"
@@ -76,7 +87,7 @@ def check_prior_inputs(test, data, cases, prior_root):
             if ref.is_file():
                 prior.extend((k, v) for k, v in json.loads(ref.read_bytes()).items()
                              if "headerRows" in v)
-    test.assertEqual((len(hashes), len(set(hashes)), len(prior)), (4490, 4490, 3979))
+    test.assertEqual((len(hashes), len(set(hashes)), len(prior)), expected)
     test.assertTrue(set(hashes).isdisjoint(image_hashes(data).values()))
     sources = {case["source"] for case in cases.values()}
     test.assertTrue(sources.isdisjoint(case["source"] for _, case in prior))

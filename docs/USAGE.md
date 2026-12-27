@@ -22,7 +22,7 @@ While LocalTable reads a table, a moving bar and elapsed time show that the scan
 
 Choose a single empty cell and turn on **Auto-insert** before clicking **From Clipboard**. The option resets when you reopen the pane. It also turns on **Stack all tables**, which you can turn off. Opening the ribbon button never starts a scan.
 
-In the 2.11 candidate, Auto-insert stops when the reader reconstructs the grid. Compare each column with its heading and choose **Insert table** when the preview looks right. The sidebar can require this check even when no individual cells are marked.
+In the 2.12 candidate, Auto-insert stops when the reader reconstructs the grid. Compare each column with its heading and choose **Insert table** when the preview looks right. The sidebar can require this check even when no individual cells are marked.
 
 LocalTable checks the destination again before writing. It stops if the selection changes or the target includes occupied, hidden, filtered-out, merged, or protected cells. An inherited number format that could hide a label or misrepresent an amount also pauses Auto-insert. Choose a visible, empty area with General formatting, or insert manually to reset conflicting formats to General. Undo includes those format changes. On a shared sheet, another edit can still land between Excel’s last check and the write.
 
@@ -59,11 +59,11 @@ A table border can look like a vertical bar beside a number. When the only diffe
 
 If two readers give different plausible numbers (e.g., `14` and `(14)`), the pane suggests a value and waits for you. Unresolved separators, mixed percentage conventions, and unexpected numbers stored as text also pause Auto-insert. For stacked tables, check every flagged table. Choose **Insert anyway** only if you want to keep the flagged values. You can edit the draft without scanning again.
 
-A wrapped date or a caption split across columns can move every amount into the wrong period. On a photo, a clipped border can also look like a blank row. Look for an unexpected gap above the first item, then compare the last row with the original. In 2.11, you insert rebuilt grids manually. Check rebuilt dates, missing rows, and table boundaries. Disputed amounts cannot confirm one another. A spelling change can also pause insertion, even in a short heading or a middle column.
+A wrapped date or a caption split across columns can move every amount into the wrong period. On a photo, a clipped border can also look like a blank row. Look for an unexpected gap above the first item, then compare the last row with the original. On this branch, you insert rebuilt grids manually. Check rebuilt dates, missing rows, and table boundaries. Disputed amounts cannot confirm one another. A spelling change can also pause insertion, even in a short heading or a middle column.
 
 ## Numbers, formatting, and corrections
 
-**In the 2.11 candidate**, LocalTable can join a wrapped label or put a section heading back on its own row. Look at the first amount after each heading. For example, if “Expenses” is above “Freight” in the image, the shipping cost belongs beside “Freight”. Check the last amount in each column too. Repaired grids, reconstructed schedules, and separated receipt quantities require review.
+**In the 2.12 candidate**, the reader can restore a caption above the table or separate amount columns even when there are no year headings. Check the first amount after every heading. If “Expenses” is above “Freight” in the image, the shipping cost belongs beside “Freight”. Check the last amount in each column too. Rebuilt grids still require review.
 
 Confirm the scale and decimal separator before accepting suggestions. A missing quantity stays blank. If the printed subtotal differs from the sum, compare each figure with the source before changing it. The source may contain rounded amounts or an error.
 

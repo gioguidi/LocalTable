@@ -13,6 +13,23 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Collection 35
+
+The [2.12 experiment](../../docs/ACCURACY-2.12.md) uses 120 new images with 2,155 scored numeric positions. The three paper archives contain 60 scans and 1,210 numbers. Selection and transcription use public sources. Synthetic drawings exercise individual code paths separately. No personal screenshots or workbooks are included.
+
+| Group | Tables | Amounts | Rebuild instructions |
+| --- | ---: | ---: | --- |
+| `financial-test` | 20 | 314 | [Digital annual reports](filings35/README.md) |
+| `scans-test` | 32 | 534 | [McGill annual report scans](scans35/README.md) |
+| `banks-test` | 14 | 230 | [Federal Reserve reports from FRASER](banks35/README.md) |
+| `history-test` | 14 | 446 | [Historical U.S. Census scans](history35/README.md) |
+| `photos-test` | 20 | 298 | [16 table photos and four receipts](photos35/README.md) |
+| `textbook-test` | 20 | 333 | [Teaching material](textbooks35/README.md) |
+
+Use the [paired comparison procedure](#version-27) with the same model assets, scoring files, and verified `LOCK.sha256` manifests across readers. Warm up each build on the bundled example. Run the groups in the order listed. Start with [2.6.1](https://github.com/gioguidi/LocalTable/tree/v2.6.1), [2.11 with the manual insertion safeguard](https://github.com/gioguidi/LocalTable/tree/d560f628b81ecac8dfa7e5ea2713cde5e163d628), then 2.12. Move the first reader to the end for each subsequent group. Reverse each group's reader order for the second pass. Keep both runs separate and include failed reads. Use just `scans-test banks-test history-test` for the paper comparison.
+
+Each image is new to this benchmark. Several sources share a publisher or recurring layouts with older cases. The group notes discuss selection limits, formatting outside the scorer's coverage, arithmetic discrepancies, and second readings. Once scored, use this collection for regression testing only.
+
 ## Collection 34
 
 The [2.11 evaluation](../../docs/ACCURACY-2.11.md) covers 240 new public excerpts and 4,095 scored amounts. Half the images are scans of printed pages. The [plan](../../docs/PLAN-2.11.md) predates the experiment. Keep these cases separate from the previous 4,490 images and from synthetic unit tests.
