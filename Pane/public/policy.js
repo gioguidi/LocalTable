@@ -880,9 +880,11 @@ export function assessment(t,beforeConversion=false) {
         return ["review","Check row "+(r+1)+". A table border may have been read as text."];
     }
   }
+  // An agreed grid can lose its layout warning. Keep automatic writes off
+  // for reconstructed images even when all individual readings agree.
+  if (t.recovered) return ["review","Check the reconstructed rows and columns against the picture before inserting."];
   if (conflicts.length) return ["check","Compare the highlighted cells with the source."];
   if (t.reused?.size || t.flags.some(needsReview)) return ["check","Yellow marks cells to check in Excel."];
-  if (t.estimated) return ["check","The table layout was reconstructed."];
   return ["ready","No unresolved conflicts."];
 }
 

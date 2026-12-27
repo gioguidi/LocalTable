@@ -1,5 +1,14 @@
 # Release history
 
+## 2.11.0 candidate
+
+Homebrew remains on [2.6.1](#261). The local models and installation requirements are unchanged.
+
+- Compare printed amount lines and label indentation to check for wrapped labels, split captions, and section headings on annual statements
+- Keep the original table when a proposed repair leaves a possible continuation unresolved. Preserve signs, amounts, and their source crops
+- Require a manual insert for reconstructed tables, including those that pass the existing layout checks
+- Evaluate [240 public tables](docs/ACCURACY-2.11.md) with three readers and a reverse-order repeat. Both 2.10 and 2.11 placed 1,812 of 4,095 amounts correctly on both passes
+
 ## 2.10.0 candidate
 
 Homebrew remains on [2.6.1](#261). This candidate uses the existing local readers and requires no new setup.

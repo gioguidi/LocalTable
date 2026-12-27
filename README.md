@@ -74,22 +74,22 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 
 ## Accuracy and speed
 
-**Homebrew installs 2.6.1. This branch is the 2.10.0 candidate.** On two separate sets of public tables, 2.10 placed more numbers correctly than 2.6.1 and performed about the same as 2.9. Neither comparison reached the eight percentage points required for release.
+**Homebrew installs 2.6.1.** This branch contains the 2.11.0 experiment. It matched 2.10 on 240 new public tables and missed the release targets. Half of the images were scans of printed pages.
 
-| First pass | 2.6.1 | 2.9 | 2.10 |
+| First pass | 2.6.1 | 2.10 | 2.11 |
 | --- | ---: | ---: | ---: |
-| 160 tables · correct number in the right cell | 59.3% | 65.1% | 65.0% |
-| All numbers in place and dimensions correct | 63/160 | 77/160 | 76/160 |
-| Correct numbers flagged for review | 33.6% | 32.3% | 32.1% |
-| 80 additional tables · correct number in the right cell | 57.8% | 59.8% | 59.8% |
-| All numbers in place and dimensions correct | 33/80 | 34/80 | 34/80 |
-| Correct numbers flagged for review | 26.1% | 29.0% | 29.0% |
+| Correct Excel number in the right cell | 39.0% | 44.2% | 44.2% |
+| Digital annual reports | 76.8% | 83.2% | 83.2% |
+| Paper scans | 18.3% | 25.6% | 25.6% |
+| Correct dimensions and all amounts | 67/240 | 77/240 | 77/240 |
+| Correct numbers flagged for review | 31.2% | 31.1% | 31.6% |
+| Median warm recognition time | 1.92 s | 1.91 s | 1.93 s |
 
-We revised 2.10 between comparisons, so compare versions within each group. Median recognition took 1.70 seconds on the first set and 1.60 seconds on the second for 2.10 on a warmed M1 Pro. These times exclude inserting the table into Excel.
+**Check the first amount after each heading.** The 2.11 reader found 2,809 of 4,095 amounts somewhere in the table, but only 1,812 were in the right cell. A missing heading can shift an entire column, including cells without a warning. If the rows drift, crop one table at a time and include the headings. When the source lets you select cells, copying them directly avoids image recognition.
 
-**Check the first and last amounts under each year.** On the second set, 2.10 found 817 of 1,001 amounts somewhere in the table, but only 599 appeared in the right cell. Of the 95 incorrect numbers without a warning at expected positions, 92 were in tables with the wrong dimensions. If a column has shifted, try a tighter crop that includes the headings.
+The 2.11 branch now pauses Auto-insert for reconstructed tables, even when the readers agree. This safeguard was tested separately after the comparison. The timings above exclude Excel insertion.
 
-[Results and limitations](docs/ACCURACY-2.10.md) · [2.11 plan](docs/PLAN-2.11.md) · [First 160 tables](docs/ACCURACY-2.10.csv) · [Additional 80 tables](docs/ACCURACY-2.10-replication.csv) · [Stable release validation](docs/VALIDATION.md)
+[Full results and limitations](docs/ACCURACY-2.11.md) · [Test sources](Tests/PublicFilings/README.md#collection-34) · [First pass](docs/ACCURACY-2.11.csv) · [Repeat](docs/ACCURACY-2.11-repeat.csv) · [Stable release validation](docs/VALIDATION.md)
 
 ## What stays local
 

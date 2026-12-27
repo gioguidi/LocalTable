@@ -793,6 +793,25 @@ test("only visible OCR pairs can trigger a merged column warning",async()=>{
   }
 });
 
+test("a verified reconstruction still needs a manual insert, with no extra cell flags",async()=>{
+  for (const estimated of [true,false]) {
+    const {$,state,writes,toggle,flush}=await pane();
+    const cells=grid().cells;
+    state.scan={tables:[{cells,checks:cells,checkStatus:"complete",estimated,recovered:true,layoutWarning:false}]};
+    toggle("autoInsert");
+    $("paste").onclick();
+    await flush();
+    await flush();
+    assert.equal(writes.length,0);
+    assert.equal($("confidence").dataset.level,"review");
+    assert.match($("notice").textContent,/reconstructed/i);
+    assert.equal($("grid").tBodies[0].rows[1].cells[2].classList.contains("flag"),false);
+    $("insert").onclick();
+    await flush();
+    assert.equal(writes.length,1);
+  }
+});
+
 test("a partially repaired layout requires manual review even when values agree",async()=>{
   const {$,state,writes,toggle,flush}=await pane();
   const cells=grid().cells;
