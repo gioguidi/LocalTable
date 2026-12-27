@@ -74,22 +74,25 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 
 ## Accuracy and speed
 
-**Homebrew installs 2.6.1.** This branch contains the 2.11.0 experiment. It matched 2.10 on 240 new public tables and missed the release targets. Half of the images were scans of printed pages.
+**Homebrew installs 2.6.1.** This branch tests 2.12, which looks for rows and gaps between columns in the image before assigning words to cells. It improved placement on some paper scans. The gains were concentrated in four documents, and too many errors still went unmarked to recommend a release.
 
-| First pass | 2.6.1 | 2.10 | 2.11 |
+We compared 120 new public images, including 60 paper scans. The first pass scored 2,155 printed amounts. A number counted only if Excel received the right value, sign, and scale in the right cell.
+
+| First pass | 2.6.1 | 2.11 | 2.12 |
 | --- | ---: | ---: | ---: |
-| Correct Excel number in the right cell | 39.0% | 44.2% | 44.2% |
-| Digital annual reports | 76.8% | 83.2% | 83.2% |
-| Paper scans | 18.3% | 25.6% | 25.6% |
-| Correct dimensions and all amounts | 67/240 | 77/240 | 77/240 |
-| Correct numbers flagged for review | 31.2% | 31.1% | 31.6% |
-| Median warm recognition time | 1.92 s | 1.91 s | 1.93 s |
+| Correct placement | 36.0% | 40.2% | 44.8% |
+| Digital annual reports | 73.9% | 75.2% | 82.8% |
+| Paper scans | 13.4% | 19.8% | 26.0% |
+| Correct dimensions and all target figures | 30/120 | 35/120 | 39/120 |
+| Correct numbers flagged for review | 39.2% | 38.7% | 39.0% |
+| Unmarked errors per 1,000 targets, including extras | 148 | 129 | 127 |
+| Median warm read on the test Mac | 2.33 s | 2.57 s | 2.46 s |
 
-**Check the first amount after each heading.** The 2.11 reader found 2,809 of 4,095 amounts somewhere in the table, but only 1,812 were in the right cell. A missing heading can shift an entire column, including cells without a warning. If the rows drift, crop one table at a time and include the headings. When the source lets you select cells, copying them directly avoids image recognition.
+Reversing the order of the readers on the same images gave 45.2% correct placement for 2.12 and 41.3% for 2.11. Timings exclude Excel insertion. These figures describe this collection of images. Copying a selectable table directly skips OCR.
 
-The 2.11 branch now pauses Auto-insert for reconstructed tables, even when the readers agree. This safeguard was tested separately after the comparison. The timings above exclude Excel insertion.
+**Check the first amount after each heading.** If the reader misses a caption, a column of correct numbers can land one row too high. Compare the last amount with its label too. On this branch, rebuilt grids always need manual insertion, even when no individual cells are flagged.
 
-[Full results and limitations](docs/ACCURACY-2.11.md) · [Test sources](Tests/PublicFilings/README.md#collection-34) · [First pass](docs/ACCURACY-2.11.csv) · [Repeat](docs/ACCURACY-2.11-repeat.csv) · [Stable release validation](docs/VALIDATION.md)
+[Results and limitations](docs/ACCURACY-2.12.md) · [Test sources](Tests/PublicFilings/README.md#collection-35) · [First pass](docs/ACCURACY-2.12.csv) · [Repeat](docs/ACCURACY-2.12-repeat.csv) · [Stable release validation](docs/VALIDATION.md)
 
 ## What stays local
 

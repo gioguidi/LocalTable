@@ -65,6 +65,8 @@ class PaperScanTests(unittest.TestCase):
 
     def test_distinct_pages_and_scoreable_cells(self):
         pages, counts, stats = set(), Counter(), Counter()
+        # Keep complete groups through their printed subtotal or net result.
+        longer = {"638900-changes": 10, "640091-assets": 13, "637841-income": 11, "639259-income": 10}
         for name, spec in self.data["tables"].items():
             report = name.split("-")[0]
             counts[report] += 1
@@ -76,8 +78,6 @@ class PaperScanTests(unittest.TestCase):
             self.assertLessEqual((left + w) * xppi, width * spec["dpi"])
             self.assertLessEqual((top + h) * yppi, height * spec["dpi"])
             stats.update(evaluate(self.cases[name], {}))
-            # Keep complete groups through their printed subtotal or net result.
-            longer = {"638900-changes": 10, "640091-assets": 13, "637841-income": 11, "639259-income": 10}
             if name in longer:
                 self.assertEqual(len(self.figures(name)), longer[name], name)
             else:
@@ -86,6 +86,9 @@ class PaperScanTests(unittest.TestCase):
         self.assertEqual(len(pages), 32)
         self.assertEqual(sum(len(self.figures(name)) for name in self.cases), 237)
         self.assertEqual((stats["images"], stats["amounts"], stats["negatives"]), (32, 534, 22))
+        dashes = sum(cell in ("-", "—") for case in self.cases.values()
+                     for row in case["cells"][case["headerRows"]:] for cell in row[case["labelColumns"]:])
+        self.assertEqual(dashes, 30)
         negatives = sum(evaluate(case, {})["negatives"] > 0 for case in self.cases.values())
         self.assertEqual(negatives, 6)
         labels = Counter(case["labelColumns"] for case in self.cases.values())
@@ -110,7 +113,7 @@ class PaperScanTests(unittest.TestCase):
         # Numeric rows are zero-based. Each key gives the start, subtotal, and
         # coefficient for the rows in between (+1 for sums, -1 for deductions).
         subtotals = {
-            (0, 2, -1): ("639456-income", "631332-income", "639259-income",),
+            (0, 2, -1): ("639456-income", "631332-income", "639259-income"),
             (0, 2, 1): (
                 "639729-income", "632280-income", "632915-income", "638900-income",
                 "631992-income", "630818-income",
@@ -132,12 +135,12 @@ class PaperScanTests(unittest.TestCase):
             (1, 3, 1): ("639597-reserve",),
             (1, 4, 1): ("631782-changes",),
             (2, 4, -1): ("631992-income",),
-            (2, 5, 1): ("631782-income", "632915-income",),
+            (2, 5, 1): ("631782-income", "632915-income"),
             (3, 5, -1): ("639456-income",),
             (3, 5, 1): ("638900-income",),
             (3, 6, 1): ("639259-income",),
             (3, 7, 1): ("630818-income",),
-            (3, 8, 1): ("631332-income", "632022-assets",),
+            (3, 8, 1): ("631332-income", "632022-assets"),
             (4, 6, -1): ("631992-income",),
             (4, 6, 1): ("639597-reserve",),
             (4, 7, 1): ("639259-changes",),

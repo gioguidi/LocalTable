@@ -1,5 +1,13 @@
 # Release history
 
+## 2.12.0 candidate
+
+Homebrew remains on [2.6.1](#261). The local workflow and model files are unchanged.
+
+- Find rows and column boundaries from the image without requiring dates, then compare the proposed layout with the current table before checking individual crops
+- Keep the original warning policy and require review for all reconstructed tables
+- Compare [120 public tables](docs/ACCURACY-2.12.md) twice against 2.6.1 and 2.11. Correct placement improved by 4.64 and 3.94 percentage points over 2.11. Unmarked errors fell by only 1.1% and 2.2%, below the 30% target
+
 ## 2.11.0 candidate
 
 Homebrew remains on [2.6.1](#261). The local models and installation requirements are unchanged.
