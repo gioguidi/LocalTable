@@ -89,7 +89,7 @@ We revised 2.10 between comparisons, so compare versions within each group. Medi
 
 **Check the first and last amounts under each year.** On the second set, 2.10 found 817 of 1,001 amounts somewhere in the table, but only 599 appeared in the right cell. Of the 95 incorrect numbers without a warning at expected positions, 92 were in tables with the wrong dimensions. If a column has shifted, try a tighter crop that includes the headings.
 
-[Results and limitations](docs/ACCURACY-2.10.md) · [First 160 tables](docs/ACCURACY-2.10.csv) · [Additional 80 tables](docs/ACCURACY-2.10-replication.csv) · [Stable release validation](docs/VALIDATION.md)
+[Results and limitations](docs/ACCURACY-2.10.md) · [2.11 plan](docs/PLAN-2.11.md) · [First 160 tables](docs/ACCURACY-2.10.csv) · [Additional 80 tables](docs/ACCURACY-2.10-replication.csv) · [Stable release validation](docs/VALIDATION.md)
 
 ## What stays local
 
