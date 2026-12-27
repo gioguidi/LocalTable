@@ -1,6 +1,6 @@
 # Release history
 
-## 3.10.0 candidate
+## 2.10.0 candidate
 
 Homebrew remains on [2.6.1](#261). This candidate uses the existing local readers and requires no new setup.
 
@@ -8,7 +8,7 @@ Homebrew remains on [2.6.1](#261). This candidate uses the existing local reader
 - Stop a heading repair at a change in currency, units, or scale. Check proposed dollar amounts against printed subtotals even when an extra currency sign interfered with the original reading
 - Offer Excel numbers for selected grouped amounts, annual counts, and price and quantity tables. Keep repaired layouts and proposed conversions subject to review
 - Clear some false warnings caused by table borders when multiple readings confirm the figure
-- Compare [160 new public tables and a further 80 after revision](docs/ACCURACY-3.10.md). Correct placement improved by 5.70 and 2.00 percentage points respectively over 2.6.1. Neither comparison established a gain over 2.9
+- Compare [160 new public tables and a further 80 after revision](docs/ACCURACY-2.10.md). Correct placement improved by 5.70 and 2.00 percentage points respectively over 2.6.1. Neither comparison established a gain over 2.9
 
 ## 2.9.0 candidate
 

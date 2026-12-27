@@ -38,7 +38,7 @@ For receipts we sorted the complete item names after uppercasing and retaining o
 Use a fresh output directory and keep source files, generated crops, and the Python environment outside version control. The manifest tests need only Python. To rebuild with Python 3.13 and macOS `sips` 316, extract `english_all-line` and `chinese_all-line` from [TabRecSet v9](https://ndownloader.figshare.com/files/40332520) into `dist/TabRecSet (CurveTabSet)/image/`. Put the [third CORD training file](https://huggingface.co/datasets/naver-clova-ix/cord-v2/resolve/7f0115a4b758a71d6473b8d085751692da2fef98/data/train-00002-of-00004-688fe1305a55e5cc.parquet) in the same folder. Run from the repository root.
 
 ```sh
-base=dist/benchmarks/accuracy-310
+base=dist/benchmarks/accuracy-210
 suite=Tests/PublicFilings/photos33
 out="$base/replication/photos-test"
 sources='dist/TabRecSet (CurveTabSet)/image'

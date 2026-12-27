@@ -116,7 +116,7 @@ class TextbookTests(unittest.TestCase):
         # Check only input manifests and references. Historical output reports are irrelevant.
         roots = ["2.2.0/release", *(f"2.{i}.0/datasets" for i in range(3, 8)),
                  "accuracy-27/datasets", "accuracy-28/datasets", "accuracy-28/replication",
-                 "accuracy-29/datasets", "accuracy-310/datasets"]
+                 "accuracy-29/datasets", "accuracy-210/datasets"]
         images, prior = [], []
         for root in roots:
             pattern = "*/images.json" if root.endswith("/release") else "*-*/images.json"

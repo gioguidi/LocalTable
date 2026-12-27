@@ -74,9 +74,9 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 
 ## Accuracy and speed
 
-**Homebrew installs 2.6.1. This branch is the 3.10.0 candidate.** On two separate sets of public tables, 3.10 placed more numbers correctly than 2.6.1 and performed about the same as 2.9. Neither comparison reached the eight percentage points required for release.
+**Homebrew installs 2.6.1. This branch is the 2.10.0 candidate.** On two separate sets of public tables, 2.10 placed more numbers correctly than 2.6.1 and performed about the same as 2.9. Neither comparison reached the eight percentage points required for release.
 
-| First pass | 2.6.1 | 2.9 | 3.10 |
+| First pass | 2.6.1 | 2.9 | 2.10 |
 | --- | ---: | ---: | ---: |
 | 160 tables · correct number in the right cell | 59.3% | 65.1% | 65.0% |
 | All numbers in place and dimensions correct | 63/160 | 77/160 | 76/160 |
@@ -85,11 +85,11 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 | All numbers in place and dimensions correct | 33/80 | 34/80 | 34/80 |
 | Correct numbers flagged for review | 26.1% | 29.0% | 29.0% |
 
-We revised 3.10 between comparisons, so compare versions within each group. Median recognition took 1.70 seconds on the first set and 1.60 seconds on the second for 3.10 on a warmed M1 Pro. These times exclude inserting the table into Excel.
+We revised 2.10 between comparisons, so compare versions within each group. Median recognition took 1.70 seconds on the first set and 1.60 seconds on the second for 2.10 on a warmed M1 Pro. These times exclude inserting the table into Excel.
 
-**Check the first and last amounts under each year.** On the second set, 3.10 found 817 of 1,001 amounts somewhere in the table, but only 599 appeared in the right cell. Of the 95 incorrect numbers without a warning at expected positions, 92 were in tables with the wrong dimensions. If a column has shifted, try a tighter crop that includes the headings.
+**Check the first and last amounts under each year.** On the second set, 2.10 found 817 of 1,001 amounts somewhere in the table, but only 599 appeared in the right cell. Of the 95 incorrect numbers without a warning at expected positions, 92 were in tables with the wrong dimensions. If a column has shifted, try a tighter crop that includes the headings.
 
-[Results and limitations](docs/ACCURACY-3.10.md) · [First 160 tables](docs/ACCURACY-3.10.csv) · [Additional 80 tables](docs/ACCURACY-3.10-replication.csv) · [Stable release validation](docs/VALIDATION.md)
+[Results and limitations](docs/ACCURACY-2.10.md) · [First 160 tables](docs/ACCURACY-2.10.csv) · [Additional 80 tables](docs/ACCURACY-2.10-replication.csv) · [Stable release validation](docs/VALIDATION.md)
 
 ## What stays local
 

@@ -40,7 +40,7 @@ For receipts we compared complete orders, including items outside the crop. We s
 Use a fresh output directory and keep source files, generated crops, and the Python environment outside version control. The manifest tests need only Python. To rebuild with Python 3.13 and macOS `sips` 316, extract `english_all-line` and `chinese_all-line` from [TabRecSet v9](https://ndownloader.figshare.com/files/40332520) into `dist/TabRecSet (CurveTabSet)/image/`. Put the [second CORD training file](https://huggingface.co/datasets/naver-clova-ix/cord-v2/resolve/7f0115a4b758a71d6473b8d085751692da2fef98/data/train-00001-of-00004-7dbbe248962764c5.parquet) in the same folder. Run from the repository root.
 
 ```sh
-base=dist/benchmarks/accuracy-310
+base=dist/benchmarks/accuracy-210
 suite=Tests/PublicFilings/photos32
 out="$base/datasets/photos-test"
 sources='dist/TabRecSet (CurveTabSet)/image'

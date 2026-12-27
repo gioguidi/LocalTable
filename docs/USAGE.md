@@ -61,7 +61,7 @@ A wrapped date or a caption split across columns can move every amount into the 
 
 ## Numbers, formatting, and corrections
 
-**In the 3.10 candidate**, a reconstructed schedule, repaired grid, or separated receipt quantity requires review. Compare each year with its first amount before checking individual figures. Keep the original open when a title spans several lines or a subtotal follows a blank row. Confirm the scale of grouped amounts and check the decimal separator before accepting suggestions. A missing quantity stays blank.
+**In the 2.10 candidate**, a reconstructed schedule, repaired grid, or separated receipt quantity requires review. Compare each year with its first amount before checking individual figures. Keep the original open when a title spans several lines or a subtotal follows a blank row. Confirm the scale of grouped amounts and check the decimal separator before accepting suggestions. A missing quantity stays blank.
 
 In a financial statement, check that a shared title sits above the correct groups of years. If the years appear twice (e.g., under Sales and Income), compare the first and last figures in **each** group. If a number appears with a dollar sign on each side, check whether the second sign belongs to the next column. LocalTable keeps the printed reading available for comparison.
 

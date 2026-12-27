@@ -15,7 +15,7 @@ For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22
 
 ## Collection 33
 
-The [second 3.10 comparison](../../docs/ACCURACY-3.10.md#second-comparison) reserves another 80 public tables. The readers use the same local models, scoring, and rotation as [collection 32](#collection-32). Each source group has a separate input lock. No image hash matched the previous 4,410. These sources share archives and document styles with earlier tests.
+The [second 2.10 comparison](../../docs/ACCURACY-2.10.md#second-comparison) reserves another 80 public tables. The readers use the same local models, scoring, and rotation as [collection 32](#collection-32). Each source group has a separate input lock. No image hash matched the previous 4,410. These sources share archives and document styles with earlier tests.
 
 | Group | Tables | Amounts | Reconstruction |
 | --- | ---: | ---: | --- |
@@ -28,7 +28,7 @@ Keep the two comparisons separate. The second uses a revised reader. Rerunning t
 
 ## Collection 32
 
-The [3.10 comparison](../../docs/ACCURACY-3.10.md) uses 160 new images. Compare the candidate separately with [2.6.1](https://github.com/gioguidi/LocalTable/tree/v2.6.1) and [2.9](https://github.com/gioguidi/LocalTable/tree/f35d2fbff8a5ed631b752214b8c2bd01c1e1bcdf). The 4,250 prior inputs are development data.
+The [2.10 comparison](../../docs/ACCURACY-2.10.md) uses 160 new images. Compare the candidate separately with [2.6.1](https://github.com/gioguidi/LocalTable/tree/v2.6.1) and [2.9](https://github.com/gioguidi/LocalTable/tree/f35d2fbff8a5ed631b752214b8c2bd01c1e1bcdf). The 4,250 prior inputs are development data.
 
 | Group | Tables | Amounts | Reconstruction |
 | --- | ---: | ---: | --- |
@@ -37,7 +37,7 @@ The [3.10 comparison](../../docs/ACCURACY-3.10.md) uses 160 new images. Compare 
 | `photos-test` | 32 | 315 | [24 table photos and eight receipts](photos32/README.md) |
 | `textbook-test` | 32 | 498 | [Textbooks and other teaching material](textbooks32/README.md) |
 
-Use the [paired comparison procedure](#version-27) and identical local model files. Verify the input locks and start with 2.6.1, 2.9, and 3.10 on the financial group. Rotate the first reader to the end for each subsequent group. Reverse each group’s order on the repeat. Score every image in Automatic at its printed coordinates, including failed reads. Keep repeated observations separate and group uncertainty by source document or original photo.
+Use the [paired comparison procedure](#version-27) and identical local model files. Verify the input locks and start with 2.6.1, 2.9, and 2.10 on the financial group. Rotate the first reader to the end for each subsequent group. Reverse each group’s order on the repeat. Score every image in Automatic at its printed coordinates, including failed reads. Keep repeated observations separate and group uncertainty by source document or original photo.
 
 ## Collection 31
 
