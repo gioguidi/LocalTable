@@ -1775,3 +1775,34 @@ test("column choices reject stale previews and silently ignored overrides",async
   assert.equal(state.request.confirmedFormats,undefined);
   assert.equal($("columnChoices").hidden,true);
 });
+
+test("editing a neighbor resets stale choices before the converter infers a new locale",async()=>{
+  const {$,state,flush,writes}=await columnPane([["Item","Amount"],["A","5,634"],["B","6,482"]],
+    {...clean,ambiguous:[[1,1],[2,1]]});
+  $("paste").onclick(); await flush();
+  await $("compareFormats").onclick();
+  chooseFormat($,"us"); await flush();
+  assert.equal(state.request.confirmedFormats.length,2);
+  const input=$("grid").tBodies[0].rows[2].cells[2].firstChild;
+  input.value="123,123.45"; input.oninput(); await flush();
+  assert.equal(state.request.confirmedFormats,undefined);
+  assert.match($("notice").textContent,/Column formats reset/);
+  assert.equal($("columnChoices").hidden,true);
+  assert.equal(writes.length,0);
+});
+
+test("warnings outside the column action still have a read-only comparison",async()=>{
+  const {$,state,flush,writes}=await columnPane([["Item","Amount"],["A","5,634"],["B","3,824"]],
+    {...clean,ambiguous:[[1,1],[2,1]]});
+  state.scan.tables[0].checks[2][1]="3,821";
+  $("paste").onclick(); await flush();
+  await $("compareFormats").onclick();
+  assert.equal($("formatRows").rows.length,1);
+  assert.equal($("applyColumn").hidden,false);
+  $("formatColumn").value="others"; await $("formatColumn").onchange();
+  assert.equal($("formatRows").rows[0].cells[0].textContent,"B3 · 3,824");
+  assert.equal($("applyColumn").hidden,true);
+  assert.equal($("columnMode").disabled,true);
+  assert.equal($("applyColumn").onclick,null);
+  assert.equal(writes.length,0);
+});

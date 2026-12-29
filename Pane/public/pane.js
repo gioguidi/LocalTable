@@ -431,9 +431,14 @@ $("compareFormats").onclick=()=>{
   $("columnOptions").hidden=!columns.size;
   if (!columns.size) return previewFormats(table,points.slice(0,5));
   const select=$("formatColumn");
-  select.replaceChildren(...[...columns.keys()].map(c=>new Option(columnName(c),String(c))));
+  const eligible=new Set([...columns.values()].flat().map(([r,c])=>r+":"+c));
+  const other=points.filter(([r,c])=>!eligible.has(r+":"+c));
+  const options=[...columns.keys()].map(c=>new Option(columnName(c),String(c)));
+  if (other.length) options.push(new Option("Other warnings","others"));
+  select.replaceChildren(...options);
   select.value=String(columns.keys().next().value);
   select.onchange=()=>{
+    if (select.value==="others") return previewFormats(table,other.slice(0,5));
     const c=Number(select.value);
     return previewFormats(table,columns.get(c),c);
   };
@@ -667,6 +672,13 @@ function unflag(item) {
   input.removeAttribute("aria-description");
   input.title = input.value;
 }
+// A change anywhere in this table can change its inferred separators.
+function resetFormatsAfterEdit(table) {
+  if (!table.columnFormats.size) return "";
+  table.columnFormats.clear();
+  showTitle();
+  return "Column formats reset for this table. Recheck separators after editing.";
+}
 function resolveDifference(item, value, reveal) {
   const table = tables[selected];
   const index = table.flags.indexOf(item);
@@ -686,10 +698,11 @@ function resolveDifference(item, value, reveal) {
     if (!count) table.reviewing=false;
     if (table.cursor>=count) table.cursor=0;
   }
+  const message=changed ? resetFormatsAfterEdit(table) : "";
   if (changed) scheduleChecks();
   showDifference(reveal);
   refresh();
-  notice();
+  notice(message);
 }
 function chooseReading(reader) {
   const table = tables[selected];
@@ -849,11 +862,7 @@ function renderTable() {
         input.title = "Only one reading available.";
       }
       input.addEventListener("input", () => {
-        const format=table.columnFormats.get(c);
-        if (format) {
-          format.changes=format.changes.filter(change=>change.r!==r);
-          if (!format.changes.length) table.columnFormats.delete(c);
-        }
+        const message=resetFormatsAfterEdit(table);
         table.edited.add(key);
         if (table.unverified.delete(key)) input.parentElement.classList.remove("flag");
         table.reused?.delete(key);
@@ -862,7 +871,7 @@ function renderTable() {
         if (item && table.flags.includes(item))
           resolveDifference(item, input.value, false);
         scheduleChecks();
-        notice();
+        notice(message);
       });
       input.addEventListener("focus", () => {
         input.select();

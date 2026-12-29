@@ -50,7 +50,8 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(len(hints["groupingReview"][0]), 6)
         self.assertEqual(hints["rowModes"][2][1:], ["us", "us"])
         self.assertEqual(rows[2][1], "8,210")
-        for r, c, value in [(1, 2, "€000"), (2, 1, "7,20"), (3, 0, "Account number"),
+        for r, c, value in [(0, 1, "Yield"), (0, 2, "Account ID"), (0, 2, "Employee IDs"),
+                            (1, 2, "€000"), (2, 1, "7,20"), (3, 0, "Account number"),
                             (4, 1, "1.200"), (2, 2, "3,100%"), (2, 0, "Ricavi")]:
             changed = deepcopy(rows)
             changed[r][c] = value

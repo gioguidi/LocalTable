@@ -1715,16 +1715,21 @@ def _verified_groups(rows, header, risky):
 
 def _scaled_money(rows):
     """Offer, never silently accept, grouped integers under matching dollar headings."""
-    if not 5 <= len(rows) <= 150 or not 3 <= len(rows[0]) <= 16 or not _us_context(rows):
+    if not 5 <= len(rows) <= 150 or not 3 <= len(rows[0]) <= 16:
+        return set()
+    if any(len(s) > 256 for row in rows for s in row) or not _us_context(rows):
         return set()
     axes = [i for i, row in enumerate(rows[:5])
             if len(set(row[1:])) == 1 and re.fullmatch(r"\$[’' ]?000s?", row[1].strip())]
     if len(axes) != 1:
         return set()
     start = axes[0] + 1
+    if any(_IDENTIFIER.search(s) or IDS.fullmatch(label(s)) or _NOT_AMOUNT.search(s)
+           or _RATE_LABEL.search(s) or _FX.search(s) for row in rows[:start] for s in row[1:]):
+        return set()
     points = defaultdict(list)
     for r, row in enumerate(rows):
-        if (any(len(s) > 256 or _units(s) - {"USD"} for s in row)
+        if (any(_units(s) - {"USD"} for s in row)
                 or _IDENTIFIER.search(row[0]) or IDS.fullmatch(label(row[0])) or _FX.search(row[0])):
             return set()
         if r < start or _RATE_LABEL.search(row[0]) or _NOT_AMOUNT.search(row[0]):
