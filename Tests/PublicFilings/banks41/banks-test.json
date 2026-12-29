@@ -1,0 +1,242 @@
+{
+  "referenceSha256": "3bf00e9f431e54f1b1db88f7441202a09202b0f8e5a3a594055eaa4ddf5c8781",
+  "reports": {
+    "ric1941": {
+      "index": 0,
+      "url": "https://fraser.stlouisfed.org/files/docs/historical/frbrich/1941_frb_richmond.pdf",
+      "issuer": "Federal Reserve Bank of Richmond",
+      "archiveYear": 1941,
+      "sha256": "2b455a228c271dce3b5a44465bd8caa9f769a8cec69e03b9de052d6a1864c050"
+    },
+    "ny1933": {
+      "index": 1,
+      "url": "https://fraser.stlouisfed.org/files/docs/historical/frbny/1933_frb_newyork.pdf",
+      "issuer": "Federal Reserve Bank of New York",
+      "archiveYear": 1933,
+      "sha256": "e6b603ca00538f6a12e3778888ff087619c49c559f5fef37adc6b1426f93976a"
+    },
+    "bos1944": {
+      "index": 2,
+      "url": "https://fraser.stlouisfed.org/files/docs/historical/frbbos/1944_frbboston_annualreport.pdf",
+      "issuer": "Federal Reserve Bank of Boston",
+      "archiveYear": 1944,
+      "sha256": "c809643cc72fced6ee69ca03c627c411295a8220ac1572919471ecf45a362611"
+    },
+    "sf1930": {
+      "index": 4,
+      "url": "https://fraser.stlouisfed.org/files/docs/historical/frbsf/1930_frb_sanfrancisco.pdf",
+      "issuer": "Federal Reserve Bank of San Francisco",
+      "archiveYear": 1930,
+      "sha256": "12ef43e1788207919a206764169b538f2ce1704fe9588488aa563c87508562ff"
+    }
+  },
+  "tables": {
+    "ric1941-assets": {
+      "page": 2,
+      "native": [5100, 6600],
+      "ppi": [600, 600],
+      "crop": [627, 540, 3834, 1495],
+      "pngSha256": "5e43d394c7c9ced4d309d72e69025904a1733e3f44f7a056db5bad62795f2751",
+      "headerRows": 2,
+      "labelColumns": 1,
+      "cells": [
+        ["COMPARATIVE STATEMENT OF CONDITION", "", ""],
+        ["ASSETS:", "DECEMBER 31, 1941", "DECEMBER, 31, 1940"],
+        ["Gold certificates on hand and due from U. S. Treasury", "$790,447,353.41", "$553,293,809.24"],
+        ["Redemption fund—Federal Reserve notes", "1,436,505.00", "1,107,900.00"],
+        ["Other cash", "14,393,612.81", "18,805,938.67"],
+        ["TOTAL RESERVES", "806,277,471.22", "573,207,647.91"],
+        ["BILLS DISCOUNTED:", "", ""],
+        ["Secured by U. S. Government obligations, direct and guaranteed", "", "10,000.00"],
+        ["Other bills discounted", "", "40,721.00"],
+        ["TOTAL BILLS DISCOUNTED", "", "50,721.00"],
+        ["Industrial advances", "764,973.90", "781,190.84"]
+      ],
+      "headerSpans": ["A1:C1"],
+      "yearRow": 1,
+      "periodCell": null,
+      "unitCell": null,
+      "sectionRows": [6]
+    },
+    "ric1941-earnings": {
+      "page": 3,
+      "native": [5100, 6600],
+      "ppi": [600, 600],
+      "crop": [647, 540, 3815, 859],
+      "pngSha256": "1c4a41ea157a3127553b28371219431bad017b2c1c40db586baf458a145fb6b3",
+      "headerRows": 2,
+      "labelColumns": 1,
+      "cells": [
+        ["COMPARATIVE PROFIT AND LOSS ACCOUNT", "", ""],
+        ["EARNINGS:", "1941", "1940"],
+        ["Discount on bills discounted", "$654.96", "$2,349.45"],
+        ["Interest earned on Industrial Advances under Section 13b", "47,030.15", "54,207.02"],
+        ["Fees received on Commitments to make Industrial Advances", "9,677.77", "7,453.15"],
+        ["Interest on United States securities", "2,281,195.68", "2,152,495.97"],
+        ["Other earnings", "25,788.60", "28,116.68"],
+        ["Total Current Earnings", "2,364,347.16", "2,244,622.27"]
+      ],
+      "headerSpans": ["A1:C1"],
+      "yearRow": 1,
+      "periodCell": null,
+      "unitCell": null,
+      "sectionRows": []
+    },
+    "ny1933-assets": {
+      "page": 36,
+      "native": [1596, 2607],
+      "ppi": [300, 300],
+      "crop": [65, 451, 1416, 815],
+      "pngSha256": "01b74e73984881e3ebc02c8db3bcc030b4d2f638df142647df60c21948af3a13",
+      "headerRows": 3,
+      "labelColumns": 1,
+      "cells": [
+        ["STATEMENT OF CONDITION", "", ""],
+        ["ASSETS", "DEC. 31, 1933", "DEC. 31, 1932"],
+        ["CASH RESERVES held by this bank against its deposits and Federal Reserve note circulation:", "", ""],
+        ["Gold held by the Federal Reserve Agent as part of the collateral deposited by the bank when it obtains Federal Reserve notes. This gold is lodged partly in the vaults of the bank and partly with the Treasurer of the United States", "$573,706,093.74", "$616,630,213.92"],
+        ["Gold redemption fund for Federal Reserve notes, in the hands of the Treasurer of the United States", "10,706,936.10", "6,155,156.59"],
+        ["Gold in the gold settlement fund lodged with the Treasurer of the United States for the purpose of settling current transactions between Federal Reserve Districts", "164,758,658.66", "103,792,488.24"],
+        ["Gold and gold certificates in vault", "189,230,625.19", "289,509,470.99"],
+        ["Other cash* (available as reserve only against deposits)", "50,103,377.09", "73,543,617.18"],
+        ["Total cash reserves", "$988,505,690.78", "$1,089,630,946.92"]
+      ],
+      "headerSpans": ["A1:C1"],
+      "yearRow": 1,
+      "periodCell": null,
+      "unitCell": null,
+      "sectionRows": []
+    },
+    "ny1933-earnings": {
+      "page": 38,
+      "native": [1597, 2608],
+      "ppi": [300, 300],
+      "crop": [46, 767, 1424, 504],
+      "pngSha256": "091ac7e503aff570e03907062e2bb4ef46e0ed331bc01b12a7310df535b578e1",
+      "headerRows": 2,
+      "labelColumns": 1,
+      "cells": [
+        ["", "1933", "1932"],
+        ["EARNINGS:", "", ""],
+        ["From loans", "$2,572,465.16", "$3,276,594.84"],
+        ["From bills bought in open market", "288,117.42", "932,504.88"],
+        ["From United States Government obligations", "14,255,732.12", "11,157,506.72"],
+        ["Other earnings", "407,615.56", "582,336.21"],
+        ["Total earnings", "$17,523,930.26", "$15,948,942.65"],
+        ["ADDITIONS TO EARNINGS:", "", ""],
+        ["For sundry additions to earnings", "$746,616.78", "$1,362,375.51"]
+      ],
+      "headerSpans": [],
+      "yearRow": 0,
+      "periodCell": null,
+      "unitCell": null,
+      "sectionRows": [7]
+    },
+    "bos1944-assets": {
+      "page": 4,
+      "native": [4350, 6300],
+      "ppi": [600, 600],
+      "crop": [274, 515, 3488, 1630],
+      "pngSha256": "98a51550af09136d3525df5cd85e2fb33665af3f753c45ce82b46e743aca43d8",
+      "headerRows": 2,
+      "labelColumns": 1,
+      "cells": [
+        ["STATEMENT OF CONDITION—DECEMBER 31, 1944", "", ""],
+        ["ASSETS", "", ""],
+        ["GOLD CERTIFICATES DUE FROM U. S. TREASURY", "610,000,000.00", ""],
+        ["INTERDISTRICT SETTLEMENT FUND", "268,237,864.70", ""],
+        ["REDEMPTION FUND—FEDERAL RESERVE NOTES", "40,928,775.97", ""],
+        ["OTHER CASH", "17,980,692.01", ""],
+        ["TOTAL CASH RESERVES", "", "937,147,332.68"],
+        ["BILLS DISCOUNTED", "245,000.00", ""],
+        ["INDUSTRIAL ADVANCES", "201,479.01", ""],
+        ["TOTAL BILLS", "446,479.01", ""]
+      ],
+      "headerSpans": ["A1:C1", "A2:C2"],
+      "yearRow": null,
+      "periodCell": [0, 0],
+      "unitCell": null,
+      "sectionRows": []
+    },
+    "bos1944-earnings": {
+      "page": 5,
+      "native": [4350, 6300],
+      "ppi": [600, 600],
+      "crop": [305, 509, 3485, 2032],
+      "pngSha256": "05acd576ab2ef28e80ad0acc7ad0a056ceaf862a772a6aede7ba171f07513b1f",
+      "headerRows": 1,
+      "labelColumns": 1,
+      "cells": [
+        ["STATEMENT OF EARNINGS AND EXPENSES FOR YEAR 1944", "", ""],
+        ["EARNINGS", "", "6,791,189.94"],
+        ["OPERATING EXPENSES", "2,696,480.93", ""],
+        ["ASSESSMENT — BOARD OF GOVERNORS", "160,488.18", ""],
+        ["COST OF FEDERAL RESERVE CURRENCY", "399,202.58", ""],
+        ["TOTAL EXPENSES", "", "3,256,171.69"],
+        ["CURRENT NET EARNINGS", "", "3,535,018.25"],
+        ["ADDITIONS TO CURRENT NET EARNINGS:", "", ""],
+        ["PROFIT ON SALE OF U. S. SECURITIES", "242,999.54", ""],
+        ["OTHER ADDITIONS", "51,125.48", ""],
+        ["TOTAL ADDITIONS", "294,125.02", ""]
+      ],
+      "headerSpans": ["A1:C1"],
+      "yearRow": null,
+      "periodCell": [0, 0],
+      "unitCell": null,
+      "sectionRows": [7]
+    },
+    "sf1930-assets": {
+      "page": 11,
+      "native": [1611, 2602],
+      "ppi": [300, 300],
+      "crop": [177, 224, 1369, 1158],
+      "pngSha256": "1f79ae9520d977599b24aa75658308b1b20f8687b2c93264946590d9015fc0d9",
+      "headerRows": 5,
+      "labelColumns": 1,
+      "cells": [
+        ["STATEMENT OF CONDITION", "", ""],
+        ["Federal Reserve Bank of San Francisco", "", ""],
+        ["RESOURCES", "", ""],
+        ["", "Dec. 31, 1930", "Dec. 31, 1929"],
+        ["Cash Reserves held by this bank against its deposits and note circulation:", "", ""],
+        ["Gold and Gold Certificates in vault", "$43,003,674.95", "$27,106,664.24"],
+        ["Gold in the Gold Settlement Fund lodged with the Treasurer of the United States for the purpose of settling current transactions between Federal Reserve Districts", "27,057,475.41", "48,783,508.67"],
+        ["Gold Held by the Federal Reserve Agent as part of the collateral deposited by the bank when it obtains Federal Reserve notes. This gold is lodged in his name partly in the vaults of the bank and partly with the Treasurer of the United States", "215,762,550.00", "211,762,550.00"],
+        ["Gold Redemption Fund in the hands of the Treasurer of the United States to be used to redeem such Federal Reserve notes as are presented to the Treasurer for redemption", "4,529,086.43", "6,459,166.90"],
+        ["Legal Tender Notes, Silver, and Silver Certificates in vaults of the bank (available as reserve against deposits only)", "8,392,116.00", "11,398,038.00"],
+        ["Total Cash Reserves", "$298,744,902.79", "$305,509,927.81"]
+      ],
+      "headerSpans": ["A1:C1", "A2:C2", "A3:C3"],
+      "yearRow": 3,
+      "periodCell": null,
+      "unitCell": null,
+      "sectionRows": []
+    },
+    "sf1930-earnings": {
+      "page": 15,
+      "native": [1610, 2601],
+      "ppi": [300, 300],
+      "crop": [183, 530, 1350, 444],
+      "pngSha256": "235b266a3b26f7ef762ad7b38c23729adb5c83bb166718fcef71471aed6aa3f8",
+      "headerRows": 4,
+      "labelColumns": 1,
+      "cells": [
+        ["INCOME AND DISBURSEMENTS", "", ""],
+        ["Federal Reserve Bank of San Francisco", "", ""],
+        ["Earnings", "", ""],
+        ["", "1930", "1929"],
+        ["On Loans to Banks and Paper Discounted for Them", "$558,033.03", "$3,487,428.82"],
+        ["On Acceptances Purchased", "753,757.80", "1,375,555.55"],
+        ["On United States Government Obligations Owned", "1,017,171.06", "485,727.65"],
+        ["Other Earnings", "79,548.44", "117,363.44"],
+        ["Total Earnings", "$2,408,510.33", "$5,466,075.46"]
+      ],
+      "headerSpans": ["A1:C1", "A2:C2"],
+      "yearRow": 3,
+      "periodCell": null,
+      "unitCell": null,
+      "sectionRows": []
+    }
+  },
+  "lockSha256": "eff4f4eacb540a48609d2d95584062a96180e7d4a4f12593100bf996cd8446a9"
+}

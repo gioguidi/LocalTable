@@ -1,0 +1,981 @@
+{
+  "referenceSha256": "1c7875bbd38b0f19695b28210e2585c7d3589d8adf10f1ddc2157957e3404fff",
+  "reports": {
+    "census098": {
+      "url": "https://www2.census.gov/prod2/popscan/p60-098.pdf",
+      "issuer": "U.S. Census Bureau",
+      "archiveTitle": "Characteristics of the Low-Income Population: 1973",
+      "archiveYear": 1975,
+      "sha256": "ad7345984b003fb453d043dc0687fb32419010157703338dec3b814a62a467e3"
+    },
+    "census109": {
+      "url": "https://www2.census.gov/prod2/popscan/p60-109.pdf",
+      "issuer": "U.S. Census Bureau",
+      "archiveTitle": "Household Money Income in 1976 and Selected Social and Economic Characteristics of Households",
+      "archiveYear": 1978,
+      "sha256": "7134c4d34e2a82fe833d4a6515a9e4756130dc2bac1fdc7df9cf98f75b8436d2"
+    },
+    "census115": {
+      "url": "https://www2.census.gov/prod2/popscan/p60-115.pdf",
+      "issuer": "U.S. Census Bureau",
+      "archiveTitle": "Characteristics of the Population Below the Poverty Level: 1976",
+      "archiveYear": 1978,
+      "sha256": "d2fca1535999ea783bb4cdc620303f82198b9cfde016368494f6342bc080bfe8"
+    },
+    "census119": {
+      "url": "https://www2.census.gov/prod2/popscan/p60-119.pdf",
+      "issuer": "U.S. Census Bureau",
+      "archiveTitle": "Characteristics of the Population Below the Poverty Level: 1977",
+      "archiveYear": 1979,
+      "sha256": "7910018c97757a1190de66c229e1c7f7270a33ee00da780a5ed1c92bae6a0a90"
+    },
+    "census124": {
+      "url": "https://www2.census.gov/prod2/popscan/p60-124.pdf",
+      "issuer": "U.S. Census Bureau",
+      "archiveTitle": "Characteristics of the Population Below the Poverty Level: 1978",
+      "archiveYear": 1980,
+      "sha256": "cda34b11fdb3a8bb1b09f623a826b9e14c1815522280503978f4d46c552c493e"
+    },
+    "census138": {
+      "url": "https://www2.census.gov/prod2/popscan/p60-138.pdf",
+      "issuer": "U.S. Census Bureau",
+      "archiveTitle": "Characteristics of the Population Below the Poverty Level: 1981",
+      "archiveYear": 1983,
+      "sha256": "5a872015eca1c45b3837e980ef8adc65a19d03107e7184effcd7239baa69e95d"
+    },
+    "census143": {
+      "url": "https://www2.census.gov/prod2/popscan/p60-143.pdf",
+      "issuer": "U.S. Census Bureau",
+      "archiveTitle": "Characteristics of Households and Persons Receiving Selected Noncash Benefits: 1982",
+      "archiveYear": 1984,
+      "sha256": "dbebe0e61f37cc48fc9cd8715fb6d300f91f189954407e58da41ef21c6c12194"
+    }
+  },
+  "tables": {
+    "census098-h": {
+      "page": 11,
+      "dpi": 192,
+      "scan": [
+        2205,
+        3081,
+        300,
+        300
+      ],
+      "crop": [
+        33,
+        879,
+        1278,
+        459
+      ],
+      "pngSha256": "d847c2e27ab5e763c107d588d3c120b3d94f404d15ae5715a34869aa2fecf507",
+      "headerRows": 3,
+      "headerSpans": [
+        "A1:E1",
+        "A2:E2"
+      ],
+      "cells": [
+        [
+          "Table H. Persons 65 Years Old and Over by Low-Income Status and Race: 1959 and 1969 to 1973",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "(Numbers in thousands. Persons as of March of the following year)",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Year and race",
+          "Total",
+          "Below low-income level",
+          "Standard error",
+          "Percent below low-income level"
+        ],
+        [
+          "ALL RACES",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "1973",
+          "20,602",
+          "3,354",
+          "131",
+          "16.3"
+        ],
+        [
+          "1972",
+          "20,117",
+          "3,738",
+          "137",
+          "18.6"
+        ],
+        [
+          "1971",
+          "19,827",
+          "4,273",
+          "144",
+          "21.6"
+        ],
+        [
+          "1970",
+          "19,254",
+          "4,709",
+          "149",
+          "24.5"
+        ],
+        [
+          "1969",
+          "18,899",
+          "4,787",
+          "150",
+          "25.3"
+        ],
+        [
+          "1959¹",
+          "15,557",
+          "5,481",
+          "94",
+          "35.2"
+        ]
+      ]
+    },
+    "census109-b": {
+      "page": 4,
+      "dpi": 192,
+      "scan": [
+        2384,
+        3314,
+        300,
+        300
+      ],
+      "crop": [
+        87,
+        672,
+        1389,
+        546
+      ],
+      "pngSha256": "37a63e0c2b923c0b9c66c402bff5570fdd44ec49a5ff7247c5b54f423d181911",
+      "headerRows": 4,
+      "headerSpans": [
+        "A1:F1",
+        "A2:F2",
+        "A3:A4",
+        "B3:C3",
+        "D3:D4",
+        "E3:F3"
+      ],
+      "cells": [
+        [
+          "Table B. Number of Households, Mean Income, and Aggregate Household Income in 1976",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "(Households as of March 1977)",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Total money income",
+          "Households",
+          "",
+          "Mean household income (dollars)",
+          "Aggregate household income",
+          ""
+        ],
+        [
+          "",
+          "Number (thousands)",
+          "Percent distribution",
+          "",
+          "Amount (billions of dollars)",
+          "Percent distribution"
+        ],
+        [
+          "Total",
+          "74,142",
+          "100.0",
+          "14,922",
+          "1,106.3",
+          "100.0"
+        ],
+        [
+          "Under $5,000",
+          "13,240",
+          "17.9",
+          "2,900",
+          "38.4",
+          "3.5"
+        ],
+        [
+          "$5,000 to $9,999",
+          "15,803",
+          "21.3",
+          "7,360",
+          "116.3",
+          "10.5"
+        ],
+        [
+          "$10,000 to $14,999",
+          "14,152",
+          "19.1",
+          "12,340",
+          "174.6",
+          "15.8"
+        ],
+        [
+          "$15,000 to $19,999",
+          "12,186",
+          "16.4",
+          "17,290",
+          "210.7",
+          "19.0"
+        ],
+        [
+          "$20,000 to $24,999",
+          "7,951",
+          "10.7",
+          "22,240",
+          "176.8",
+          "16.0"
+        ],
+        [
+          "$25,000 to $49,999",
+          "9,630",
+          "13.0",
+          "31,910",
+          "307.3",
+          "27.8"
+        ],
+        [
+          "$50,000 and over",
+          "1,179",
+          "1.6",
+          "69,720",
+          "82.2",
+          "7.4"
+        ]
+      ]
+    },
+    "census115-a": {
+      "page": 9,
+      "dpi": 192,
+      "scan": [
+        1711,
+        2134,
+        200,
+        200
+      ],
+      "crop": [
+        216,
+        93,
+        1308,
+        615
+      ],
+      "pngSha256": "c4354f3fbb419c799306341f63bc90740a7c80da2029c15dfb6eae3fb8d09f91",
+      "headerRows": 4,
+      "headerSpans": [
+        "A1:E1",
+        "A2:E2",
+        "A3:A4",
+        "B3:B4",
+        "C3:C4",
+        "D3:E3"
+      ],
+      "cells": [
+        [
+          "Table A. Changes in the Number of Poor Persons, Families, and Unrelated Individuals Between 1975 and 1976",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "(Numbers in thousands. Persons, families, and unrelated individuals as of March of the following year)",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Characteristics",
+          "1976",
+          "1975",
+          "Change",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "Number",
+          "Percent"
+        ],
+        [
+          "All persons",
+          "24,975",
+          "25,877",
+          "-902",
+          "-3.5"
+        ],
+        [
+          "White",
+          "16,713",
+          "17,770",
+          "-1,057",
+          "-5.9"
+        ],
+        [
+          "Black",
+          "7,595",
+          "7,545",
+          "50",
+          "0.7"
+        ],
+        [
+          "Spanish origin¹",
+          "2,783",
+          "2,991",
+          "-208",
+          "-7.0"
+        ],
+        [
+          "Under 65 years",
+          "21,662",
+          "22,560",
+          "-898",
+          "-4.0"
+        ],
+        [
+          "65 years and over",
+          "3,313",
+          "3,317",
+          "-4",
+          "-0.1"
+        ],
+        [
+          "Related children under 18 years",
+          "10,081",
+          "10,882",
+          "-801",
+          "-7.4"
+        ],
+        [
+          "Related children 5 to 17 years",
+          "7,370",
+          "8,034",
+          "-664",
+          "-8.3"
+        ]
+      ]
+    },
+    "census119-b": {
+      "page": 10,
+      "dpi": 192,
+      "scan": [
+        1704,
+        2148,
+        200,
+        200
+      ],
+      "crop": [
+        162,
+        147,
+        1404,
+        696
+      ],
+      "pngSha256": "7ed80bceaf1fa79fffe2ba4d8e2ad24ec71d465ffac8cb47fb512b0e2bd2e5ec",
+      "headerRows": 5,
+      "headerSpans": [
+        "A1:H1",
+        "A2:H2",
+        "A3:A5",
+        "B3:D3",
+        "E3:F3",
+        "G3:H3",
+        "B4:B5",
+        "C4:D4",
+        "E4:E5",
+        "F4:F5",
+        "G4:G5",
+        "H4:H5"
+      ],
+      "cells": [
+        [
+          "Table B. Selected Characteristics of Primary Families and Individuals in Publicly Supported Housing, by Poverty Status in 1977",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "(Numbers in thousands. Primary families and unrelated individuals as of March 1978)",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Selected characteristics",
+          "Total",
+          "",
+          "",
+          "Below poverty level",
+          "",
+          "Above poverty level",
+          ""
+        ],
+        [
+          "",
+          "Number",
+          "Percent",
+          "",
+          "Number",
+          "Percent distribution",
+          "Number",
+          "Percent distribution"
+        ],
+        [
+          "",
+          "",
+          "Below poverty level",
+          "Above poverty level",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "RENTER-OCCUPIED UNITS",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Primary families, total",
+          "15,532",
+          "19.8",
+          "80.2",
+          "3,068",
+          "100.0",
+          "12,464",
+          "100.0"
+        ],
+        [
+          "In publicly owned units",
+          "1,021",
+          "43.7",
+          "56.3",
+          "446",
+          "14.5",
+          "575",
+          "4.6"
+        ],
+        [
+          "In subsidized units",
+          "275",
+          "42.9",
+          "57.1",
+          "118",
+          "3.8",
+          "157",
+          "1.3"
+        ],
+        [
+          "Primary individuals, total",
+          "11,100",
+          "21.0",
+          "79.0",
+          "2,328",
+          "100.0",
+          "8,772",
+          "100.0"
+        ],
+        [
+          "In publicly owned units",
+          "554",
+          "47.7",
+          "52.3",
+          "264",
+          "11.3",
+          "290",
+          "3.3"
+        ],
+        [
+          "In subsidized units",
+          "207",
+          "36.2",
+          "63.8",
+          "75",
+          "3.2",
+          "132",
+          "1.5"
+        ]
+      ]
+    },
+    "census124-b": {
+      "page": 11,
+      "dpi": 192,
+      "scan": [
+        1710,
+        2140,
+        200,
+        200
+      ],
+      "crop": [
+        114,
+        117,
+        1260,
+        510
+      ],
+      "pngSha256": "92da22c76e64fff1231edf25bc56ec4c51f9ed576e5f49dd60a7db286a6a5401",
+      "headerRows": 5,
+      "headerSpans": [
+        "A1:I1",
+        "A2:I2",
+        "A3:A5",
+        "B3:E3",
+        "F3:I3",
+        "B4:C4",
+        "D4:E4",
+        "F4:G4",
+        "H4:I4"
+      ],
+      "cells": [
+        [
+          "Table B. Selected Characteristics of Families, by Poverty Status in 1969 and 1978",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "(Numbers in thousands. Families as of March 1979 and March 1970. For meaning of symbols, see text)",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Selected characteristics",
+          "Number",
+          "",
+          "",
+          "",
+          "Percent distribution",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "1978",
+          "",
+          "1969",
+          "",
+          "1978",
+          "",
+          "1969",
+          ""
+        ],
+        [
+          "",
+          "All income levels",
+          "Below poverty level",
+          "All income levels",
+          "Below poverty level",
+          "All income levels",
+          "Below poverty level",
+          "All income levels",
+          "Below poverty level"
+        ],
+        [
+          "All families",
+          "57,804",
+          "5,280",
+          "51,586",
+          "5,005",
+          "100.0",
+          "100.0",
+          "100.0",
+          "100.0"
+        ],
+        [
+          "SIZE OF FAMILY",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "2 persons",
+          "22,485",
+          "1,806",
+          "17,835",
+          "1,936",
+          "38.9",
+          "34.2",
+          "34.6",
+          "38.7"
+        ],
+        [
+          "3 persons",
+          "12,975",
+          "1,114",
+          "10,742",
+          "804",
+          "22.4",
+          "21.1",
+          "20.8",
+          "16.1"
+        ],
+        [
+          "4 persons",
+          "12,037",
+          "970",
+          "9,947",
+          "675",
+          "20.8",
+          "18.4",
+          "19.3",
+          "13.5"
+        ],
+        [
+          "5 persons",
+          "6,089",
+          "652",
+          "6,441",
+          "518",
+          "10.5",
+          "12.3",
+          "12.5",
+          "10.3"
+        ],
+        [
+          "6 persons",
+          "2,524",
+          "352",
+          "3,493",
+          "395",
+          "4.4",
+          "6.7",
+          "6.8",
+          "7.9"
+        ],
+        [
+          "7 persons or more",
+          "1,694",
+          "387",
+          "3,127",
+          "675",
+          "2.9",
+          "7.3",
+          "6.1",
+          "13.5"
+        ],
+        [
+          "Mean size of family",
+          "3.31",
+          "3.61",
+          "3.52",
+          "3.83",
+          "...",
+          "...",
+          "...",
+          "..."
+        ]
+      ]
+    },
+    "census138-a": {
+      "page": 8,
+      "dpi": 192,
+      "scan": [
+        1714,
+        2139,
+        200,
+        200
+      ],
+      "crop": [
+        141,
+        888,
+        1416,
+        522
+      ],
+      "pngSha256": "c3f9ba4ffc4226b9495ab4579e65fff242b42e5649afdb519ae859108837c155",
+      "headerRows": 4,
+      "headerSpans": [
+        "A1:G1",
+        "A2:G2",
+        "A3:A4",
+        "B3:D3",
+        "E3:G3"
+      ],
+      "cells": [
+        [
+          "Table A. Persons, Families, and Unrelated Individuals Below the Poverty Level in 1981 and 1980",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "(Numbers in thousands. Persons, families, and unrelated individuals as of March of the following year)",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Selected characteristics",
+          "Below poverty level",
+          "",
+          "",
+          "Poverty rate",
+          "",
+          ""
+        ],
+        [
+          "",
+          "1981",
+          "1980",
+          "Difference (1981 minus 1980)",
+          "1981",
+          "1980",
+          "Difference (1981 minus 1980)"
+        ],
+        [
+          "All persons",
+          "31,822",
+          "29,640",
+          "2,182",
+          "14.0",
+          "13.2",
+          "0.8"
+        ],
+        [
+          "White",
+          "21,553",
+          "20,049",
+          "1,504",
+          "11.1",
+          "10.4",
+          "0.7"
+        ],
+        [
+          "Black",
+          "9,173",
+          "8,555",
+          "618",
+          "34.2",
+          "32.4",
+          "1.8"
+        ],
+        [
+          "Spanish origin¹",
+          "3,713",
+          "3,566",
+          "147",
+          "26.5",
+          "26.2",
+          "0.3"
+        ],
+        [
+          "Under 65 years",
+          "27,969",
+          "25,726",
+          "2,243",
+          "13.9",
+          "12.8",
+          "1.1"
+        ],
+        [
+          "65 years and over",
+          "3,853",
+          "3,914",
+          "-61",
+          "15.3",
+          "15.9",
+          "-0.6"
+        ],
+        [
+          "Related children under 18 years",
+          "12,324",
+          "11,456",
+          "868",
+          "19.8",
+          "18.3",
+          "1.5"
+        ]
+      ]
+    },
+    "census143-c": {
+      "page": 8,
+      "dpi": 192,
+      "scan": [
+        2321,
+        3241,
+        300,
+        300
+      ],
+      "crop": [
+        27,
+        1170,
+        1398,
+        795
+      ],
+      "pngSha256": "768b6dc915d4bbb26628030e5cdc64488e3d0e86e8ca7c1d4da61e117fbfabfc",
+      "headerRows": 3,
+      "headerSpans": [
+        "A1:E1",
+        "A2:E2"
+      ],
+      "cells": [
+        [
+          "Table C. Percent Distribution of Means-Tested Noncash Benefits Households, by Selected Characteristics: 1982",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "(Households as of March 1983. Households are classified according to the race of the family or nonfamily householder)",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Characteristic",
+          "Food stamps",
+          "Free or reduced-price school lunches",
+          "Public or other subsidized housing",
+          "Medicaid"
+        ],
+        [
+          "Total thousands",
+          "7,184",
+          "5,634",
+          "3,158",
+          "8,068"
+        ],
+        [
+          "Percent distribution",
+          "100.0",
+          "100.0",
+          "100.0",
+          "100.0"
+        ],
+        [
+          "White",
+          "64.4",
+          "62.2",
+          "59.8",
+          "67.9"
+        ],
+        [
+          "Black",
+          "32.7",
+          "33.8",
+          "37.1",
+          "28.8"
+        ],
+        [
+          "Spanish origin¹",
+          "10.7",
+          "15.8",
+          "8.2",
+          "10.3"
+        ],
+        [
+          "Households with--",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Children under 19 years old",
+          "66.8",
+          "100.0",
+          "50.6",
+          "54.1"
+        ],
+        [
+          "Female family householder, no husband present",
+          "40.6",
+          "46.0",
+          "36.9",
+          "37.5"
+        ],
+        [
+          "Householder 65 years old and over",
+          "15.7",
+          "3.5",
+          "30.4",
+          "28.9"
+        ],
+        [
+          "Residence in the South",
+          "40.5",
+          "42.9",
+          "33.3",
+          "31.8"
+        ],
+        [
+          "Residence in metropolitan areas",
+          "62.7",
+          "61.0",
+          "76.4",
+          "68.3"
+        ],
+        [
+          "Residence in central cities",
+          "39.8",
+          "38.1",
+          "52.0",
+          "40.6"
+        ]
+      ]
+    }
+  },
+  "lockSha256": "f20a372d96c19a4aba6cd73fe16d2ac4a6b6c85ee752a3922e44e0e24ddf6549"
+}

@@ -1,0 +1,210 @@
+{
+  "referenceSha256": "1abeedf95c9c5c2ccf24de11098fecca16f7033f9b95a28a1b6cf9e552748d3f",
+  "reports": {
+    "630110": {
+      "index": 2,
+      "url": "https://archive.org/download/McGillLibrary-630110-29474/630110.pdf",
+      "issuer": "Canada Southern Petroleum Ltd.",
+      "archiveCreator": "Canada Southern Petroleum Ltd.",
+      "archiveTitle": "Canada Southern Petroleum Ltd. Annual Report. 1981-6-30",
+      "archiveYear": 1981,
+      "sha256": "9de73af7024a392cebdbf25f2b8f9ea241749ef492ed44488ffae89027ab131b"
+    },
+    "636803": {
+      "index": 3,
+      "url": "https://archive.org/download/McGillLibrary-636803-31165/636803.pdf",
+      "issuer": "Canadian Occidental Petroleum Ltd.",
+      "archiveCreator": "Canadian Occidental Petroleum Ltd.",
+      "archiveTitle": "Canadian Occidental Petroleum Ltd. Annual Report. 1981-12-31",
+      "archiveYear": 1981,
+      "sha256": "8d6cfa46b1ea210f5f859dce8c1f6dffa897161df1a5d4727635f24f28c32f08"
+    },
+    "635331": {
+      "index": 6,
+      "url": "https://archive.org/download/McGillLibrary-635331-38518/635331.pdf",
+      "issuer": "The André Perry Group Inc.",
+      "archiveCreator": "Groupe André Perry Inc.",
+      "archiveTitle": "Groupe André Perry Incorporée. Annual Report. 1987-4-30",
+      "archiveYear": 1987,
+      "sha256": "3fe9df5e3711861f5f030604b8d507a3bfe928e257931696dfe07e220479411b"
+    }
+  },
+  "tables": {
+    "630110-assets": {
+      "page": 16,
+      "dpi": 160,
+      "crop": [60, 41, 1180, 374],
+      "labelColumns": 1,
+      "headerRows": 4,
+      "cells": [
+        ["CONSOLIDATED BALANCE SHEET", "", ""],
+        ["(Expressed in Canadian dollars)", "", ""],
+        ["June 30, 1981 and 1980", "", ""],
+        ["Assets", "1981", "1980"],
+        ["Current assets:", "", ""],
+        ["Cash", "$76,209", "$122,099"],
+        ["Term deposits", "1,350,000", "1,120,000"],
+        ["Accounts receivable and other current assets", "244,715", "262,029"],
+        ["Total current assets", "1,670,924", "1,504,128"]
+      ],
+      "scan": [1670, 2225, 200, 200],
+      "pngSha256": "1191126ac279f7119f2480d93d027a200ed2bbdf5946452003b9545c76f49ee5"
+    },
+    "630110-income": {
+      "page": 17,
+      "dpi": 160,
+      "crop": [74, 17, 1198, 434],
+      "labelColumns": 1,
+      "headerRows": 3,
+      "cells": [
+        ["CONSOLIDATED STATEMENT OF INCOME (LOSS) AND ACCUMULATED DEFICIT (Note 1)", "", "Canada Southern Petroleum Ltd. (A Nova Scotia corporation)", ""],
+        ["(Expressed in Canadian dollars)", "Year ended June 30,", "", ""],
+        ["", "1981", "1980", "1979"],
+        ["Income:", "", "", ""],
+        ["Proceeds under carried interest agreements (Note 2)", "$1,137,513", "$1,593,050", "$1,468,691"],
+        ["Interest", "158,095", "96,565", "56,303"],
+        ["Oil and gas sales", "244,010", "262,687", "223,903"],
+        ["Gains on sales of equipment and properties", "2,248", "—", "—"],
+        ["", "1,541,866", "1,952,302", "1,748,897"]
+      ],
+      "scan": [1674, 2218, 200, 200],
+      "pngSha256": "16ef915369dd518b163563ed9fdf95a2963d888dd7b365ef2ccc27b30cd77a5e"
+    },
+    "630110-funds": {
+      "page": 18,
+      "dpi": 160,
+      "crop": [62, 22, 1197, 477],
+      "labelColumns": 1,
+      "headerRows": 3,
+      "cells": [
+        ["CONSOLIDATED STATEMENT OF CHANGES IN FINANCIAL POSITION", "", "", ""],
+        ["(Expressed in Canadian dollars)", "Year ended June 30,", "", ""],
+        ["", "1981", "1980", "1979"],
+        ["Sources of working capital:", "", "", ""],
+        ["Net income (loss)", "$(250,125)", "$534,911", "$394,474"],
+        ["Charges (credits) to income not involving outlay of working capital:", "", "", ""],
+        ["Depreciation, depletion and amortization", "231,338", "259,643", "230,471"],
+        ["Abandonments", "—", "—", "200,211"],
+        ["Working capital (used in) provided by operations", "(18,787)", "794,554", "825,156"],
+        ["Exercise of stock options", "272,500", "256,749", "137,600"],
+        ["", "253,713", "1,051,303", "962,756"]
+      ],
+      "scan": [1668, 2229, 200, 200],
+      "pngSha256": "4e5ac08d3c4a4e8172e1aac98b07270481892777a1e4babdef20b945d85e0556"
+    },
+    "636803-assets": {
+      "page": 26,
+      "dpi": 160,
+      "crop": [78, 46, 1210, 493],
+      "labelColumns": 1,
+      "headerRows": 6,
+      "cells": [
+        ["CANADIAN OCCIDENTAL PETROLEUM LTD. AND SUBSIDIARY COMPANIES", "", ""],
+        ["Consolidated Balance Sheet", "", ""],
+        ["DECEMBER 31, 1981 and 1980", "", ""],
+        ["Assets", "", ""],
+        ["", "1981", "1980"],
+        ["", "(Amounts in thousands)", ""],
+        ["Current Assets", "", ""],
+        ["Cash and term deposits", "$4,204", "$2,691"],
+        ["Accounts receivable", "42,701", "35,529"],
+        ["Income taxes refundable", "—", "3,666"],
+        ["Receivable from affiliates", "612", "—"],
+        ["Inventories and supplies (Note 2)", "29,355", "26,930"],
+        ["Prepaid expenses", "975", "615"],
+        ["Total current assets", "77,847", "69,431"]
+      ],
+      "scan": [1662, 2184, 200, 200],
+      "pngSha256": "157a8350464694464b1b41f499663ebd0502d9b6549d9691477186e59dfec536"
+    },
+    "636803-liabilities": {
+      "page": 27,
+      "dpi": 160,
+      "crop": [72, 182, 1212, 350],
+      "labelColumns": 1,
+      "headerRows": 3,
+      "cells": [
+        ["Liabilities and Shareholders’ Equity", "", ""],
+        ["", "1981", "1980"],
+        ["", "(Amounts in thousands)", ""],
+        ["Current Liabilities", "", ""],
+        ["Bank loans (Note 4)", "$1,029", "$3,747"],
+        ["Accounts payable and accrued liabilities", "34,244", "34,174"],
+        ["Payable to affiliates", "—", "1,093"],
+        ["Income taxes payable", "106", "—"],
+        ["Dividends payable", "2,374", "2,085"],
+        ["Current portion of long-term debt (Note 4)", "6,571", "3,492"],
+        ["Total current liabilities", "44,324", "44,591"]
+      ],
+      "scan": [1706, 2185, 200, 200],
+      "pngSha256": "0fba860d193f3b8695e1ea46c10e853fbd6f974394eae9480338c301d97549ed"
+    },
+    "636803-income": {
+      "page": 28,
+      "dpi": 160,
+      "crop": [75, 135, 1218, 352],
+      "labelColumns": 1,
+      "headerRows": 5,
+      "cells": [
+        ["CANADIAN OCCIDENTAL PETROLEUM LTD. AND SUBSIDIARY COMPANIES", "", "", ""],
+        ["Consolidated Statement of Income", "", "", ""],
+        ["FOR THE THREE YEARS ENDED DECEMBER 31, 1981", "", "", ""],
+        ["", "1981", "1980", "1979"],
+        ["", "(Amounts in thousands)", "", ""],
+        ["Revenues (Notes 8 and 9)", "", "", ""],
+        ["Net sales", "$198,378", "$188,640", "$124,298"],
+        ["Interest and other", "3,250", "1,452", "1,913"],
+        ["", "201,628", "190,092", "126,211"]
+      ],
+      "scan": [1720, 2299, 200, 200],
+      "pngSha256": "04eaf1e91babf22d80e2715f2db991fbc3bc014d97ba3d6d71d4bd4d23fe43e2"
+    },
+    "635331-assets": {
+      "page": 10,
+      "dpi": 160,
+      "crop": [92, 90, 1572, 405],
+      "labelColumns": 2,
+      "headerRows": 2,
+      "cells": [
+        ["Consolidated Balance Sheet as at April 30, 1987", "", "THE ANDRÉ PERRY GROUP INC.", ""],
+        ["ASSET", "", "1987", "1986"],
+        ["Current", "Cash", "$12,980", "$5,894"],
+        ["", "Investments, at cost (note 3)", "1,812,803", "138,238"],
+        ["", "Accounts receivable", "844,725", "426,859"],
+        ["", "Loans and other debtors (note 4)", "15,975", "7,892"],
+        ["", "Inventory of tapes", "25,799", "10,000"],
+        ["", "Prepaid expenses", "80,064", "3,106"],
+        ["", "Income tax receivable", "—", "26,334"],
+        ["", "", "2,792,346", "618,323"]
+      ],
+      "scan": [2198, 1698, 200, 200],
+      "pngSha256": "ac4a3e165aa17a89277841f59118fb21cab00e0f29ff583f512bd74ce04fb4e5"
+    },
+    "635331-income": {
+      "page": 12,
+      "dpi": 160,
+      "crop": [86, 79, 1580, 650],
+      "labelColumns": 2,
+      "headerRows": 2,
+      "cells": [
+        ["Consolidated Income for the year ended April 30, 1987", "", "THE ANDRÉ PERRY GROUP INC.", ""],
+        ["", "", "1987", "1986"],
+        ["Net sales", "", "$3,562,604", "$2,808,148"],
+        ["", "Salaries", "1,158,989", "687,803"],
+        ["", "Depreciation (note 7)", "540,235", "390,673"],
+        ["", "Other expenses", "509,471", "530,969"],
+        ["", "", "2,208,695", "1,609,445"],
+        ["Gross profit", "", "1,353,909", "1,198,703"],
+        ["", "Administrative expenses", "536,252", "391,809"],
+        ["", "Financial expenses", "265,276", "308,628"],
+        ["", "", "801,528", "700,437"],
+        ["Earnings before income taxes", "", "552,381", "498,266"],
+        ["", "Income taxes (note 12)", "197,334", "77,558"],
+        ["Net earnings for the year", "", "$355,047", "$420,708"]
+      ],
+      "scan": [2198, 1698, 200, 200],
+      "pngSha256": "4a4e39717aa5dfd44b060a49b82dc3ac1fb9ed4e6561ea2696d958df830577ca"
+    }
+  },
+  "lockSha256": "0d8ad92be1f8031bf72eb74308545cf8c89a251443b57d033aea91b5d2e1f378"
+}

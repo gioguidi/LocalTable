@@ -34,3 +34,18 @@ source Pane/python.sh
 ```
 
 Two runs on the same Mac produced byte-identical CSV files. Vision output can vary with platform changes. Repeated reads do not increase the sample size.
+
+## Compare two readers before digit verification
+
+[Compare the untrimmed boxes](compare_boxes.py) on the same twelve development images with the optional model disabled in each isolated worker. Pass trusted runtime directories containing `second_reader.py` and `bin/LocalTableOCR`. Use the same binary and dependency versions in each. The command writes one CSV row per image to standard output.
+
+```sh
+source Pane/python.sh
+"$PYTHON" -IBS Tests/Architecture/geometry/test_compare_boxes.py
+"$PYTHON" -IBS Tests/Architecture/geometry/compare_boxes.py \
+    dist/benchmarks/accuracy-216/datasets dist/pane/stage "$CANDIDATE/runtime"
+```
+
+The `physical` columns count unique matches covering more than half of a manual region. The `iou` columns use intersection area divided by union area, requiring at least 0.5. This symmetric measure penalizes oversized boxes. Each rule separately rejects multiple matches on either side. All annotated regions compete for links, but only numeric targets count. Missing boxes and multiple detected tables earn zero matches for that image.
+
+For each rule, the plain count measures physical matches. The `Column` count additionally requires the reference column index, and `Cell` requires both reference indices. These are geometry counts regardless of the digits inside the boxes. They describe the grid at the start of cell verification. Later layout revisions, OCR choices, and Excel number conversion are outside this comparison.

@@ -1,0 +1,8 @@
+ric1941 Richmond frbrich/1941_frb_richmond.pdf
+ny1933 New_York frbny/1933_frb_newyork.pdf
+bos1944 Boston frbbos/1944_frbboston_annualreport.pdf
+phi1958 Philadelphia frbphi/1958_frb_philadelphia.pdf
+sf1930 San_Francisco frbsf/1930_frb_sanfrancisco.pdf
+atl1939 Atlanta frbatl/1939_frbatl_annualreport.pdf
+kc1925 Kansas_City frbkc/1925_frb_kansascity.pdf
+min1958 Minneapolis frbminn/1958_frb_minneapolis.pdf

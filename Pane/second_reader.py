@@ -20,6 +20,7 @@ from PIL import Image, ImageOps
 import tesserocr
 import fast_layout
 import amount_rows
+import body_grid
 import ink_grid
 import layout_choice
 import source_layout
@@ -455,19 +456,15 @@ def _preview_row(image, table, result, budget, i, name):
         result[name + "Crop"] = encoded
 
 
-def check(request):
-    cutoff = float(os.environ.get("LOCALTABLE_SCAN_DEADLINE", "inf"))
-    deadline = time.monotonic() + min(TIME_BUDGET, cutoff - time.clock_gettime(time.CLOCK_MONOTONIC))
-    with Image.open(BytesIO(base64.b64decode(request["scanPNG"], validate=True)), formats=["PNG"]) as source:
-        if max(source.size) > crops.MAX_EDGE:
-            raise ValueError("Unexpected scan dimensions")
-        if "A" in source.getbands() or "transparency" in source.info:
-            background = Image.new("RGBA", source.size, "white")
-            background.alpha_composite(source.convert("RGBA"))
-            color = background.convert("RGB")
-        else:
-            color = source.convert("RGB")
-        image = color.convert("L")
+def _layout(image, request, deadline):
+    """Use one supported physical grid or fall back to the existing proposals."""
+    if time.monotonic() + 1.4 < deadline:
+        try:
+            ruled = body_grid.propose(image, request)
+            if ruled and time.monotonic() + 1 < deadline:
+                return [ruled], None, False
+        except (ValueError, TypeError, IndexError, KeyError, ArithmeticError, OSError):
+            pass
     # Capture positioned text and spans before any legacy repair can change them.
     evidence = None
     if time.monotonic() + 1.4 < deadline:
@@ -524,6 +521,24 @@ def check(request):
             recovered = [rebuilt]
     tables = recovered or request["tables"]
     original_pixels = len(tables) == 1 and "_image" not in tables[0] and tables[0] is not rebuilt
+    return recovered, evidence, original_pixels
+
+
+def check(request):
+    cutoff = float(os.environ.get("LOCALTABLE_SCAN_DEADLINE", "inf"))
+    deadline = time.monotonic() + min(TIME_BUDGET, cutoff - time.clock_gettime(time.CLOCK_MONOTONIC))
+    with Image.open(BytesIO(base64.b64decode(request["scanPNG"], validate=True)), formats=["PNG"]) as source:
+        if max(source.size) > crops.MAX_EDGE:
+            raise ValueError("Unexpected scan dimensions")
+        if "A" in source.getbands() or "transparency" in source.info:
+            background = Image.new("RGBA", source.size, "white")
+            background.alpha_composite(source.convert("RGBA"))
+            color = background.convert("RGB")
+        else:
+            color = source.convert("RGB")
+        image = color.convert("L")
+    recovered, evidence, original_pixels = _layout(image, request, deadline)
+    tables = recovered or request["tables"]
     budget = [2_000_000, 5_000_000, 12, .35]
     retry_budget = [verify.SEPARATOR_LIMIT, verify.SEPARATOR_SECONDS]
     verification = [verify.VERIFY_CELLS,verify.VERIFY_SECONDS]
