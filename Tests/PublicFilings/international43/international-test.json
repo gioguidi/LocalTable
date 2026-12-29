@@ -1,0 +1,395 @@
+{
+  "dpi": 144,
+  "files": {
+    "images.json": "83772aeadbb9f604b80bf6ae25d35968fcfb235680f8e97222d689dc8dc6b128",
+    "references.json": "e127f377f8d4cbfa4595d0ef8a5adc5f809b8f1792253c5f2aed27e5ffb87554"
+  },
+  "reports": {
+    "AUR": {
+      "url": "https://www.aurubis.de/aurubis-com/dam/jcr%3A85a52301-4979-4c00-8a23-a3cf45219900/Aurubis_Geschaeftsbericht_GJ%202023_24.pdf",
+      "sha256": "ed0e41c60b9c111e79e7f9a4b09c94a6c9ff6e97b1e2a241203647a4afde39da"
+    },
+    "STR": {
+      "url": "https://www.strabag.com/site/strabag-company-locale/get/params_E-963645346/1127729/STRABAG-SE-Halbjahresbericht-2024-D.pdf",
+      "sha256": "6499fdbf1c06a48039537d1745f0a2742544d83f6d386c5824933c7e5f9a8e62"
+    },
+    "AND": {
+      "url": "https://www.andritz.com/resource/blob/105250/c2725bb49e301a7ec46110f355dd5d6d/andritz-jahresfinanzbericht-2024-data.pdf",
+      "sha256": "bbfacbb90a497b0571095ef3e1c589017afbd5303f4668185b03705990630b38"
+    },
+    "JEN": {
+      "url": "https://www.jenoptik.de/-/media/websitedocuments/ir/berichte-und-tabellen/2024/online-gb/jenoptik-konzernlagebericht-2024.pdf",
+      "sha256": "8cf1f6109fca920de7c266688b729df21b32e419c258738ba9c333b257ea4941"
+    },
+    "OMV": {
+      "url": "https://www.omv.com/downloads/2025/04/2265f9b6-ac48-7f05-d748-8c26e597f32d/Geschaeftsbericht%202024%20der%20OMV%20Aktiengesellschaft.pdf",
+      "sha256": "45aa3d893517d8841f106d6d2401bab1b163515fcf124aef68c2eac4789322e2"
+    },
+    "BUB": {
+      "url": "https://www.bundesbank.de/resource/blob/943842/b2227b33ca43260768fb84220694f933/mL/2024-11-12-zahlungsbilanz-anlage-data.pdf",
+      "sha256": "ac888dbe68f94b7b7c22b2da173c919e8e639f1d975f4b2abfde838557b0a295"
+    },
+    "WIF": {
+      "url": "https://www.wifo.ac.at/wp-content/uploads/upload-6894/kp_2023_01_.pdf",
+      "sha256": "0b2da1ba26784e54f0b0eb076a32296e17b3dbbdf1d93f2ea8b93bef83b9cf48"
+    },
+    "OEN": {
+      "url": "https://www.oenb.at/dam/jcr%3Ac28718ad-c643-4040-8b3d-03d48cc0e637/08_Konjunktur-aktuell-06_23_Wirtschaftsindikatoren.pdf",
+      "sha256": "0afef0a7f44408396ab7c1abc952fefbacaa987da1d3d3e22cf881c257672432"
+    },
+    "DUR": {
+      "url": "https://www.durr-group.com/fileadmin/durr-group.com/Investors/Downloads/Reports/2024/annual-report-2024-DE.pdf",
+      "sha256": "7e4e22bd1e71f5b8c9c4a09268293954061793861a8a318a5936c39effa37e67"
+    },
+    "DB2": {
+      "url": "https://www.deutsche-boerse.com/resource/blob/4230596/4bc85406200b4835bdeb0792b5b3a44c/data/Konzernabschluss_DE_2024.pdf",
+      "sha256": "1098ab9e7dfe2a02b8764b0b372a7a418b2b886f767d1a0f764315711c2c41a1"
+    }
+  },
+  "cases": [
+    {
+      "issuer": "AUR",
+      "page": 64,
+      "points": [
+        34,
+        110,
+        890,
+        276
+      ],
+      "cuts": [
+        365,
+        500,
+        586,
+        665,
+        747,
+        828
+      ],
+      "rowCuts": [
+        134,
+        147,
+        160,
+        172,
+        184,
+        199,
+        213,
+        226,
+        239,
+        251,
+        264
+      ],
+      "headerRows": 2,
+      "labelColumns": 2,
+      "titles": [
+        0
+      ],
+      "pngSha256": "7a027ca632e22c0646acaeacfe5d7011dcb0cd4327d9f263338c759f94166c91",
+      "gridSha256": "353ebd0ead90cb32bdd02188fdc3c8f415325bffe0d9eb35c29698ce58e12127"
+    },
+    {
+      "issuer": "STR",
+      "page": 5,
+      "points": [
+        36,
+        267,
+        560,
+        491
+      ],
+      "cuts": [
+        328,
+        402,
+        451,
+        508
+      ],
+      "rowCuts": [
+        297,
+        321,
+        337,
+        354,
+        369,
+        385,
+        401,
+        417,
+        433,
+        449,
+        466
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "titles": [
+        0
+      ],
+      "pngSha256": "a8b889e14c0b4271cff8f376936cbb4b9e7280575cd5a391e0954b7e7620dba7",
+      "gridSha256": "a2ffe6b3d10db4e1f04eba2a4157c8bb5c2e9439572ca561b870588faef395c0"
+    },
+    {
+      "issuer": "AND",
+      "page": 43,
+      "points": [
+        84,
+        182,
+        511,
+        294
+      ],
+      "cuts": [
+        345,
+        406,
+        458
+      ],
+      "rowCuts": [
+        199,
+        212,
+        224,
+        236,
+        248,
+        260,
+        271,
+        283
+      ],
+      "headerRows": 1,
+      "labelColumns": 2,
+      "titles": [],
+      "pngSha256": "84538777942f7145cb8d8034d386f9574136d3c44d4ce6f7c56d3adc9d41c713",
+      "gridSha256": "7c706360473c55ffed5d0b1059d94fa91a27495c81cbe7f02efc91c287678935"
+    },
+    {
+      "issuer": "JEN",
+      "page": 28,
+      "points": [
+        66,
+        524,
+        529,
+        643
+      ],
+      "cuts": [
+        300,
+        440
+      ],
+      "rowCuts": [
+        545,
+        560,
+        572,
+        584,
+        597,
+        610,
+        622
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "titles": [
+        0
+      ],
+      "pngSha256": "414739c33011fcd1f3b00e4207fe53c2f765d92cd630a6d6dbaaaa8dbee4e981",
+      "gridSha256": "b4860d19051f8ba1fb225ebb54d0fbfd87a9a6bf467494a14529a9a4dd24b60f"
+    },
+    {
+      "issuer": "OMV",
+      "page": 57,
+      "points": [
+        40,
+        314,
+        558,
+        434
+      ],
+      "cuts": [
+        317,
+        391,
+        447,
+        503
+      ],
+      "rowCuts": [
+        332,
+        343,
+        354,
+        365,
+        376,
+        387,
+        398,
+        409,
+        420
+      ],
+      "headerRows": 4,
+      "labelColumns": 1,
+      "titles": [
+        0
+      ],
+      "pngSha256": "bfc28835785ff84abcb2c077a66cf7accad81b9b06819b39bf6f742ffc21bd66",
+      "gridSha256": "2ec02abd22925e92ed304757f2948c0763f850174a264d2cdddd937a8c1ac3e3"
+    },
+    {
+      "issuer": "BUB",
+      "page": 1,
+      "points": [
+        63,
+        174,
+        568,
+        307
+      ],
+      "cuts": [
+        269,
+        344,
+        417,
+        491
+      ],
+      "rowCuts": [
+        191,
+        206,
+        221,
+        233,
+        242,
+        249,
+        258,
+        267,
+        274,
+        282,
+        291,
+        298
+      ],
+      "headerRows": 3,
+      "labelColumns": 1,
+      "titles": [
+        0
+      ],
+      "pngSha256": "e9c89f2e1e129ed0949a4d44bb59fa3221e4ec3039c03bbe324dc6209c92ee59",
+      "gridSha256": "ef8571dbd43c1fc05b2dfd8373fb09adbc0434256ce8aa478af6566c91850a43"
+    },
+    {
+      "issuer": "WIF",
+      "page": 12,
+      "points": [
+        65,
+        451,
+        531,
+        556
+      ],
+      "cuts": [
+        230,
+        310,
+        365,
+        420,
+        475
+      ],
+      "rowCuts": [
+        471,
+        482,
+        500,
+        524,
+        541
+      ],
+      "headerRows": 1,
+      "labelColumns": 2,
+      "titles": [],
+      "pngSha256": "afc5190cff6dfd20fce796336c9c7c8c9da574e1503d10907317256092ac2fa8",
+      "gridSha256": "827a094ca47f16eb3d165aad38fc2f7505197df162ccb4c582c10dd26dfb4e6c"
+    },
+    {
+      "issuer": "OEN",
+      "page": 26,
+      "points": [
+        67,
+        87,
+        512,
+        303
+      ],
+      "cuts": [
+        140,
+        216,
+        289,
+        360,
+        435
+      ],
+      "rowCuts": [
+        108,
+        124,
+        140,
+        155,
+        169,
+        185,
+        200,
+        216,
+        231,
+        246,
+        260,
+        274,
+        288
+      ],
+      "headerRows": 3,
+      "labelColumns": 1,
+      "titles": [
+        0
+      ],
+      "spans": [
+        [
+          2,
+          4,
+          5
+        ]
+      ],
+      "pngSha256": "c88b7e4bcdd456e191a917a7fa3fb52c2b3b57ce524f7aee548a4f3bdddd848c",
+      "gridSha256": "87f75a6c3b51dd18908b290442e9dfae26a9cc585309d42b6ee9a882be096e08"
+    },
+    {
+      "issuer": "DUR",
+      "page": 70,
+      "points": [
+        316,
+        358,
+        574,
+        598
+      ],
+      "cuts": [
+        448,
+        498,
+        536
+      ],
+      "rowCuts": [
+        389,
+        420,
+        434,
+        448,
+        461,
+        475,
+        489,
+        503,
+        526,
+        540,
+        554,
+        576
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "titles": [
+        0
+      ],
+      "pngSha256": "58155475a340370e26739eded5a806f4bbfcf522d266d6f673fa745c18a5bbbc",
+      "gridSha256": "2fb87f915151b330509c7f0b55e283d86f0de167c2d5906e3ba9cc408e856223"
+    },
+    {
+      "issuer": "DB2",
+      "page": 152,
+      "points": [
+        60,
+        333,
+        422,
+        435
+      ],
+      "cuts": [
+        299,
+        360
+      ],
+      "rowCuts": [
+        352,
+        371,
+        388,
+        401,
+        414
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "titles": [
+        0
+      ],
+      "pngSha256": "f0e190ded2354cfe68f64f3bfb96efa5689435b590e17812e4728c7b5cedbbfe",
+      "gridSha256": "658fb8bf851c7e3610cfc444afb85f67676fef1d9ec230c79c47104aebe44e65"
+    }
+  ]
+}
