@@ -138,13 +138,17 @@ def _check_body(cells, bounds, first, edges, height, image):
     return True
 
 
-def propose(image, request):
+def propose(image, request, *, collapsed=None):
     """Replace a conflicting draft only. Never authorize insertion."""
     tables = request.get("tables", [])
     if len(tables) != 1 or max(image.size) > 4096:
         return
     old = tables[0].get("cells", [])
     if not old or not old[0] or sum(map(len, old)) > 500 or any(len(row) != len(old[0]) for row in old):
+        return
+    if collapsed is not None and (
+        len(old[0]) != 3 or not tables[0].get("estimated") or tables[0].get("boxes")
+    ):
         return
     geometry = amounts._geometry(image, request, tables, 4_000_000)
     if not geometry:
@@ -190,9 +194,23 @@ def propose(image, request):
         return
     if not _check_body(cells, bounds, first, edges, height, image):
         return
-    if count == 1:
+    if count == 1 and collapsed is None:
         _join_labels(cells, bounds, year, height)
-    if len(old[0]) == len(cells[0]):
+    if collapsed is not None:
+        # A fallback can merge both years into one column. Keep the two
+        # columns only when the unboxed native draft and the physical rows
+        # agree on every cell from the dates down, including the blanks.
+        if (
+            len(old) != len(cells)
+            or old[year:] != cells[year:]
+            or any(
+                " ".join(filter(None, a)) != " ".join(filter(None, b))
+                for a, b in zip(old[:year], cells[:year])
+            )
+            or not any(row[1:] == [" ".join(cells[year][1:])] for row in collapsed)
+        ):
+            return
+    elif len(old[0]) == len(cells[0]):
         # A complete amount sequence wins over a different interpretation of
         # title or label wrapping. Do not shift it to make headings line up.
         def sequence(matrix):

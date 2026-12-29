@@ -481,8 +481,17 @@ def _layout(image, request, deadline):
             recovered = recover(image,request)
         except (ValueError,IndexError,ArithmeticError):
             continue
-        if recovered:
-            break
+        if not recovered:
+            continue
+        if (recover is recover_layout and len(recovered) == 1
+                and len(recovered[0]["cells"][0]) == 2 and time.monotonic() + 1.4 < deadline):
+            try:
+                preserved = annual_grid.propose(image, request, collapsed=recovered[0]["cells"])
+                if preserved and time.monotonic() + 1 < deadline:
+                    return [preserved], None, False
+            except (ValueError, TypeError, IndexError, KeyError, ArithmeticError, OSError):
+                pass
+        break
     if recovered:
         geometry.restore_headings(image, request, recovered)
     if image.width * image.height <= 4_000_000 and time.monotonic() + 1 < deadline:

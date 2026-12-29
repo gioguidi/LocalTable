@@ -87,6 +87,72 @@ class AnnualGridTests(unittest.TestCase):
         data["tables"][0]["cells"] = annual_grid.propose(image, data)["cells"][1:]
         self.assertIsNone(annual_grid.propose(image, data))
 
+    def test_preserve_corroborated_years_against_a_merged_fallback(self):
+        image, data, _ = sample(("2021", "2020"))
+        original = [
+            ["Statement of results", "", ""],
+            ["", "2021", "2020"],
+            ["Annual amounts:", "", ""],
+            ["Line 0", "101", "205"],
+            ["Line 1", "102", "206"],
+            ["Line 2", "", "207"],
+            ["Line 3", "104", "208"],
+        ]
+        data["tables"] = [dict(estimated=True, cells=deepcopy(original))]
+        self.assertIsNone(annual_grid.propose(image, data))
+        merged = [
+            [
+                [[0, top, 320, bottom], [320, top, 640, bottom]]
+                for top, bottom in ((0, 30), (30, 55), (55, 240))
+            ]
+        ]
+        with (
+            patch.object(second_reader.geometry, "recover", return_value=None),
+            patch.object(second_reader.fast_layout, "detect", return_value=merged),
+        ):
+            self.assertEqual(second_reader.recover_layout(image, data)[0]["cells"][1], ["", "2021 2020"])
+            tables, evidence, allow_revision = second_reader._layout(image, data, float("inf"))
+        self.assertEqual(tables[0]["cells"], original)
+        self.assertTrue(tables[0]["layoutWarning"] and tables[0]["recovered"])
+        self.assertIsNone(tables[0]["boxes"][5][1])
+        self.assertIsNotNone(tables[0]["boxes"][5][2])
+        self.assertIsNone(evidence)
+        self.assertFalse(allow_revision)
+        self.assertEqual(data["tables"], [dict(estimated=True, cells=original)])
+
+    def test_preservation_keeps_wrapped_lines_at_original_positions(self):
+        image, data, mark = sample(("2021", "2020"))
+        cells = annual_grid.propose(image, data)["cells"]
+        mark("An extended description of", 132, 78, 89)
+        cells.insert(3, ["An extended description of", "", ""])
+        data["tables"] = [dict(estimated=True, cells=cells)]
+        preserved = annual_grid.propose(image, data, collapsed=[["", "2021 2020"]])
+        self.assertEqual(preserved["cells"], cells)
+
+    def test_no_preservation_on_disagreement_or_masks(self):
+        image, data, _ = sample(("2021", "2020"))
+        cells = annual_grid.propose(image, data)["cells"]
+        data["tables"] = [dict(estimated=True, cells=cells)]
+        collapsed = [["", "2021 2020"]]
+        self.assertIsNotNone(annual_grid.propose(image, data, collapsed=collapsed))
+        self.assertIsNone(annual_grid.propose(image, data, collapsed=[["", "2020 2021"]]))
+        for row, col, changed in (
+            (0, 0, "Other"),
+            (1, 2, "2019"),
+            (3, 0, "Line X"),
+            (4, 2, "-206"),
+            (5, 1, "0"),
+        ):
+            other = deepcopy(data)
+            other["tables"][0]["cells"][row][col] = changed
+            self.assertIsNone(annual_grid.propose(image, other, collapsed=collapsed))
+        for flag, value in (("redacted", True), ("estimated", False), ("boxes", [[None]])):
+            other = deepcopy(data)
+            other["tables"][0][flag] = value
+            self.assertIsNone(annual_grid.propose(image, other, collapsed=collapsed))
+        image.paste(0, (404, 148, 481, 164))
+        self.assertIsNone(annual_grid.propose(image, data, collapsed=collapsed))
+
     def test_do_not_drop_a_conflicting_original_amount(self):
         image, data, _ = sample()
         data["tables"][0]["cells"].append(["789", ""])
