@@ -76,22 +76,21 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 
 **[LocalTable 2.12.0](https://github.com/gioguidi/LocalTable/releases/tag/v2.12.0) is the supported Homebrew release.** It works best with clearly separated rows and columns. Keep the original open when reading older scans.
 
-We tested the release and the [2.16 research build](docs/ACCURACY-2.16.md) on the same 120 public images. Both placed **694 of 2,311 figures** in the expected Excel cells. Median recognition took about 2.2 seconds after startup. Both matched all numbers, dimensions, and labels on 13 tables.
+In the [latest public test](docs/ACCURACY-SELECTION.md), the release placed **1,050 of 2,956 numbers** in the expected cells on the first pass. A placement must include the right sign and percentage scale. A typical recognition call took about two seconds after preparation.
 
-| Source | Images | Correct numbers in the expected cells |
+| Input | Tables | Correct numbers in place, 2.12.0 |
 | --- | ---: | ---: |
-| Digital annual reports | 20 | 176/290 (60.7%) |
-| Course tables | 20 | 201/303 (66.3%) |
-| Photos and receipts | 20 | 100/160 (62.5%) |
-| Historical paper scans | 60 | 217/1,558 (13.9%) |
+| Digital annual reports | 30 | 352/456 (77%) |
+| Course tables | 40 | 178/776 (23%) |
+| Photos of ruled tables | 20 | 175/239 (73%) |
+| Historical paper scans | 60 | 227/1,194 (19%) |
+| German and Austrian digital tables | 10 | 118/291 (41%) |
 
-**A correct digit can still land in the wrong row.** In one Census scan, all 40 amounts appeared four rows too low because the column headings wrapped. Check the first amount under each heading before inserting. On this sample, both readers also left 386 wrong or extra numbers without an individual warning.
+The sample deliberately includes difficult scans. It does not predict accuracy on your own files. Copied cells and PDFs with selectable text use different methods.
 
-These results describe a deliberately difficult mix of images. Copied cells and PDFs with selectable text follow different paths. [See the comparison and its limits](docs/ACCURACY-2.16.md) or [reproduce the results](Tests/PublicFilings/README.md#collection-39).
+**Check the first amount under each heading.** A wrapped title can shift a whole column even when each digit is clear. On the first pass, the release placed every number correctly in 45 of 160 tables. It also left 465 wrong or extra numbers without an individual cell marker.
 
-**Research update.** The [latest study](docs/ACCURACY-ROW-LAYOUT.md) tested two-period statements and ruled tables on 39 more public images. The release placed 275 of 780 numbers correctly. The experimental reader placed 277 and flagged two more correct numbers. Both completed 11 numeric tables. Gains from the [earlier Census scans](docs/ACCURACY-BODY-GRID.md) did not carry over to the new ruled tables.
-
-**Keep dates and units in the picture.** Check that each year has a separate column. Trimming a title helped some statements and hurt others. If two years appear in one cell, review the whole column before inserting.
+**Research branch.** The experimental reader placed 1,241 numbers correctly in the same comparison. It still flagged too many correct values, and only 47 tables had every number in place. The new column and spacing controls are experimental. [Read the results](docs/ACCURACY-SELECTION.md) or [repeat the comparison](Tests/Architecture/README.md#collection-43).
 
 ## What stays local
 

@@ -69,6 +69,17 @@ def summary(rows):
             print("Changed", a["case"], diff)
 
 
+def common_reads(comparisons):
+    """Secondary sensitivity only. Exclude the same cases across all four reads."""
+    omitted = {r["case"] for rows in comparisons for r in rows if r["failed"] or r["fallback"]}
+    return [[r for r in rows if r["case"] not in omitted] for rows in comparisons]
+
+
 if __name__ == "__main__":
-    for comparison in published(Path(sys.argv[1])):
+    comparisons = published(Path(sys.argv[1]))
+    for comparison in comparisons:
         summary(comparison)
+    for subset in common_reads(comparisons):
+        a, b = report.total(subset[::2]), report.total(subset[1::2])
+        print("Common reads without fallback", len(subset)//2, "images, placed",
+              a["placed"], b["placed"], "of", a["amounts"])
