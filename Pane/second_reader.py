@@ -22,6 +22,7 @@ import fast_layout
 import amount_rows
 import ink_grid
 import layout_choice
+import source_layout
 import statement_grid
 import table_structure
 import row_alignment
@@ -467,6 +468,13 @@ def check(request):
         else:
             color = source.convert("RGB")
         image = color.convert("L")
+    # Capture positioned text and spans before any legacy repair can change them.
+    evidence = None
+    if time.monotonic() + 1.4 < deadline:
+        try:
+            evidence = source_layout.observe(image, request)
+        except (ValueError, TypeError, IndexError, KeyError, ArithmeticError, OSError):
+            pass
     recovered = None
     for recover in (geometry.recover, recover_layout):
         if time.monotonic() >= deadline:
@@ -509,7 +517,10 @@ def check(request):
     rebuilt = None
     if time.monotonic() + 1.4 < deadline:
         try:
-            rebuilt = amount_rows.rebuild(image, request, recovered or request["tables"])
+            current = recovered or request["tables"]
+            rebuilt = source_layout.choose(image, request, current, evidence, min(deadline-1, time.monotonic()+.25))
+            if not rebuilt:
+                rebuilt = amount_rows.rebuild(image, request, current)
         except (ValueError, TypeError, IndexError, KeyError, ArithmeticError, OSError):
             pass
         if rebuilt and time.monotonic() + 1 < deadline:

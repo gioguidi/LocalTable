@@ -43,9 +43,11 @@ class DigitViewTests(unittest.TestCase):
         item = {**decision(b), "cropRepeat":b, **(extra or {})}
         result = dict(checks=checks, decisions={"1:1":item}, snippets={"1:1":preview()})
         answers = {(0,"1:1"):response} if response else {}
+        source = dict(cells=grid, **table)
         with patch.object(verify.third_reader,"available",return_value=True), \
              patch.object(verify.third_reader,"confirm",return_value=answers) as confirm:
-            verify.corroborate([dict(cells=grid,**table)], [result], time.monotonic()+seconds)
+            verify.corroborate([source], [result], time.monotonic()+seconds)
+        self.assertEqual(source, dict(cells=grid, **table))
         self.assertEqual((grid[1][1], checks[1][1]), (a,b))
         self.assertEqual(confirm.call_count, 1)
         return item, confirm.call_args.args[0]
@@ -60,6 +62,16 @@ class DigitViewTests(unittest.TestCase):
             self.assertEqual(item["passes"],2)
         for response in ("10.01","19.99","10.0","-10.00","10.00%",None):
             self.assertEqual(self.retry(response=response)[0]["value"],"19.99")
+
+    def test_layout_warning_preserves_digit_check_and_review(self):
+        a, b = "2,542,676", "2,042,676"
+        for response in (a, b, None):
+            with self.subTest(response=response):
+                item, jobs = self.retry(a, b, response=response, layoutWarning=True)
+                self.assertEqual((item, jobs), self.retry(a, b, response=response))
+                self.assertEqual(item["value"], a if response == a else b)
+                if response == a:
+                    self.assertTrue(item["reviewConflict"] and item["targetedRetry"] and item["uncertain"])
 
     def test_two_columns_require_matching_label_distinct_peers_and_exact_confirmation(self):
         def retry(label="North", check="North", heading="Revenue", peer="75", response="$320"):
@@ -90,7 +102,7 @@ class DigitViewTests(unittest.TestCase):
                     ("11.00","11.0"),("11","1¹"),("10","1O"),("","19")]:
             with self.subTest(a=a,b=b):
                 self.assertFalse(verify._digit_pair(a,b))
-        for options in [dict(estimated=True),dict(recovered=True),dict(layoutWarning=True),dict(seconds=.1),
+        for options in [dict(estimated=True),dict(recovered=True),dict(seconds=.1),
                         dict(peer=""),dict(amount="SKU"),dict(label="Invoice"),dict(extra={"previousCheck":"12"}),
                         dict(extra={"reviewConflict":True}),dict(extra={"cropConfirmed":True}),
                         dict(extra={"crossCheck":"19.99"}),dict(extra={"targetedRetry":True})]:

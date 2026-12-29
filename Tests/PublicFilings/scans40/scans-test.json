@@ -1,0 +1,214 @@
+{
+  "referenceSha256": "a98beaa2eb3e2995052153a8279537a0a99b8de59fa3f277b652f3078b864b4f",
+  "reports": {
+    "636541": {
+      "index": 1,
+      "url": "https://archive.org/download/McGillLibrary-636541-31273/636541.pdf",
+      "issuer": "Canadian Overseas Telecommunication Corporation",
+      "archiveCreator": "Canadian Overseas Telecommunication Corporation",
+      "archiveTitle": "Canadian Overseas Telecommunication Corp.. Annual Report. 1975-3-31",
+      "archiveYear": 1975,
+      "sha256": "fc574ee24fe99e8ae55223ebcc08e80a354d28de500c7ab66f83830d7c6aeb07"
+    },
+    "640037": {
+      "index": 2,
+      "url": "https://archive.org/download/McGillLibrary-640037-46474/640037.pdf",
+      "issuer": "Royal Bank of Canada",
+      "archiveCreator": "Royal Bank of Canada",
+      "archiveTitle": "Royal Bank of Canada. Annual report. 1981-10-31",
+      "archiveYear": 1981,
+      "sha256": "8335f05073eabccd224f6f3c9689e6d350cc70a56671f840377ed6e48e6d0384"
+    },
+    "633543": {
+      "index": 3,
+      "url": "https://archive.org/download/McGillLibrary-633543-34541/633543.pdf",
+      "issuer": "Dominion Glass Company Limited",
+      "archiveCreator": "Dominion Glass Company",
+      "archiveTitle": "Dominion Glass Company Limited. Annual Report. 1972-12-31",
+      "archiveYear": 1972,
+      "sha256": "f38f18f8e2210fee5c5c9c9f1e3720b4ad616d1033ae1d97f995b9a839c04837"
+    }
+  },
+  "tables": {
+    "636541-assets": {
+      "page": 22,
+      "dpi": 160,
+      "crop": [12, 22, 1300, 310],
+      "labelColumns": 2,
+      "headerRows": 2,
+      "cells": [
+        ["Canadian Overseas Telecommunication Corporation (Established by the Canadian Overseas Telecommunication Corporation Act)", "Balance Sheet as at March 31, 1975", "", ""],
+        ["", "Assets", "1975", "1974"],
+        ["Current:", "Cash", "$150,627", "$127,622"],
+        ["", "Short-term deposits", "20,800,000", "11,237,328"],
+        ["", "Accounts receivable", "22,688,767", "15,701,027"],
+        ["", "Prepaid expenses", "1,346,430", "205,113"],
+        ["", "", "44,985,824", "27,271,090"]
+      ],
+      "scan": [1684, 2236, 200, 200],
+      "pngSha256": "7046ae3441eaf2aa4a446c0f4965a7c190b715d0b3ca42cc970e493289fd3d5a"
+    },
+    "636541-income": {
+      "page": 25,
+      "dpi": 160,
+      "crop": [22, 22, 1308, 521],
+      "labelColumns": 2,
+      "headerRows": 2,
+      "cells": [
+        ["Canadian Overseas Telecommunication Corporation", "Statement of Income and Expense for the year ended March 31, 1975", "", ""],
+        ["", "", "1975", "1974"],
+        ["Income:", "Telegraph, telephone, telex, circuit rentals, satellite and estimated share of Commonwealth Network revenue", "$61,085,944", "$47,068,864"],
+        ["Expense:", "Operating salaries and wages", "8,708,428", "6,906,373"],
+        ["", "Administrative salaries", "5,461,802", "4,022,504"],
+        ["", "Employees’ Benefits", "1,226,627", "1,086,281"],
+        ["", "Depreciation", "10,598,558", "8,934,832"],
+        ["", "Rental of circuits", "9,542,476", "6,156,727"],
+        ["", "Maintenance and repairs — plant and equipment", "3,988,600", "4,610,114"],
+        ["", "Estimated cost of share of Commonwealth Network revenue", "3,199,960", "2,333,450"],
+        ["", "Non-recoverable portion of ship operating costs (Note 5)", "2,019,075", "—"],
+        ["", "Interest", "1,988,748", "2,057,976"],
+        ["", "Other operating and administrative expenses", "4,973,361", "3,719,725"],
+        ["", "", "51,707,635", "39,827,982"]
+      ],
+      "scan": [1690, 2220, 200, 200],
+      "pngSha256": "e7463583ffdf7ab71e500ff6cc4666438e266d14bb7b900960b84235f9d7f1c2"
+    },
+    "636541-funds": {
+      "page": 26,
+      "dpi": 160,
+      "crop": [12, 22, 1304, 570],
+      "labelColumns": 2,
+      "headerRows": 2,
+      "cells": [
+        ["Canadian Overseas Telecommunication Corporation", "Statement of Changes in Financial Position for the year ended March 31, 1975", "", ""],
+        ["", "", "1975", "1974"],
+        ["Source of funds:", "Net income for the year", "$10,797,065", "$9,344,530"],
+        ["", "Expenses not requiring cash outlay:", "", ""],
+        ["", "Depreciation and amortization", "10,598,558", "8,934,832"],
+        ["", "Increase in deferred income tax", "1,379,300", "3,033,225"],
+        ["", "Funds from operations", "22,774,923", "21,312,587"],
+        ["", "Sale of capital assets", "5,238,356", "4,954,641"],
+        ["", "Advances from Canada", "—", "6,000,000"],
+        ["", "", "28,013,279", "32,267,228"],
+        ["Application of funds:", "Purchase of capital assets", "17,065,206", "37,333,593"],
+        ["", "Current portion of advances from Canada", "2,798,484", "8,665,331"],
+        ["", "", "19,863,690", "45,998,924"],
+        ["", "Increase (decrease) in working capital", "8,149,589", "(13,731,696)"],
+        ["", "Working capital (deficiency) at beginning of year", "(7,366,051)", "6,365,645"],
+        ["", "Working capital (deficiency) at end of year", "$783,538", "$(7,366,051)"]
+      ],
+      "scan": [1690, 2228, 200, 200],
+      "pngSha256": "b2823e294e458ea1809917ebf32b5ddc350e7ea928f46090f916528e19159a06"
+    },
+    "640037-income": {
+      "page": 43,
+      "dpi": 160,
+      "crop": [83, 132, 1162, 655],
+      "labelColumns": 1,
+      "headerRows": 2,
+      "cells": [
+        ["Statement of Revenue, Expenses and Undivided Profits", "", ""],
+        ["", "Year Ended October 31, 1981", "Year Ended October 31, 1980"],
+        ["Revenue", "", ""],
+        ["Income from loans", "$9,639,679,834", "$6,076,228,894"],
+        ["Income from securities", "789,803,875", "578,120,163"],
+        ["Other operating revenue", "490,924,475", "369,661,315"],
+        ["Total Revenue", "10,920,408,184", "7,024,010,372"],
+        ["Expenses", "", ""],
+        ["Interest on deposits and bank debentures", "8,706,511,210", "5,341,662,944"],
+        ["Salaries, pension contributions and other staff benefits", "845,382,755", "727,256,116"],
+        ["Property expenses, including depreciation", "221,389,312", "182,252,561"],
+        ["Other operating expenses, including a provision of $176,000,000 ($120,775,000 in 1980) for losses on loans based on five-year average loss experience", "490,604,521", "387,708,937"],
+        ["Total Expenses", "10,263,887,798", "6,638,880,558"],
+        ["Balance of revenue", "656,520,386", "385,129,814"]
+      ],
+      "scan": [1626, 2367, 200, 200],
+      "pngSha256": "04222d8244716db24738c2706cf740f630c481b6d9b674cdebf4fba783c254ff"
+    },
+    "640037-assets": {
+      "page": 44,
+      "dpi": 160,
+      "crop": [72, 132, 1166, 370],
+      "labelColumns": 1,
+      "headerRows": 2,
+      "cells": [
+        ["Statement of Assets and Liabilities", "", ""],
+        ["", "October 31, 1981", "October 31, 1980"],
+        ["Assets", "", ""],
+        ["Cash and due from banks (note 4)", "$16,313,202,464", "$12,637,284,876"],
+        ["Cheques and other items in transit, net", "1,521,275,860", "152,955,859"],
+        ["Total Cash Resources", "17,834,478,324", "12,790,240,735"],
+        ["Securities issued or guaranteed by Canada, at amortized value", "3,156,592,197", "2,571,427,923"],
+        ["Securities issued or guaranteed by provinces, at amortized value", "32,831,615", "45,196,154"],
+        ["Other securities, not exceeding market value", "3,962,006,779", "3,529,300,305"],
+        ["Total Securities (note 5)", "7,151,430,591", "6,145,924,382"]
+      ],
+      "scan": [1632, 2380, 200, 200],
+      "pngSha256": "426d0918b89119cea46658b0ccc60b55b2872aec0735c27fa93fc3d3dc19e61e"
+    },
+    "640037-liabilities": {
+      "page": 45,
+      "dpi": 160,
+      "crop": [80, 151, 1168, 305],
+      "labelColumns": 1,
+      "headerRows": 1,
+      "cells": [
+        ["", "October 31, 1981", "October 31, 1980"],
+        ["Liabilities", "", ""],
+        ["Deposits by Canada", "$897,905,108", "$816,138,011"],
+        ["Deposits by provinces", "127,799,086", "82,889,878"],
+        ["Deposits by banks", "21,113,619,408", "11,677,982,121"],
+        ["Personal savings deposits payable after notice, in Canada, in Canadian currency", "21,831,310,432", "18,068,668,630"],
+        ["Other deposits", "31,644,204,165", "23,656,137,975"],
+        ["Total Deposits", "75,614,838,199", "54,301,816,615"]
+      ],
+      "scan": [1618, 2365, 200, 200],
+      "pngSha256": "92f5a9f313bf9241c198a93f20b82bc4aad67cf8d34341774e67f8be461f93b2"
+    },
+    "633543-highlights": {
+      "page": 1,
+      "dpi": 160,
+      "crop": [432, 1960, 1274, 439],
+      "labelColumns": 1,
+      "headerRows": 1,
+      "cells": [
+        ["Financial highlights", "1972", "1971", "1970", "1969", "1968", "1967*"],
+        ["Sales", "$93,015,785", "$73,523,042", "$76,861,499", "$69,655,610", "$65,804,499", "$58,442,657"],
+        ["Net income (loss) before income taxes", "3,771,469", "(2,622,634)", "5,806,010", "5,597,392", "4,128,452", "388,262"],
+        ["Income taxes", "1,792,000", "(1,309,609)", "3,066,220", "3,000,000", "2,130,000", "160,832"],
+        ["Net income (loss) from operations", "1,979,469", "(1,313,025)", "2,739,790", "2,597,392", "1,998,452", "227,430"],
+        ["Operating income (loss) per common share", "0.84", "(0.68)", "1.20", "1.14", "0.85", "0.02"],
+        ["Extraordinary items", "1,068,575", "—", "—", "—", "—", "—"],
+        ["Net income (loss) for the year", "3,048,044", "(1,313,025)", "2,739,790", "2,597,392", "1,998,452", "227,430"],
+        ["Net income (loss) per common share", "1.34", "(0.68)", "1.20", "1.14", "0.85", "0.02"]
+      ],
+      "scan": [3600, 5408, 300, 300],
+      "pngSha256": "da6ae00e1e7b4d7e02eed32adac08f32da2ba599b978ea2b792ef481d0d5c2dc"
+    },
+    "633543-funds": {
+      "page": 3,
+      "dpi": 160,
+      "crop": [504, 1160, 1184, 544],
+      "labelColumns": 1,
+      "headerRows": 2,
+      "cells": [
+        ["Statement of consolidated source and application of funds", "", ""],
+        ["for the year ended 31 December", "1972", "1971"],
+        ["Source of funds:", "", ""],
+        ["Funds provided from operations", "", ""],
+        ["Net income (loss)", "$1,979,469", "$(1,313,025)"],
+        ["Non-cash items included in income", "", ""],
+        ["Depreciation", "4,366,992", "3,999,707"],
+        ["Deferred income taxes", "1,747,402", "(1,160,909)"],
+        ["Amortization of deferred charges", "2,125,455", "2,046,216"],
+        ["", "10,219,318", "3,571,989"],
+        ["Proceeds from sale of property", "2,270,669", "—"],
+        ["Proceeds from long-term borrowing", "289,743", "—"],
+        ["", "12,779,730", "3,571,989"]
+      ],
+      "scan": [3600, 5408, 300, 300],
+      "pngSha256": "783dcfe137d9f8bf3ec770b3180fcc1554e258127c317f4207a2e517652a3292"
+    }
+  },
+  "lockSha256": "78dd81b1034a935ce5e007d9238d89b63905bd99edd4b056458fe0952a85fc4a"
+}

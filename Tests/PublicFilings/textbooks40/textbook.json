@@ -1,0 +1,159 @@
+{
+ "credit": "Locator and selection metadata only. See README.md for attributions and the offline rebuild procedure.",
+ "seed": 40,
+ "books": {
+  "sq": {
+   "file": "sq.pdf",
+   "url": "https://www.sqa.org.uk/pastpapers/papers/papers/2023/N5_Accounting_QP_2023.pdf",
+   "credit": "Scottish Qualifications Authority, National 5 Accounting, question paper, 2023.",
+   "sha256": "1c1a99f40be033b9f8ef781bea9845bc07ab93e7bb2c972061e61cffcbd5f754",
+   "candidatePages": [
+    3,
+    4,
+    5,
+    6,
+    8,
+    9
+   ],
+   "skipped": {
+    "5": "Price list. Less than four numeric targets after pound-prefixed prices are excluded.",
+    "4": "Separate three-value sales and production tables.",
+    "9": "Output levels identify rows. All other figures are pound-prefixed.",
+    "3": "Single list of pound-prefixed amounts."
+   }
+  },
+  "z1": {
+   "file": "z1.pdf",
+   "url": "https://www.education.gov.za/Portals/0/CD/2024May-June%20papers/Accounting%20P1%20May-June%202024%20Eng.pdf",
+   "credit": "South African Department of Basic Education, Accounting Paper 1, May/June 2024.",
+   "sha256": "c4c6be34080baf442ab5615e419350209bdcdce8246959e518af153678af085a",
+   "candidatePages": [
+    2,
+    3,
+    4,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    13
+   ],
+   "skipped": {
+    "13": "Formula sheet.",
+    "8": "Questions and marks only.",
+    "6": "Share register. Quantity is left of the narrative, with no right-hand amount column."
+   }
+  },
+  "a5": {
+   "file": "a5.pdf",
+   "url": "https://www.accaglobal.com/content/dam/ACCA_Global/Students/fun/f5/f5-2015-jun-a.pdf",
+   "credit": "ACCA F5 Performance Management, June 2015 answers.",
+   "sha256": "3155b6093148f3cfda8a4fd4be02bcf534d20537a4872c49695ee8277735c5d2",
+   "candidatePages": [
+    3,
+    4,
+    8,
+    9
+   ],
+   "skipped": {}
+  },
+  "a7": {
+   "file": "a7.pdf",
+   "url": "https://www.accaglobal.com/content/dam/ACCA_Global/Students/fun/f7/d15_hybrid_F7_a.pdf",
+   "credit": "ACCA F7 Financial Reporting, September/December 2015 answers.",
+   "sha256": "bf857b88cc98a528b882a634fe4024890e3cce7301447b1d3d20d1839e44a188",
+   "candidatePages": [
+    2,
+    4,
+    5,
+    6
+   ],
+   "skipped": {}
+  },
+  "r1": {
+   "file": "r1.pdf",
+   "url": "https://www.accaglobal.com/content/dam/acca/global/PDF-students/acca/f7/exampapers/int/F7_2015_Jun_A.pdf",
+   "credit": "ACCA F7 Financial Reporting, June 2015 answers.",
+   "sha256": "439379b99a7d4ac0a0409007c9358c1e54f7f791321476cc0f041369711a9e63",
+   "candidatePages": [
+    2,
+    4,
+    6,
+    7,
+    9,
+    10
+   ],
+   "skipped": {}
+  },
+  "r2": {
+   "file": "r2.pdf",
+   "url": "https://www.accaglobal.com/content/dam/acca/global/PDF-students/acca/f7/exampapers/int/F7INT_2012_jun_a.pdf",
+   "credit": "ACCA F7 Financial Reporting (International), June 2012 answers.",
+   "sha256": "4a96f7f2236cd954e966b52ff01453833529a1d266ae0a4627912c3713a14c60",
+   "candidatePages": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    8,
+    9,
+    10
+   ],
+   "skipped": {}
+  },
+  "r3": {
+   "file": "r3.pdf",
+   "url": "https://www.accaglobal.com/content/dam/ACCA_Global/Students/fun/f7/j16_hybrid_F7_q.pdf.pdf",
+   "credit": "ACCA F7 Financial Reporting, March/June 2016 sample answers.",
+   "sha256": "8f0eed6c1b55d9a3f1e19c7c3b36ad565ba630fc7c1aa3bd5d98e210c7656fda",
+   "candidatePages": [
+    2,
+    3,
+    4,
+    5,
+    7
+   ],
+   "skipped": {}
+  },
+  "r4": {
+   "file": "r4.pdf",
+   "url": "https://www.accaglobal.com/content/dam/acca/global/PDF-students/acca/f7/exampapers/int/D14_F7INT_Qns.pdf",
+   "credit": "ACCA F7 Financial Reporting, December 2014 paper with answers.",
+   "sha256": "e611b95fb73e593531a42ec6b4bb8ebfa636636763dbcbf3373edc2cdd547794",
+   "candidatePages": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    10,
+    12,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "skipped": {}
+  }
+ },
+ "referencesSha256": "d20c2cddf7ae0ca939beaa0f59cd3ead00016921cc0dde6fc1985a934dac1711",
+ "tables": [
+  {"key": "textbook40-001", "part": "test", "book": "sq", "page": 8, "dpi": 144, "crop": [156, 711, 882, 301], "headerRows": 1, "labelColumns": 1, "sections": [], "words": [[[], [95], [96], [97], [98]], [[99, 100], [101], [102], [103], [104]], [[105, 106, 107], [108], [109], [110], [111]], [[112, 113, 114, 115], [116], [117], [118], [119]], [[120, 121, 122], [123], [124], [125], [126]], [[131, 132, 133, 134], [127], [128], [129], [130]]], "continuations": [], "png": "2402c33581cf504d4f5827d0d70acad5d298b0a32d785f271e128fe703c9aca6"},
+  {"key": "textbook40-002", "part": "test", "book": "z1", "page": 7, "dpi": 144, "crop": [241, 384, 829, 212], "headerRows": 1, "labelColumns": 1, "sections": [], "words": [[[], [56], [57]], [[58, 59, 60, 61, 62], [78, 79, 80], [92, 93, 94]], [[63, 64, 65, 66], [81, 82, 83], [95, 96, 97]], [[67, 68, 69, 70], [84, 85, 86], [98, 99, 100]], [[71, 72], [87, 88, 89], [101, 102, 103]], [[73, 74, 75], [90], [104, 105, 106]], [[76, 77], [91], [107, 108, 109]]], "continuations": [], "png": "39948a5d2deaca85d5ab6398c8b3d880250b2e7d4c7e254de4955c1b5e5c057c"},
+  {"key": "textbook40-003", "part": "test", "book": "a5", "page": 4, "dpi": 144, "crop": [149, 222, 696, 119], "headerRows": 1, "labelColumns": 1, "sections": [], "words": [[[11], [25], [30], [35]], [[12, 13, 14], [26], [31], [36]], [[15, 16, 17, 18, 19], [27], [32], [37]], [[20, 21], [28], [33], [38]], [[22, 23, 24], [29], [34], [39]]], "continuations": [], "png": "d2c89dce413616558ff9db6d8b5d2a82b37a16516ecef91c2f521b6b9f602967"},
+  {"key": "textbook40-004", "part": "test", "book": "a7", "page": 4, "dpi": 144, "crop": [157, 330, 806, 764], "headerRows": 2, "labelColumns": 1, "sections": [2, 3, 9, 15, 16, 23], "words": [[[116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127], []], [[], [128]], [[129], []], [[130, 131], []], [[132, 133, 134, 135, 136, 137], [155]], [[138, 139, 140], [156]], [[141, 142, 143, 144, 145, 146, 147], [157]], [[148, 149, 150, 151, 152, 153, 154], [158]], [[], [160]], [[162, 163], []], [[164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175], [258]], [[176, 177, 178, 179, 180, 181, 182, 183], [259]], [[184, 185, 186, 187], [260]], [[], [262]], [[188, 189], [264]], [[190, 191, 192], []], [[193, 194, 195, 196, 197, 198, 199], []], [[200, 201, 202, 203, 204, 205, 206, 207, 208, 209], [266]], [[210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220], [267]], [[221, 222, 223, 224], [268]], [[], [270]], [[225, 226, 227, 228], [271]], [[229, 230], [273]], [[231, 232], []], [[233, 234, 235, 236, 237, 238, 239, 240, 241], [275]], [[242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253], [276]], [[], [278]], [[254, 255, 256, 257], [280]]], "continuations": [], "span": [0, 0, 2], "png": "5c94babb291c7acfe383d36189ac334eec44473905d78a3f7e5ff595e16988e1"},
+  {"key": "textbook40-005", "part": "test", "book": "r1", "page": 6, "dpi": 144, "crop": [157, 438, 861, 247], "headerRows": 3, "labelColumns": 1, "sections": [], "words": [[[69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82], [], [], [], []], [[], [103], [111], [119], [128]], [[], [104], [112], [120], [129]], [[], [105], [113], [121], [130]], [[83, 84, 85, 86, 87], [106], [114], [122], [131]], [[88, 89, 90, 91], [107], [115], [], [132]], [[92, 93], [], [], [123], [133]], [[94, 95, 96, 97], [], [], [124], [134]], [[98, 99, 100, 101, 102], [109], [117], [126], [136]]], "continuations": [2], "span": [0, 0, 5], "png": "87a8bc620521c5f9bbb9286de59b8fecc60611fbf6a1259b3f6c742be1bd10e2"},
+  {"key": "textbook40-006", "part": "test", "book": "r2", "page": 4, "dpi": 144, "crop": [198, 238, 763, 655], "headerRows": 2, "labelColumns": 1, "sections": [2, 4, 9, 10, 12, 17, 20], "words": [[[84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94], [], []], [[95], [104], [190]], [[96, 97], [], []], [[98, 99, 100, 101, 102, 103], [], [105]], [[106, 107], [], []], [[108], [119], []], [[109, 110, 111, 112, 113, 114, 115], [120], []], [[116, 117, 118], [121], [144]], [[123, 124], [], [146]], [[125, 126, 127], [], []], [[128, 129, 130, 131], [], []], [[132, 133, 134, 135, 136, 137], [], [148]], [[138], [], []], [[139, 140], [149], []], [[141], [150], []], [[142, 143], [151], [191]], [[], [], [193]], [[153, 154], [], []], [[155, 156, 157, 158, 159], [164], []], [[160, 161, 162, 163], [165], [194]], [[167, 168], [], []], [[169, 170], [181], []], [[171, 172, 173, 174, 175, 176, 177, 178], [182], []], [[179, 180], [183], [195]], [[185, 186, 187, 188], [], [197]]], "continuations": [], "span": [0, 0, 3], "png": "b166a7597452399fdcd84dd045c61dc4cb1bdbafc54ed0c7a420fc186d6229ad"},
+  {"key": "textbook40-007", "part": "test", "book": "r3", "page": 4, "dpi": 144, "crop": [157, 94, 913, 257], "headerRows": 3, "labelColumns": 1, "sections": [], "words": [[[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [], [], [], [], []], [[], [43], [50], [58], [62], [78]], [[], [44], [51], [59], [63], [79]], [[], [45], [52], [60], [64], [80]], [[16, 17, 18, 19, 20], [46], [53], [61], [65], [81]], [[21, 22, 23, 24], [], [54], [], [], [82]], [[25, 26, 27, 28, 29, 30], [], [], [66], [71], [83]], [[31, 32, 33, 34, 35, 36], [], [], [67], [72], [84]], [[37, 38, 39, 40, 41], [48], [56], [69], [74], [86]]], "continuations": [2], "span": [0, 0, 6], "png": "c3256924a6c2a1a2dc4647ce723ece415cbe3f05fb6d4e2f926c0741eab73216"},
+  {"key": "textbook40-008", "part": "test", "book": "r4", "page": 21, "dpi": 144, "crop": [144, 95, 792, 568], "headerRows": 1, "labelColumns": 1, "sections": [1, 8, 9], "words": [[[], [0], [20]], [[1, 2, 3], [], []], [[4], [], [21]], [[5], [], [22]], [[6, 7, 8, 9, 10], [], [23]], [[11, 12, 13, 14], [], [24]], [[15, 16, 17, 18, 19], [], [25]], [[], [], [27]], [[29, 30, 31, 32], [], []], [[33, 34, 35], [], []], [[36, 37, 38, 39, 40, 41, 42, 43], [], [80]], [[44, 45, 46, 47, 48, 49, 50, 51, 52, 53], [], [81]], [[54, 55, 56, 57, 58, 59, 60], [], [82]], [[], [], [84]], [[61, 62, 63, 64, 65, 66, 67, 68, 69], [85], []], [[70, 71, 72, 73, 74, 75], [86], []], [[76, 77, 78, 79], [87], []], [[89, 90, 91, 92, 93, 94], [], [95]], [[102, 103, 104], [], [97]], [[105, 106, 107, 108, 109, 110], [], [98]], [[], [], [100]]], "continuations": [], "png": "117ef986aba309358c660c48a417a5512d0bc049d2cce54bde741d95d90d0028"}
+ ]
+}

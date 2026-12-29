@@ -1,0 +1,1144 @@
+{
+  "referenceSha256": "d1c89693fe41577ee0213586faf2a9832567a59b025781eea55aabb09e960da2",
+  "reports": {
+    "census033": {
+      "url": "https://www2.census.gov/prod2/popscan/p60-033.pdf",
+      "issuer": "U.S. Census Bureau",
+      "archiveTitle": "Income of Families and Persons in the United States: 1958",
+      "archiveYear": 1960,
+      "sha256": "0963ddaad5db7753216539694038f9ee6a51581446e3a9edf8efd397d66899bb"
+    },
+    "census039": {
+      "url": "https://www2.census.gov/prod2/popscan/p60-039.pdf",
+      "issuer": "U.S. Census Bureau",
+      "archiveTitle": "Income of Families and Persons in the United States: 1961",
+      "archiveYear": 1963,
+      "sha256": "692e0f8b041470ae6ea86d690cf6a2e1da88c36d1e7c6ff81a433e7246c6d61b"
+    },
+    "census056": {
+      "url": "https://www2.census.gov/prod2/popscan/p60-056.pdf",
+      "issuer": "U.S. Census Bureau",
+      "archiveTitle": "Annual Mean Income, Lifetime Income, and Educational Attainment of Men in the United States, for Selected Years, 1956 to 1966",
+      "archiveYear": 1968,
+      "sha256": "5f59821f0c21828103b639015f3d106950f56838fc2522a593497ee9fc19c7b5"
+    },
+    "census061": {
+      "url": "https://www2.census.gov/prod2/popscan/p60-061.pdf",
+      "issuer": "U.S. Census Bureau",
+      "archiveTitle": "Characteristics of Families and Persons Living in Metropolitan Poverty Areas: 1967",
+      "archiveYear": 1969,
+      "sha256": "b887040d47b4769720cd874be0aebe6210e403b0af0861effadf4cc534fbe8e6"
+    },
+    "census062": {
+      "url": "https://www2.census.gov/prod2/popscan/p60-062.pdf",
+      "issuer": "U.S. Census Bureau",
+      "archiveTitle": "Household Income in 1967 and Selected Social and Economic Characteristics of Households",
+      "archiveYear": 1969,
+      "sha256": "f7f9f2cdceb89890d11253a365eeeef9676eb7f2eb78f60f2aa3a54b0a93bcf1"
+    },
+    "census071": {
+      "url": "https://www2.census.gov/prod2/popscan/p60-071.pdf",
+      "issuer": "U.S. Census Bureau",
+      "archiveTitle": "Poverty Continues to Decline in 1969",
+      "archiveYear": 1970,
+      "sha256": "729478e8d5a2f98ddb87fe9437f0dfa59135f403640733511cda7e1d16795678"
+    },
+    "census090": {
+      "url": "https://www2.census.gov/prod2/popscan/p60-090.pdf",
+      "issuer": "U.S. Census Bureau",
+      "archiveTitle": "Money Income in 1972 of Families and Persons in the United States",
+      "archiveYear": 1973,
+      "sha256": "4ba68055d5edf6dc3b766ffb7bdc12cf207ef07b600a17c63617ce64a9492bd1"
+    }
+  },
+  "tables": {
+    "census033-e": {
+      "page": 6,
+      "dpi": 192,
+      "scan": [
+        2417,
+        3151,
+        300,
+        300
+      ],
+      "crop": [
+        87,
+        1347,
+        1278,
+        414
+      ],
+      "pngSha256": "059133687a455e3b366ef15af1be4c7dfe820bc4cc04b5f30d66d5da8b184bb4",
+      "headerRows": 4,
+      "headerSpans": [
+        "A1:I1",
+        "A2:I2",
+        "A3:A4",
+        "B3:D3",
+        "E3:F3",
+        "G3:H3",
+        "I3:I4"
+      ],
+      "cells": [
+        [
+          "Table E. MEDIAN WAGE OR SALARY INCOME IN 1958, 1950, AND 1939, AND MEDIAN TOTAL MONEY INCOME IN 1958 AND 1950 OF MEN IN THE EXPERIENCED CIVILIAN LABOR FORCE, BY MAJOR OCCUPATION GROUP, FOR THE UNITED STATES",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "(Minus sign (-) denotes decrease)",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Major occupation group in survey week",
+          "Median wage or salary income¹",
+          "",
+          "",
+          "Median total money income",
+          "",
+          "Percent increase in wage or salary income",
+          "",
+          "Percent increase in total money income, 1950 to 1958"
+        ],
+        [
+          "",
+          "1958",
+          "1950",
+          "1939",
+          "1958",
+          "1950",
+          "1950 to 1958",
+          "1939 to 1950",
+          ""
+        ],
+        [
+          "Professional, technical, and kindred workers",
+          "$5,956",
+          "$3,874",
+          "$1,809",
+          "$6,393",
+          "$4,073",
+          "53.7",
+          "114.2",
+          "57.0"
+        ],
+        [
+          "Farmers and farm managers",
+          "[²]",
+          "[²]",
+          "[²]",
+          "1,904",
+          "1,496",
+          "[²]",
+          "[²]",
+          "27.3"
+        ],
+        [
+          "Managers, officials, and propr's, except farm",
+          "6,034",
+          "4,171",
+          "2,136",
+          "5,855",
+          "3,814",
+          "44.7",
+          "95.3",
+          "53.5"
+        ],
+        [
+          "Clerical and kindred workers",
+          "4,398",
+          "3,002",
+          "1,421",
+          "4,555",
+          "3,103",
+          "46.5",
+          "111.3",
+          "46.8"
+        ],
+        [
+          "Sales workers",
+          "4,291",
+          "3,148",
+          "1,277",
+          "4,464",
+          "3,137",
+          "36.3",
+          "146.5",
+          "42.3"
+        ],
+        [
+          "Craftsmen, foremen, and kindred workers",
+          "4,970",
+          "3,405",
+          "1,309",
+          "5,108",
+          "3,293",
+          "46.0",
+          "160.1",
+          "55.1"
+        ],
+        [
+          "Operatives and kindred workers",
+          "3,909",
+          "2,736",
+          "1,007",
+          "4,083",
+          "2,790",
+          "42.9",
+          "171.7",
+          "46.3"
+        ],
+        [
+          "Service workers, except private household",
+          "3,090",
+          "2,299",
+          "833",
+          "3,332",
+          "2,303",
+          "34.4",
+          "176.0",
+          "44.7"
+        ],
+        [
+          "Farm laborers and foremen",
+          "750",
+          "986",
+          "309",
+          "881",
+          "854",
+          "-23.9",
+          "219.1",
+          "3.2"
+        ],
+        [
+          "Laborers, except farm and mine",
+          "2,486",
+          "1,850",
+          "673",
+          "2,877",
+          "1,909",
+          "34.4",
+          "174.9",
+          "50.7"
+        ]
+      ]
+    },
+    "census039-d": {
+      "page": 5,
+      "dpi": 192,
+      "scan": [
+        2332,
+        3048,
+        300,
+        300
+      ],
+      "crop": [
+        711,
+        123,
+        624,
+        381
+      ],
+      "pngSha256": "82466a261094cc82c1837aecc4c98cd2f2620edd9372b8dbdead9cfb846ce63d",
+      "headerRows": 3,
+      "headerSpans": [
+        "A1:H1",
+        "A2:A3",
+        "B2:B3",
+        "C2:D2",
+        "E2:F2",
+        "G2:H2"
+      ],
+      "cells": [
+        [
+          "Table D. PERCENT DISTRIBUTION OF FAMILIES BY YEARS OF SCHOOL COMPLETED BY HEAD, BY FAMILY INCOME IN 1961, FOR THE UNITED STATES",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Family income",
+          "All families",
+          "Elementary school",
+          "",
+          "High school",
+          "",
+          "College",
+          ""
+        ],
+        [
+          "",
+          "",
+          "Less than 8 years¹",
+          "8 years",
+          "1 to 3 years",
+          "4 years",
+          "1 to 3 years",
+          "4 years or more"
+        ],
+        [
+          "Total",
+          "100",
+          "17",
+          "19",
+          "19",
+          "26",
+          "9",
+          "11"
+        ],
+        [
+          "Under $3,000",
+          "100",
+          "36",
+          "25",
+          "17",
+          "15",
+          "5",
+          "2"
+        ],
+        [
+          "$3,000 to $4,999",
+          "100",
+          "20",
+          "22",
+          "20",
+          "26",
+          "6",
+          "4"
+        ],
+        [
+          "$5,000 to $6,999",
+          "100",
+          "10",
+          "18",
+          "22",
+          "32",
+          "9",
+          "8"
+        ],
+        [
+          "$7,000 to $9,999",
+          "100",
+          "8",
+          "15",
+          "19",
+          "32",
+          "12",
+          "14"
+        ],
+        [
+          "$10,000 to $14,999",
+          "100",
+          "6",
+          "12",
+          "15",
+          "28",
+          "13",
+          "25"
+        ],
+        [
+          "$15,000 and over",
+          "100",
+          "5",
+          "7",
+          "9",
+          "20",
+          "18",
+          "40"
+        ]
+      ]
+    },
+    "census056-f": {
+      "page": 13,
+      "dpi": 192,
+      "scan": [
+        2209,
+        3063,
+        300,
+        300
+      ],
+      "crop": [
+        15,
+        144,
+        1275,
+        465
+      ],
+      "pngSha256": "f6fb5df430157e83d7f54634eb1715f8e866d5e3f76ced190259a14632f8554c",
+      "headerRows": 4,
+      "headerSpans": [
+        "A1:G1",
+        "A2:G2",
+        "A3:A4"
+      ],
+      "cells": [
+        [
+          "Table F. Lifetime Income in 1956 to 1966 Based on Arithmetic Means for Men in Selected Age Groups, by Years of School Completed, for the United States",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "(In 1966 dollars)",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Years of school completed and selected age group",
+          "1966",
+          "1964",
+          "1963",
+          "1961",
+          "1958",
+          "1956"
+        ],
+        [
+          "",
+          "(1)",
+          "(2)",
+          "(3)",
+          "(4)",
+          "(5)",
+          "(6)"
+        ],
+        [
+          "INCOME FROM AGE 18 TO DEATH",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Total",
+          "$320,698",
+          "$296,876",
+          "$287,538",
+          "$277,100",
+          "$242,454",
+          "$249,716"
+        ],
+        [
+          "Elementary: Less than 8 years",
+          "188,659",
+          "177,976",
+          "169,117",
+          "164,909",
+          "144,788",
+          "157,027"
+        ],
+        [
+          "8 years",
+          "246,525",
+          "234,253",
+          "229,290",
+          "222,841",
+          "200,011",
+          "213,559"
+        ],
+        [
+          "High school: 1 to 3 years",
+          "283,718",
+          "267,470",
+          "257,154",
+          "256,097",
+          "229,102",
+          "241,129"
+        ],
+        [
+          "4 years",
+          "340,520",
+          "325,797",
+          "320,011",
+          "297,084",
+          "272,449",
+          "291,706"
+        ],
+        [
+          "College: 1 to 3 years",
+          "393,969",
+          "371,599",
+          "364,140",
+          "363,844",
+          "322,815",
+          "332,410"
+        ],
+        [
+          "4 years or more",
+          "541,911",
+          "500,728",
+          "487,215",
+          "493,737",
+          "451,482",
+          "445,214"
+        ],
+        [
+          "4 years",
+          "507,818",
+          "480,630",
+          "467,664",
+          "469,725",
+          "408,973",
+          "(NA)"
+        ],
+        [
+          "5 years or more",
+          "586,905",
+          "523,683",
+          "511,719",
+          "515,870",
+          "494,836",
+          "(NA)"
+        ]
+      ]
+    },
+    "census061-d": {
+      "page": 3,
+      "dpi": 192,
+      "scan": [
+        2338,
+        2998,
+        300,
+        300
+      ],
+      "crop": [
+        78,
+        1311,
+        1266,
+        474
+      ],
+      "pngSha256": "b681ef8edc65ea6fc51ef330bf5095f5d0f91d76c20a5cc771319f96e7327462",
+      "headerRows": 5,
+      "headerSpans": [
+        "A1:I1",
+        "A2:I2",
+        "A3:A5",
+        "B3:D3",
+        "E3:G3",
+        "H3:I4",
+        "B4:B5",
+        "C4:D4",
+        "E4:E5",
+        "F4:G4"
+      ],
+      "cells": [
+        [
+          "Table D. INCIDENCE OF POVERTY FOR PERSONS IN POVERTY AREAS OF STANDARD METROPOLITAN STATISTICAL AREAS OF 250,000 OR MORE: 1967 AND 1960",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "(Numbers in thousands. Poverty level based on 1966 and 1959 income)",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Family status",
+          "1967",
+          "",
+          "",
+          "1960",
+          "",
+          "",
+          "Percent change, 1960 to 1967",
+          ""
+        ],
+        [
+          "",
+          "Total",
+          "Below poverty level",
+          "",
+          "Total",
+          "Below poverty level",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "Number",
+          "Percent of total",
+          "",
+          "Number",
+          "Percent of total",
+          "Total",
+          "Below poverty level"
+        ],
+        [
+          "All persons",
+          "18,310",
+          "5,389",
+          "29.4",
+          "20,036",
+          "6,868",
+          "34.3",
+          "-8.6",
+          "-21.5"
+        ],
+        [
+          "Children under 18 years",
+          "6,976",
+          "2,675",
+          "38.3",
+          "7,033",
+          "3,148",
+          "44.8",
+          "-0.8",
+          "-15.0"
+        ],
+        [
+          "Percent of total",
+          "38.1",
+          "49.6",
+          "(X)",
+          "35.1",
+          "45.8",
+          "(X)",
+          "(X)",
+          "(X)"
+        ],
+        [
+          "Family heads",
+          "4,269",
+          "1,015",
+          "23.8",
+          "4,795",
+          "1,367",
+          "28.5",
+          "-11.0",
+          "-25.7"
+        ],
+        [
+          "Other family members and unrelated individuals",
+          "7,065",
+          "1,699",
+          "24.0",
+          "8,208",
+          "2,353",
+          "28.7",
+          "-13.9",
+          "-27.8"
+        ]
+      ]
+    },
+    "census062-b": {
+      "page": 2,
+      "dpi": 192,
+      "scan": [
+        2311,
+        3051,
+        300,
+        300
+      ],
+      "crop": [
+        735,
+        231,
+        687,
+        681
+      ],
+      "pngSha256": "e2a53bae2830d195ea1017bd9365585b81e55fb484b278751e6add43fcb5ec19",
+      "headerRows": 1,
+      "headerSpans": [],
+      "cells": [
+        [
+          "Type of income unit",
+          "Median income",
+          "Mean income"
+        ],
+        [
+          "HOUSEHOLD INCOME",
+          "",
+          ""
+        ],
+        [
+          "Total household income",
+          "$7,181",
+          "$8,192"
+        ],
+        [
+          "Primary family",
+          "(NA)",
+          "(NA)"
+        ],
+        [
+          "Primary individual",
+          "(NA)",
+          "(NA)"
+        ],
+        [
+          "INCOME OF FAMILIES AND UNRELATED INDIVIDUALS COMBINED",
+          "",
+          ""
+        ],
+        [
+          "Total combined income",
+          "$6,889",
+          "$7,898"
+        ],
+        [
+          "Primary",
+          "7,094",
+          "8,093"
+        ],
+        [
+          "Secondary",
+          "2,358",
+          "3,188"
+        ],
+        [
+          "INCOME OF FAMILIES",
+          "",
+          ""
+        ],
+        [
+          "Total family income",
+          "$7,974",
+          "$9,019"
+        ],
+        [
+          "Primary",
+          "7,983",
+          "9,030"
+        ],
+        [
+          "Secondary",
+          "2,428",
+          "3,406"
+        ],
+        [
+          "INCOME OF UNRELATED INDIVIDUALS",
+          "",
+          ""
+        ],
+        [
+          "Total",
+          "$2,390",
+          "$3,637"
+        ],
+        [
+          "Primary",
+          "2,398",
+          "3,740"
+        ],
+        [
+          "Secondary",
+          "2,352",
+          "3,179"
+        ],
+        [
+          "In households",
+          "(NA)",
+          "(NA)"
+        ],
+        [
+          "In group quarters",
+          "(NA)",
+          "(NA)"
+        ]
+      ]
+    },
+    "census071-5": {
+      "page": 6,
+      "dpi": 192,
+      "scan": [
+        1707,
+        2148,
+        200,
+        200
+      ],
+      "crop": [
+        243,
+        1185,
+        1248,
+        480
+      ],
+      "pngSha256": "abaf010832d984a592a8278da4e29468de2b6fc3830d4a2d41da4e31562f6b47",
+      "headerRows": 5,
+      "headerSpans": [
+        "A1:J1",
+        "A2:J2",
+        "A3:A5",
+        "B3:D3",
+        "E3:G3",
+        "H3:J3",
+        "B4:B5",
+        "C4:D4",
+        "E4:E5",
+        "F4:G4",
+        "H4:H5",
+        "I4:J4"
+      ],
+      "cells": [
+        [
+          "Table 5. Persons Below the Poverty Level in 1969, by Family Status, Type of Residence, and Race",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "(Numbers in thousands. Persons as of March 1970)",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Residence and family status",
+          "All races",
+          "",
+          "",
+          "White",
+          "",
+          "",
+          "Negro",
+          "",
+          ""
+        ],
+        [
+          "",
+          "Total",
+          "Below poverty level",
+          "",
+          "Total",
+          "Below poverty level",
+          "",
+          "Total",
+          "Below poverty level",
+          ""
+        ],
+        [
+          "",
+          "",
+          "Number",
+          "Percent",
+          "",
+          "Number",
+          "Percent",
+          "",
+          "Number",
+          "Percent"
+        ],
+        [
+          "METROPOLITAN AREAS, TOTAL",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Total",
+          "130,017",
+          "12,320",
+          "9.5",
+          "112,440",
+          "8,200",
+          "7.3",
+          "15,824",
+          "3,855",
+          "24.4"
+        ],
+        [
+          "In families",
+          "119,842",
+          "9,413",
+          "7.9",
+          "103,776",
+          "5,863",
+          "5.6",
+          "14,499",
+          "3,347",
+          "23.1"
+        ],
+        [
+          "Head",
+          "33,150",
+          "2,416",
+          "7.3",
+          "29,335",
+          "1,651",
+          "5.6",
+          "3,466",
+          "720",
+          "20.8"
+        ],
+        [
+          "Family members under 18 years¹",
+          "44,733",
+          "5,032",
+          "11.2",
+          "37,238",
+          "2,786",
+          "7.5",
+          "6,805",
+          "2,142",
+          "31.5"
+        ],
+        [
+          "Family members under 6 years",
+          "13,942",
+          "1,769",
+          "12.7",
+          "11,357",
+          "945",
+          "8.3",
+          "2,369",
+          "795",
+          "33.6"
+        ],
+        [
+          "Other family members",
+          "41,959",
+          "1,965",
+          "4.7",
+          "37,204",
+          "1,426",
+          "3.8",
+          "4,227",
+          "484",
+          "11.5"
+        ],
+        [
+          "Unrelated individuals 14 years and over",
+          "10,175",
+          "2,907",
+          "28.6",
+          "8,664",
+          "2,337",
+          "27.0",
+          "1,325",
+          "508",
+          "38.3"
+        ],
+        [
+          "Persons under 65 years",
+          "118,477",
+          "9,984",
+          "8.4",
+          "101,827",
+          "6,204",
+          "6.1",
+          "15,022",
+          "3,542",
+          "23.6"
+        ],
+        [
+          "Persons 65 years and over",
+          "11,539",
+          "2,336",
+          "20.2",
+          "10,613",
+          "1,996",
+          "18.8",
+          "802",
+          "312",
+          "38.9"
+        ]
+      ]
+    },
+    "census090-b": {
+      "page": 10,
+      "dpi": 192,
+      "scan": [
+        2196,
+        3044,
+        300,
+        300
+      ],
+      "crop": [
+        84,
+        906,
+        1281,
+        855
+      ],
+      "pngSha256": "b4adbaeaab5a92ead821338618a26d24b62ae882822dacdf5f6b8dd1fd65b149",
+      "headerRows": 4,
+      "headerSpans": [
+        "A1:E1",
+        "A2:A4",
+        "B2:E2",
+        "B3:C3",
+        "D3:E3"
+      ],
+      "cells": [
+        [
+          "Table B. Percent Distribution of All Families and Families With Incomes of $15,000 or More in 1952 and 1972 in Constant 1972 Dollars, by Selected Characteristics",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Selected characteristics",
+          "Year",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "1972",
+          "",
+          "1952",
+          ""
+        ],
+        [
+          "",
+          "Total",
+          "Families with incomes of $15,000 or more",
+          "Total",
+          "Families with incomes of $15,000 or more"
+        ],
+        [
+          "TYPE OF FAMILY",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Total",
+          "100.0",
+          "100.0",
+          "100.0",
+          "100.0"
+        ],
+        [
+          "Male head",
+          "87.8",
+          "96.6",
+          "90.6",
+          "95.4"
+        ],
+        [
+          "Married, wife present",
+          "85.2",
+          "94.4",
+          "87.5",
+          "91.6"
+        ],
+        [
+          "Wife in paid labor force",
+          "34.7",
+          "49.6",
+          "22.5",
+          "33.4"
+        ],
+        [
+          "Wife not in paid labor force",
+          "50.4",
+          "44.7",
+          "65.0",
+          "58.1"
+        ],
+        [
+          "Other marital status",
+          "2.7",
+          "2.2",
+          "3.2",
+          "3.9"
+        ],
+        [
+          "Female head",
+          "12.2",
+          "3.4",
+          "9.4",
+          "4.6"
+        ],
+        [
+          "NUMBER OF EARNERS",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Total",
+          "100.0",
+          "100.0",
+          "100.0",
+          "100.0"
+        ],
+        [
+          "No earners",
+          "9.9",
+          "0.8",
+          "6.2",
+          "0.6"
+        ],
+        [
+          "1 earner",
+          "37.3",
+          "24.7",
+          "52.5",
+          "32.2"
+        ],
+        [
+          "2 earners",
+          "39.2",
+          "46.2",
+          "32.6",
+          "43.7"
+        ],
+        [
+          "3 earners or more",
+          "13.6",
+          "28.3",
+          "8.6",
+          "23.5"
+        ]
+      ]
+    }
+  },
+  "lockSha256": "b030d32bff88c293d5ea03717c58aa085980761a78b2b304793c5faa43b195a9"
+}

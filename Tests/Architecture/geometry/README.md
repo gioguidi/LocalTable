@@ -1,0 +1,36 @@
+# What better cell boundaries could recover
+
+**Try a second crop on uncertain figures and preserve the original reading.** On 149 physically matched figures, removing whitespace and edge rules made 20 more reads usable and lost one previously correct read. Hand-marked regions had 35 more correct reads than the trimmed regions. The [full results](results.csv) are a development diagnostic on 12 previously seen images. They cannot establish an improvement in the Excel add-in.
+
+| Measure | Detected regions | Automatic trim | Manual regions |
+| --- | ---: | ---: | ---: |
+| Correct digit sequence, 149 matched figures | 125 | 123 | 141 |
+| Correct signed amount, 149 matched figures | 72 | 91 | 126 |
+| Correct signed amount, 91 matched paper figures | 45 | 60 | 79 |
+| Signed amounts at detector grid positions, 319 targets | 27 | 35 | n/a |
+
+**Placement and transcription are separate problems.** Of the 72 correctly read amounts in physically matched detected boxes, 45 were assigned to the wrong grid coordinates. The matching test uses manual boundaries for scoring only. It cannot resolve those placements in the application. An automatic crop by itself leaves almost all placement losses intact.
+
+**Digits alone can be misleading.** Across all 319 manually located targets, the single-line reader got 303 digit sequences and 247 signed amounts right. The ADM crop for 5,500 read as 5.500, while the actual 2.12 Automatic preview had all 19 target amounts right on that image. One Census table with printed significance marks accounts for 35 of the 56 manual reads with the right digits but an unusable or incorrect amount. Trimming erased the previously correct 12,844 in one McGill subtotal. Recovering a parseable string is insufficient evidence to replace a disputed figure automatically.
+
+## Design
+
+1. Sample two cases per [collection 39 group](../../PublicFilings/README.md#collection-39) from sorted case names using Python 3.13, one random generator with seed 300, and groups in alphabetical order. Inspect the public pixels, dark-pixel projections, and reference labels. Freeze [manual cuts](cuts.json) before examining predictions for this diagnostic. This is a single annotation pass without independent boundary review
+2. Use zero-based reference row indices for label and section links, skipping rows without figures. Numeric columns start after the reference label columns. Each heading in the file identifies the corresponding printed column, including parent periods where applicable. Coordinates are original PNG pixels with exclusive right and bottom bounds. Per-column vertical offsets follow skew. A uniform enlargement in the reader scales both axes
+3. Send only the PNG to the staged 2.12.0 reader. Capture the automatically chosen regions just before secondary OCR, with the optional model disabled. Run the same bundled English Tesseract single-line reader and standard crop preparation on those boxes, [trimmed versions](trim.py), and manually located boxes in the same grayscale image. No reader receives a target value. The trim experiment was added after the initial manual comparison and frozen before its first run
+4. Link a detected box to a manual region only when it covers over half the manual region and the match is unique in both directions. Use the original detector links for both automatic cases. Of 319 targets, 170 had no unique matching region, including all 140 targets on two images. The 149 paired targets disproportionately represent easier layouts. Keep missing positions in the full denominator
+5. Compare using [the existing amount parser](../../PublicFilings/independent.py) with sign and percentage scale. A printed dash, footnote, or currency outside this parser's scope does not create an extra numeric target. The separate digit sequence check discards every non-digit, even a minus sign or decimal point. No score here establishes correct headings, absence of extras, or safe insertion
+
+The CSV reports detected crops at fixed coordinates (`fixed`), physical region matches (`paired`), correct matched detector reads (`linked`), and the subset displaced in the grid (`shifted`). `manual` and `manualDigits` include all targets. The paired columns and gains and losses use only the common physical matches, with the original detected crop as comparator. `released` comes from the [published full 2.12 Automatic preview](../../../docs/ACCURACY-2.16.csv), which placed 62/319 correctly using multiple readers and Excel conversion. That comparison has different inputs and checks from this isolated single-reader experiment.
+
+## Repeat locally
+
+Use the original six collection 39 dataset directories and a trusted staged [2.12.0](https://github.com/gioguidi/LocalTable/tree/v2.12.0) runtime. The script checks the manifests, each selected image, and the worker version. For a different staging location pass `--runtime` with its path. No workbook, clipboard, or network access is required once those inputs are present.
+
+```sh
+source Pane/python.sh
+"$PYTHON" -IBS Tests/Architecture/geometry/test_geometry.py
+"$PYTHON" -IBS Tests/Architecture/geometry/diagnose.py dist/benchmarks/accuracy-216/datasets
+```
+
+Two runs on the same Mac produced byte-identical CSV files. Vision output can vary with platform changes. Repeated reads do not increase the sample size.

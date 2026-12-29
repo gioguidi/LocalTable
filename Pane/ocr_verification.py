@@ -545,8 +545,10 @@ def _digit_views(tables, results, jobs, deadline):
         return retries
     table, result = tables[0], results[0]
     first = table["cells"]
+    # A layout warning still requires review. It does not change the pixels
+    # of an original cell. Only enlarge crops from intact, native grids.
     if (len(first)*len(first[0]) > 4096 or result.get("redacted")
-            or any(table.get(flag) for flag in ("fallback","recovered","layoutWarning","estimated"))
+            or any(table.get(flag) for flag in ("fallback","recovered","estimated"))
             or any(None in row for row in result["checks"])):
         return retries
     protected = None
