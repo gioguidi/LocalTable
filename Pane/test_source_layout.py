@@ -1,5 +1,8 @@
 """Small public-independent layouts with known observation positions."""
+import base64
 import copy
+from io import BytesIO
+from unittest.mock import patch
 from pathlib import Path
 import sys
 import unittest
@@ -8,6 +11,7 @@ PANE = Path(__file__).resolve().parent
 sys.path[:0] = [str(PANE), str(PANE.parent / "dist/pane/stage/ocr-vendor")]
 from test_row_alignment import statement, YEARS, BODY
 import source_layout as layout
+import second_reader as worker
 
 
 def missing():
@@ -38,9 +42,79 @@ class SourceLayoutTests(unittest.TestCase):
         tables = [alternative] if alternative else request["tables"]
         before = copy.deepcopy((request, tables))
         evidence = layout.observe(picture, request)
-        chosen = layout.choose(picture, request, tables, evidence, deadline)
+        checks = {"checks": copy.deepcopy(tables[0]["cells"])}
+        result = layout.choose(picture, request, tables, evidence, checks, deadline)
+        chosen = result[0] if result else None
         self.assertEqual((request, tables), before)
         return chosen
+
+    def test_do_not_collapse_separate_units_or_dates(self):
+        for labels in [("USD thousands", "EUR millions"), ("March", "September")]:
+            image, data = statement(("", 0, *labels), YEARS, *BODY)
+            for field in ("cells", "boxes"):
+                del data["tables"][0][field][0]
+            self.assertIsNone(self.choose(image, data))
+
+    def test_retain_decisions_crops_and_arithmetic_after_digit_checks(self):
+        image, data = missing()
+        tables = data["tables"]
+        observation = layout.observe(image, data)
+        checked = copy.deepcopy(tables[0]["cells"])
+        checked[1][1] = "(78)"
+        reading = dict(checks=checked, decisions={"1:1": {"value":"(73)", "uncertain": True}},
+                       snippets={"1:1":"crop bytes"}, arithmetic={"caution":[[1,1]], "issues":[[3,2]]})
+        before = copy.deepcopy(reading)
+        _, after = layout.choose(image, data, tables, observation, reading, float("inf"))
+        self.assertEqual(reading, before)
+        self.assertEqual(after["checks"][0], [None]*3)
+        self.assertEqual(after["checks"][1:], checked)
+        self.assertEqual(after["snippets"], {"2:1":"crop bytes"})
+        self.assertEqual(after["decisions"]["2:1"], reading["decisions"]["1:1"])
+        self.assertEqual(after["arithmetic"], {"caution":[[2,1]], "issues":[[4,2]]})
+        reading["redacted"] = ["1:1"]
+        self.assertIsNone(layout.choose(image, data, tables, observation, reading, float("inf")))
+
+    def test_unmapped_heading_conflict_blocks_change(self):
+        image, data, original = wrapped()
+        evidence = layout.observe(image, data)
+        checks = copy.deepcopy(original["cells"])
+        checks[0][1] = "West"
+        self.assertIsNone(layout.choose(image, data, [original], evidence, {"checks":checks}, float("inf")))
+
+    def test_worker_checks_original_cells_before_caption_and_keeps_review(self):
+        image, data = missing()
+        png = BytesIO()
+        image.save(png, "PNG")
+        data["scanPNG"] = base64.b64encode(png.getvalue()).decode()
+        table = data["tables"][0]
+        checks = copy.deepcopy(table["cells"])
+        checks[1][1] = "(78)"
+        reading = dict(checks=checks, decisions={}, snippets={"1:1":"crop bytes"})
+        seen = []
+
+        def confirm(tables, results, deadline):
+            seen.append((tables[0].get("recovered"), tables[0]["cells"][1][1]))
+            results[0]["decisions"]["1:1"] = {"value":"(73)", "uncertain":True}
+
+        with (patch.object(worker, "scan_one", return_value=reading),
+              patch.object(worker.verify, "corroborate", side_effect=confirm),
+              patch.object(worker.verify, "review_grid_amounts")):
+            result = worker.check(data)
+        self.assertEqual(seen, [(None, "(73)")])
+        self.assertTrue(result["grids"][0]["layoutWarning"])
+        self.assertEqual(result["readings"][0]["decisions"]["2:1"], reading["decisions"]["1:1"])
+        self.assertEqual(result["readings"][0]["snippets"], {"2:1":"crop bytes"})
+
+    def test_spanning_unit_is_anchored_over_both_columns(self):
+        image, data = missing()
+        data["lines"][0] = ["In millions", 220, 12]
+        data["lineRects"][0] = [170, 7, 270, 17]
+        # A wide empty left gutter must not move the printed column center.
+        data["tables"][0]["boxes"][1][1][0] = 125
+        self.assertEqual(self.choose(image, data)["cells"][0], ["", "In millions", ""])
+        data["lines"][0][1] = 192
+        data["lineRects"][0][2] = 214
+        self.assertIsNone(self.choose(image, data))
 
     def test_caption_preserves_signed_body_and_boundaries(self):
         image, data = missing()

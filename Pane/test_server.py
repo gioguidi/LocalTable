@@ -377,6 +377,22 @@ class DeadlineTests(unittest.TestCase):
         self.assertTrue(result["tables"][0]["fallback"])
         self.assertNotIn("visionPreparing", result["tables"][0])
 
+    def test_small_image_preparation_overrun_blocks_automatic_write(self):
+        png = b"\x89PNG\r\n\x1a\n" + bytes(20)
+        for overrun in (False, True):
+            def worker(cmd, **kwargs):
+                if cmd[-1] == "--enlarge":
+                    self.assertLessEqual(kwargs["timeout"], .75)
+                    if overrun:
+                        raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+                    return subprocess.CompletedProcess(cmd, 0, stdout=b"")
+                self.assertEqual(kwargs["input"], png)
+                return subprocess.CompletedProcess(cmd, 0, stdout=b'{"tables":[{"cells":[["23"]]}]}')
+
+            with patch.object(server.subprocess, "run", side_effect=worker):
+                data = server.execute(Path("."), "read", png, 8)
+            self.assertEqual(bool(data["tables"][0].get("layoutWarning")), overrun)
+
     def test_preparing_skips_enlargement_and_returns_only_the_current_fallback(self):
         png = b"\x89PNG\r\n\x1a\n" + bytes(20)
         snapshot = dict(scanPNG=base64.b64encode(png).decode(), tables=[], preview="thumb")

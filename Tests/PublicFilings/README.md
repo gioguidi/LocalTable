@@ -13,6 +13,24 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Collection 40
+
+The [3.0 pilot](../../docs/ACCURACY-3.0.md) uses 39 new public table images, with 915 numeric targets from 30 documents. A document can supply several tables. Keep those together in the statistical analysis. This smaller pilot has no camera photos. Use it for regression tests once you have seen the results.
+
+| Group | Tables | Sources | Numbers | Inputs and selection |
+| --- | ---: | ---: | ---: | --- |
+| `financial-test` | 8 | 8 | 113 | [Digital annual reports](filings40/README.md) |
+| `scans-test` | 8 | 3 | 161 | [Canadian paper reports](scans40/README.md) |
+| `banks-test` | 8 | 4 | 161 | [Federal Reserve paper reports](banks40/README.md) |
+| `history-test` | 7 | 7 | 361 | [Census paper scans](history40/README.md) |
+| `textbook-test` | 8 | 8 | 119 | [Public classroom exercises](textbooks40/README.md) |
+
+Use the [pilot procedure](../Architecture/README.md) to repeat the image test. To recalculate the comparisons and paired intervals from the published counts without downloading anything, run this from the repository root.
+
+```sh
+python3.13 -IBS Tests/Architecture/report.py docs/ACCURACY-3.0.csv
+```
+
 ## Collection 39
 
 The [2.16 experiment](../../docs/ACCURACY-2.16.md) compares two readers on 120 new images from 89 public documents or photographs. There are 2,311 numeric targets, including 1,558 on paper. Use this collection for regression testing after seeing the results.

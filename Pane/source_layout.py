@@ -11,6 +11,7 @@ from PIL import Image
 
 import amount_rows
 import fast_layout
+import layout_choice
 import statement_grid
 
 
@@ -81,17 +82,19 @@ def _link(table, lines, track):
     return Layout(rows, indices[0])
 
 
-def _prefix(layout, bands, lines, height):
+def _prefix(layout, bands, lines, height, block):
     """Include isolated printed captions. Never infer a title from the document name."""
     top = min(v.box[1] for row in layout.rows for v in row if v.box)
     titles = []
     for band in bands:
         if not any(p[2] < top for p in band):
             break
-        if (len(band) > 2 or any(p[3][3] > top+.25*height or amount_rows._number(p[0]) for p in band)
-                or len(titles) >= 5):
+        # Multiple independent observations could be separate periods or
+        # units over adjacent columns. Do not flatten them into one title.
+        if (len(band) != 1 or len(titles) >= 5 or band[0][3][3] > top+.25*height
+                or amount_rows._number(band[0][0])):
             return
-        text = ' '.join(p[0] for p in band)
+        text = band[0][0]
         if not any(c.isalpha() for c in text) or len(text) > 512:
             return
         titles.append(_region(text, amount_rows._span(band), lines))
@@ -104,8 +107,24 @@ def _prefix(layout, bands, lines, height):
     # A caption needs words, not just a column label, a year or a page number.
     if not any(len(re.findall(r"[^\W\d_]+", v.text)) >= 2 for v in titles):
         return
-    empty = (Region('', None, ()),)*(len(layout.rows[0])-1)
-    return Layout(tuple((v, *empty) for v in titles)+layout.rows, len(titles)+layout.start)
+    # Anchor a shared period or unit over the numeric block only when
+    # the printed heading straddles the middle of that block. An isolated
+    # label over one lane is not evidence of a shared caption.
+    # Wide gutters belong to the estimated cell, not to the printed figure.
+    start, end = block
+    middle = (start+end)/2
+    prefix = []
+    for title in titles:
+        left, _, right, _ = title.box
+        row = [Region('', None, ()) for _ in layout.rows[0]]
+        if left >= start-height:
+            if not (left < middle < right and abs((left+right)/2-middle) <= height):
+                return
+            row[1] = title
+        else:
+            row[0] = title
+        prefix.append(tuple(row))
+    return Layout(tuple(prefix)+layout.rows, len(prefix)+layout.start)
 
 
 def _ruled(image, layout, height):
@@ -167,6 +186,7 @@ class Evidence:
     bands: tuple
     height: float
     anchors: tuple
+    block: tuple
     ruled: Layout | None
 
 
@@ -185,29 +205,33 @@ def observe(image, request):
     anchors = tuple(_track(bands[first:], edges, height, index))
     if len(anchors) < 3:
         return
+    rects = request["lineRects"]
+    block = min(rects[row[0]][0] for row in anchors), max(rects[row[-1]][2] for row in anchors)
     source = None
     if not native[0].get('estimated'):
         linked = _link(native[0], lines, anchors)
         if linked and _ruled(image, linked, height):
-            source = _prefix(linked, bands, lines, height)
-    return Evidence(lines, bands, height, anchors, source)
+            source = _prefix(linked, bands, lines, height, block)
+    return Evidence(lines, bands, height, anchors, block, source)
 
 
-def choose(image, request, tables, evidence, deadline):
+def choose(image, request, tables, evidence, reading, deadline):
     """Prefer a ruled heading, then a clearly omitted caption, otherwise abstain."""
-    if not evidence or time.monotonic() >= deadline or len(tables) != 1:
+    if (not evidence or time.monotonic() >= deadline or len(tables) != 1
+            or not reading or reading.get("redacted")):
         return
     original = tables[0]
     if any(original.get(k) for k in ('redacted', 'fallback', '_headerParts', '_image')):
         return
     prior = _link(original, evidence.lines, evidence.anchors)
-    if not prior:
+    if (not prior or len(reading.get("checks", [])) != len(prior.rows)
+            or any(len(row) != len(prior.rows[0]) for row in reading["checks"])):
         return
     options = []
     source = evidence.ruled
     if source and source.start != prior.start:
         options.append(Layout(source.rows[:source.start]+prior.rows[prior.start:], source.start))
-    expanded = _prefix(prior, evidence.bands, evidence.lines, evidence.height)
+    expanded = _prefix(prior, evidence.bands, evidence.lines, evidence.height, evidence.block)
     if expanded and expanded != prior:
         options.append(expanded)
     for proposal in options:
@@ -219,4 +243,24 @@ def choose(image, request, tables, evidence, deadline):
         cells, boxes = proposal.render()
         draft = statement_grid.reviewed_grid(image, request, original, cells, boxes)
         if draft and time.monotonic() < deadline:
-            return draft
+            checked = _retain(prior, proposal, reading)
+            if checked:
+                return draft, checked
+
+
+def _retain(prior, proposal, reading):
+    """Move checked cells by physical identity, never by matching amounts.
+
+    The body suffix must be identical. A disputed heading which cannot be
+    transferred vetoes regrouping. New headings have no second read.
+    """
+    if prior.rows[prior.start:] != proposal.rows[proposal.start:]:
+        return
+    offset = proposal.start - prior.start
+    mapping = {}
+    for r, row in enumerate(prior.rows):
+        for c, region in enumerate(row):
+            dest = r + offset
+            if dest >= 0 and proposal.rows[dest][c] == region:
+                mapping[r, c] = dest
+    return layout_choice._transfer(prior.render()[0], proposal.render()[0], reading, mapping)

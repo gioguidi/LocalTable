@@ -87,7 +87,9 @@ We tested the release and the [2.16 research build](docs/ACCURACY-2.16.md) on th
 
 **A correct digit can still land in the wrong row.** In one Census scan, all 40 amounts appeared four rows too low because the column headings wrapped. Check the first amount under each heading before inserting. On this sample, both readers also left 386 wrong or extra numbers without an individual warning.
 
-These results describe a deliberately difficult mix of images. Copied cells and PDFs with selectable text follow different paths. The experiment missed the [release criteria](docs/PLAN-2.16.md). [See the comparison and its limits](docs/ACCURACY-2.16.md) or [reproduce the results](Tests/PublicFilings/README.md#collection-39).
+These results describe a deliberately difficult mix of images. Copied cells and PDFs with selectable text follow different paths. [See the comparison and its limits](docs/ACCURACY-2.16.md) or [reproduce the results](Tests/PublicFilings/README.md#collection-39).
+
+The [3.0 research pilot](docs/ACCURACY-3.0.md) tested a new way to match headings to printed amounts on 39 additional public tables. Both readers placed every number correctly, with the right dimensions and no extra numbers, on **10 of 39 tables** in both runs. The only repeatable gain came from one bank statement. The pilot remains experimental.
 
 ## What stays local
 

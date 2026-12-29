@@ -472,13 +472,16 @@ def execute(root, command, body, timeout, *, page=None):
     # Only Vision consumes an enlargement. Skip it during background preparation.
     fallback = _preparing.locked()
     enlarged = b""
+    scale_failed = False
     if (not fallback and len(body)>24 and body.startswith(b"\x89PNG\r\n\x1a\n")
             and max(struct.unpack(">II",body[16:24]))<=800):
         try:
             enlarged = subprocess.run([sys.executable,"-I","-B","-S",str(root/"fast_layout.py"),"--enlarge"],
-                input=body, capture_output=True, check=True, timeout=min(.40, remaining())).stdout
+                input=body, capture_output=True, check=True, timeout=min(.75, remaining()*.10)).stdout
         except (OSError,subprocess.SubprocessError):
-            pass
+            # A skipped scale decision can change the number of grids and
+            # their row assignments. Allow a native read, but require review.
+            scale_failed = True
     try:
         if fallback or _preparing.locked():
             raise subprocess.TimeoutExpired("read", timeout)
@@ -503,6 +506,9 @@ def execute(root, command, body, timeout, *, page=None):
         result = snapshot if snapshot and "tables" in snapshot and "preview" in snapshot else decode(run("normalize",body))
         raw = json.dumps(result).encode()
     add_second_reading(root, result, raw, deadline)
+    if scale_failed:
+        for table in result.get("tables", []):
+            table["layoutWarning"] = True
     # Report preparation only if it still overlaps the fallback response.
     # An unlocked worker does not prove that Vision started successfully.
     if fallback and _preparing.locked():

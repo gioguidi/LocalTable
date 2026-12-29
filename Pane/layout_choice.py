@@ -120,7 +120,7 @@ def _leading(image, request, table):
     header, bounds = [], []
     for band in bands:
         text = " ".join(p[0] for p in band)
-        if (len(band) > 2 or not any(c.isalpha() for c in text)
+        if (len(band) != 1 or not any(c.isalpha() for c in text)
                 or any(amount_rows._number(p[0]) for p in band)
                 or any(text in cell for row in rows[:4] for cell in row)):
             return

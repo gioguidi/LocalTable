@@ -517,10 +517,7 @@ def check(request):
     rebuilt = None
     if time.monotonic() + 1.4 < deadline:
         try:
-            current = recovered or request["tables"]
-            rebuilt = source_layout.choose(image, request, current, evidence, min(deadline-1, time.monotonic()+.25))
-            if not rebuilt:
-                rebuilt = amount_rows.rebuild(image, request, current)
+            rebuilt = amount_rows.rebuild(image, request, recovered or request["tables"])
         except (ValueError, TypeError, IndexError, KeyError, ArithmeticError, OSError):
             pass
         if rebuilt and time.monotonic() + 1 < deadline:
@@ -537,15 +534,23 @@ def check(request):
         verify.corroborate(tables,results,deadline)
         verify.review_grid_amounts(tables, results, deadline, verification)
     if original_pixels and time.monotonic() + .65 < deadline:
+        # A heading revision cannot suppress a digit check or change its crop.
+        until = time.monotonic()+.35
+        revision = None
         try:
-            revision = layout_choice.choose(image, request, tables, results[0], time.monotonic()+.35)
-            if revision:
-                table, checked = revision
-                if table is not tables[0]:
-                    recovered = tables = [table]
-                results = [checked]
+            revision = source_layout.choose(image, request, tables, evidence, results[0], until)
         except (ValueError, TypeError, IndexError, KeyError, ArithmeticError, RuntimeError, OSError):
-            pass  # Keep the already checked table intact on any optional failure.
+            pass
+        if not revision:
+            try:
+                revision = layout_choice.choose(image, request, tables, results[0], until)
+            except (ValueError, TypeError, IndexError, KeyError, ArithmeticError, RuntimeError, OSError):
+                pass
+        if revision:
+            table, checked = revision
+            if table is not tables[0]:
+                recovered = tables = [table]
+            results = [checked]
     for table,result in zip(tables,results):
         if result and time.monotonic()<deadline:
             if table.get("recovered") or table.get("layoutWarning"):

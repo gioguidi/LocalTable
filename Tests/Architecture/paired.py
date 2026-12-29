@@ -19,9 +19,16 @@ def digest(path):
 def inventory(project):
     source = project / "Tests/PublicFilings"
     root = project / "runtime"
-    paths = [source / "benchmark.py", source / "replay.cjs", project / "Pane/test_pane.js",
-             *root.rglob("*")]
+    paths = [source / "benchmark.py", source / "independent.py", source / "replay.cjs",
+             project / "Pane/test_pane.js", *root.rglob("*")]
     return {str(p.relative_to(project)): digest(p) for p in paths if p.is_file()}
+
+
+def analysis_files():
+    tests = Path(__file__).resolve().parents[1]
+    paths = ("Architecture/paired.py", "PublicFilings/association.py",
+             "PublicFilings/compare.py", "PublicFilings/independent.py")
+    return {name: digest(tests / name) for name in paths}
 
 
 def check_data(folder, n):
@@ -35,7 +42,8 @@ def check_data(folder, n):
     files = {"images/"+name: key for name, key in hashes.items()}
     for name in ("images.json", "references.json"):
         files[name] = digest(folder / name)
-    if lock not in (files, {key: files[key] for key in ("images.json", "references.json")}) or any(digest(folder / name) != key for name, key in files.items()):
+    manifests = {key: files[key] for key in ("images.json", "references.json")}
+    if lock not in (files, manifests) or any(digest(folder / name) != key for name, key in files.items()):
         raise ValueError(f"Changed pilot input in {folder}")
     return hashes
 
@@ -65,6 +73,11 @@ def batch(project, source, out):
 def paired(base, candidate, work):
     readers = (base, candidate)
     before = list(map(inventory, readers))
+    scoring = analysis_files()
+    if any(r.get("Tests/PublicFilings/independent.py") != scoring["PublicFilings/independent.py"]
+           for r in before):
+        raise ValueError("Placement scorers differ")
+
     def assets(manifest):
         return {name: sha for name, sha in manifest.items()
                 if name.startswith(("runtime/bin/", "runtime/ocr-vendor/", "runtime/third-vendor/"))
@@ -81,7 +94,7 @@ def paired(base, candidate, work):
         seen.update(hashes)
         locks[group] = digest(source / "LOCK.sha256")
     with (work / "freeze.json").open("x") as stream:
-        json.dump({"datasets": locks, "readers": before}, stream, sort_keys=True, indent=2)
+        json.dump({"datasets": locks, "readers": before, "scoring": scoring}, stream, sort_keys=True, indent=2)
     for repeat, names in enumerate((("baseline", "candidate"), ("reverse-a", "reverse-b"))):
         for i, group in enumerate(GROUPS):
             for j in range(2):
@@ -92,8 +105,8 @@ def paired(base, candidate, work):
                     raise ValueError("Pilot lock changed")
                 subprocess.run([sys.executable, "-IBS", __file__, "--batch", readers[k],
                                 source, work / names[k] / group], check=True)
-        if before != list(map(inventory, readers)):
-            raise ValueError("Readers changed during run")
+        if before != list(map(inventory, readers)) or scoring != analysis_files():
+            raise ValueError("Readers or scorers changed during run")
 
 
 if __name__ == "__main__":
