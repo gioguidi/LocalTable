@@ -13,6 +13,23 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Collection 38
+
+The [2.15 comparison](../../docs/ACCURACY-2.15.md) covers 120 crops from 93 public documents or photographs. Of 2,304 numeric targets, 1,369 come from 60 historical paper scans. The course material also includes 18 printed entries that the fixed scorer treats as text. The linked source notes include selection rules, rebuild instructions, and limitations.
+
+| Group | Tables | Amounts | Sources and reproduction |
+| --- | ---: | ---: | --- |
+| `financial-test` | 20 | 327 | [Digital annual reports](filings38/README.md) |
+| `scans-test` | 32 | 532 | [McGill annual report scans](scans38/README.md) |
+| `banks-test` | 14 | 234 | [Federal Reserve reports from FRASER](banks38/README.md) |
+| `history-test` | 14 | 603 | [Historical U.S. Census scans](history38/README.md) |
+| `photos-test` | 20 | 222 | [Table photos and receipts](photos38/README.md) |
+| `textbook-test` | 20 | 386 | [Teaching material](textbooks38/README.md) |
+
+Use the [test plan](../../docs/PLAN-2.15.md) and [paired comparison procedure](#version-27) with signed [2.12.0](https://github.com/gioguidi/LocalTable/tree/v2.12.0) and the [research build](https://github.com/gioguidi/LocalTable/tree/ab05fb5bd0024e0661e8fc43bb99317a99881d86). Verify the six `LOCK.sha256` files. Keep the optional models identical and alternate the first reader by group in table order. Reverse the order within each group for the repeat. Score all failures and keep each pass separate.
+
+[Context scoring](ASSOCIATION.md) checks the amount together with labels, headings, and units. [Alignment limits](alignment_limits.py) use the answer key only **after** scoring to measure what shifting entire rows could possibly recover. Run `python3.13 -IBS Tests/PublicFilings/alignment_limits.py path/to/reader/*-test` on each scored reader directory. Treat this collection as development data once results are known.
+
 ## Collection 37
 
 The [2.14 evaluation](../../docs/ACCURACY-2.14.md) uses 120 images from 91 public documents or individual photographs. The 2,241 printed figures include 1,369 on historical paper. For each group, the source notes explain selection, verification, limitations, and how to rebuild the images.

@@ -76,21 +76,20 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 
 **[LocalTable 2.12.0](https://github.com/gioguidi/LocalTable/releases/tag/v2.12.0) is the supported Homebrew release.** It works best with clearly separated rows and columns. Keep the original open when reading older scans.
 
-The [latest comparison](docs/ACCURACY-2.14.md) used 120 public images with 2,241 printed figures. A figure counts only when the simulated Excel result contains a number at the printed position with the correct sign and percentage scale.
+We compared the release with a [2.15 research build](docs/ACCURACY-2.15.md) on 120 new public images. The table shows how often a printed amount became a number in the right Excel cell, including its sign and percentage scale.
 
-| Same images, first pass | 2.12.0 release | 2.14 experiment |
+| Source | 2.12.0 release | 2.15 experiment |
 | --- | ---: | ---: |
-| Figures in the correct cell | 50.6% | 53.0% |
-| Digital annual reports | 78.0% | 78.3% |
-| Historical paper scans | 37.7% | 41.3% |
-| Exact grid with every figure correct | 42/120 | 46/120 |
-| Whole table correct, including labels | 19/120 | 19/120 |
-| Unmarked wrong or extra numbers | 323 | 336 |
-| Median scan time, excluding Excel insertion | 2.19 s | 2.20 s |
+| Digital annual reports | 82.3% | 82.3% |
+| Historical paper scans | 15.3% | 16.4% |
+| Course tables | 60.1% | 60.1% |
+| Table photos and receipts | 55.0% | 55.0% |
+| All 2,304 figures | 36.1% | 36.8% |
+| Median scan time, first pass | 1.98 s | 1.97 s |
 
-**Why the experiment stays separate.** One table accounted for 42 of the 54 additional correct figures. Some dates and currency headings moved or disappeared, and more errors went unmarked. Reversing the test order reproduced the same gains and losses. These percentages describe this collection, which includes 60 paper scans.
+**Keep checking the layout, even when the digits look right.** On paper scans, a missing heading can shift a whole column of correct numbers. All 16 gains came from one bank statement. Both versions matched nine complete tables, including labels. The experiment missed the [release criteria](docs/PLAN-2.15.md), so Homebrew stays on 2.12.0.
 
-[2.12 release evaluation](docs/ACCURACY-2.12.md) · [2.13 experiment](docs/ACCURACY-2.13.md) · [2.14 results and sidebar preview](docs/ACCURACY-2.14.md) · [Sources and rebuild instructions](Tests/PublicFilings/README.md#collection-37)
+These figures describe this mix of images, including 60 historical scans. Copied cells and text-based PDFs use separate paths. [See the results, test limits, and experimental sidebar](docs/ACCURACY-2.15.md) or [rebuild the public examples](Tests/PublicFilings/README.md#collection-38).
 
 ## What stays local
 

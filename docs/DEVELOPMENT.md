@@ -36,7 +36,16 @@ The [2.13 experiment](ACCURACY-2.13.md) adds one more check in [row alignment](.
 
 In the [2.14 experiment](ACCURACY-2.14.md), if heading recovery declines, [amount rows](../Pane/amount_rows.py) builds a second layout from the right edges of amounts in the original image. It needs three observations per column and at least two rows spanning all the columns. It allows blanks, separate currency symbols, and a supported wrap in a row label. Both the straight and wrapped drafts have to account for every observation. An existing amount or standalone year must survive in order within its column. When more figures become separate cells, Tesseract checks the first and last newly observed amounts on enlarged crops. It never uses a subtotal to fill in a digit. The [layout tests](../Pane/test_amount_rows.py) cover missing words, masks, uncertain splits, and a deadline reached before work begins.
 
-The worker schedules these checks only when it has more than 1.4 seconds left. The crop loop stops starting new reads after 350 ms. The parent still controls the eight-second budget. The first and last review rows share the existing preview budget. Missing or masked crops leave the row index available for manual review. The sidebar can request two local number interpretations for up to five ambiguous cells, without sending the image or changing the table.
+### Comparing layouts in the 2.15 experiment
+
+[Layout selection](../Pane/layout_choice.py) starts after the original cell, crop, and financial checks. It only runs on one image grid at original scale with at least 650 ms left. It stops scheduling work after 350 ms. The parent still controls the eight-second budget. A reader error keeps the original draft.
+
+- Compare the original with heading and amount-row proposals. Keep the sequence of amount rows, including their sign, text, and empty slots. Match labels to their amount rows and keep period and scale cues in column order. A lost dispute, image snippet, or arithmetic warning blocks the change
+- Restore an isolated missing caption only above an intact grid under review. Multiple lines can be a wrap. An extra line needs separate evidence such as a scale
+- For a repeated currency or unit below each heading, require two positioned lines per occupied cell, the same combined text, and a fresh exact Tesseract read of every separated line. Only these reads supersede the joined crops. A competing unit or date blocks the split
+- For two plausible breaks of a text-only title, preserve the original layout by default. [The sidebar](../Pane/public/policy.js) offers a reversible choice before editing. The body, warnings, and row links move together. No choice accepts the other OCR decisions or enables automatic insertion
+
+The first and last review rows share the existing preview budget. Missing or masked crops leave the row index available for manual review. See the [synthetic tests](../Pane/test_layout_choice.py), [predeclared goals](PLAN-2.15.md), and [paired results](ACCURACY-2.15.md).
 
 A section label can also share a row with an item or the previous heading. To separate them, the reader checks two successive indented labels against their signed amounts and looks for ink beside the section label. A second possible split blocks the repair. A detached year heading cannot cross an intervening currency, percentage, or scale change.
 
@@ -132,7 +141,7 @@ The tests exercise Swift recognition and conversion, synthetic PDF generation, c
 
 ## Benchmark
 
-Read the [2.14 results](ACCURACY-2.14.md), [2.13 comparison](ACCURACY-2.13.md), [2.12 release results](ACCURACY-2.12.md), and [2.6.1 validation](VALIDATION.md) before comparing versions. The [150 rendered filing excerpts](../Tests/PublicFilings/expansion/README.md) and [two sets of 22 and 16 paper scans](../Tests/PublicFilings/archival/README.md) use fixed grid positions. Preserve the images, references, and scoring code when comparing builds. After examining results, treat inputs as regression cases. Keep new issuers separate for future evaluations.
+Read the [2.15 results](ACCURACY-2.15.md), [2.14 results](ACCURACY-2.14.md), [2.13 comparison](ACCURACY-2.13.md), [2.12 release results](ACCURACY-2.12.md), and [2.6.1 validation](VALIDATION.md) before comparing versions. The [150 rendered filing excerpts](../Tests/PublicFilings/expansion/README.md) and [two sets of 22 and 16 paper scans](../Tests/PublicFilings/archival/README.md) use fixed grid positions. Preserve the images, references, and scoring code when comparing builds. After examining results, treat inputs as regression cases. Keep new issuers separate for future evaluations.
 
 The [41 familiar images](../Tests/PublicFilings/README.md) use reviewed maps. The [18 earlier independent images](../Tests/PublicFilings/independent/README.md) helped develop layout recovery. Run one benchmark at a time on the same Mac with the same optional reader. Simultaneous runs can delay Vision, trigger fallback, and change both speed and accuracy. A timed-out scan counts. The runner waits for any resulting model warmup before starting the next case.
 
