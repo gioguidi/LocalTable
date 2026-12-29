@@ -24,6 +24,7 @@ import annual_grid
 import body_grid
 import ink_grid
 import layout_choice
+import printed_bands
 import source_layout
 import statement_grid
 import table_structure
@@ -556,6 +557,16 @@ def check(request):
         image = color.convert("L")
     recovered, evidence, original_pixels = _layout(image, request, deadline)
     tables = recovered or request["tables"]
+    # Rebuild before verification so every new cell gets a fresh crop.
+    # Never reflow a transformed source or stack another late heading edit.
+    if original_pixels and time.monotonic() + 1.4 < deadline:
+        try:
+            revised = printed_bands.propose(image, request, tables)
+            if revised and time.monotonic() + 1 < deadline:
+                recovered = tables = [revised]
+                original_pixels = False
+        except (ValueError, TypeError, IndexError, KeyError, ArithmeticError, OSError):
+            pass
     budget = [2_000_000, 5_000_000, 12, .35]
     retry_budget = [verify.SEPARATOR_LIMIT, verify.SEPARATOR_SECONDS]
     verification = [verify.VERIFY_CELLS,verify.VERIFY_SECONDS]

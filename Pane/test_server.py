@@ -401,7 +401,8 @@ print(json.dumps({'command': sys.argv[1:], 'size': len(payload)}))
 class DeadlineTests(unittest.TestCase):
     def test_capture_and_timeout_leave_one_shared_budget(self):
         # A synthetic snapshot and a stalled Vision call. Never read a device.
-        for capture, budget, left in ((.3, 3.20, 4.07), (.8, 2.70, 4.07), (2., 2.10, 3.47)):
+        for capture, budget, left in ((0., 4., 3.57), (.3, 3.70, 3.57), (.8, 3.20, 3.57),
+                                      (2., 2.10, 3.47), (5.75, .90, .92)):
             with self.subTest(capture=capture):
                 self.run_capture(capture, budget, left)
 
@@ -434,6 +435,53 @@ class DeadlineTests(unittest.TestCase):
         warm.assert_called_once_with(root)
         self.assertTrue(result["tables"][0]["fallback"])
         self.assertNotIn("visionPreparing", result["tables"][0])
+
+    def test_slow_native_read_finishes_once_without_starting_preparation(self):
+        now = [10.]
+        draft = {"scanPNG": "pixels", "tables": [{"cells": [["42"]]}]}
+
+        def native(cmd, **options):
+            self.assertEqual(cmd[-1], "read")
+            self.assertEqual(options["input"], b"synthetic")
+            self.assertAlmostEqual(options["timeout"], 4.)
+            now[0] += 3.8
+            return subprocess.CompletedProcess(cmd, 0, json.dumps(draft).encode())
+
+        with patch.object(server.time, "monotonic", side_effect=lambda: now[0]), \
+                patch.object(server.subprocess, "run", side_effect=native) as worker, \
+                patch.object(server, "prepare_vision") as warm, \
+                patch.object(server, "_run_secondary", return_value=b'[{"checks":[["42"]]}]') as secondary:
+            result = server.execute(Path(__file__).parent, "read", b"synthetic", 8)
+        worker.assert_called_once()
+        warm.assert_not_called()
+        secondary.assert_called_once()
+        self.assertAlmostEqual(secondary.call_args.args[-1], 17.75)
+        self.assertEqual(result["tables"][0]["checkStatus"], "complete")
+
+    def test_short_budget_includes_normalization_after_a_stalled_read(self):
+        now = [10.]
+
+        def native(cmd, **options):
+            if cmd[-1] == "read":
+                self.assertAlmostEqual(options["timeout"], .81)
+                now[0] += options["timeout"]
+                raise subprocess.TimeoutExpired(cmd, options["timeout"])
+            self.assertEqual(cmd[-1], "normalize")
+            self.assertAlmostEqual(options["timeout"], .4455)
+            now[0] += .4
+            return subprocess.CompletedProcess(cmd, 0, b'{"tables":[],"scanPNG":"pixels"}')
+
+        with patch.object(server.time, "monotonic", side_effect=lambda: now[0]), \
+                patch.object(server.time, "clock_gettime", return_value=100.), \
+                patch.object(server.subprocess, "run", side_effect=native) as worker, \
+                patch.object(server, "prepare_vision"), \
+                patch.object(server, "_run_secondary", return_value=b"[]") as secondary:
+            server.execute(Path(__file__).parent, "read", b"synthetic", 2)
+        self.assertEqual([call.args[0][-1] for call in worker.call_args_list], ["read", "normalize"])
+        secondary.assert_called_once()
+        _, _, env, deadline = secondary.call_args.args
+        self.assertAlmostEqual(deadline, 11.8)
+        self.assertAlmostEqual(float(env["LOCALTABLE_SCAN_DEADLINE"]), 100.41)
 
     def test_small_image_preparation_overrun_blocks_automatic_write(self):
         png = b"\x89PNG\r\n\x1a\n" + bytes(20)

@@ -193,6 +193,18 @@
         <button class="link" id="resetColumns">Reset column formats</button>
       </div>
       <div id="checked" role="status" hidden></div>
+      <aside id="repair" aria-label="Move cells into a blank" hidden>
+        <div class="heading">
+          <strong id="repairTitle" role="status"></strong>
+          <button id="restoreGrid" class="link" hidden>Reset shift</button>
+        </div>
+        <div class="inline" id="shiftActions" hidden>
+          <button id="shiftLeft">Shift row left</button>
+          <button id="shiftUp">Shift column up</button>
+        </div>
+        <div id="shiftPreview" role="region" aria-label="Source and destination in the import" aria-describedby="shiftNote" tabindex="0" hidden></div>
+        <p id="shiftNote" hidden>The grid and checks use the original positions. Verify totals manually. Edits reset the shift.</p>
+      </aside>
       <div class="scroll" tabindex="0" aria-label="Recognized cells"><table id="grid"></table></div>
     </section>
     <details id="preferences">

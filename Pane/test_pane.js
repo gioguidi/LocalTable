@@ -1482,6 +1482,172 @@ test("pattern review keeps scale and contested warnings, page provenance and sel
   assert.equal(writes.length,0);
 });
 
+function focusCell($,r,c) {
+  const input=$("grid").tBodies[0].rows[r].cells[c+1].firstChild;
+  input.select=()=>{};
+  input.onfocus?.();
+  return input;
+}
+
+test("manual row repair previews all moves and preserves checks, units and styles through confirmation",async()=>{
+  const cells=[["Line","Cost","Rate","Note",""],["Income","","$25","12.5%","=2+2"]];
+  const checks=structuredClone(cells);
+  checks[1][3]="72.5%";
+  const {$,state,flush,writes,toggle}=await pane(()=>({
+    values:[cells[0],["Income","",25,0.125,"=2+2"]],
+    percent:[cells[0].map(()=>false),[false,false,false,true,false]],
+    percentDigits:[cells[0].map(()=>0),[0,0,0,1,0]],
+    reports:[{...clean,scaleRisk:[[1,2]]}]
+  }));
+  state.scan={tables:[{cells,checks,checkStatus:"complete",layoutWarning:true,reviewRow:1,
+    styles:[{r:1,c:2,bold:true}],snippets:{"1:3":"data:image/png;base64,AAAA"}}]};
+  toggle("autoInsert");
+  toggle("formatting");
+  $("paste").onclick();await flush();
+  focusCell($,1,1);
+  assert.equal($("shiftLeft").hidden,false);
+  assert.equal($("shiftUp").hidden,true);
+  $("shiftLeft").onclick();
+  assert.equal($("shiftPreview").hidden,false);
+  const lines=$("shiftPreview").children.map(line=>line.children.map(n=>n.textContent).join(" "));
+  assert.deepEqual(lines,["C2 → B2 Check · $25","D2 → C2 Check · 12.5%","E2 → D2 =2+2 · Text","B2 → E2 Blank"]);
+  $("reviewChoices").onclick();
+  assert.match($("difference").textContent,/D2/);
+  assert.equal($("snippet").src,"data:image/png;base64,AAAA");
+  assert.match($("totals").textContent,/C2/);
+  assert.equal(writes.length,0);
+  $("insert").onclick();await flush();
+  assert.equal(writes.length,0);
+  assert.match($("notice").textContent,/shift preview/);
+  $("insert").onclick({detail:2});await flush();
+  assert.equal(writes.length,0);
+  $("insert").onclick();await flush();
+  assert.deepEqual(state.request.cells,cells);
+  assert.equal(writes.length,1);
+  const result=structuredClone(writes[0]);
+  assert.deepEqual(result.values,[cells[0],["Income",25,0.125,"=2+2",""]]);
+  assert.deepEqual(result.percent[1],[false,false,true,false,false]);
+  assert.deepEqual(result.percentDigits[1],[0,0,1,0,0]);
+  assert.deepEqual(result.highlights,[{r:1,c:1},{r:1,c:2}]);
+  assert.ok(result.styles.some(s=>s.r===1 && s.c===1 && s.bold && s.numFormat.includes("$")));
+});
+
+test("column repair retains interior blanks and restoring cancels an outstanding confirmation",async()=>{
+  const cells=[["Name","Units"],["A",""],["B","4"],["C",""],["D","5"]];
+  const {$,state,flush,writes}=await pane();
+  state.scan={tables:[{cells,checks:cells,checkStatus:"complete"}]};
+  $("paste").onclick();await flush();
+  const gap=focusCell($,1,1);
+  assert.equal($("shiftLeft").hidden,true);
+  let reached=false;
+  $("shiftUp").focus=()=>{reached=true;};
+  gap.onkeydown({key:"Tab",shiftKey:true,preventDefault(){}});
+  assert.ok(reached);
+  $("shiftUp").onclick();
+  assert.equal($("confidence").dataset.level,"review");
+  assert.equal($("shiftPreview").children.length,4);
+  $("insert").onclick();await flush();
+  assert.equal($("insert").textContent,"Insert anyway");
+  $("restoreGrid").onclick();
+  assert.equal($("shiftPreview").hidden,true);
+  assert.equal($("insert").textContent,"Insert table");
+  assert.equal($("confidence").dataset.level,"ready");
+  assert.equal(focusCell($,2,1).value,"4");
+  focusCell($,1,1);
+  $("shiftUp").onclick();
+  $("insert").onclick();await flush();
+  assert.equal(writes.length,0);
+  $("insert").onclick();await flush();
+  assert.deepEqual(structuredClone(writes[0].values),[cells[0],["A","4"],["B",""],["C","5"],["D",""]]);
+});
+
+test("repairs reject masks, stacks, copied tables, disputed blanks and pre-existing edits",async()=>{
+  const cells=[["Name","Qty",""],["A","","3"]];
+  const {$,state,flush,writes}=await pane();
+  for (const tables of [[{cells,redacted:["0:2"]}],[{cells},{cells}],[{cells,source:"tsv"}],
+       [{cells,checks:[cells[0],["A","8","3"]]}]]) {
+    state.scan={tables};
+    $("paste").onclick();await flush();
+    focusCell($,1,1);
+    $("shiftLeft").onclick();
+    assert.equal($("shiftPreview").hidden,true);
+  }
+  state.scan={tables:[{cells,checks:cells,checkStatus:"complete"}]};
+  $("paste").onclick();await flush();
+  focusCell($,1,1);
+  $("shiftLeft").onclick();
+  assert.equal($("shiftPreview").hidden,false);
+  const edit=focusCell($,1,2);
+  edit.value="8";edit.oninput();await flush();
+  assert.equal($("shiftPreview").hidden,true);
+  assert.match($("notice").textContent,/Shift canceled/);
+  focusCell($,1,1);
+  $("shiftLeft").onclick();
+  assert.equal($("repair").hidden,true);
+  assert.equal(state.request.cells[1][2],"8");
+  assert.equal(writes.length,0);
+});
+
+test("choosing a reading or changing the number format cancels the shift and its confirmation",async()=>{
+  const cells=[["Line","Amount",""],["Rent","","500"]];
+  const {$,state,flush,writes}=await pane();
+  state.scan={tables:[{cells,checks:[cells[0],["Rent","","300"]],checkStatus:"complete"}]};
+  $("paste").onclick();await flush();
+  focusCell($,1,1);
+  $("shiftLeft").onclick();
+  $("insert").onclick();await flush();
+  assert.equal($("insert").textContent,"Insert anyway");
+  $("format").onchange();await flush();
+  assert.equal($("insert").textContent,"Insert table");
+  assert.equal($("shiftPreview").hidden,true);
+  focusCell($,1,1);
+  $("shiftLeft").onclick();
+  assert.equal($("shiftPreview").hidden,false);
+  $("reviewChoices").onclick();
+  $("useVision").onclick();
+  assert.equal($("repair").hidden,true);
+  assert.match($("notice").textContent,/Shift canceled/);
+  focusCell($,1,1);
+  $("shiftLeft").onclick();
+  assert.equal($("shiftPreview").hidden,true);
+  assert.equal(writes.length,0);
+});
+
+test("a shift canceled during conversion cannot silently insert the original grid",async()=>{
+  const {$,state,flush,writes}=await pane(), hold=deferred();
+  const cells=[["Line","Amount",""],["Rent","","500"]];
+  state.scan={tables:[{cells,checks:cells,checkStatus:"complete"}]};
+  $("paste").onclick();await flush();
+  focusCell($,1,1);
+  $("shiftLeft").onclick();
+  state.holdConvert=hold.promise;
+  $("insert").onclick();await flush();
+  $("format").onchange();
+  state.holdConvert=null;
+  hold.resolve();await flush();
+  assert.equal(writes.length,0);
+  assert.match($("notice").textContent,/Shift changed/);
+});
+
+for (const moved of [true,false]) {
+test("changed conversion invalidates a shift in "+(moved ? "the shifted row" : "another row"),async()=>{
+  const cells=[["Item","Cost",""],["A","","5,500"],["B","5,500",""]];
+  let value=5500;
+  const {$,state,writes,flush}=await pane(()=>({values:[cells[0],["A","",moved?value:5500],["B",moved?5500:value,""]],
+    percent:cells.map(row=>row.map(()=>false)),reports:[clean]}));
+  state.scan={tables:[{cells,checks:cells,checkStatus:"complete"}]};
+  $("paste").onclick();await flush();
+  focusCell($,1,1);
+  $("shiftLeft").onclick();
+  assert.equal($("shiftPreview").children[0].children[1].textContent,"5,500 = 5500");
+  $("insert").onclick();await flush();
+  value=5.5;
+  $("insert").onclick();await flush();
+  assert.equal(writes.length,0);
+  assert.match($("notice").textContent,/preview changed/);
+});
+}
+
 test("items-only image paste uses the event snapshot and rejects unavailable HTML text",async()=>{
   const {$,document,calls,flush}=await pane();
   const image={type:"image/png"};
