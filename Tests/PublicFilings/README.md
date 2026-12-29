@@ -13,6 +13,29 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Collection 39
+
+The [2.16 experiment](../../docs/ACCURACY-2.16.md) compares two readers on 120 new images from 89 public documents or photographs. There are 2,311 numeric targets, including 1,558 on paper. Use this collection for regression testing after seeing the results.
+
+| Group | Images | Sources | Numbers | Inputs and selection |
+| --- | ---: | ---: | ---: | --- |
+| `financial-test` | 20 | 20 | 290 | [Digital annual reports](filings39/README.md) |
+| `scans-test` | 32 | 11 | 490 | [Canadian annual reports on paper](scans39/README.md) |
+| `banks-test` | 14 | 7 | 211 | [Federal Reserve reports from FRASER](banks39/README.md) |
+| `history-test` | 14 | 14 | 857 | [U.S. Census paper scans](history39/README.md) |
+| `photos-test` | 20 | 20 | 160 | [Table photos and receipts](photos39/README.md) |
+| `textbook-test` | 20 | 17 | 303 | [Course materials](textbooks39/README.md) |
+
+A source is one document or individual photograph. Count multiple pages from one report together when resampling. The [McGill sampling extension](scans39/alternates.md) was fixed before reading the extra pages. The [course references](textbooks39/README.md) also include 35 printed entries that the fixed scoring rules treat as text. Keep printed values even if the table does not add up.
+
+To repeat the image test, follow the six source guides and verify each `LOCK.sha256`. Compare [2.12.0](https://github.com/gioguidi/LocalTable/tree/v2.12.0) with [the frozen reader](https://github.com/gioguidi/LocalTable/tree/1958111d027f5437d2ebd1a69ba9425ed7f00fd8) using the [paired procedure](#version-27) and [test plan](../../docs/PLAN-2.16.md). Keep the models identical. Alternate the first reader in the table order above, then reverse the order within each group. Run [context scoring](ASSOCIATION.md) separately from the position check. Only use [alignment limits](alignment_limits.py) after scoring.
+
+To check the published totals and confidence intervals without OCR or downloading images, run this from the repository root.
+
+```sh
+python3 -IBS Tests/PublicFilings/read_results.py docs/ACCURACY-2.16.csv
+```
+
 ## Collection 38
 
 The [2.15 comparison](../../docs/ACCURACY-2.15.md) covers 120 crops from 93 public documents or photographs. Of 2,304 numeric targets, 1,369 come from 60 historical paper scans. The course material also includes 18 printed entries that the fixed scorer treats as text. The linked source notes include selection rules, rebuild instructions, and limitations.

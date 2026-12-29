@@ -36,6 +36,14 @@ The [2.13 experiment](ACCURACY-2.13.md) adds one more check in [row alignment](.
 
 In the [2.14 experiment](ACCURACY-2.14.md), if heading recovery declines, [amount rows](../Pane/amount_rows.py) builds a second layout from the right edges of amounts in the original image. It needs three observations per column and at least two rows spanning all the columns. It allows blanks, separate currency symbols, and a supported wrap in a row label. Both the straight and wrapped drafts have to account for every observation. An existing amount or standalone year must survive in order within its column. When more figures become separate cells, Tesseract checks the first and last newly observed amounts on enlarged crops. It never uses a subtotal to fill in a digit. The [layout tests](../Pane/test_amount_rows.py) cover missing words, masks, uncertain splits, and a deadline reached before work begins.
 
+### Verifying numeric rows in the 2.16 experiment
+
+A missing caption is safe to restore only if the rows below it already agree. [The numeric row check](../Pane/amount_rows.py) groups the positioned text by baseline and looks for repeated right edges. The first, middle, and last parts of the table must each contain a complete row. One mapping must explain every intervening figure and blank. Periods, qualifiers, and units stay over the same series. A footnote alone cannot distinguish two columns for the same year.
+
+[The second reader](../Pane/second_reader.py) can use that evidence before it checks individual cells. A suspect grid may have detached currency symbols, a redundant label column, or missing years or labels. A replacement must account for each observation once and pass the mask checks. The worker verifies the new crops and leaves the table in review. After verification, a separate caption repair must preserve all prior review evidence and pass the numeric row check too.
+
+The new checks run on a single original-scale image of up to six million pixels with at most 500 observations. On images above four million pixels, the later comparison only considers a missing caption. The eight-second server budget remains in place. See the [synthetic cases](../Pane/test_numeric_block.py) and [test plan](PLAN-2.16.md).
+
 ### Comparing layouts in the 2.15 experiment
 
 [Layout selection](../Pane/layout_choice.py) starts after the original cell, crop, and financial checks. It only runs on one image grid at original scale with at least 650 ms left. It stops scheduling work after 350 ms. The parent still controls the eight-second budget. A reader error keeps the original draft.
@@ -141,7 +149,7 @@ The tests exercise Swift recognition and conversion, synthetic PDF generation, c
 
 ## Benchmark
 
-Read the [2.15 results](ACCURACY-2.15.md), [2.14 results](ACCURACY-2.14.md), [2.13 comparison](ACCURACY-2.13.md), [2.12 release results](ACCURACY-2.12.md), and [2.6.1 validation](VALIDATION.md) before comparing versions. The [150 rendered filing excerpts](../Tests/PublicFilings/expansion/README.md) and [two sets of 22 and 16 paper scans](../Tests/PublicFilings/archival/README.md) use fixed grid positions. Preserve the images, references, and scoring code when comparing builds. After examining results, treat inputs as regression cases. Keep new issuers separate for future evaluations.
+Read the [2.16 results](ACCURACY-2.16.md), [2.15 results](ACCURACY-2.15.md), [2.14 results](ACCURACY-2.14.md), [2.13 comparison](ACCURACY-2.13.md), [2.12 release results](ACCURACY-2.12.md), and [2.6.1 validation](VALIDATION.md) before comparing versions. The [150 rendered filing excerpts](../Tests/PublicFilings/expansion/README.md) and [two sets of 22 and 16 paper scans](../Tests/PublicFilings/archival/README.md) use fixed grid positions. Preserve the images, references, and scoring code when comparing builds. After examining results, treat inputs as regression cases. Keep new issuers separate for future evaluations.
 
 The [41 familiar images](../Tests/PublicFilings/README.md) use reviewed maps. The [18 earlier independent images](../Tests/PublicFilings/independent/README.md) helped develop layout recovery. Run one benchmark at a time on the same Mac with the same optional reader. Simultaneous runs can delay Vision, trigger fallback, and change both speed and accuracy. A timed-out scan counts. The runner waits for any resulting model warmup before starting the next case.
 

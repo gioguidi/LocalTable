@@ -1,8 +1,8 @@
 # LocalTable for Excel on Mac
 
-**Copy a table image and turn it into editable Excel cells.** Choose **Home → LocalTable → From Clipboard**, check the preview, and select **Insert table**. Recognition runs on your Mac and works offline after setup.
+**Turn a screenshot into editable Excel cells without uploading the image.** Open **Home → LocalTable** in Excel, then select **From Clipboard** in the sidebar. Recognition runs on your Mac and works offline after setup.
 
-If you can select the original cells, copy them directly to skip image recognition. The sidebar also accepts image files and PDFs.
+For selectable tables, copy the original cells to skip image recognition. For a PDF, choose **Open file** and select the pages you need.
 
 [Install](#install-on-mac) · [Try it](#your-first-import) · [Review a scan](#review-a-scan) · [Accuracy](#accuracy-and-speed) · [Troubleshooting](docs/INSTALL.md#troubleshooting)
 
@@ -56,7 +56,7 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 <td width="35%" align="center" valign="top"><a href="docs/images/compare.png"><img src="docs/images/compare.png" width="270" alt="The sidebar compares 350 and 850 for Cash in 2025 and offers Review column B for three flagged figures"></a></td>
 <td valign="top">
 
-**Start with the layout.** Compare the first and last amounts with their row labels and dates. Look again after each section break. A wrapped label can shift the rows below it. If the alignment is off, capture one table at a time with complete headings.
+**Start with the layout.** Check one amount near the top, middle, and bottom against its row label and year. Repeat after any section break. If a column contains only currency symbols or the labels shift, retake the screenshot with one complete table and its headings.
 
 **Review red figures first.** In this example, the readers disagree on Cash for 2025 (`350` or `850`). Choose **Review choices** to compare the readings with the image. **Review column B (3)** takes you through three flagged cells individually.
 
@@ -76,20 +76,18 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 
 **[LocalTable 2.12.0](https://github.com/gioguidi/LocalTable/releases/tag/v2.12.0) is the supported Homebrew release.** It works best with clearly separated rows and columns. Keep the original open when reading older scans.
 
-We compared the release with a [2.15 research build](docs/ACCURACY-2.15.md) on 120 new public images. The table shows how often a printed amount became a number in the right Excel cell, including its sign and percentage scale.
+We tested the release and the [2.16 research build](docs/ACCURACY-2.16.md) on the same 120 public images. Both placed **694 of 2,311 figures** in the expected Excel cells. Median recognition took about 2.2 seconds after startup. Both matched all numbers, dimensions, and labels on 13 tables.
 
-| Source | 2.12.0 release | 2.15 experiment |
+| Source | Images | Correct numbers in the expected cells |
 | --- | ---: | ---: |
-| Digital annual reports | 82.3% | 82.3% |
-| Historical paper scans | 15.3% | 16.4% |
-| Course tables | 60.1% | 60.1% |
-| Table photos and receipts | 55.0% | 55.0% |
-| All 2,304 figures | 36.1% | 36.8% |
-| Median scan time, first pass | 1.98 s | 1.97 s |
+| Digital annual reports | 20 | 176/290 (60.7%) |
+| Course tables | 20 | 201/303 (66.3%) |
+| Photos and receipts | 20 | 100/160 (62.5%) |
+| Historical paper scans | 60 | 217/1,558 (13.9%) |
 
-**Keep checking the layout, even when the digits look right.** On paper scans, a missing heading can shift a whole column of correct numbers. All 16 gains came from one bank statement. Both versions matched nine complete tables, including labels. The experiment missed the [release criteria](docs/PLAN-2.15.md), so Homebrew stays on 2.12.0.
+**A correct digit can still land in the wrong row.** In one Census scan, all 40 amounts appeared four rows too low because the column headings wrapped. Check the first amount under each heading before inserting. On this sample, both readers also left 386 wrong or extra numbers without an individual warning.
 
-These figures describe this mix of images, including 60 historical scans. Copied cells and text-based PDFs use separate paths. [See the results, test limits, and experimental sidebar](docs/ACCURACY-2.15.md) or [rebuild the public examples](Tests/PublicFilings/README.md#collection-38).
+These results describe a deliberately difficult mix of images. Copied cells and PDFs with selectable text follow different paths. The experiment missed the [release criteria](docs/PLAN-2.16.md). [See the comparison and its limits](docs/ACCURACY-2.16.md) or [reproduce the results](Tests/PublicFilings/README.md#collection-39).
 
 ## What stays local
 
