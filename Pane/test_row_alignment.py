@@ -154,5 +154,74 @@ class AlignmentTests(unittest.TestCase):
             align.assert_not_called()
 
 
+class HeadingTests(unittest.TestCase):
+    def setUp(self):
+        self.image, self.data = statement(
+            ("Summary of costs\nFor the year", 0, "", ""), YEARS, *BODY)
+        self.table = self.data["tables"][0]
+
+    def proposal(self, *values, deadline=float("inf")):
+        before = copy.deepcopy(self.data)
+        with patch.object(row_alignment.ocr_crops, "line_reader"), \
+                patch.object(row_alignment.ocr_crops, "recognize",
+                             side_effect=[(v, 90) for v in values]):
+            result = row_alignment.reflow_heading(
+                self.image, self.data, self.data["tables"], deadline)
+        self.assertEqual(self.data, before)
+        return result
+
+    def test_splits_heading_preserving_numeric_rows_and_crops(self):
+        updated = self.proposal("(73)", "17")
+        self.assertTrue(updated["recovered"] and updated["layoutWarning"])
+        self.assertEqual([row[0] for row in updated["cells"][:2]], ["Summary of costs", "For the year"])
+        for key in ("cells", "boxes"):
+            self.assertEqual(updated[key][3:], self.table[key][2:])
+
+    def test_different_columns_cannot_jointly_confirm_a_shift(self):
+        self.assertIsNone(self.proposal("(73)", "170", "4.0"))
+        self.assertIsNone(self.proposal("73", "40", "8.5"))
+
+    def test_rejects_bad_label_and_misaligned_endpoint(self):
+        self.table["cells"][-1][0] = "Different label"
+        self.assertIsNone(self.proposal())
+        self.table["cells"][-1][0] = "Cash"
+        self.table["boxes"][-1][-1] = None
+        self.assertIsNone(self.proposal())
+
+    def test_does_not_drop_native_tokens_absent_from_positioned_text(self):
+        for token in ("(in millions)", "(14)", "2025"):
+            self.table["cells"][0][1] = token
+            self.assertIsNone(self.proposal())
+
+    def test_masks_abstention_and_deadline(self):
+        self.assertIsNone(self.proposal(deadline=0))
+        self.table["redacted"] = ["2:1"]
+        self.assertIsNone(self.proposal())
+        self.table.pop("redacted")
+        self.data["tables"] *= 2
+        self.assertIsNone(self.proposal())
+
+    def test_ambiguous_baselines_keep_original(self):
+        project = row_alignment._tiers
+        with patch.object(row_alignment, "_tiers",
+                          side_effect=lambda *a: project(*a) if a[-1] < .8 else None):
+            self.assertIsNone(self.proposal())
+
+    def test_review_crop_bounded_and_withheld_on_masks(self):
+        for redacted, budget, include in (([], 4096, True), (["3:1"], 4096, False), ([], 1, False)):
+            result = dict(redacted=redacted)
+            remaining = [budget]
+            second_reader._review_row(self.image, self.table, result, remaining)
+            self.assertEqual(result["reviewRow"], 2)
+            self.assertEqual("reviewRowCrop" in result, include)
+            self.assertEqual(budget - remaining[0], len(result.get("reviewRowCrop", "")))
+
+    def test_solid_bar_in_gutter_prevents_full_row_preview(self):
+        self.image.paste(0, (146, 50, 158, 57))
+        result = {}
+        second_reader._review_row(self.image, self.table, result, [4096])
+        self.assertEqual(result, {"reviewRow": 2})
+
+
 if __name__ == "__main__":
     unittest.main()

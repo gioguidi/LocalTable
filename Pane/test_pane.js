@@ -793,6 +793,62 @@ test("only visible OCR pairs can trigger a merged column warning",async()=>{
   }
 });
 
+test("the first questionable row blocks automatic writes with or without a close-up",async()=>{
+  for (const [r,crop] of [[0,undefined],[1,"data:image/png;base64,AAAA"]]) {
+    const {$,state,writes,toggle,flush}=await pane();
+    const cells=grid().cells;
+    state.scan={tables:[{cells,checks:cells,checkStatus:"complete",reviewRow:r,reviewRowCrop:crop}]};
+    toggle("autoInsert");
+    $("paste").onclick();
+    await flush();
+    assert.equal(writes.length,0);
+    assert.match($("notice").textContent,/Auto-insert skipped.*layout/);
+    assert.equal($("rowCheck").hidden,false);
+    assert.equal($("rowCrop").src,crop);
+    assert.equal($("rowCrop").hidden,!crop);
+    assert.equal($("rowValues").textContent,cells[r].join("  ·  "));
+    const row=$("grid").tBodies[0].rows[r];
+    assert.ok(row.cells[0].classList.contains("checkRow"));
+    let jumped=false;
+    row.cells[1].firstChild.focus=()=>{jumped=true;};
+    $("goToRow").onclick();
+    assert.ok(jumped);
+    $("insert").onclick(); await flush();
+    assert.equal(writes.length,0);
+    assert.equal($("insert").textContent,"Insert anyway");
+    const input=row.cells[1].firstChild;
+    input.value="Edited"; input.oninput(); await flush();
+    assert.match($("rowValues").textContent,/Edited/);
+    assert.equal($("insert").textContent,"Insert table");
+    $("insert").onclick(); await flush();
+    $("insert").onclick(); await flush();
+    assert.equal(writes.length,1);
+    $("clear").onclick();
+    assert.equal($("rowCheck").hidden,true);
+    assert.equal($("rowCrop").src,undefined);
+    assert.equal($("rowValues").textContent,"");
+  }
+});
+
+test("row review never exposes masked values, arbitrary URLs or another table’s crop",async()=>{
+  const {$,state,flush}=await pane();
+  const crop="data:image/png;base64,AAAA";
+  state.scan={tables:[
+    {...grid(),reviewRow:1,reviewRowCrop:crop},
+    {...grid("MaskedValue"),reviewRow:1,reviewRowCrop:crop,redacted:["1:1"]},
+    {...grid(),reviewRow:1,reviewRowCrop:"https://invalid.example/value"},
+    {...grid(),reviewRow:25,reviewRowCrop:crop}
+  ]};
+  $("paste").onclick(); await flush();
+  assert.equal($("rowCrop").src,crop);
+  for (const index of [1,2,3]) {
+    $("tablePicker").onchange({target:{value:index}}); await flush();
+    assert.equal($("rowCrop").src,undefined);
+    assert.doesNotMatch($("rowValues").textContent,/MaskedValue/);
+    assert.equal($("rowCheck").hidden,index===3);
+  }
+});
+
 test("a verified reconstruction still needs a manual insert, with no extra cell flags",async()=>{
   for (const estimated of [true,false]) {
     const {$,state,writes,toggle,flush}=await pane();
@@ -948,7 +1004,7 @@ test("PDF joins preserve the second page's flags, masked cells, source, styles a
   assert.equal(combined.styles[1].r,3);
   for (const alter of [r=>r.page++,r=>r.tables[0].cells[0][0]="Price",
     r=>r.tables[0].redacted=["0:0"],r=>r.tables[0].checks[0][1]="Yes",
-    r=>r.tables[0].layoutWarning=true,r=>r.tables[0].source="pdf"]) {
+    r=>r.tables[0].layoutWarning=true,r=>r.tables[0].reviewRow=0,r=>r.tables[0].source="pdf"]) {
     const b=make(3,"Expenses");alter(b);
     assert.equal(collectPages([make(2,"Income"),b],true).tables.length,2);
   }
@@ -959,6 +1015,13 @@ test("PDF joins preserve the second page's flags, masked cells, source, styles a
       assert.equal(collectPages(docs,true).tables.length,2);
     }
   }
+});
+
+test("PDF row close-ups count towards the shared preview limit",async()=>{
+  const {readPages}=await moduleFor("document.js");
+  const plan={count:2,numbers:[1,2]};
+  const read=async({page})=>({page,pageCount:2,tables:[{...grid(),reviewRow:0,reviewRowCrop:{length:24_000_001}}]});
+  await assert.rejects(readPages(plan,{},read,()=>{}),/preview limits/);
 });
 
 test("opening a long PDF waits for page selection, previews joined sources and warns on skipped pages",async()=>{
@@ -1319,6 +1382,52 @@ test("a detached border needs an exact repeat and unambiguous precision or group
       assert.equal($("tessText").textContent,table.checks[1][1]);
     }
   }
+});
+
+test("comparing separator scales previews both locales without selecting a format or inserting",async()=>{
+  const {$,state,writes,calls,toggle,flush}=await pane(body=>{
+    const {cells,numbers}=JSON.parse(body);
+    if (numbers==="automatic") return {values:cells,reports:[{...clean,ambiguous:[[1,1],[2,1]],groupingReview:[[1,1]]}]};
+    assert.deepEqual(cells,[["(6,325)"],["1.234%"]]);
+    return {values:numbers==="us" ? [[-6325],[.01234]] : [[-6.325],[12.34]],percent:[[false],[true]]};
+  });
+  state.scan={tables:[{source:"tsv",cells:[["Line","Amount"],["Cost","(6,325)"],["Rate","1.234%"]]}]};
+  toggle("autoInsert");
+  $("paste").onclick(); await flush();
+  assert.equal(calls.length,2);
+  assert.equal($("compareFormats").hidden,false);
+  await $("compareFormats").onclick();
+  assert.deepEqual(calls.slice(2).map(c=>JSON.parse(c.body).numbers),["us","italian"]);
+  const rows=$("formatRows").rows;
+  assert.deepEqual(rows[0].cells.map(cell=>cell.textContent),["B2 · (6,325)","-6325","-6.325"]);
+  assert.deepEqual(rows[1].cells.map(cell=>cell.textContent),["B3 · 1.234%","1.234%","1234%"]);
+  assert.equal($("format").value,"automatic");
+  assert.equal($("grid").tBodies[0].rows[1].cells[2].firstChild.value,"(6,325)");
+  assert.equal($("confidence").dataset.level,"review");
+  assert.equal(writes.length,0);
+  $("clear").onclick();
+  assert.equal($("formatRows").rows.length,0);
+  assert.equal($("formatExamples").hidden,true);
+});
+
+test("a late comparison cannot reappear after changing formats",async()=>{
+  const {$,state,flush,writes}=await pane();
+  state.scan={tables:[grid("1,234")]};
+  state.reports=[{...clean,ambiguous:[[1,1]]}];
+  $("paste").onclick(); await flush();
+  const hold=deferred();
+  state.holdConvert=hold.promise;
+  const preview=$("compareFormats").onclick();
+  const signal=state.signals.at(-1);
+  state.holdConvert=null;
+  state.reports=[clean];
+  $("format").value="us"; $("format").onchange(); await flush();
+  assert.ok(signal.aborted);
+  hold.resolve(); await preview;
+  assert.equal($("formatExamples").hidden,true);
+  assert.equal($("compareFormats").hidden,true);
+  assert.equal($("formatRows").rows.length,0);
+  assert.equal(writes.length,0);
 });
 
 test("separator previews reflect converted percentages and leave raw text editable",async()=>{

@@ -835,10 +835,15 @@ function splitAccountingRow({cells:rows, flags=[], edited}) {
   return -1;
 }
 
+// A row review blocks insertion without changing any cell's OCR confidence.
+export function requiresLayoutReview(t) {
+  return t?.layoutWarning || t?.reviewRow!=null;
+}
+
 export function assessment(t,beforeConversion=false) {
   if (t.skippedPages?.length) return ["review","Skipped PDF pages "+t.skippedPages.join(", ")+". Check the source file."];
   if (t.thirdReaderWarning) return ["review","The optional reader could not be verified. Check the scan before inserting."];
-  if (t.layoutWarning) return ["review","Check the table layout. Rows or columns may be missing or misaligned."];
+  if (requiresLayoutReview(t)) return ["review","Check the table layout. Rows or columns may be missing or misaligned."];
   if (t.arithmetic?.different) return ["review","A check exceeds the rounding allowance."];
   if (t.arithmetic?.caution?.length) return ["review","A close-up conflicts with the original readings."];
   const split=splitAccountingRow(t);

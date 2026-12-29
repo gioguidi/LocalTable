@@ -1,5 +1,5 @@
 import {selectedPages, readPages} from "/document.js";
-import {assessment as scanAssessment, sourceName, Corrections, decorate, joinedAmounts, material, needsReview, resolveReadings, warningCells} from "/policy.js";
+import {assessment as scanAssessment, sourceName, Corrections, decorate, joinedAmounts, material, needsReview, requiresLayoutReview, resolveReadings, warningCells} from "/policy.js";
 import {applyReports, validationWarning, warningKey} from "/validation.js";
 
 function assessment(t,beforeConversion=false) {
@@ -233,19 +233,18 @@ function selectChoice(table,item) {
   if (!choices(table).includes(item)) table.filter="All";
   table.cursor=choices(table).indexOf(item);
 }
+function convertedExample(data,r,c) {
+  const number=data?.values?.[r]?.[c];
+  if (Number.isFinite(number)) return data.percent?.[r]?.[c] ?
+    Number((100*number).toPrecision(15))+"%" : String(number);
+}
 function updateReadings(sources,data,numbers) {
   let offset=0;
   for (const table of sources) {
     const current = table.reviewing && choices(table)[table.cursor];
     resolveReadings(table,numbers==="automatic" ? data : null,offset);
-    table.proposed = undefined;
     const point=table.arithmetic?.groupingReview?.[0];
-    if (point) {
-      const [r,c]=point;
-      const number=data?.values?.[r+offset]?.[c];
-      if (Number.isFinite(number)) table.proposed=data.percent?.[r+offset]?.[c] ?
-        Number((100*number).toPrecision(15))+"%" : String(number);
-    }
+    table.proposed = point && convertedExample(data,point[0]+offset,point[1]);
     offset+=table.cells.length+1;
     // Keep the same cell selected if validation finishes during review.
     if (current) selectChoice(table,current);
@@ -302,8 +301,69 @@ function markColumns(table) {
   }
 }
 
+function examplePoints(table) {
+  if ($("format").value!=="automatic" || table.validationError || table.checking) return [];
+  const report=table.arithmetic;
+  const positions=new Map();
+  for (const kind of ["ambiguous","groupingReview"]) {
+    for (const [r,c] of report?.[kind] || []) {
+      const key=r+":"+c;
+      if (!table.masks.has(key)) positions.set(key,[r,c]);
+      if (positions.size===5) return [...positions.values()];
+    }
+  }
+  return [...positions.values()];
+}
+
+let formatRequest;
+function closeFormats() {
+  formatRequest?.abort();
+  formatRequest=null;
+  $("compareFormats").setAttribute("aria-expanded",false);
+  $("compareFormats").textContent="Compare number formats";
+  $("formatExamples").hidden=$("formatTable").hidden=true;
+  $("formatRows").replaceChildren();
+  $("formatStatus").textContent="";
+}
+$("compareFormats").onclick=async()=>{
+  if (formatRequest) return closeFormats();
+  const table=tables[selected];
+  if (!table || pending || writing) return;
+  const points=examplePoints(table);
+  if (!points.length) return;
+  const request=formatRequest=new AbortController();
+  $("compareFormats").setAttribute("aria-expanded",true);
+  $("compareFormats").textContent="Hide comparison";
+  $("formatExamples").hidden=false;
+  $("formatStatus").textContent="Comparing formats…";
+  // Explicit locales convert each cell independently. Use the same local
+  // converter as Insert, but never apply these results or change the draft.
+  const cells=points.map(([r,c])=>[table.cells[r][c]]);
+  try {
+    const readings=[];
+    for (const numbers of ["us","italian"]) {
+      const data=await post("convert",JSON.stringify({cells,numbers}),request.signal);
+      if (request.signal.aborted) return;
+      if (cells.some(([raw],i)=>data.values?.[i]?.[0]!==raw &&
+          !(Number.isFinite(data.values?.[i]?.[0]) && typeof data.percent?.[i]?.[0]==="boolean")))
+        throw new Error("Missing sample value");
+      readings.push(data);
+    }
+    points.forEach(([r,c],i)=>{
+      const row=$("formatRows").insertRow();
+      addHeading(row,columnName(c)+(r+1)+" · "+cells[i][0]);
+      for (const data of readings) row.insertCell().textContent=convertedExample(data,i,0) ?? "Text";
+    });
+    $("formatTable").hidden=false;
+    $("formatStatus").textContent="Preview only. A dot marks decimals. Use Numbers above to change the format for all tables.";
+  } catch {
+    if (!request.signal.aborted) $("formatStatus").textContent="Couldn’t compare formats. Check the original.";
+  }
+};
+
 function showTotals(table) {
   markColumns(table);
+  $("compareFormats").hidden=!examplePoints(table).length;
   const report = table.arithmetic;
   const summary = $("totals");
   const marked = warningCells(report,table.joined);
@@ -360,6 +420,11 @@ function stackStatus(table, level) {
 }
 function showSummary(table) {
   showTotals(table);
+  if (!$("rowCheck").hidden) {
+    const r=table.reviewRow;
+    $("rowValues").textContent=table.cells[r].map((s,c)=>
+      table.masks.has(r+":"+c) ? "Masked" : s || "Blank").join("  ·  ");
+  }
   const [level, message] = assessment(table);
   const status = $("confidence");
   const combined=stackStatus(table,level);
@@ -569,8 +634,30 @@ $("keepRemaining").onclick = () => {
   showDifference(false);
   refresh();
 };
+function showReviewRow(table) {
+  const r=table?.reviewRow;
+  $("rowCheck").hidden=!Number.isInteger(r) || !table.cells[r];
+  $("rowCrop").hidden=true;
+  $("rowCrop").removeAttribute("src");
+  $("rowCheckTitle").textContent=$("rowValues").textContent="";
+  if ($("rowCheck").hidden) return;
+  $("rowCheckTitle").textContent="Compare row "+(r+1);
+  const crop=table.reviewRowCrop;
+  if (typeof crop==="string" && crop.startsWith("data:image/png;base64,") &&
+      !table.cells[r].some((_,c)=>table.masks.has(r+":"+c))) {
+    $("rowCrop").src=crop;
+    $("rowCrop").hidden=false;
+  }
+}
+$("goToRow").onclick=()=>{
+  const r=tables[selected]?.reviewRow;
+  if (!$("rowCheck").hidden) cellInput({r,c:0}).focus();
+};
+
 function renderTable() {
   const table = tables[selected];
+  closeFormats();
+  showReviewRow(table);
   showOriginal(table);
   const issues = new Map(table.flags.map(item => [item.key, item]));
   const {cells} = table;
@@ -588,7 +675,11 @@ function renderTable() {
   const tbody = grid.createTBody();
   cells.forEach((row, r) => {
     const tr = tbody.insertRow();
-    addHeading(tr, r + 1);
+    const number=addHeading(tr, r + 1);
+    if (r===table.reviewRow) {
+      number.classList.add("checkRow");
+      number.setAttribute("aria-label","Check row "+(r+1)+" against the original");
+    }
     row.forEach((raw, c) => {
       const input = tr.insertCell().appendChild(document.createElement("input"));
       const key=r+":"+c;
@@ -676,7 +767,7 @@ function sourceImage(table, page) {
   $("original").classList.remove("big");
   $("zoom").title = "Enlarge original";
   $("zoom").setAttribute("aria-label", $("zoom").title);
-  setExpanded(!!preview && (page!==table.page || !uncertainCount(table) || innerHeight >= 720));
+  setExpanded(!!preview && $("rowCrop").hidden && (page!==table.page || !uncertainCount(table) || innerHeight >= 720));
 }
 function showOriginal(table) {
   const pages=table.rowsByPage || [];
@@ -712,6 +803,7 @@ function conversionBody(sources, numbers) {
 }
 let previewTimer, previewRequest;
 function cancelPreview() {
+  closeFormats();
   clearTimeout(previewTimer);
   previewRequest?.abort();
   previewRequest = null;
@@ -916,6 +1008,7 @@ async function read(source) {
 }
 function clear() {
   cancelPreview();
+  showReviewRow(null);
   confirmation = null;
   displayedInputs.clear();
   tables = [];
@@ -985,7 +1078,7 @@ function showInserted(range,sources,ambiguous) {
   const notes = [];
   const has = key => sources.some(t=>t.arithmetic?.[key]?.length);
   const weak = sources.reduce((sum,t)=>sum+uncertainCount(t),0);
-  if (sources.some(t=>t.layoutWarning)) notes.push("Verify row and column alignment.");
+  if (sources.some(requiresLayoutReview)) notes.push("Verify row and column alignment.");
   if (has("groupingReview")) notes.push("Check the proposed number separators against the source.");
   if (has("scaleRisk")) notes.push("Check for a 1,000× error.");
   if (has("mixedCurrency")) notes.push("Check currency units.");
@@ -1018,7 +1111,7 @@ async function insertTable(expected, numbers, auto) {
       const warnings = sources.filter(t=>assessment(t)[0]==="review");
       // A background validation of a hidden table is not an acknowledgement.
       // A second click must still refer to the same draft, findings and selection.
-      const risky = warnings.some(t=>t.skippedPages?.length || t.fallback || t.unverified.size || t.layoutWarning || t.arithmetic?.scaleRisk?.length ||
+      const risky = warnings.some(t=>t.skippedPages?.length || t.fallback || t.unverified.size || requiresLayoutReview(t) || t.arithmetic?.scaleRisk?.length ||
         t.arithmetic?.groupingReview?.length || t.arithmetic?.mixedCurrency?.length || t.edited.size);
       if (newWarning || resolved.some(needsReview) || risky || (sources.length>1 && warnings.length)) {
         const key=JSON.stringify([expected,selectionRevision,numbers,
@@ -1031,7 +1124,7 @@ async function insertTable(expected, numbers, auto) {
           const where = sources.length>1 && indices.length ?
             "Check "+(indices.length===1 ? "table " : "tables ")+indices.join(", ")+". " :
             first?.skippedPages?.length ? "Some PDF pages were skipped. " :
-            first?.layoutWarning ? "Check the table layout. " :
+            requiresLayoutReview(first) ? "Check the table layout. " :
             first?.unverified.size ? "Check the figures from the single reading. " :
             first?.fallback ? "Check the fallback result. " : "Check the number warnings. ";
           return notice(where+"Choose Insert anyway to keep these values.",true);

@@ -1,0 +1,111 @@
+{
+  "dpi": 110,
+  "files": {
+    "images.json": "4d50f2366ca86458073ddbcb3c9bdb81e2d67dfc70f4ad592db29e5be0ead40e",
+    "references.json": "be3cd725f9afdc4f194a5cb93087f3315840697a65ff34891cf692913404a508"
+  },
+  "reports": {
+    "WMS": {
+      "url": "https://companiesmarketcap.com/annual-reports/8030.ar.en.2024.pdf",
+      "sha256": "b1b3add6e09af6d786eb387a9b05cf936180284fcb46df481234f5e3ea06f516"
+    },
+    "NWN": {
+      "url": "https://companiesmarketcap.com/annual-reports/7173.ar.en.2024.pdf",
+      "sha256": "d277205902a7ae184c5c5ee5a7eb6bceb88f5a264957a90f6a04ffd303e24bbb"
+    },
+    "AMC": {
+      "url": "https://companiesmarketcap.com/annual-reports/2936.ar.en.2024.pdf",
+      "sha256": "bc2924bdbb0898e54a3436e2d1b51941941115518a92223fda8dda82f0a01d93"
+    },
+    "RES": {
+      "url": "https://companiesmarketcap.com/annual-reports/3423.ar.en.2024.pdf",
+      "sha256": "0d156e149a2b58ddb954e620f68b3d12c0a5d554f5372780df8fa2f867bca7c1"
+    },
+    "SYBT": {
+      "url": "https://companiesmarketcap.com/annual-reports/1080.ar.en.2024.pdf",
+      "sha256": "9bb8a4b5e675c6b98990bbb98593f6019a95f32f43cd7eb4a3a0a5f761fe2fd9"
+    },
+    "SNDR": {
+      "url": "https://companiesmarketcap.com/annual-reports/3447.ar.en.2024.pdf",
+      "sha256": "7e219eae2f4c2ab7dc48bfa2d7d966b39155c2d72077b9fa40a2e654a014f349"
+    },
+    "MTX": {
+      "url": "https://companiesmarketcap.com/annual-reports/7250.ar.en.2024.pdf",
+      "sha256": "5308e91498adeeae8b004166f7228e01302dc3ca81eee48510c12437c2c55520"
+    },
+    "ADI": {
+      "url": "https://companiesmarketcap.com/annual-reports/95.ar.en.2024.pdf",
+      "sha256": "d24b1ce86a179e589b0a2f065dac649ff184301e46cc086c0c49358300ffcdb1"
+    },
+    "USLM": {
+      "url": "https://companiesmarketcap.com/annual-reports/853.ar.en.2024.pdf",
+      "sha256": "a329eb743604a055922bff93edc3bcc7f2080899e91c4aef8aad06cbc065a808"
+    },
+    "PLMR": {
+      "url": "https://companiesmarketcap.com/annual-reports/1526.ar.en.2024.pdf",
+      "sha256": "2cfa9bfbbda2a3e04be9c6187f38205064a83e0363a6ac137ee55fb8f8cfd212"
+    },
+    "CLH": {
+      "url": "https://companiesmarketcap.com/annual-reports/7736.ar.en.2024.pdf",
+      "sha256": "906cd37c214cc63c9cc090a9a20054229eea7aabc2aff231cb525b1651400028"
+    },
+    "DAR": {
+      "url": "https://companiesmarketcap.com/annual-reports/3087.ar.en.2024.pdf",
+      "sha256": "801cdb670327b22dea87eecb4cd04138a0a9786b08183e77a56bdfcb81b13081"
+    },
+    "W": {
+      "url": "https://companiesmarketcap.com/annual-reports/6744.ar.en.2024.pdf",
+      "sha256": "794097f1989bee746592bd87616fdce6d28b3bd3216c2e81d5a319a26eceb03c"
+    },
+    "AEE": {
+      "url": "https://companiesmarketcap.com/annual-reports/88.ar.en.2024.pdf",
+      "sha256": "6181fcb0a165927bbbe87dbc2ec179784c1fdaa7cb6206fec1397020964d737c"
+    },
+    "PRIM": {
+      "url": "https://companiesmarketcap.com/annual-reports/1417.ar.en.2024.pdf",
+      "sha256": "d2f10c5808a3a8f76f9f92aaa755b8ee4a942cc48b72a9a703fb094a9c3254ec"
+    },
+    "SHW": {
+      "url": "https://companiesmarketcap.com/annual-reports/359.ar.en.2024.pdf",
+      "sha256": "80a1a137c3af8bef45b751b05236d219a12eb3437a580f1b16adfe086865e53a"
+    },
+    "HLNE": {
+      "url": "https://companiesmarketcap.com/annual-reports/2080.ar.en.2024.pdf",
+      "sha256": "4f16c6753be85b07c4032185e72d6814c0f25bcd5d839816d00c8abf117ea7a1"
+    },
+    "SEB": {
+      "url": "https://companiesmarketcap.com/annual-reports/2780.ar.en.2024.pdf",
+      "sha256": "67f897fa041137333d7f2a01141942920be02b95f9097d50f07a438571f6af0f"
+    },
+    "FCX": {
+      "url": "https://companiesmarketcap.com/annual-reports/215.ar.en.2024.pdf",
+      "sha256": "ca5d4f00edf39456d1301a2bdb15fedf3135578781ca448a091caeb217f0993e"
+    },
+    "SSNC": {
+      "url": "https://companiesmarketcap.com/annual-reports/1099.ar.en.2024.pdf",
+      "sha256": "201451c56ffcca255494fbb15e7cfc9b91e8c3bb67e315970c35c8ad3f4a3b80"
+    }
+  },
+  "cases": [
+    {"issuer": "WMS", "page": 86, "start": 7, "joins": [], "lineCount": 6, "crop": [78, 219, 737, 149], "gridSha256": "7d498788ac40b838895ca6b808b4430cc043a3b29177b71fbd67d39477e15af8", "pngSha256": "cd5565a645c48f931b94bfcb6d605644b3f1a180f1952a4f9d4aff83fecb5728"},
+    {"issuer": "NWN", "page": 65, "start": 35, "joins": [], "lineCount": 5, "crop": [51, 766, 809, 103], "gridSha256": "99877b3ec46fbb5abd8246cf851a153df6ed1d8222a25d3863a8210e0bc424c1", "pngSha256": "489f3a870a2cc32f8c35545c73c52c10367a6a6b1501650419cee4418396e1ba"},
+    {"issuer": "AMC", "page": 121, "start": 42, "joins": [], "before": [0, 2, 0, 0], "lineCount": 4, "crop": [67, 911, 765, 101], "gridSha256": "87ab2e290d3e1447f48575700262b336f3c34dadab3a9431a2a73a816110b038", "pngSha256": "1c3f050cf8bfdfb95726d9942ae873f59f986179286554a5e152206e34b2cbe0"},
+    {"issuer": "RES", "page": 43, "start": 5, "joins": [], "lineCount": 14, "crop": [73, 174, 785, 269], "gridSha256": "785fb9b91de656f727215c7e1bdd9286d9e20cf9a7c5baf81bcbca3feb2b44ca", "pngSha256": "ab1b07a571936ba761b9902409645c7120c361b197d7ab5d20c66f0688bb78e8"},
+    {"issuer": "SYBT", "page": 78, "start": 2, "joins": [], "lineCount": 5, "crop": [81, 188, 740, 141], "gridSha256": "176c863608ab3876ce4c4386507564f92ce19d59909d6b7c419783307605515a", "pngSha256": "63256a642d82ff5bf98b2fd4c4c19b69a8490eb2ceb3b9ecdc891a46f8ffb200"},
+    {"issuer": "SNDR", "page": 80, "start": 28, "joins": [], "lineCount": 6, "crop": [64, 713, 810, 150], "gridSha256": "1f2f77b455ac590318edae40ecbbeb81e4ab7cc2d57641eeb7765b1bcfb4f7f9", "pngSha256": "92db6e1cd25fd59984ba55ed4600d3bbfe5cb5339261a7466e8915a1adbf3dae"},
+    {"issuer": "MTX", "page": 93, "start": 5, "joins": [], "before": [0, 2, 0], "lineCount": 13, "crop": [39, 129, 857, 258], "gridSha256": "b85c07dcbdf7a7ab1be010b28c393dd6d16197a3fc0af83a0c1e4318d149983f", "pngSha256": "e15c2842a728ddc2303fdd19d8491d2ed8340c68eb7011a25dfd02bb399744d7"},
+    {"issuer": "ADI", "page": 34, "start": 37, "joins": [], "before": [0, 2, 0], "lineCount": 5, "crop": [102, 844, 778, 131], "gridSha256": "d59772c3c665191f5fc5eb671e2b57405a7e05e6acbf07ec6aed9020e3091c9e", "pngSha256": "9a8bed91aebf84917fc57a7dcdbf78121c35461136a5017564c1a8995c4018c9"},
+    {"issuer": "USLM", "page": 50, "start": 8, "joins": [], "lineCount": 6, "crop": [141, 285, 622, 120], "gridSha256": "1818b68e6013530f3b01a21edfe203a7e84d8f9022c8bee69f29e7ca8ca95e38", "pngSha256": "b3ac8c5745490888446eb536172fb45ff0a5d4f8fd53a1d639a9a0302cf5bddb"},
+    {"issuer": "PLMR", "page": 76, "start": 27, "joins": [], "before": [0, 4, 0], "unit": 1, "lineCount": 11, "crop": [72, 624, 788, 235], "gridSha256": "de546df739eb7bf8a05eb3fc66053eacf436c669b6c9fdbc5148e6eff65cfc28", "pngSha256": "09a9200b0c1c4960267676c0eed18c2643e57877074cd30835e15fdabe5ebac6"},
+    {"issuer": "CLH", "page": 60, "start": 4, "joins": [], "before": [0, 6, 0, 0], "lineCount": 13, "crop": [58, 116, 789, 314], "gridSha256": "5cd966c57fb22c21c9c29ed1f93578296427e0873638ceb5c6559253f03ddfc8", "pngSha256": "d159d1ceb7ce684aaf8f280517a3af4dc18d9e75d6ee77db8f57ae209e1761f6"},
+    {"issuer": "DAR", "page": 92, "start": 21, "joins": [5], "before": [0, 2, 2], "lineCount": 6, "crop": [168, 410, 676, 149], "gridSha256": "57ad734064478a206db246a387c3a91a3aaa5892731144503fd4a0678daa692d", "pngSha256": "9fb11507ff0ac305f650b03de135fa822525ff941005426889eb156b114e1b91"},
+    {"issuer": "W", "page": 79, "start": 14, "joins": [], "before": [0, 2, 0], "unit": 1, "lineCount": 9, "crop": [57, 390, 819, 237], "gridSha256": "94da9455ea5b9ba39c9cb70662210926c525e4c614b2edaa3c9d051249a83ae9", "pngSha256": "408e213ec704be4b083f1c764c940914010e5bce8621f8f26ea73d52921b6cdf"},
+    {"issuer": "AEE", "page": 149, "start": 32, "joins": [], "lineCount": 4, "crop": [62, 704, 783, 87], "gridSha256": "28487a4d49e18e656203ff41349e45557ccfe3459a647566858d05c818b495dc", "pngSha256": "8936ff921dd2941504abae30f8e09676fad9dcecf50748d40821e9a8abcbb846"},
+    {"issuer": "PRIM", "page": 106, "start": 3, "joins": [], "before": [0, 4, 0, 0], "lineCount": 10, "crop": [67, 148, 768, 248], "gridSha256": "7c51169c864c9cf5775824f0b5ded660a8291901f2e6c29213924d02f8cefec6", "pngSha256": "003e0929c68db91fbb0510137d348062994fd45dd10d8d08153a2a7ef0b36841"},
+    {"issuer": "SHW", "page": 103, "start": 2, "joins": [], "lineCount": 9, "crop": [137, 112, 664, 213], "gridSha256": "742880b1b670469aa6b754cd73048cfa1917b9142d11ebf5a6ba9375016ce4cc", "pngSha256": "f81e8facd916342fd92d016552075ff72e671b3bc4a4d3eedc3de2cdab9c9e87"},
+    {"issuer": "HLNE", "page": 142, "start": 4, "joins": [3], "before": [0, 4, 0, 0], "lineCount": 17, "crop": [84, 98, 767, 394], "gridSha256": "b1b311d2dea7649e0104dfd783b911ce96084a8b787f067fcb218c4346017ad9", "pngSha256": "6709528a368aaed9f687c0adf36aef7948d4e04ef0bf140fc4db673947e4bced"},
+    {"issuer": "SEB", "page": 41, "start": 37, "joins": [], "before": [0, 2, 0], "lineCount": 10, "crop": [81, 777, 758, 213], "gridSha256": "ef94764af8dfe5fc7c57427fa8d47a7cd6c3d951050d868867b8ad702e31f22c", "pngSha256": "8c52c13e588a242cd865cac0dc173689bac41b7a6b5f339ee4df4429f914d28f"},
+    {"issuer": "FCX", "page": 58, "start": 2, "joins": [], "unit": 0, "lineCount": 13, "crop": [60, 153, 649, 261], "gridSha256": "95efd201cc47b3ba50c607ff6ea45075c7550f1eebd8db1662c795e480fee8b4", "pngSha256": "b459cdb171a217666fe96f7bcd68894c35b8870fca9473c1e633f055bfc63cdc"},
+    {"issuer": "SSNC", "page": 86, "start": 17, "joins": [], "before": [0, 4, 0, 0], "lineCount": 12, "crop": [149, 427, 692, 245], "gridSha256": "f1a3223b7595f4dc3e866a6c785101e278cb6e17891ed89dfb9fc5b34f372662", "pngSha256": "5485a2ad486e32ac33a7403ee367b23ddef1c1619ace5f75d54b1f04903ee048"}
+  ]
+}

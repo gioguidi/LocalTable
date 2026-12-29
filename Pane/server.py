@@ -148,15 +148,18 @@ def _unplaced_content(table, lines):
 
 def add_second_reading(root, result, raw, deadline=None):
     """Share only the strings and preview with Excel. Never discard the Vision draft."""
-    image = result.pop("scanPNG", None)
-    lines = result.pop("lines", None)
-    result.pop("lineRects", None)
-    result.pop("factor", None)
     tables = result.get("tables", [])
     # Cell agreement cannot establish that the whole table was captured.
     # This applies to one native grid. A replacement has its own layout checks.
-    if len(tables) == 1 and not tables[0].get("estimated") and _unplaced_content(tables[0], lines):
+    if (len(tables) == 1 and not tables[0].get("estimated")
+            and _unplaced_content(tables[0], result.get("lines"))):
         tables[0]["layoutWarning"] = True
+        # Send the warning while the worker still has the original row boxes.
+        raw = json.dumps(result, separators=(",", ":")).encode()
+    image = result.pop("scanPNG", None)
+    result.pop("lines", None)
+    result.pop("lineRects", None)
+    result.pop("factor", None)
     for table in tables:
         table.pop("boxes", None)
         table["checkStatus"] = "estimated" if table.get("estimated") else "unavailable"
@@ -231,6 +234,14 @@ def add_second_reading(root, result, raw, deadline=None):
                         and isinstance(choice.get("reason"),str)
                         and type(choice.get("uncertain")) is bool and type(choice.get("passes")) is int):
                     table["decisions"][key] = choice
+        row_index = reading.get("reviewRow")
+        if ((table.get("recovered") or table.get("layoutWarning"))
+                and type(row_index) is int and 0 <= row_index < len(cells)):
+            table["reviewRow"] = row_index
+            crop = reading.get("reviewRowCrop")
+            if (not table["redacted"] and isinstance(crop, str) and len(crop) <= 200_000
+                    and crop.startswith("data:image/png;base64,iVBORw0KGgo")):
+                table["reviewRowCrop"] = crop
         checked = sum(value is not None for row in checks for value in row)
         if checked:
             table["checks"] = checks

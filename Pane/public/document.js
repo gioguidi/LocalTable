@@ -23,7 +23,7 @@ export function selectedPages(text, count) {
 // continuations just because they have the same width or first data row.
 function header(table) {
   if (table.cells.length < 2 || table.cells[0].length < 2 ||
-      table.layoutWarning || table.fallback ||
+      table.layoutWarning || table.reviewRow != null || table.fallback ||
       table.arithmetic?.caution?.some(([r])=>r===0) ||
       table.redacted?.some(k=>k.startsWith("0:")) ||
       Object.keys(table.decisions || {}).some(k=>k.startsWith("0:"))) return null;
@@ -123,6 +123,7 @@ export async function readPages(plan,signal,readSource,onPage) {
     for (const t of result.tables) {
       cells+=t.cells.reduce((sum,row)=>sum+row.length,0);
       imageBytes+=Object.values(t.snippets || {}).reduce((sum,s)=>sum+s.length,0);
+      imageBytes+=t.reviewRowCrop?.length || 0;
     }
     if (cells>30000 || imageBytes>48_000_000)
       throw new Error("Select fewer pages to stay within the table and preview limits.");

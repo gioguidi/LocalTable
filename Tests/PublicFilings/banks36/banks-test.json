@@ -1,0 +1,339 @@
+{
+  "referenceSha256": "3ec402f2628598498467ba19a781ef5361216f0e3803da4db6f2553415d93fb5",
+  "reports": {
+    "bos1957": {
+      "index": 1,
+      "url": "https://fraser.stlouisfed.org/files/docs/historical/frbbos/1957_frbboston_annualreport.pdf",
+      "issuer": "Federal Reserve Bank of Boston",
+      "archiveYear": 1957,
+      "sha256": "274a79f9a337b6392aa56d42a25d58ecc0c16c8f98066de5292f2725776796ba"
+    },
+    "ric1962": {
+      "index": 4,
+      "url": "https://fraser.stlouisfed.org/files/docs/historical/frbrich/1962_frb_richmond.pdf",
+      "issuer": "Federal Reserve Bank of Richmond",
+      "archiveYear": 1962,
+      "sha256": "9636e610aaea1744acf9b6bdd202b77639f88f3bc4077281d4e94db5dbcca53b"
+    },
+    "atl1943": {
+      "index": 5,
+      "url": "https://fraser.stlouisfed.org/files/docs/historical/frbatl/1943_frbatl_annualreport.pdf",
+      "issuer": "Federal Reserve Bank of Atlanta",
+      "archiveYear": 1943,
+      "sha256": "81feb08e96a8804c11964b40f3cc66c51db9b9d5e4e87baa7a35e71dd802c04c"
+    },
+    "min1949": {
+      "index": 6,
+      "url": "https://fraser.stlouisfed.org/files/docs/historical/frbminn/1949_frb_minneapolis.pdf",
+      "issuer": "Federal Reserve Bank of Minneapolis",
+      "archiveYear": 1949,
+      "sha256": "b7d7a7c947e8493920724e57f5422508886ed99ac84695611836b1232826f509"
+    },
+    "ny1958": {
+      "index": 7,
+      "url": "https://fraser.stlouisfed.org/files/docs/historical/frbny/1958_frb_newyork.pdf",
+      "issuer": "Federal Reserve Bank of New York",
+      "archiveYear": 1958,
+      "sha256": "be8c3a5d73a100e88e328c0497713a9073743b5faf404b5ddd1d0648b486d232"
+    },
+    "sf1934": {
+      "index": 8,
+      "url": "https://fraser.stlouisfed.org/files/docs/historical/frbsf/1934_frb_sanfrancisco.pdf",
+      "issuer": "Federal Reserve Bank of San Francisco",
+      "archiveYear": 1934,
+      "sha256": "27424179a7071dee59c1984d59cfc257db8d72146f1d5d4762761771b51a2e7f"
+    },
+    "kc1938": {
+      "index": 9,
+      "url": "https://fraser.stlouisfed.org/files/docs/historical/frbkc/1938_frb_kansascity.pdf",
+      "issuer": "Federal Reserve Bank of Kansas City",
+      "archiveYear": 1938,
+      "sha256": "106db6e28dd0af1d21bf8b825b8faf7da9b1288e2d99bc4375346ccfaa44e0bb"
+    }
+  },
+  "tables": {
+    "bos1957-assets": {
+      "native": [2900, 4200],
+      "ppi": [400, 400],
+      "page": 24,
+      "crop": [306, 369, 2341, 1287],
+      "pngSha256": "a09396eb7c92ab3c50d0c48ccd4a4dc129e0d1b2da5bf2ea4016c137ba88abf1",
+      "headerRows": 2,
+      "labelColumns": 1,
+      "cells": [
+        ["Comparative Statement of Condition", "", ""],
+        ["ASSETS", "December 31, 1957", "December 31, 1956"],
+        ["Gold Certificates", "$1,066,638,442.49", "$928,799,005.90"],
+        ["Federal Reserve Notes of Other Federal Reserve Banks", "31,700,555.00", "29,465,410.00"],
+        ["Other Cash", "19,863,025.35", "22,291,083.32"],
+        ["Loans and Advances", "740,000.00", "1,800,000.00"],
+        ["Industrial Loans", "326,600.00", "312,000.00"],
+        ["U. S. Government Securities", "1,293,773,000.00", "1,352,693,000.00"],
+        ["Uncollected Cash Items", "467,095,945.20", "525,926,663.26"],
+        ["Bank Premises", "5,010,066.81", "5,361,085.39"],
+        ["Other Assets", "11,930,139.70", "13,445,702.06"]
+      ]
+    },
+    "bos1957-earnings": {
+      "native": [2900, 4200],
+      "ppi": [400, 400],
+      "page": 25,
+      "crop": [200, 380, 2468, 1334],
+      "pngSha256": "ce5c5983deb6336f7074ef74f0e1877b1cb1003a07244e3f1d69a852648bfd2d",
+      "headerRows": 2,
+      "labelColumns": 1,
+      "cells": [
+        ["Comparative Statement of Earnings and Expenses", "", ""],
+        ["Current Earnings:", "1957", "1956"],
+        ["Advances to Member Banks", "$1,199,518.16", "$784,141.84"],
+        ["Foreign Loans on Gold", "29,288.87", "4,145.09"],
+        ["Industrial Loans", "14,770.09", "9,769.81"],
+        ["U. S. Government Securities — System Account", "40,016,933.52", "31,363,787.40"],
+        ["All Other", "17,981.60", "16,991.63"],
+        ["Total Current Earnings", "$41,278,492.24", "$32,178,835.77"],
+        ["Net Expenses", "9,123,662.95", "8,368,632.39"],
+        ["Current Net Earnings", "$32,154,829.29", "$23,810,203.38"]
+      ]
+    },
+    "ric1962-assets": {
+      "native": [5100, 6600],
+      "ppi": [600, 600],
+      "page": 41,
+      "crop": [566, 445, 4015, 1270],
+      "pngSha256": "325276ad8c0a87af4565c9eea089dc170f8d6dfa1ca3b2730eb3e16c3e12a2a9",
+      "headerRows": 2,
+      "labelColumns": 1,
+      "cells": [
+        ["Comparative Statement of Condition", "", ""],
+        ["ASSETS:", "DECEMBER 31, 1962", "DECEMBER 31, 1961"],
+        ["Gold certificate account", "$894,629,406.31", "$1,087,526,464.63"],
+        ["Redemption fund for Federal Reserve notes", "100,516,830.00", "95,166,005.00"],
+        ["TOTAL GOLD CERTIFICATE RESERVES", "995,146,236.31", "1,182,692,469.63"],
+        ["Federal Reserve notes of other banks", "36,860,300.00", "40,868,860.00"],
+        ["Other cash", "25,644,066.01", "21,451,866.15"],
+        ["Discounts and advances", "995,000.00", "1,165,000.00"]
+      ]
+    },
+    "ric1962-earnings": {
+      "native": [5100, 6600],
+      "ppi": [600, 600],
+      "page": 42,
+      "crop": [315, 742, 3978, 1122],
+      "pngSha256": "531753c4115359a4525a12636ecf26f12d8fecadbe8d178aab7111f0b5e166d7",
+      "headerRows": 2,
+      "labelColumns": 1,
+      "cells": [
+        ["Comparative Statement of Earnings and Expenses", "", ""],
+        ["EARNINGS:", "1962", "1961"],
+        ["Discounts and advances", "$238,006.42", "$152,702.60"],
+        ["Interest on U. S. Government securities", "67,479,037.72", "59,258,665.26"],
+        ["Foreign currencies", "157,607.00", "—"],
+        ["Other earnings", "13,387.64", "17,151.11"],
+        ["TOTAL CURRENT EARNINGS", "67,888,038.78", "59,428,518.97"]
+      ]
+    },
+    "atl1943-assets": {
+      "native": [1058, 1479],
+      "ppi": [150, 150],
+      "page": 2,
+      "crop": [40, 140, 926, 266],
+      "pngSha256": "d1280e090b5d100fcb644fac8d847dc484048eae4dfeac76d927b26f8c502ce0",
+      "headerRows": 2,
+      "labelColumns": 1,
+      "cells": [
+        ["Statement of Condition—December 31, 1943", "", ""],
+        ["ASSETS", "", ""],
+        ["GOLD CERTIFICATES ON HAND AND DUE FROM U. S. TREASURY", "$890,197,801.59", ""],
+        ["REDEMPTION FUND—FEDERAL RESERVE NOTES", "18,974,426.95", ""],
+        ["OTHER CASH", "23,141,481.42", ""],
+        ["TOTAL RESERVES", "", "$932,313,709.96"],
+        ["INDUSTRIAL ADVANCES", "$220,509.00", ""]
+      ]
+    },
+    "atl1943-earnings": {
+      "native": [1066, 1489],
+      "ppi": [151, 151],
+      "page": 3,
+      "crop": [103, 147, 882, 363],
+      "pngSha256": "3ffe364b6172d19615a8b61ce013428c6c1002318e0804814579445f66b08a13",
+      "headerRows": 1,
+      "labelColumns": 1,
+      "cells": [
+        ["Statement of Earnings and Expenses for Year 1943", "", "", ""],
+        ["EARNINGS", "", "", "$3,374,416.58"],
+        ["OPERATING EXPENSES", "", "$1,820,783.59", ""],
+        ["ASSESSMENT FOR BOARD OF GOVERNORS", "$84,335.35", "", ""],
+        ["COST OF FEDERAL RESERVE CURRENCY", "436,599.37", "520,934.72", ""],
+        ["TOTAL NET EXPENSES", "", "", "$2,341,718.31"],
+        ["CURRENT NET EARNINGS", "", "", "$1,032,698.27"]
+      ]
+    },
+    "min1949-assets": {
+      "native": [2550, 3312],
+      "ppi": [300, 300],
+      "page": 18,
+      "crop": [264, 255, 1609, 751],
+      "pngSha256": "c7e241b3af492755d6b690b979c3a432753c210c3848176affda4c6aa9e91f40",
+      "headerRows": 3,
+      "labelColumns": 1,
+      "cells": [
+        ["STATEMENT OF CONDITION", "", ""],
+        ["", "Dec. 31, 1949", "Dec. 31, 1948"],
+        ["ASSETS", "", ""],
+        ["Gold Certificates on Hand and Due from U. S. Treasury", "$424,248,428", "$470,419,210"],
+        ["Redemption Fund—F. R. Notes", "22,338,153", "23,135,518"],
+        ["Total Gold Certificate Reserve", "$446,586,581", "$493,554,728"],
+        ["Other Cash", "5,906,731", "12,127,891"],
+        ["Bills Discounted", "1,787,500", "4,928,125"],
+        ["Industrial Advances", "77,892", "0"]
+      ]
+    },
+    "min1949-earnings": {
+      "native": [2550, 3312],
+      "ppi": [300, 300],
+      "page": 17,
+      "crop": [631, 278, 1650, 543],
+      "pngSha256": "f65c4cb0045ade75daf6d07c14eeb05cc31bdd6b46b29d1d5794200ce1cf0578",
+      "headerRows": 3,
+      "labelColumns": 1,
+      "cells": [
+        ["EARNINGS AND EXPENSES", "", ""],
+        ["", "1949", "1948"],
+        ["Earnings from:", "", ""],
+        ["Discounted Bills", "$68,198", "$88,859"],
+        ["United States Government Securities", "10,104,928", "9,148,680"],
+        ["Industrial Advances", "496", "0"],
+        ["All Other", "5,408", "8,889"],
+        ["Total Current Earnings", "$10,179,030", "$9,246,428"]
+      ]
+    },
+    "ny1958-assets": {
+      "native": [2026, 2700],
+      "ppi": [300, 300],
+      "page": 56,
+      "crop": [320, 258, 1559, 1083],
+      "pngSha256": "3f77b6e5c570f00a5bdc95784e596e46c481dfd2f8699d96d239af9ef535f477",
+      "headerRows": 3,
+      "labelColumns": 1,
+      "cells": [
+        ["STATEMENT OF CONDITION", "", ""],
+        ["(In thousands of dollars)", "", ""],
+        ["Assets", "DEC. 31, 1958", "DEC. 31, 1957"],
+        ["Gold certificates", "5,277,366", "5,522,298"],
+        ["Redemption fund for Federal Reserve notes", "198,412", "182,497"],
+        ["Federal Reserve notes of other Banks", "83,865", "95,948"],
+        ["Other cash", "60,901", "66,423"],
+        ["Total cash", "5,620,544", "5,867,166"],
+        ["Discounts and advances", "11,568", "4,695"],
+        ["Acceptances", "49,089", "65,689"],
+        ["United States Government securities", "6,714,791", "6,451,005"],
+        ["Total loans and securities", "6,775,448", "6,521,389"]
+      ]
+    },
+    "ny1958-earnings": {
+      "native": [2026, 2700],
+      "ppi": [300, 300],
+      "page": 59,
+      "crop": [184, 258, 1566, 825],
+      "pngSha256": "c1d80640e1b6154ac9b9415f39dfe708396d78d988924ecdd544602cbbe7b09c",
+      "headerRows": 3,
+      "labelColumns": 1,
+      "cells": [
+        ["STATEMENT OF EARNINGS AND EXPENSES FOR", "", ""],
+        ["THE CALENDAR YEARS 1958 AND 1957 (In thousands of dollars)", "", ""],
+        ["", "1958", "1957"],
+        ["Total current earnings", "188,059", "194,070"],
+        ["Net expenses", "28,139", "26,667"],
+        ["Current net earnings", "159,920", "167,403"],
+        ["Additions to current net earnings:", "", ""],
+        ["Profit on sales of United States Government securities (net)", "39", "41"],
+        ["Reimbursement for Fiscal Agency expenses incurred in prior years", "0", "129"],
+        ["All other", "12", "44"],
+        ["Total additions", "51", "214"]
+      ]
+    },
+    "sf1934-assets": {
+      "native": [1596, 2592],
+      "ppi": [300, 300],
+      "page": 23,
+      "crop": [139, 165, 1402, 1062],
+      "pngSha256": "8c6f28258b6b3af240d889ab21b51efea6856fcfad1215c0be28ad72e7668b27",
+      "headerRows": 3,
+      "labelColumns": 1,
+      "cells": [
+        ["STATEMENT OF CONDITION", "", ""],
+        ["RESOURCES", "", ""],
+        ["", "December 31, 1934", "December 31, 1933"],
+        ["Cash Reserves held by this bank against its deposits and note circulation:", "", ""],
+        ["Gold Certificates on Hand and Due from United States Treasury—Represents gold holdings of the bank lodged in the Gold Settlement Fund, held by the Federal Reserve Agent as collateral to Federal Reserve notes, or held in own vault", "$310,252,132.68", "$218,204,748.04"],
+        ["Gold—This represents gold coin and gold bullion held in the vaults of the bank", "", "25,439,793.11"],
+        ["Redemption Fund in the hands of the Treasurer of the United States to be used to redeem such Federal Reserve notes as are presented to the Treasury for redemption", "3,632,028.83", "5,816,284.62"],
+        ["Other Cash — United States notes, Treasury notes of 1890, silver certificates, national bank notes, Federal Reserve bank notes, standard silver dollars, subsidiary silver and nickels and cents (Excludes Federal Reserve notes issued by this bank)", "16,878,993.70", "16,926,369.87"],
+        ["Total Cash Reserves", "$330,763,155.21", "$266,387,195.64"]
+      ]
+    },
+    "sf1934-earnings": {
+      "native": [1598, 2592],
+      "ppi": [300, 300],
+      "page": 20,
+      "crop": [81, 424, 1395, 442],
+      "pngSha256": "fdd52b6623c3fbfe4c91d83d0aa4b605c9e471ef58ce4900103e369c56a58e29",
+      "headerRows": 2,
+      "labelColumns": 1,
+      "cells": [
+        ["INCOME AND DISBURSEMENTS", "", ""],
+        ["Earnings", "1934", "1933"],
+        ["On Loans", "$30,759.51", "$1,152,067.31"],
+        ["On Acceptances Purchased", "15,991.03", "133,269.57"],
+        ["On United States Government Obligations Owned", "3,086,621.31", "2,495,527.61"],
+        ["Other Earnings", "89,048.60", "121,333.87"],
+        ["Total Earnings", "$3,222,420.45", "$3,902,198.36"],
+        ["Additions to Earnings", "$597,427.43", "$100,579.36"]
+      ]
+    },
+    "kc1938-assets": {
+      "page": 3,
+      "native": [2500, 3246],
+      "ppi": [299, 299],
+      "matrixPoints": [602.007, 781.646],
+      "crop": [255, 218, 2004, 1396],
+      "pngSha256": "0088725a8a0e057f4e403a6cb9ec49b8bc8e1287b13490bc1d1331a4f3fe4e28",
+      "headerRows": 2,
+      "labelColumns": 1,
+      "cells": [
+        ["COMPARATIVE STATEMENT OF CONDITION", "", ""],
+        ["RESOURCES", "Dec. 31, 1937", "Dec. 31, 1938"],
+        ["Cash reserves held by this bank against deposits and note circulation:", "", ""],
+        ["Gold certificates lodged with the Treasurer of the United States or in the vaults of the Federal Reserve Bank and held by the Federal Reserve Agent as part of the collateral deposited by the bank when it obtains Federal Reserve notes", "$182,000,000.00", "$185,000,000.00"],
+        ["Redemption fund in the hands of the Treasurer of the United States to be used to redeem such Federal Reserve notes as are presented to the Treasury for redemption", "542,898.60", "508,580.28"],
+        ["Gold certificates in vault", "444,400.00", "444,400.00"],
+        ["Gold certificates in the Inter-district Settlement Fund lodged with the Treasurer of the United States for the purpose of settling current transactions between Federal Reserve districts.", "84,265,583.06", "118,898,063.00"],
+        ["Other cash", "24,558,957.01", "14,773,179.58"],
+        ["Total cash reserves", "291,811,838.67", "319,624,222.86"]
+      ]
+    },
+    "kc1938-earnings": {
+      "page": 5,
+      "native": [2508, 3210],
+      "ppi": [300, 300],
+      "matrixPoints": [601.92, 770.4],
+      "crop": [237, 192, 2002, 962],
+      "pngSha256": "aa67a66e2fb1b94fc1c585f2fc777893d7bbc37ee98db860291f183d23af720f",
+      "headerRows": 3,
+      "labelColumns": 1,
+      "cells": [
+        ["COMPARISON OF EARNINGS AND EXPENSES", "", ""],
+        ["For The Years 1937 and 1938", "", ""],
+        ["Current Earnings:", "1937", "1938"],
+        ["Discounted bills", "$6,655.07", "$7,927.44"],
+        ["Purchased bills", "640.93", "75.67"],
+        ["Industrial advances", "32,089.96", "20,270.74"],
+        ["Commitments to make industrial advances", "2,128.56", "11,850.65"],
+        ["U. S. Government securities", "1,943,298.96", "1,645,531.13"],
+        ["All other", "149,544.10", "154,799.25"],
+        ["Total Current Earnings", "2,134,357.58", "1,840,454.88"]
+      ]
+    }
+  },
+  "lockSha256": "fb89cc9f04ff1d100d97bcffbe11072713f8cb1e7be6146fa5d21b8dd6fe0c69"
+}

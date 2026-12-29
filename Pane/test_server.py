@@ -455,6 +455,25 @@ class ReaderTests(unittest.TestCase):
                 self.assertNotIn("lines", result)
                 self.assertNotIn("boxes", table)
 
+    def test_native_layout_warning_reaches_worker_and_preserves_row_zero(self):
+        cells = [["Parts", "200", "100"]]
+        boxes = [[[0,20,50,40],[50,20,100,40],[100,20,150,40]]]
+        for index, masked in ((0, False), (0, True), (True, False), (-1, False), (1, False)):
+            result = {"scanPNG":"pixels", "lines":[["Title", 40, 10]],
+                      "tables":[{"cells":[row[:] for row in cells], "boxes":boxes}]}
+            checked = json.dumps([{"checks":cells, "reviewRow":index,
+                                   "redacted":["0:1"] if masked else [],
+                                   "reviewRowCrop":"data:image/png;base64,iVBORw0KGgo="}]).encode()
+            with patch.object(server, "_run_secondary", return_value=checked) as worker:
+                server.add_second_reading(Path("/private/helper"), result, json.dumps(result).encode())
+            request = json.loads(worker.call_args.args[1])
+            self.assertTrue(request["tables"][0]["layoutWarning"])
+            self.assertEqual(request["tables"][0]["boxes"], boxes)
+            table = result["tables"][0]
+            self.assertEqual("reviewRow" in table, type(index) is int and index == 0)
+            self.assertEqual("reviewRowCrop" in table, type(index) is int and index == 0 and not masked)
+            self.assertNotIn("boxes", table)
+
     def test_allow_blank_corner_but_review_an_empty_first_column(self):
         table = {"cells":[["", "Costs"], ["Parts", "20"]], "boxes":[[[0,10,120,90]]]}
         self.assertFalse(server._unplaced_content(table, [["Costs",80,20], ["—",60,95]]))

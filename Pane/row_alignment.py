@@ -1,11 +1,16 @@
 """Reconcile printed label lines between fixed numeric rows of one statement.
 
-Only label crops may be combined or divided. Keep every observed amount and
+Only label and heading crops may change. Keep every observed amount and
 its crop, including empty cells on sparse rows. Ambiguous changes abstain.
 """
+from collections import Counter
 import re
+from statistics import median
+import time
 
 import fast_layout
+import ink_grid
+import ocr_crops
 import recover_layout
 import statement_grid as grid
 import table_structure
@@ -269,3 +274,169 @@ def align(image, request, tables):
             return
     if not fast_layout.solid_bar(image):
         return grid.reviewed_grid(image, request, table, cells, bounds)
+
+
+def first_amount(rows):
+    """First row containing at least two amounts, excluding a row of years."""
+    return next((i for i, row in enumerate(rows)
+                 if sum(bool(ink_grid._AMOUNT.fullmatch(s) and not grid._YEAR.fullmatch(s))
+                        for s in row[1:]) >= 2), None)
+
+
+def _bookends(rows, boxes, marks, height):
+    """Both ends must agree with the label and amount positions in the image."""
+    first = first_amount(rows)
+    if first is None or not 1 <= first <= 12:
+        return
+    last = len(rows) - 1 - first_amount(rows[::-1])
+    if last - first < 2:
+        return
+    bands = []
+    for i in (first, last):
+        if (not any(c.isalpha() for c in rows[i][0])
+                or not all(ink_grid._AMOUNT.fullmatch(s) for s in rows[i][1:])):
+            return
+        band = []
+        for value, box in zip(rows[i], boxes[i]):
+            points = grid._marks(box, marks)
+            if len(points) != 1 or points[0][0] != value:
+                return
+            band.append(points[0])
+        if max(p[2] for p in band) - min(p[2] for p in band) > .75 * height:
+            return
+        bands.append(band)
+    if any(abs(a[3][2] - b[3][2]) > 2 * height for a, b in zip(bands[0][1:], bands[1][1:])):
+        return
+    return first, bands
+
+
+def _confirmed(image, bands, deadline):
+    """Require independent crop support in a common numeric column at both ends."""
+    with ocr_crops.line_reader() as api:
+        for column in zip(bands[0][1:], bands[1][1:]):
+            for value, _, _, rect in column:
+                if time.monotonic() >= deadline or not ink_grid._AMOUNT.fullmatch(value):
+                    return False
+                text, _ = ocr_crops.recognize(api, ocr_crops.prepare(image, rect))
+                if not text or text.replace(" ", "") != value.replace(" ", ""):
+                    break
+            else:
+                return True
+    return False
+
+
+def _tiers(header, columns, height, tolerance):
+    lines = [p[:3] for p in header]
+    rects = [p[3] for p in header]
+    bands = grid.printed_rows(lines, rects, height * tolerance)
+    if not 2 <= len(bands) <= 12:
+        return
+    # A staggered stub can span tiers. Only reflow a statement with a distinct
+    # caption above its column headings or a shared, repeated line of units.
+    if len(bands[0]) == 1:
+        if len(bands[0][0][0].split()) < 3:
+            return
+    else:
+        units = {s for s, _, _ in bands[-1]}
+        if (len(bands) != 2 or len(bands[-1]) != len(columns)-2 or len(units) != 1
+                or not grid._schedule_unit(re.sub(r"[$€£¥] *", "", next(iter(units))))):
+            return
+    # Repeated headings can wrap in the same lanes. Keep the two lines
+    # together if each ends with a lowercase continuation immediately below.
+    upper, lower = bands[-2:]
+    if (len(upper) >= 2 and len(upper) < len(lower)
+            and all(any(abs(x - u) < height and s[:1].islower() for s, u, _ in lower)
+                    for _, x, _ in upper)):
+        bands[-2:] = [upper + lower]
+    # A stub centered vertically between two tiers belongs to the upper
+    # heading. It adds no new printed tier in the numeric columns.
+    for i in range(1, len(bands)-1):
+        above, here, below = bands[i-1:i+2]
+        if (len(here) == 1 and here[0][1] < columns[1] and above and below
+                and all(x >= columns[1] for _, x, _ in above + below)
+                and below[0][2] - above[0][2] < 3 * height):
+            above.extend(here)
+            here.clear()
+
+    areas = {tuple(p[:3]): p[3] for p in header}
+    cells, bounds = [], []
+    for band in bands:
+        if not band:
+            continue
+        row = [""] * (len(columns)-1)
+        boxes = [None] * len(row)
+        for text, x, y in sorted(band, key=lambda p: p[2]):
+            l, t, r, b = areas[text, x, y]
+            j = sum(edge <= x for edge in columns[1:-1])
+            if len(band) == 1 and (l < columns[1] or abs(x - columns[-1]/2) < height):
+                j = 0
+            if boxes[j]:
+                a, u, z, v = boxes[j]
+                if (y - (u+v)/2 < height * .6 or r < a or l > z):
+                    return
+                l, t, r, b = min(l, a), min(t, u), max(r, z), max(v, b)
+            row[j] = (row[j] + " " + text).strip()
+            boxes[j] = [l, t, r, b]
+        cells.append(row)
+        bounds.append(boxes)
+    return cells, bounds
+
+
+def reflow_heading(image, request, tables, deadline):
+    """Rebuild only the heading above two independently supported amount rows."""
+    if (len(tables) != 1 or request.get("factor", 1) != 1
+            or image.width * image.height > 4_000_000 or image.mode != "L"
+            or any(t.get("redacted") for t in [*tables, *request.get("tables", [])])):
+        return
+    table = tables[0]
+    rows = table["cells"]
+    boxes = table.get("boxes") or []
+    lines, rects = request.get("lines", []), request.get("lineRects", [])
+    if (not 4 <= len(rows) == len(boxes) <= 100 or not 3 <= len(rows[0]) <= 9
+            or not 10 <= len(lines) == len(rects) <= 500 or table.get("_headerParts")
+            or any(len(row) != len(rows[0]) or len(row) != len(b) for row, b in zip(rows, boxes))
+            or any(not (0 <= l <= x < r <= image.width and 0 <= t <= y < b <= image.height)
+                   for (_, x, y), (l, t, r, b) in zip(lines, rects))):
+        return
+    marks = [(*line, rect) for line, rect in zip(lines, rects)]
+    height = median(b - t for _, t, _, b in rects)
+    endpoints = _bookends(rows, boxes, marks, height)
+    if not endpoints:
+        return
+    first, bands = endpoints
+    top = min(c[1] for c in boxes[first])
+    header = [p for p in marks if p[2] < top]
+    if not header:
+        return
+    if any(ink_grid._AMOUNT.fullmatch(s) and not grid._YEAR.fullmatch(s.strip("- "))
+           for s, *_ in header):
+        return
+    columns = [0] + [(a[2] + b[0]) // 2 for a, b in zip(boxes[first], boxes[first][1:])] + [image.width]
+    if any(a >= b for a, b in zip(columns, columns[1:])):
+        return
+    # A small change in baseline tolerance must leave the same heading.
+    proposal = _tiers(header, columns, height, .7)
+    if not proposal or not 1 <= abs(len(proposal[0]) - first) <= 3:
+        return
+    # Keep separate scale and date rows. Only join apparently split rows
+    # when the existing header also puts different baselines on one row.
+    if len(proposal[0]) < first:
+        def spread(row):
+            ys = [p[2] for box in row for p in grid._marks(box, header)]
+            return max(ys) - min(ys) if ys else 0
+        if not any(spread(row) > height for row in boxes[:first]):
+            return
+    alternative = _tiers(header, columns, height, .8)
+    if not alternative or proposal[0] != alternative[0] or fast_layout.solid_bar(image):
+        return
+    cells, bounds = proposal
+    # Native cells can contain a unit or year absent from the line pass.
+    # New captions may add words, but no existing token may disappear.
+    def tokens(header):
+        return Counter(token for row in header for cell in row for token in cell.split())
+
+    if tokens(rows[:first]) - tokens(cells):
+        return
+    rebuilt = grid.reviewed_grid(image, request, table, cells + rows[first:], bounds + boxes[first:])
+    if rebuilt and time.monotonic() < deadline and _confirmed(image, bands, deadline):
+        return rebuilt

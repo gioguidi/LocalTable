@@ -105,6 +105,16 @@
       <label class="row" id="previewPage" hidden>Source page<select id="pagePicker"></select></label>
       <div id="original"><img id="picture" alt="Source table"></div>
       <p id="missingPage" hidden></p>
+      <aside id="rowCheck" hidden aria-labelledby="rowCheckTitle">
+        <div class="heading">
+          <strong id="rowCheckTitle"></strong>
+          <button class="link" id="goToRow" aria-controls="grid">Go to row</button>
+        </div>
+        <div id="rowPair">
+          <img id="rowCrop" alt="Original row" hidden>
+          <div id="rowValues" tabindex="0" role="group" aria-label="Row in the preview"></div>
+        </div>
+      </aside>
       <div class="heading space">
         <h2 id="reviewTitle">Table preview</h2>
         <select aria-label="Recognized table" id="tablePicker" hidden></select>
@@ -141,6 +151,14 @@
         <button class="link" id="keepRemaining">Accept remaining choices</button>
       </aside>
       <div id="totals" role="status" hidden title="The checks allow for rounding of each printed amount and its total. Blank or masked terms are skipped."></div>
+      <button class="link" id="compareFormats" aria-expanded="false" aria-controls="formatExamples" hidden>Compare number formats</button>
+      <aside id="formatExamples" hidden aria-label="Number format preview">
+        <table id="formatTable" hidden>
+          <thead><tr><th>Cell</th><th>US</th><th>European</th></tr></thead>
+          <tbody id="formatRows"></tbody>
+        </table>
+        <p id="formatStatus" role="status"></p>
+      </aside>
       <div id="checked" role="status" hidden></div>
       <div class="scroll" tabindex="0" aria-label="Recognized cells"><table id="grid"></table></div>
     </section>

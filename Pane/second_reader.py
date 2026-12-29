@@ -418,6 +418,32 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None,
             "arithmetic":report}
 
 
+def _review_row(image, table, result, budget):
+    """Keep the first amount row and its source together for layout review."""
+    i = row_alignment.first_amount(table["cells"])
+    if i is None:
+        return
+    result["reviewRow"] = i
+    if result.get("redacted") or table.get("redacted") or budget[0] <= 0:
+        return
+    boxes = table.get("boxes") or []
+    if i >= len(boxes) or not boxes[i] or not all(boxes[i]):
+        return
+    left, top, right, bottom = zip(*boxes[i])
+    rect = [min(left), min(top), max(right), max(bottom)]
+    if (not (0 <= rect[0] < rect[2] <= image.width and 0 <= rect[1] < rect[3] <= image.height)
+            or fast_layout.redacted(image, rect)):
+        return
+    preview = image.crop(tuple(rect))
+    if fast_layout.solid_bar(preview):
+        return
+    preview.thumbnail((960, 128), Image.Resampling.LANCZOS)
+    encoded = "data:image/png;base64," + crops.encode(preview)
+    if len(encoded) <= budget[0]:
+        budget[0] -= len(encoded)
+        result["reviewRowCrop"] = encoded
+
+
 def check(request):
     cutoff = float(os.environ.get("LOCALTABLE_SCAN_DEADLINE", "inf"))
     deadline = time.monotonic() + min(TIME_BUDGET, cutoff - time.clock_gettime(time.CLOCK_MONOTONIC))
@@ -468,6 +494,14 @@ def check(request):
                 continue
             if adjusted:
                 recovered = [adjusted]
+        if time.monotonic() + 1.4 < deadline:
+            try:
+                adjusted = row_alignment.reflow_heading(
+                    image, request, recovered or tables, time.monotonic() + .35)
+                if adjusted:
+                    recovered = [adjusted]
+            except (ValueError, TypeError, IndexError, KeyError, ArithmeticError, RuntimeError):
+                pass  # A failed optional crop check leaves the existing draft intact.
     tables = recovered or request["tables"]
     budget = [2_000_000, 5_000_000, 12, .35]
     retry_budget = [verify.SEPARATOR_LIMIT, verify.SEPARATOR_SECONDS]
@@ -477,6 +511,11 @@ def check(request):
                for table in tables]
     for table,result in zip(tables,results):
         if result and time.monotonic()<deadline:
+            if table.get("recovered") or table.get("layoutWarning"):
+                try:
+                    _review_row(image, table, result, budget)
+                except (ArithmeticError, TypeError, ValueError, IndexError, OSError):
+                    pass  # Keep the checked cells and masks even if a preview fails.
             try:
                 result["styles"] = visual_style.detect(color,table)
             except (ArithmeticError, ValueError, TypeError, IndexError):
