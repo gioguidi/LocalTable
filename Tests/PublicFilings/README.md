@@ -13,6 +13,22 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Collection 44
+
+The [heading study](../../docs/PLAN-ANCHORS.md) uses **300 public excerpts with 5,674 numeric targets**. Each guide links to the sources, describes the reference conventions, and explains how to rebuild and check the inputs locally. The repository stores reference data and crop instructions. The Excel add-in never downloads these examples.
+
+| Group | Tables | Source URLs | Numbers | Inputs |
+| --- | ---: | ---: | ---: | --- |
+| `financial-test` | 60 | 35 | 1,033 | [Digital US annual reports](filings44/README.md) |
+| `scans-test` | 30 | 8 | 590 | [Canadian financial scans](scans44/README.md) |
+| `textbook-test` | 70 | 18 | 1,268 | [Course materials](textbooks44/README.md) |
+| `history-test` | 40 | 29 | 1,034 | [Historical statistical tables](history44/README.md) |
+| `international-test` | 30 | 30 | 702 | [Digital reports in eight languages](international44/README.md) |
+| `banks-test` | 30 | 15 | 497 | [Reserve Bank scans](banks44/README.md) |
+| `photos-test` | 40 | 2 | 550 | [35 camera tables and five receipts](photos44/README.md) |
+
+The 100 paper scans have 2,121 numeric targets. The 40 photographs come from two archives. Some editions share comparative years, and seven textbook chapters contribute 552 numbers. No personal screenshots or generated images are in these counts. See [reproduction and scoring](../Architecture/README.md#collection-44).
+
 ## Collection 43
 
 The [layout selection experiment](../../docs/PLAN-SELECTION.md) covers **160 public excerpts and 2,956 numeric targets**. It groups 70 filing and classroom tables as everyday examples and uses 60 paper scans, 20 photos, and 10 decimal-comma tables as stress cases. This targeted mix does not estimate how often users encounter each layout.

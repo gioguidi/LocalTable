@@ -61,6 +61,14 @@ If two readers give different plausible numbers (e.g., `14` and `(14)`), the pan
 
 A wrapped date or a caption split across columns can move every amount into the wrong period. On a photo, a clipped border can also look like a blank row. Look for an unexpected gap above the first item, then compare the last row with the original. Rebuilt grids require manual insertion. Check rebuilt dates, missing rows, and table boundaries. Disputed amounts cannot confirm one another. A spelling change can also pause insertion, even in a short heading or a middle column.
 
+### Experimental review controls
+
+These controls are limited to the research branch. The supported Homebrew release remains 2.12.0.
+
+When several disagreements involve the same kind of change, **Review choices** can narrow the list (e.g., **Review 3 separator differences**). Compare the crop with the row label, cell address, and period. Check that the column uses the same convention throughout. Choose **Show all** to return to the remaining issues.
+
+When a **Keep** button is visible, focus the comparison panel and press **K** to keep that one proposed reading. If part of the comparison is offscreen, the first press scrolls to it. When a caution blocks the shortcut, compare the two readings directly or edit the cell. Grouping differences never approves a group of figures.
+
 ## Numbers, formatting, and corrections
 
 **In 2.12**, the reader can restore a caption above the table or separate amount columns even when there are no year headings. Check the first amount after every heading. If “Expenses” is above “Freight” in the image, the shipping cost belongs beside “Freight”. Check the last amount in each column too. Rebuilt grids still require review.

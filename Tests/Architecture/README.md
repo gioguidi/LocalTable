@@ -2,6 +2,30 @@
 
 Run the [manual boundary diagnostic](geometry/README.md) on development data separately from the [paired experiment](../../docs/PLAN-3.0.md). Neither tool accesses the clipboard, a workbook, or an online recognition API.
 
+## Collection 44
+
+The [registration](../../docs/PLAN-ANCHORS.md) covers three readers, 300 images, and a separate repeatability check. To inspect the published scores without reading any images, use Python 3.13 from the repository root.
+
+```sh
+python3.13 -IBS Tests/Architecture/anchor_report.py docs/ACCURACY-ANCHORS.csv Tests/Architecture/repeat44.csv
+```
+
+For a fresh experiment, prepare separate staged checkouts using the instructions below. Set `BASE` to [2.12.0](https://github.com/gioguidi/LocalTable/tree/v2.12.0), `PREVIOUS` to [44ff157](https://github.com/gioguidi/LocalTable/tree/44ff1576353f07c21566219ac651ac2168097da5), and `PILOT` to [be6369b](https://github.com/gioguidi/LocalTable/tree/be6369bc44b3745e2b59f261f2c5f85282d00585). The native source is unchanged. Use the same binary and bundled models in each checkout. Rebuild all [seven input groups](../PublicFilings/README.md#collection-44) into a fresh `$WORK/datasets` directory. Run the scripts below from the reporting checkout.
+
+```sh
+source Pane/python.sh
+"$PYTHON" -IBS Tests/Architecture/anchors.py "$BASE" "$PREVIOUS" "$PILOT" "$WORK"
+"$PYTHON" -IBS Tests/Architecture/anchor_repeat.py "$BASE" "$PREVIOUS" "$PILOT" "$WORK"
+"$PYTHON" -IBS Tests/Architecture/anchor_report.py "$WORK/results.csv" "$WORK/repeat/results.csv"
+node Tests/Architecture/review44.cjs "$WORK/candidate" > "$WORK/review.csv"
+```
+
+The primary CSV has three rows per case. `newSign`, `newScale`, and `newPeriod` compare risk positions to the release. The `vsPrior` columns compare to the preceding experiment. `axesTargets` counts target numbers in references with at least one header row and one label column. Those axes can still be ambiguous. `labeled` checks a unique matching row label and the original column index. `linked` additionally checks the heading, section, and currency context. `single` and `ordered` are answer-key diagnostics. The reader never sees them.
+
+The sidebar replay walks unresolved choices with the saved automatic conversion. It checks that the preview cells match and nothing is inserted. `locations` counts unresolved choices, `grouped` counts locations offering a narrower filter, and `keep` counts visible Keep buttons. A person still needs to check the source. This does not measure review time.
+
+The [development confidence audit](confidence44.py) expects archived collection 43 candidate outputs under `dist/benchmarks/selection43/candidate`. The [extra crop trial](crops44.py) takes the same folder and the preceding runtime as its two arguments. Both scripts are diagnostics and leave recognition policy unchanged.
+
 ## Collection 43
 
 The [layout selection study](../../docs/ACCURACY-SELECTION.md) uses seven groups and 160 images. The older 39-image runner below has different group sizes. To audit the published per-image measurements without any OCR dependencies, run the following command at the project root.
