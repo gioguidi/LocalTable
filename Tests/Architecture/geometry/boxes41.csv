@@ -1,0 +1,8 @@
+case,targets,base_physical,candidate_physical,base_physicalColumn,candidate_physicalColumn,base_physicalCell,candidate_physicalCell,base_iou,candidate_iou,base_iouColumn,candidate_iouColumn,base_iouCell,candidate_iouCell,base_ruled,candidate_ruled
+census098-h,24,16,24,16,24,2,24,11,24,11,24,0,24,0,1
+census109-b,40,40,40,40,40,0,40,40,40,40,40,0,40,0,1
+census115-a,32,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+census119-b,42,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+census124-b,60,60,60,60,60,0,0,60,60,60,60,0,0,0,0
+census138-a,42,42,42,42,42,0,0,35,35,35,35,0,0,0,0
+census143-c,44,0,44,0,44,0,44,0,44,0,44,0,44,0,1

@@ -1,0 +1,13 @@
+case,targets,base_physical,candidate_physical,base_physicalColumn,candidate_physicalColumn,base_physicalCell,candidate_physicalCell,base_iou,candidate_iou,base_iouColumn,candidate_iouColumn,base_iouCell,candidate_iouCell,base_ruled,candidate_ruled
+phi1952-earnings,24,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+kc1933-earnings,14,14,14,14,14,14,14,14,14,14,14,14,14,0,0
+lfus-p078,10,10,10,10,10,10,10,10,10,10,10,10,10,0,0
+adm-p165,19,18,18,18,18,18,18,8,8,8,8,8,8,0,0
+census126-c,48,48,48,48,48,0,0,48,48,48,48,0,0,0,0
+census117-a,116,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+photo39-017,4,4,4,4,4,4,4,1,1,1,1,1,1,0,0
+photo39-014,8,8,8,8,8,8,8,8,8,8,8,8,8,0,0
+633833-income,11,11,11,0,0,0,0,11,11,0,0,0,0,0,0
+632965-income,47,18,18,0,0,0,0,18,18,0,0,0,0,0,0
+textbook39-014,6,6,6,6,6,6,6,6,6,6,6,6,6,0,0
+textbook39-011,12,12,12,12,12,12,12,12,12,12,12,12,12,0,0

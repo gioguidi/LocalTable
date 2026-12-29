@@ -29,4 +29,9 @@ The runner checks input hashes, isolates each reader in its own process, and tes
 
 The CSV has four records per image. `baseline` and `reverse-a` are 2.12.0. `candidate` and `reverse-b` are the frozen pilot. A source number identifies one document across both passes. `placed` counts typed numbers with the correct position, sign, and percentage scale. `covered` and `linked` count targets with identifiable context and those that also have the correct value under the [conservative context check](../PublicFilings/ASSOCIATION.md). `hidden` includes incorrect and extra numbers without an individual warning, even if a separate table warning stopped insertion. `complete` requires the reference dimensions, every number correct, and no extras in the scored body.
 
-The `newSign`, `newScale`, and `newPeriod` fields screen for newly exposed risks at reference coordinates. A shifted row can trigger these screens. Inspect the printed table before calling a risk an actual change of sign, scale, or period. Use [the frozen report](../../docs/ACCURACY-3.0.md) for the outcome and the distinction between the original trial and subsequent fixes.
+The `newSign`, `newScale`, and `newPeriod` fields screen for newly exposed risks at reference coordinates. A shifted row can trigger these screens. Inspect the printed table before calling a risk an actual change of sign, scale, or period. See the [heading comparison](../../docs/ACCURACY-3.0.md) and [independent grid results](../../docs/ACCURACY-BODY-GRID.md). Recompute the published comparisons and paired intervals offline with the following commands.
+
+```sh
+python3.13 -IBS Tests/Architecture/report.py docs/ACCURACY-3.0.csv
+python3.13 -IBS Tests/Architecture/report.py docs/ACCURACY-BODY-GRID.csv
+```

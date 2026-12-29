@@ -89,7 +89,7 @@ We tested the release and the [2.16 research build](docs/ACCURACY-2.16.md) on th
 
 These results describe a deliberately difficult mix of images. Copied cells and PDFs with selectable text follow different paths. [See the comparison and its limits](docs/ACCURACY-2.16.md) or [reproduce the results](Tests/PublicFilings/README.md#collection-39).
 
-The [3.0 research pilot](docs/ACCURACY-3.0.md) tested a new way to match headings to printed amounts on 39 additional public tables. Both readers placed every number correctly, with the right dimensions and no extra numbers, on **10 of 39 tables** in both runs. The only repeatable gain came from one bank statement. The pilot remains experimental.
+**Research update.** After the [heading pilot](docs/ACCURACY-3.0.md), we tested an [experimental reader for ruled tables](docs/ACCURACY-BODY-GRID.md) on 39 more public images. It placed 324 of 740 numbers correctly in both runs. The release placed 224 and 229. Three Census scans accounted for all 95 repeatable gains. The experimental reader flagged more correct values, so it remains on the research branch.
 
 ## What stays local
 

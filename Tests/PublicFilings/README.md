@@ -15,7 +15,7 @@ For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22
 
 ## Collection 41
 
-The [independent grid experiment](../../docs/PLAN-BODY-GRID.md) covers **740 numeric targets** in 39 tables from 30 new public documents. The 23 paper scans contribute 481 targets. These are new documents drawn from familiar sources. They measure performance on the sampled layouts. Keep all tables from one report together when resampling.
+The [independent grid experiment](../../docs/ACCURACY-BODY-GRID.md) covers **740 numeric targets** in 39 tables from 30 new public documents. The 23 paper scans contribute 481 targets. These are new documents drawn from familiar sources. They measure performance on the sampled layouts. Keep all tables from one report together when resampling.
 
 | Group | Tables | Sources | Numbers | Inputs and selection |
 | --- | ---: | ---: | ---: | --- |

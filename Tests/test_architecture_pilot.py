@@ -23,6 +23,23 @@ class PilotTests(unittest.TestCase):
             self.assertEqual((base['complete'], trial['complete']), (10, 10))
             self.assertEqual(trial['newScale'], new_scale)
 
+    def test_body_grid_study_keeps_all_paper_and_digital_targets(self):
+        path = RESULTS.with_name('ACCURACY-BODY-GRID.csv')
+        first, repeat = report.published(path)
+        for readings in (first, repeat):
+            for side in (0, 1):
+                group_totals = Counter()
+                for case in readings[side::2]:
+                    group_totals[case['group']] += case['amounts']
+                    self.assertLessEqual(case['markedCorrect'], case['placed'])
+                    self.assertLessEqual(case['linked'], case['covered'])
+                    self.assertLessEqual(case['covered'], case['amounts'])
+                    if case['rebuilt']:
+                        self.assertEqual((case['auto'], case['usAuto']), (0, 0))
+                self.assertEqual(group_totals, {
+                    'financial-test': 117, 'scans-test': 109, 'banks-test': 88,
+                    'history-test': 284, 'textbook-test': 142})
+
     def test_mismatched_cases_fail_even_with_unchanged_sample_size(self):
         with tempfile.TemporaryDirectory() as tmp:
             copy = Path(tmp) / 'changed.csv'
