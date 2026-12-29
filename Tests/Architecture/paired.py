@@ -48,7 +48,7 @@ def check_data(folder, n):
     return hashes
 
 
-def batch(project, source, out):
+def batch(project, source, out, *, groups=GROUPS):
     # Each reader has its own process and imports its own pane, verifier and converter.
     root = project / "runtime"
     sys.path[:0] = [str(root), str(project / "Tests/PublicFilings")]
@@ -58,7 +58,7 @@ def batch(project, source, out):
     benchmark.check_runtime(root)
     if server.SCAN_SECONDS != 8:
         raise ValueError("Unexpected reader budget")
-    hashes = check_data(source, GROUPS[source.name])
+    hashes = check_data(source, groups[source.name])
     out.mkdir(parents=True)
     for name in ("images.json", "references.json", "LOCK.sha256"):
         shutil.copyfile(source / name, out / name)

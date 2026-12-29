@@ -40,7 +40,7 @@ def audit(ref, record, stats):
     return counts, risks
 
 
-def collect(work, versions):
+def collect(work, versions, *, groups=GROUPS):
     frozen = json.loads((work / 'freeze.json').read_bytes())
     # The first pilot recorded the scorer hashes separately.
     if 'scoring' in frozen and frozen['scoring'] != analysis_files():
@@ -49,7 +49,7 @@ def collect(work, versions):
     items = []
     units = {}
     seen = set()
-    for group, n in GROUPS.items():
+    for group, n in groups.items():
         src = work / 'datasets' / group
         if digest(src / 'LOCK.sha256') != lock[group]:
             raise ValueError("Input lock changed")
