@@ -2,10 +2,19 @@
 
 Run the [manual boundary diagnostic](geometry/README.md) on development data separately from the [paired experiment](../../docs/PLAN-3.0.md). Neither tool accesses the clipboard, a workbook, or an online recognition API.
 
+## Choose the comparison
+
+Both trials use the same commands and group sizes. Start a separate work directory for each. Keep `BASE` on 2.12.0. Use the same version of the scoring scripts throughout a comparison.
+
+| Trial | Checkout for `PILOT` | Public inputs |
+| --- | --- | --- |
+| Heading reconstruction | [ef723fc](https://github.com/gioguidi/LocalTable/tree/ef723fc301e4674f086e2376d53ef090b66840d2) | [Collection 40](../PublicFilings/README.md#collection-40) |
+| Independent rows and columns | [4f620db](https://github.com/gioguidi/LocalTable/tree/4f620db83ab7cda9e1367dcf879f66e7eedfefc4) | [Collection 41](../PublicFilings/README.md#collection-41) |
+
 ## Reproduce the paired experiment
 
-1. Prepare separate checkouts of [2.12.0](https://github.com/gioguidi/LocalTable/tree/v2.12.0) and the [frozen pilot](https://github.com/gioguidi/LocalTable/tree/ef723fc301e4674f086e2376d53ef090b66840d2). Make a staged `runtime` folder in each checkout. Use the same Apple silicon Mac, Python 3.13, Node.js, Swift binary, OCR dependencies, and model files. The paired runner checks the pane against each checkout. The pilot used the same staged 2.12 binary in both builds because the Swift sources were identical. Independently compiled binaries may differ. Verify matching sources before sharing the binary at staging time
-2. Follow the [five public input guides](../PublicFilings/README.md#collection-40). Place each rebuilt group under `$WORK/datasets` with the exact group name from the table. Use a new work folder under `dist/benchmarks`. Each group needs `LOCK.sha256`, `references.json`, `images.json`, and the corresponding `images` directory. Only pixels go to recognition. Keep all intermediate images and reader outputs outside Git
+1. Prepare separate checkouts of [2.12.0](https://github.com/gioguidi/LocalTable/tree/v2.12.0) and the chosen pilot above. Make a staged `runtime` folder in each checkout. Use the same Apple silicon Mac, Python 3.13, Node.js, Swift binary, OCR dependencies, and model files. The paired runner checks the pane against each checkout. The pilot used the same staged 2.12 binary in both builds because the Swift sources were identical. Independently compiled binaries may differ. Verify matching sources before sharing the binary at staging time
+2. Follow the five public input guides in the corresponding collection. Place each rebuilt group under `$WORK/datasets` with the exact group name from the table. Use a new work folder under `dist/benchmarks`. Each group needs `LOCK.sha256`, `references.json`, `images.json`, and the corresponding `images` directory. Only pixels go to recognition. Keep all intermediate images and reader outputs outside Git
 3. Use the same optional readers in both staged runtimes. The pilot enabled PP-OCRv5 in `third-vendor` and the Fin model. Use staged assets only. Never copy a live installation's private settings, credentials, or certificates. Set `BASE`, `PILOT`, and `WORK` to the absolute paths above, then run from the project root
 
 ```sh

@@ -84,6 +84,38 @@ class BodyGridTests(unittest.TestCase):
         self.assertIsNone(body_grid.propose(image, dict(data, tables=data["tables"] * 2)))
         self.assertIsNone(body_grid.propose(Image.new("L", image.size, 255), data))
 
+    def test_crossed_digit_and_two_title_fragments(self):
+        image, data = sample()
+        data["lineRects"] = [[x - 12, y - 5, x + 12, y + 5] for _, x, y in data["lines"]]
+        self.assertIsNotNone(body_grid.propose(image, data))
+        crossed = deepcopy(data)
+        crossed["lineRects"][-1][0] = 330
+        self.assertIsNone(body_grid.propose(image, crossed))
+        data["lines"].append(("2021", 400, 12))
+        data["lineRects"].append([380, 6, 420, 18])
+        self.assertIsNone(body_grid.propose(image, data))
+
+    def test_only_ruled_tables_with_a_distinct_title_are_rebuilt(self):
+        image, data = sample()
+        data["lines"] = data["lines"][2:]
+        self.assertIsNone(body_grid.propose(image, data))
+        image, data = sample()
+        image.paste(255, (378, 64, 383, 246))
+        self.assertIsNone(body_grid.propose(image, data))
+
+    def test_separate_subheadings_for_numbered_columns(self):
+        image, data = sample()
+        image.paste(255, (181, 41, 480, 99))
+        for x in (280, 380):
+            image.paste(0, (x, 40, x + 1, 100))
+        data["lines"] = [t for t in data["lines"] if t[2] not in (54, 86)]
+        for col, x in enumerate((230, 330, 430), 1):
+            data["lines"].extend([(str(2018 + col), x, 55), (f"({col})", x, 86)])
+        grid = body_grid.propose(image, data)
+        self.assertEqual(
+            grid["cells"][2:4], [["Product", "2019", "2020", "2021"], ["", "(1)", "(2)", "(3)"]]
+        )
+
     def test_never_rebuild_over_a_mask(self):
         image, data = sample()
         data["tables"][0]["redacted"] = ["0:0"]

@@ -49,3 +49,14 @@ source Pane/python.sh
 The `physical` columns count unique matches covering more than half of a manual region. The `iou` columns use intersection area divided by union area, requiring at least 0.5. This symmetric measure penalizes oversized boxes. Each rule separately rejects multiple matches on either side. All annotated regions compete for links, but only numeric targets count. Missing boxes and multiple detected tables earn zero matches for that image.
 
 For each rule, the plain count measures physical matches. The `Column` count additionally requires the reference column index, and `Cell` requires both reference indices. These are geometry counts regardless of the digits inside the boxes. They describe the grid at the start of cell verification. Later layout revisions, OCR choices, and Excel number conversion are outside this comparison.
+
+### Supplemental comparison on ruled scans
+
+Use `--history41` for the [seven new paper scans](../../PublicFilings/history41/README.md). Place the rebuilt `history-test` folder under `$WORK/datasets`. The two readers receive the same image. We compare their grids with the [independently marked regions](cuts41.json) only after recognition. If the detector declines to replace a grid, the fallback grid remains in the comparison. The `ruled` fields show whether the new proposal supplied the measured boxes.
+
+```sh
+"$PYTHON" -IBS Tests/Architecture/geometry/compare_boxes.py \
+    "$WORK/datasets" "$BASE/runtime" "$CANDIDATE/runtime" --history41
+```
+
+The regions cover all 284 numeric targets across these seven pages. We marked the visible vertical separators, horizontal midpoints between the printed rows, and offsets for skew by eye. We used one annotation pass after freezing the reader and before inspecting its Census predictions. Printed borders, scan noise, and the width of empty margins can affect overlap. The test only checks location. It gives no credit for better digits or formatting and cannot establish the meaning of a heading.

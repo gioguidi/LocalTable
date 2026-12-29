@@ -13,6 +13,20 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Collection 41
+
+The [independent grid experiment](../../docs/PLAN-BODY-GRID.md) covers **740 numeric targets** in 39 tables from 30 new public documents. The 23 paper scans contribute 481 targets. These are new documents drawn from familiar sources. They measure performance on the sampled layouts. Keep all tables from one report together when resampling.
+
+| Group | Tables | Sources | Numbers | Inputs and selection |
+| --- | ---: | ---: | ---: | --- |
+| `financial-test` | 8 | 8 | 117 | [Digital annual reports](filings41/README.md) |
+| `scans-test` | 8 | 3 | 109 | [Canadian paper reports](scans41/README.md) |
+| `banks-test` | 8 | 4 | 88 | [Federal Reserve paper reports](banks41/README.md) |
+| `history-test` | 7 | 7 | 284 | [Census paper scans](history41/README.md) |
+| `textbook-test` | 8 | 8 | 142 | [Classroom exercises](textbooks41/README.md) |
+
+Use the [paired procedure](../Architecture/README.md) to compare both readers. The [boundary check](../Architecture/geometry/README.md#supplemental-comparison-on-ruled-scans) separately measures whether the reader found the correct printed cells. Run both against the locked inputs.
+
 ## Collection 40
 
 The [3.0 pilot](../../docs/ACCURACY-3.0.md) uses 39 new public table images, with 915 numeric targets from 30 documents. A document can supply several tables. Keep those together in the statistical analysis. This smaller pilot has no camera photos. Use it for regression tests once you have seen the results.

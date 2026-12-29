@@ -1,4 +1,5 @@
 """Pure geometry tests. No reader, images, or local OCR packages required."""
+import json
 from pathlib import Path
 import sys
 import unittest
@@ -8,6 +9,22 @@ import compare_boxes as boxes
 
 
 class PhysicalMatchTests(unittest.TestCase):
+    def test_all_new_historical_figures_have_manual_boxes(self):
+        folder = Path(__file__).resolve().parent
+        cuts = json.loads((folder / "cuts41.json").read_bytes())
+        sources = folder.parents[1] / "PublicFilings/history41/history-test.json"
+        refs = json.loads(sources.read_bytes())["tables"]
+        self.assertEqual(set(cuts), set(refs))
+        total = 0
+        for key, ref in refs.items():
+            numeric = {(i, j) for i, row in enumerate(ref["cells"]) for j, text in enumerate(row)
+                       if i >= ref["headerRows"] and j > 0 and boxes.d.amount(text) is not None}
+            slots = boxes.d.annotated(dict(ref, labelColumns=1), cuts[key], (4096,4096))
+            self.assertTrue(numeric <= slots.keys())
+            self.assertEqual(len(boxes.iou_links(slots,slots)), len(slots))
+            total += len(numeric)
+        self.assertEqual(total, 284)
+
     def test_numeric_only_and_slot_accuracy(self):
         manual = {(4, c): [10*c, 0, 10*c + 10, 10] for c in range(4)}
         detected = {(4, 0): manual[4, 0], (4, 1): manual[4, 1],
