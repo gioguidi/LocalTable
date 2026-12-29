@@ -16,17 +16,17 @@ PRIOR_YEARS = ("min1953-", "atl1959-", "min1957-", "ny1955-", "kc1939-")
 FIELDS = ("placed", "amounts", "linked", "complete", "hidden", "markedCorrect", "fallback", "failed")
 
 
-def published(path, *, repeat=False):
+def published(path, *, repeat=False, groups=GROUPS, targets=TARGETS, sources=SOURCES):
     with path.open(newline="") as stream:
         rows = [{k: v if k in ("build", "group", "case") else float(v) if k == "seconds" else int(v)
                  for k, v in row.items()} for row in csv.DictReader(stream)]
-    for group, n in GROUPS.items():
+    for group, n in groups.items():
         subset = [r for r in rows[::3] if r["group"] == group]
         if (len(subset) != (2 if repeat else n) or not repeat and (
-                len({r["source"] for r in subset}) != SOURCES[group]
-                or sum(r["amounts"] for r in subset) != TARGETS[group])):
+                len({r["source"] for r in subset}) != sources[group]
+                or sum(r["amounts"] for r in subset) != targets[group])):
             raise ValueError(f"Unexpected sample for {group}")
-    count = 2*len(GROUPS) if repeat else sum(GROUPS.values())
+    count = 2*len(groups) if repeat else sum(groups.values())
     if len(rows) != 3*count or len({r["case"] for r in rows}) != count:
         raise ValueError("Missing or repeated cases")
     for a, b, c in zip(rows[::3], rows[1::3], rows[2::3], strict=True):
@@ -46,18 +46,19 @@ def published(path, *, repeat=False):
     return rows
 
 
-def summary(rows):
+def summary(rows, *, groups=GROUPS):
     for i, version in enumerate(NAMES):
         batch = rows[i::3]
         times = sorted(r["seconds"] for r in batch)
         print(version, dict(report.total(batch)))
         print("warm median, p95, max", statistics.median(times), times[math.ceil(.95*len(times))-1], times[-1])
-        scopes = {name: [r for r in batch if r["group"] == name] for name in GROUPS}
+        scopes = {name: [r for r in batch if r["group"] == name] for name in groups}
         scopes["paper"] = [r for r in batch if r["group"] in report.PAPER]
-        scopes["banks excluding recurring years"] = [r for r in scopes["banks-test"]
-                                                     if not r["case"].startswith(PRIOR_YEARS)]
-        scopes["photographed tables"] = [r for r in scopes["photos-test"] if r["case"] < "photo44-036"]
-        scopes["receipts"] = [r for r in scopes["photos-test"] if r["case"] >= "photo44-036"]
+        if groups == GROUPS:
+            scopes["banks excluding recurring years"] = [r for r in scopes["banks-test"]
+                                                         if not r["case"].startswith(PRIOR_YEARS)]
+            scopes["photographed tables"] = [r for r in scopes["photos-test"] if r["case"] < "photo44-036"]
+            scopes["receipts"] = [r for r in scopes["photos-test"] if r["case"] >= "photo44-036"]
         print("Group", "images", *FIELDS)
         for group, selected in scopes.items():
             totals = report.total(selected)

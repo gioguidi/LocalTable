@@ -1,0 +1,3 @@
+# Bank scans, collection 45
+
+Use the first eight qualifying reports in [candidate order](order.txt). Apply the [collection 44 rules](../banks44/selection.md), with two changes. Exclude an entire report if either printed year for that district appears in an earlier bank sample, including 44, or in this collection. Prefer opening blocks of five to nine amount rows, ending at a subtotal. Take the title when available on odd-numbered reports for assets and even-numbered reports for earnings. Keep printed periods and units. Check against arithmetic and archive text. No new OCR or product output before locking.

@@ -1,0 +1,667 @@
+{
+  "dpi": 144,
+  "files": {
+    "images.json": "ced86614f3c1d79ade4d18d59bcee0755d750bd3416433564144803e71248ccd",
+    "references.json": "94df6b58a73a5a2ca11cc305ae37367dcc04e9ab0459a47152221ad22ca7f4a3"
+  },
+  "reports": {
+    "DEUTZ": {
+      "url": "https://www.deutz.com/fileadmin/contents/global/investoren/financial_reports/2025/20250430_DEUTZ_QM_Q1_2025_de_sec.pdf",
+      "sha256": "01fa6f3dc721d619a521153b352a108dab57b125e251e51bcecea1c766b1602e"
+    },
+    "HERMES": {
+      "url": "https://assets-finance.hermes.com/s3fs-public/node/pdf_file/2026-02/1770841502/hermes_20260212_cp_resultatsannuels2025_vf.pdf",
+      "sha256": "b0a9ad87e97268f62346039cc9f07970d3b5dcb98bb0100fb40bdc444c9c4e44"
+    },
+    "TFONE": {
+      "url": "https://groupe-tf1.fr/sites/default/files/communiques/CP%20TF1%20R%C3%A9sultats%20FY25.pdf",
+      "sha256": "33cd1f5bf89bb8f65c0f7dba3708c16356236e6b1cf7a64e2abec409db6012ab"
+    },
+    "NRJ": {
+      "url": "https://www.nrjgroup.fr/files/2026/03/nrj-group-avis-resultats-annuels-2025.pdf",
+      "sha256": "925d3258f56925908d4dcf9b6951af61f60c98911e2ab36183a50172c5e3dd6a"
+    },
+    "THALES": {
+      "url": "https://live.euronext.com/sites/default/files/company_press_releases/attachments/2026/03/03/cpr03_lesechos_16165_1392195_Thales_publie_ses_rsultats_annuels_2025__communiqu_de_presse__3_mars_2026.pdf?VersionId=UiQZFhAKMpr5kgXXshMXUzNRVzK7mAhK",
+      "sha256": "1ae15723cd42564910787b998f3c61f31f894d51a503b14f168e0a03913ae9cb"
+    },
+    "CSPIT": {
+      "url": "https://cspinternational.it/files/comunicati-2026/Comunicato%20Stampa%2024_04_2026%20ore%2021_33%20-%20Approvazione%20progetto%20Bilancio%202025.pdf",
+      "sha256": "ddab6547877d482634f47994d6744f41786abb47f4d81c18f1ac0b5c6853c040"
+    },
+    "CTEK": {
+      "url": "https://mb.cision.com/Main/8516/4303644/3920595.pdf",
+      "sha256": "1ad17f5f208a43a3a6519d2c9f0cdd3ab4ab1daf4bb877846f3e6eaf74273eca"
+    },
+    "DISTIT": {
+      "url": "https://storage.mfn.se/17a270be-c655-43ce-8c49-cc8ed2e3dce3/distit-delarsrapport-q1-2025.pdf",
+      "sha256": "313e9aa89a6b51a6602eb41eb542a3883a4a7c67552a184b9348536df856f3d2"
+    },
+    "FASAD": {
+      "url": "https://storage.mfn.se/32c4af44-d983-4fc5-a9b3-b1de95de4353/delarsrapport-2025-q1-250506-final.pdf",
+      "sha256": "cec853a1ca70910cc35516a568b15ed6d68889c0530291fac774f5fe211e74f6"
+    },
+    "ELIS": {
+      "url": "https://fr.elis.com/sites/fr.elis.com/files/2024/03/06/Elis%20-%20R%C3%A9sultats%20annuels%202023%20-%20Communiqu%C3%A9%20de%20presse.pdf",
+      "sha256": "a8e2676b3e06746417888ba51183d24bec507c0639f4af105678f0a3578bb4ed"
+    },
+    "MONTEPIO": {
+      "url": "https://www.bancomontepio.pt/content/dam/montepio/pdf/institucional/investor-relations/relatorios-comunicados-e-informacao-financeira/2025/informacao-anual/banco-montepio-resultados-consolidados-2025.pdf",
+      "sha256": "bab070af02ef6446483f2d721b9e61247259d2dc0dfd282ea6e9a2bc93999dff"
+    },
+    "FNMIT": {
+      "url": "https://www.fnmgroup.it/wp-content/uploads/2024/08/20240801-Comunicato-stampa-risultati-IH-2024_IT-clean-final.pdf",
+      "sha256": "d055d200d943b45faa236be377813739ccd5b87c94b6e3462a801278c1fb7eca"
+    },
+    "VIAGGI": {
+      "url": "https://euroborsa.it/public/euroborsa/Comunicati_Stampa/I_Grandi_Viaggi/20250317_162123_1_.pdf",
+      "sha256": "700db09fdd45f7f0f4874289bfa6591c63e22aa21fe73026935d52e3dd089ef2"
+    },
+    "METSA": {
+      "url": "https://www.metsagroup.com/globalassets/metsa-group/documents/investors/financial-reporting/results/2025/q1/metsa-group-tammi-maaliskuu-2025-osavuosikatsaus.pdf",
+      "sha256": "fc01850c539650dec87e8dca70cf8e757c2b216fe4a36632754ac84af6788d25"
+    },
+    "HEDE": {
+      "url": "https://www.hedeselskabet.dk/Files/Files/Hedeselskabet/DK/Resultater/%C3%85rsrapport/2025/Hedeselskabets%20a%CC%8Arsrapport%202025.pdf",
+      "sha256": "230e7968f587287664914776f4a3a12238625cfb007deb14a065a36e99918137"
+    },
+    "MEDIOS": {
+      "url": "https://medios.group/fileadmin/IR_Download/Hauptversammlung/2026/03-Medios_GB_2025_DE_gesch%C3%BCtzt.pdf",
+      "sha256": "8ebaafb2af99a161295eb07b17209243c81a0c3b4f57ec74a10a40419c082e2c"
+    }
+  },
+  "cases": [
+    {
+      "issuer": "DEUTZ",
+      "page": 19,
+      "points": [
+        52,
+        75,
+        544,
+        227
+      ],
+      "cuts": [
+        402,
+        482
+      ],
+      "rowCuts": [
+        92,
+        103,
+        114,
+        126,
+        137,
+        148,
+        160,
+        171,
+        182,
+        193,
+        204,
+        215
+      ],
+      "headerRows": 3,
+      "labelColumns": 1,
+      "titles": [
+        0,
+        1
+      ],
+      "spans": [],
+      "gridSha256": "2634b0d202658bed004186b31e6fbd6408f11dbf44d7855d5f70cabdca31c2f4",
+      "pngSha256": "1121f41a19ce042b80316b0312f345b29c901766c1389c4d1e4d06214164e840"
+    },
+    {
+      "issuer": "HERMES",
+      "page": 7,
+      "points": [
+        58,
+        303,
+        540,
+        495
+      ],
+      "cuts": [
+        222,
+        302,
+        379,
+        446
+      ],
+      "rowCuts": [
+        342,
+        375,
+        387,
+        402,
+        416,
+        430,
+        445,
+        458,
+        473
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "titles": [],
+      "spans": [
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          3,
+          4
+        ]
+      ],
+      "gridSha256": "745d88cea4ffde29bd96639c9d28253d5ec654c8cb30bf1131dee46c231913c8",
+      "pngSha256": "e6cb38f6e68ab0f282e9697058fb1eb7e3c7693eea715a7da1e12e959c5b2d0f"
+    },
+    {
+      "issuer": "TFONE",
+      "page": 1,
+      "points": [
+        65,
+        462,
+        529,
+        552
+      ],
+      "cuts": [
+        287,
+        343,
+        379,
+        418,
+        454,
+        489
+      ],
+      "rowCuts": [
+        485,
+        498,
+        509,
+        519,
+        531,
+        541
+      ],
+      "headerRows": 1,
+      "labelColumns": 1,
+      "titles": [],
+      "spans": [],
+      "gridSha256": "823a50ad7daae915c12425b28b98f044d99acfe8f5d7d3f33f866670b270653d",
+      "pngSha256": "df7566a622b64a3dab0246647185803e1555d8651d6e8b4be7d0260e4ac34d4a"
+    },
+    {
+      "issuer": "NRJ",
+      "page": 6,
+      "points": [
+        58,
+        92,
+        535,
+        236
+      ],
+      "cuts": [
+        348,
+        417,
+        485
+      ],
+      "rowCuts": [
+        114,
+        127,
+        139,
+        151,
+        164,
+        176,
+        188,
+        199,
+        211,
+        224
+      ],
+      "headerRows": 1,
+      "labelColumns": 1,
+      "titles": [],
+      "spans": [],
+      "gridSha256": "3dd8e083d77dc46cba46e1784f612bf9492fb0eaad5aec16e2543d4d33d802a2",
+      "pngSha256": "8ded100791960e2fba329bb9c851c074524a49be33735b2c028d2b175dc4c621"
+    },
+    {
+      "issuer": "THALES",
+      "page": 7,
+      "points": [
+        61,
+        76,
+        524,
+        294
+      ],
+      "cuts": [
+        270,
+        340,
+        397,
+        458
+      ],
+      "rowCuts": [
+        108,
+        148,
+        166,
+        184,
+        202,
+        220,
+        238,
+        256,
+        274
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "titles": [
+        0
+      ],
+      "spans": [],
+      "gridSha256": "3c59a44fe9588c8b3f4cfd9735812c200de4539698258419bc625839bbf81309",
+      "pngSha256": "5c169d19801e8bf19a9a7e31626fc291e67200ca0e362f36573a12418472585d"
+    },
+    {
+      "issuer": "CSPIT",
+      "page": 8,
+      "points": [
+        53,
+        72,
+        557,
+        276
+      ],
+      "cuts": [
+        316,
+        394,
+        449,
+        510
+      ],
+      "rowCuts": [
+        90,
+        123,
+        141,
+        158,
+        174,
+        191,
+        207,
+        225,
+        242,
+        259
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "titles": [
+        0
+      ],
+      "spans": [
+        [
+          1,
+          1,
+          2
+        ],
+        [
+          1,
+          3,
+          4
+        ]
+      ],
+      "gridSha256": "fd26344bfc4c9395de87293d9015f5691b645aa201d53ee9858741da5d12be24",
+      "pngSha256": "532cc0962a581315a2bee2671ac521a38e0c29797a547f084e6b6d667b7cc589"
+    },
+    {
+      "issuer": "CTEK",
+      "page": 16,
+      "points": [
+        28,
+        170,
+        566,
+        376
+      ],
+      "cuts": [
+        335,
+        397,
+        451,
+        510
+      ],
+      "rowCuts": [
+        190,
+        202,
+        217,
+        237,
+        256,
+        270,
+        290,
+        311,
+        331,
+        351
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "titles": [],
+      "spans": [],
+      "gridSha256": "29fa63692c2f93c907779d0a91dd4ac4deef5c5f04a0350e63c8d9ef47fa11da",
+      "pngSha256": "50cca5c869559c128dc02bc68832a45d7782b13165243d29a6d57c9f7e2a32c6"
+    },
+    {
+      "issuer": "DISTIT",
+      "page": 16,
+      "points": [
+        28,
+        526,
+        565,
+        746
+      ],
+      "cuts": [
+        352,
+        432,
+        506
+      ],
+      "rowCuts": [
+        543,
+        558,
+        572,
+        587,
+        608,
+        629,
+        643,
+        665,
+        686,
+        707,
+        728
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "titles": [],
+      "spans": [
+        [
+          0,
+          1,
+          2
+        ]
+      ],
+      "gridSha256": "8707a9838cf1ccaf41f9cabfa0b596d8dea487c857f6f9b7526a517ff12fc56b",
+      "pngSha256": "e63f4fad9bb3b90335f67d70a511ff5281c8756274ca91c9e135e5e3bf92acd8"
+    },
+    {
+      "issuer": "FASAD",
+      "page": 15,
+      "points": [
+        64,
+        64,
+        433,
+        256
+      ],
+      "cuts": [
+        232,
+        283,
+        331,
+        381
+      ],
+      "rowCuts": [
+        95,
+        117,
+        129,
+        141,
+        152,
+        166,
+        181,
+        194,
+        209,
+        224,
+        238
+      ],
+      "headerRows": 3,
+      "labelColumns": 1,
+      "titles": [
+        0
+      ],
+      "spans": [],
+      "gridSha256": "d2bbc69c45b0e1c191bcc1f2d473ffa07f384a968e75c08680d86f7e5d8323cf",
+      "pngSha256": "83b416e4a677cc7e7d0cfb805a4dd41b3f55464375ed7a625dfd4b96a2bc1ee4"
+    },
+    {
+      "issuer": "ELIS",
+      "page": 2,
+      "points": [
+        60,
+        596,
+        540,
+        731
+      ],
+      "cuts": [
+        181,
+        241,
+        295,
+        352,
+        411,
+        474
+      ],
+      "rowCuts": [
+        613,
+        640,
+        655,
+        666,
+        676,
+        687,
+        698,
+        709,
+        720
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "titles": [
+        0
+      ],
+      "spans": [],
+      "gridSha256": "147ea6745dd7b5e73a5a7440179987f745e14e4be28ca02b6cb345b84e45f50a",
+      "pngSha256": "df2102cdb3d69dacf2c7836c6734c08bf381fa1638723ee7e40a095b519090be"
+    },
+    {
+      "issuer": "MONTEPIO",
+      "page": 26,
+      "points": [
+        70,
+        192,
+        526,
+        331
+      ],
+      "cuts": [
+        286,
+        341,
+        398,
+        456
+      ],
+      "rowCuts": [
+        222,
+        244,
+        256,
+        270,
+        284,
+        301,
+        317
+      ],
+      "headerRows": 3,
+      "labelColumns": 1,
+      "titles": [
+        0
+      ],
+      "spans": [
+        [
+          1,
+          3,
+          4
+        ]
+      ],
+      "gridSha256": "dbb94349b27b77ab5ee4555ac81dec4562622a06e95b4ae233a4797756dcb7fc",
+      "pngSha256": "7f9c1d4983f60f3b6ef74206bda646f8517f55609336265e04f1fb554e7b1922"
+    },
+    {
+      "issuer": "FNMIT",
+      "page": 11,
+      "points": [
+        47,
+        114,
+        548,
+        268
+      ],
+      "cuts": [
+        301,
+        371,
+        430,
+        484
+      ],
+      "rowCuts": [
+        147,
+        177,
+        192,
+        208,
+        223,
+        236,
+        253
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "titles": [
+        0
+      ],
+      "spans": [],
+      "gridSha256": "4bc387db5148a9543c0795a412b818fcda0c4d744c3bf60074ab11c068b47a7e",
+      "pngSha256": "e3476f61b1343c9fe51538d23db32a5bf82a8e5d3974d3622afdd7c31fd7daf0"
+    },
+    {
+      "issuer": "VIAGGI",
+      "page": 9,
+      "points": [
+        71,
+        113,
+        507,
+        354
+      ],
+      "cuts": [
+        290,
+        348,
+        410,
+        470
+      ],
+      "rowCuts": [
+        140,
+        155,
+        172,
+        190,
+        214,
+        237,
+        261,
+        278,
+        289,
+        307,
+        331
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "titles": [],
+      "spans": [
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          3,
+          4
+        ]
+      ],
+      "gridSha256": "61b38ae757d146cdb3505d57e6ccbf947dcd9e4c4137e61b475f4d633c9380fd",
+      "pngSha256": "07c6e3d27420fe2fb0834b151e972005b0540de3bd525cda624d62f4eda794b3"
+    },
+    {
+      "issuer": "METSA",
+      "page": 30,
+      "points": [
+        52,
+        512,
+        561,
+        679
+      ],
+      "cuts": [
+        366,
+        437,
+        505
+      ],
+      "rowCuts": [
+        529,
+        542,
+        555,
+        569,
+        582,
+        594,
+        606,
+        620,
+        633,
+        645,
+        658
+      ],
+      "headerRows": 3,
+      "labelColumns": 1,
+      "titles": [
+        0
+      ],
+      "spans": [],
+      "gridSha256": "bd350d80527daa972914b7aa11f3c729cf99382c257d59fa5a1195f6b680ef43",
+      "pngSha256": "a2f98fcd45ec724e6bb1d89cb3071a0ee7721dd2d8282e11d1f8dea1972dabaf"
+    },
+    {
+      "issuer": "HEDE",
+      "page": 10,
+      "points": [
+        35,
+        129,
+        548,
+        210
+      ],
+      "cuts": [
+        268,
+        341,
+        392,
+        444,
+        495
+      ],
+      "rowCuts": [
+        148,
+        164,
+        179,
+        195
+      ],
+      "headerRows": 1,
+      "labelColumns": 1,
+      "titles": [],
+      "spans": [],
+      "gridSha256": "c586e1140925053d4a48aef5c3270e52b1324fb481f3d28e8f48219f7c08fce5",
+      "pngSha256": "d64af8558cda35e2829ca2faaf2c596ff4b8c57b8186203b9cecfe8d02a07ef1"
+    },
+    {
+      "issuer": "MEDIOS",
+      "page": 21,
+      "points": [
+        36,
+        352,
+        559,
+        514
+      ],
+      "cuts": [
+        353,
+        422,
+        488
+      ],
+      "rowCuts": [
+        382,
+        402,
+        417,
+        432,
+        447,
+        461,
+        476,
+        491
+      ],
+      "headerRows": 2,
+      "labelColumns": 2,
+      "titles": [
+        0
+      ],
+      "spans": [],
+      "gridSha256": "bb5ba96f286beee7464299a272d2de72e08079560ccd99cf8fbb00f96d38e38c",
+      "pngSha256": "a23ae219b785f50e38d0b2a9385983024f6ec3e612f4e13a126b0d49e1ca9b43"
+    }
+  ]
+}
