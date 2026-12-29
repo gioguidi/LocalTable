@@ -101,7 +101,7 @@ def _frame(image):
         return
     body = flat.crop((0, base, w, h))
     xs = [x for x in _rules(body.transpose(Image.Transpose.TRANSPOSE), 0.60) if 0.035 * w < x < 0.97 * w]
-    if not 3 <= len(xs) <= 12 or xs[0] < 0.15 * w:
+    if not 2 <= len(xs) <= 12 or xs[0] < 0.15 * w:
         return
     xs = [0, *xs, w]
     if min(b - a for a, b in zip(xs, xs[1:])) < 18:
@@ -193,9 +193,14 @@ def _titles(frame, top, xs, marks):
     if not titles:
         return []
     breaks = [0]
-    for (prev, _, _), (y, x, s) in zip(titles, titles[1:]):
-        if s.startswith("(") and y - prev >= 8:
-            breaks.append(round((y + prev) / 2))
+    # Different OCR fragments on a tilted line need not be returned from
+    # left to right. Only the leftmost piece can start a new caption.
+    for i, (y, _, _) in enumerate(titles[1:], 1):
+        prev = titles[i - 1][0]
+        if y - prev >= 8:
+            first = min((x, s) for level, x, s in titles[i:] if level - y < 8)
+            if first[1].startswith("("):
+                breaks.append(round((y + prev) / 2))
     breaks.append(top)
     return [
         [frame.box(0, a, frame.width, b)] + [None] * (len(xs) - 2) for a, b in zip(breaks, breaks[1:])
@@ -240,14 +245,25 @@ def _separate(request, frame, top, base, xs):
             return False
         level = frame.y(x, y)
         if level < top:
-            captions.append((level, left, right, lower - upper))
+            captions.append((level, left, right, lower - upper, text))
         if level > base and any(c.isdigit() for c in text):
             padding = 0.35 * (lower - upper)
             if any(frame.x(left, y) + padding < cut < frame.x(right, y) - padding for cut in xs[1:-1]):
                 return False
-    for level, left, right, height in captions:
-        for y, l, r, h in captions:
-            if abs(y - level) < 0.4 * min(h, height) and l - right > max(h, height):
+    # A parenthetical footnote may be split at punctuation. Require one
+    # matched pair around the entire line, never two separate unit labels.
+    for level, left, _, height, _ in captions:
+        peers = sorted((l, r, s) for y, l, r, h, s in captions if abs(y - level) < 0.4 * min(h, height))
+        if peers[0][0] != left:
+            continue
+        gaps = [b[0] - a[1] for a, b in zip(peers, peers[1:])]
+        if gaps and max(gaps) > height:
+            note = " ".join(s for _, _, s in peers)
+            if (
+                max(gaps) > 2 * height
+                or not re.fullmatch(r"\([^()]+\)", note)
+                or not any(c.isalpha() for c in note)
+            ):
                 return False
     return True
 
@@ -278,11 +294,13 @@ def propose(image, request):
     # A single-level native grid often already has the correct dimensions.
     # Require positive evidence for a new layout, not merely a different crop.
     original = tables[0]["cells"]
-    if not titles or not original:
+    if not original:
         return
     first = " ".join(original[0])
-    if not tables[0].get("estimated") and not any(
-        y < top and s.strip() and s not in first for y, x, s in marks
+    if (
+        titles
+        and not tables[0].get("estimated")
+        and not any(y < top and s.strip() and s not in first for y, x, s in marks)
     ):
         return
     header = _header(frame, flat, top, base, xs, marks)
@@ -297,6 +315,27 @@ def propose(image, request):
     cells = _project(lines, bounds, start)
     if not cells or any(not any(row) for row in cells):
         return
+    if len(xs) == 4:
+        # Wrapped prose can outnumber paired rows. Let the date-based
+        # reader handle those layouts or retain the existing draft.
+        if (
+            not request.get("lineRects")
+            or not all(cells[start - 1][1:])
+            or any(not any(row[1:]) and not row[0].endswith(":") for row in cells[start:])
+        ):
+            return
+    if not titles:
+        # Without a caption, require an observed heading in every numeric
+        # column and evidence that the first layout split or merged rows.
+        if (
+            not request.get("lineRects")
+            or not all(cells[start - 1][1:])
+            or len(original[0]) != len(cells[0])
+            or len(original) == len(cells)
+        ):
+            return
+        if any(not any(c.isalpha() or c.isdigit() for c in s) for s in cells[start - 1][1:]):
+            return
     # Count distinct lines of amounts, independent of their values.
     dense = sum(
         sum(any(c.isdigit() for c in value) for value in row[1:]) >= max(2, (len(row) - 1) * 0.6)

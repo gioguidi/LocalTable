@@ -20,6 +20,7 @@ from PIL import Image, ImageOps
 import tesserocr
 import fast_layout
 import amount_rows
+import annual_grid
 import body_grid
 import ink_grid
 import layout_choice
@@ -460,9 +461,9 @@ def _layout(image, request, deadline):
     """Use one supported physical grid or fall back to the existing proposals."""
     if time.monotonic() + 1.4 < deadline:
         try:
-            ruled = body_grid.propose(image, request)
-            if ruled and time.monotonic() + 1 < deadline:
-                return [ruled], None, False
+            physical = annual_grid.propose(image, request) or body_grid.propose(image, request)
+            if physical and time.monotonic() + 1 < deadline:
+                return [physical], None, False
         except (ValueError, TypeError, IndexError, KeyError, ArithmeticError, OSError):
             pass
     # Capture positioned text and spans before any legacy repair can change them.

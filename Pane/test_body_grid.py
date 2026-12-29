@@ -95,12 +95,44 @@ class BodyGridTests(unittest.TestCase):
         data["lineRects"].append([380, 6, 420, 18])
         self.assertIsNone(body_grid.propose(image, data))
 
-    def test_only_ruled_tables_with_a_distinct_title_are_rebuilt(self):
+    def test_without_rectangle_evidence_a_title_is_required(self):
         image, data = sample()
         data["lines"] = data["lines"][2:]
         self.assertIsNone(body_grid.propose(image, data))
         image, data = sample()
         image.paste(255, (378, 64, 383, 246))
+        self.assertIsNone(body_grid.propose(image, data))
+
+    def test_no_title_needs_printed_headings_and_a_row_conflict(self):
+        image, data = sample()
+        data["lines"] = data["lines"][2:]
+        data["lineRects"] = [[x - 12, y - 5, x + 12, y + 5] for _, x, y in data["lines"]]
+        data["tables"][0]["cells"] = [["", "2019", "2020", "2021"]]
+        grid = body_grid.propose(image, data)
+        self.assertEqual(grid["cells"][1], ["", "2019", "2020", "2021"])
+        for key in ("lines", "lineRects"):
+            del data[key][3]
+        self.assertIsNone(body_grid.propose(image, data))
+
+    def test_distinct_unit_labels_stay_separate(self):
+        image, data = sample()
+        data["lines"][1] = ("(in", 130, 31)
+        data["lines"].append(("units)", 170, 29))
+        data["lineRects"] = [[x - 12, y - 5, x + 12, y + 5] for _, x, y in data["lines"]]
+        grid = body_grid.propose(image, data)
+        self.assertEqual(grid["cells"][1][0], "(in units)")
+        data["lines"][1] = ("(USD)", 130, 31)
+        data["lines"][-1] = ("(EUR)", 170, 29)
+        self.assertIsNone(body_grid.propose(image, data))
+
+    def test_two_value_columns_with_visible_rules(self):
+        image, data = sample()
+        image = image.crop((0, 0, 379, 246))
+        data["lines"] = [line for line in data["lines"] if line[1] < image.width]
+        data["lineRects"] = [[x - 12, y - 5, x + 12, y + 5] for _, x, y in data["lines"]]
+        grid = body_grid.propose(image, data)
+        self.assertEqual(grid["cells"][-1], ["Type 3", "123", "124"])
+        data["lines"][7] = ("continued prose", 60, 112)
         self.assertIsNone(body_grid.propose(image, data))
 
     def test_separate_subheadings_for_numbered_columns(self):

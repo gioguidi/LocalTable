@@ -1,0 +1,206 @@
+{
+  "referenceSha256": "2e1a212fb4a7b4d03a510fd9c1fb08ba38dc1633b62f00f001e4d225c7fe5acf",
+  "reports": {
+    "632714": {
+      "index": 0,
+      "url": "https://archive.org/download/McGillLibrary-632714-51521/632714.pdf",
+      "issuer": "Western Canada Lottery Corporation",
+      "archiveCreator": "Western Canada Lottery Foundation",
+      "archiveTitle": "Western Canada Lottery Foundation. Annual Report. 1992-3-31",
+      "archiveYear": 1992,
+      "sha256": "71f15edc9445a5bde6092dbe791fdd489d5fe2384ada4a2dae96d58605ac4ff1"
+    },
+    "638592": {
+      "index": 4,
+      "url": "https://archive.org/download/McGillLibrary-638592-28538/638592.pdf",
+      "issuer": "Bureau of Municipal Research (Toronto, Ont.)",
+      "archiveCreator": "Bureau of Municipal Research (Toronto, Ont.)",
+      "archiveTitle": "Bureau of Municipal Research. Annual Report. 1955-2-28",
+      "archiveYear": 1955,
+      "sha256": "edd27a59041582c1d581f528221881c487c468ad58be1165a882e963e5a96745"
+    },
+    "634607": {
+      "index": 8,
+      "url": "https://archive.org/download/McGillLibrary-634607-49790/634607.pdf",
+      "issuer": "Toronto Stock Exchange",
+      "archiveCreator": "Toronto Stock Exchange",
+      "archiveTitle": "Toronto Stock Exchange. Annual Report. 1981-12-31",
+      "archiveYear": 1981,
+      "sha256": "f52afda141e1c21f4a8add83418fae5530c5f65ce0f9e242279d0493d3030e4c"
+    },
+    "636291": {
+      "index": 9,
+      "url": "https://archive.org/download/McGillLibrary-636291-23959/636291.pdf",
+      "issuer": "Acrofund Ltd.",
+      "archiveCreator": "Acrofund Ltd.",
+      "archiveTitle": "Acrofund Ltd. Annual Report. 1982-12-31",
+      "archiveYear": 1982,
+      "sha256": "2f3c38fe96306bdbed153354615b1115e112fea390edd17443a59c7b138b9b20"
+    }
+  },
+  "tables": {
+    "632714-income": {
+      "page": 16,
+      "dpi": 160,
+      "crop": [173, 98, 996, 633],
+      "headerRows": 5,
+      "cells": [
+        ["STATEMENT 1", "", ""],
+        ["STATEMENT OF REVENUE AND EXPENSE", "", ""],
+        ["YEAR ENDED MARCH 31, 1992", "", ""],
+        ["", "1992", "1991"],
+        ["", "(in thousands of dollars)", ""],
+        ["Lottery sales (note 3)", "$580,533", "$551,991"],
+        ["Direct expenses:", "", ""],
+        ["Prizes", "264,160", "257,518"],
+        ["Retailer commissions", "34,458", "33,035"],
+        ["Ticket printing", "7,654", "8,534"],
+        ["", "306,272", "299,087"],
+        ["Gross income", "274,261", "252,904"]
+      ],
+      "scan": [1682, 2234, 200, 200],
+      "pngSha256": "7194be512f9c9be32c7d9da5508be0c52cc1e9af0c10ebf9c70cc7ebbecc162c"
+    },
+    "632714-assets": {
+      "page": 17,
+      "dpi": 160,
+      "crop": [166, 321, 1008, 508],
+      "headerRows": 2,
+      "cells": [
+        ["", "1992", "1991"],
+        ["", "(in thousands of dollars)", ""],
+        ["ASSETS", "", ""],
+        ["Cash:", "", ""],
+        ["Prize funds", "$12,701", "$26,221"],
+        ["Other", "17,268", "13,183"],
+        ["", "29,969", "39,404"],
+        ["Accounts receivable", "8,466", "6,650"],
+        ["Prepaid expenses", "1,998", "2,252"],
+        ["Fixed assets (note 4)", "10,396", "8,921"],
+        ["", "$50,829", "$57,227"]
+      ],
+      "scan": [1680, 2222, 200, 200],
+      "pngSha256": "94adeb9b2df71cac4c622dc40b7950518b7b384610877bc6720af4d988307785"
+    },
+    "638592-revenue": {
+      "page": 18,
+      "dpi": 160,
+      "crop": [105, 769, 780, 198],
+      "headerRows": 5,
+      "cells": [
+        ["REVENUE AND EXPENDITURES ACCOUNT", "", ""],
+        ["For the Year ended the 28th. February, 1955", "", ""],
+        ["(with 1954 figures for purpose of comparison)", "", ""],
+        ["Revenue", "", ""],
+        ["", "1955", "1954"],
+        ["Subscriptions", "$11,637.00", "$11,517.00"],
+        ["Service Revenue", "350.00", "265.00"],
+        ["Sundry Revenue", "62.65", "111.25"],
+        ["", "$12,049.65", "$11,893.25"]
+      ],
+      "scan": [1222, 1884, 200, 200],
+      "pngSha256": "03c3297c9847f4dec2b18473833ba3d662e98110958d72df6ab80b64f6259824"
+    },
+    "638592-expenditure": {
+      "page": 18,
+      "dpi": 160,
+      "crop": [105, 985, 780, 200],
+      "headerRows": 1,
+      "cells": [
+        ["", "1955", "1954"],
+        ["Personal Services", "$8,799.32", "$8,820.36"],
+        ["Printing and Mailing Expense", "1,007.56", "1,046.32"],
+        ["General and Office Expense", "1,853.14", "1,654.30"],
+        ["Provision for Depreciation", "53.68", "43.50"],
+        ["Unemployment Insurance", "50.75", "47.12"],
+        ["Bank Charges", "143.15", "105.43"],
+        ["Balance, being excess of Revenue over Expenditure for the year", "142.05", "176.22"],
+        ["", "$12,049.65", "$11,893.25"]
+      ],
+      "scan": [1222, 1884, 200, 200],
+      "pngSha256": "51cc0fa4701cb1f6d4c450105ad2c73b6a67e883f2119baf628a8cb172ef96bc"
+    },
+    "634607-income": {
+      "page": 42,
+      "dpi": 160,
+      "crop": [57, 70, 1190, 528],
+      "headerRows": 4,
+      "cells": [
+        ["STATEMENT OF REVENUE AND EXPENSES", "", ""],
+        ["", "YEAR ENDED DECEMBER 31", ""],
+        ["", "1981", "1980"],
+        ["REVENUE", "(Thousands of dollars)", ""],
+        ["Member fees", "", ""],
+        ["Transaction and service revenues", "$8,078", "$9,384"],
+        ["Options and futures transactions", "1,294", "1,250"],
+        ["Fees from listed companies", "6,281", "5,109"],
+        ["Income from investments", "3,008", "1,618"],
+        ["Computer services", "908", "569"],
+        ["Other", "119", "78"],
+        ["", "19,688", "18,008"]
+      ],
+      "scan": [1694, 2235, 200, 200],
+      "pngSha256": "11b32d7ccf047095e053f4e71e62f314a97b3a68a8ebfd4bf5ef6489da15b738"
+    },
+    "634607-assets": {
+      "page": 43,
+      "dpi": 160,
+      "crop": [118, 210, 1065, 267],
+      "headerRows": 2,
+      "cells": [
+        ["ASSETS", "1981", "1980"],
+        ["", "(Thousands of dollars)", ""],
+        ["CURRENT ASSETS", "", ""],
+        ["Cash", "$65", "$91"],
+        ["Marketable securities, at cost which approximates market value (note 2)", "20,247", "13,472"],
+        ["Accounts and accrued interest receivable", "1,952", "2,552"],
+        ["Prepaid expenses", "162", "160"],
+        ["", "22,426", "16,275"]
+      ],
+      "scan": [1648, 2227, 200, 200],
+      "pngSha256": "113ec962b9fc46ba8968875b8b5af67623327559a5ce59a14142d98081f331f5"
+    },
+    "636291-assets": {
+      "page": 4,
+      "dpi": 160,
+      "crop": [35, 40, 1113, 370],
+      "headerRows": 6,
+      "cells": [
+        ["ACROFUND LTD.", "", ""],
+        ["(Incorporated under Canada Business Corporation Act)", "", ""],
+        ["STATEMENT OF NET ASSETS", "", ""],
+        ["", "December 31", ""],
+        ["", "1982", "1981"],
+        ["", "$", "$"],
+        ["ASSETS", "", ""],
+        ["Investments at market value (average cost 1982 — $9,047,902, 1981 — $10,035,188)", "9,720,088", "10,345,989"],
+        ["Cash on deposit, demand", "2,119,306", "1,698,975"],
+        ["Interest accrued and dividends receivable", "45,318", "48,681"],
+        ["Due by subscriber to share capital", "3,012", "32,358"],
+        ["Receivable in respect of securities sold", "307,251", "33,971"],
+        ["Income taxes recoverable", "26,901", "—"],
+        ["Total assets", "12,221,876", "12,159,974"]
+      ],
+      "scan": [1516, 1822, 200, 200],
+      "pngSha256": "f7a56f196eda5b071f212ec3e44cb78d27738c9130c2589e4ef87c5d4f60881c"
+    },
+    "636291-income": {
+      "page": 5,
+      "dpi": 160,
+      "crop": [35, 151, 1082, 158],
+      "headerRows": 2,
+      "cells": [
+        ["", "1982", "1981"],
+        ["", "$", "$"],
+        ["Income", "", ""],
+        ["Interest on cash deposits", "204,553", "175,865"],
+        ["Bond interest", "26,915", "36,515"],
+        ["Dividends", "96,090", "152,789"],
+        ["", "327,558", "365,169"]
+      ],
+      "scan": [1510, 1815, 200, 200],
+      "pngSha256": "6cece81ed142c27f753cb24dedac3b154017b6f2a1390510c88f20e1468d9f19"
+    }
+  },
+  "lockSha256": "3883ac1352bc19b07c9383f357da3c60a322000f733ad5c685c949b0515227c1"
+}

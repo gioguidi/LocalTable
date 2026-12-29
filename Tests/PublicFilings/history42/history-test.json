@@ -1,0 +1,965 @@
+{
+  "referenceSha256": "d81d26668fde92fa9a2e988a6c30ece8f60968cbed07ef6e892f67fc30b8dcf9",
+  "reports": {
+    "wsp0170": {
+      "url": "https://pubs.usgs.gov/wsp/0170/report.pdf",
+      "issuer": "U.S. Geological Survey",
+      "archiveTitle": "Report of Progress of Stream Measurements for the Calendar Year 1905, Part VI. Great Lakes and St. Lawrence River Drainages",
+      "archiveYear": 1906,
+      "sha256": "3f1f2300327074c92084142c53b546fe537a4fe17f893af221bb902653526866"
+    },
+    "wsp0609": {
+      "url": "https://pubs.usgs.gov/wsp/0609/report.pdf",
+      "issuer": "U.S. Geological Survey",
+      "archiveTitle": "Surface Water Supply of the United States, 1925. Part IX. Colorado River Basin",
+      "archiveYear": 1929,
+      "sha256": "242a12dd1ec0313e2e1ec2e1bbf05c64182dd74b369d7f6269792afbeefc95bd"
+    },
+    "wsp0334": {
+      "url": "https://pubs.usgs.gov/wsp/0334/report.pdf",
+      "issuer": "U.S. Geological Survey",
+      "archiveTitle": "The Ohio Valley Flood of March-April, 1913 (Including Comparisons with Some Earlier Floods)",
+      "archiveYear": 1913,
+      "sha256": "6fedbaa664f11d3918f3728cefda3827ea804743ef7869192c0ffc758c06dd43"
+    },
+    "wsp0085": {
+      "url": "https://pubs.usgs.gov/wsp/0085/report.pdf",
+      "issuer": "U.S. Geological Survey",
+      "archiveTitle": "Report of Progress of Stream Measurements for the Calendar Year 1902, Part IV. Interior Basin, Pacific Coast, and Hudson Bay Drainage",
+      "archiveYear": 1903,
+      "sha256": "a80b6e2b88127824e6d0197e545f35520b959442fbfebafb2d0468f944dfb916"
+    },
+    "bls0565_1932": {
+      "url": "https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0565_1932.pdf",
+      "issuer": "U.S. Bureau of Labor Statistics",
+      "archiveTitle": "Park Recreation Areas in the United States, 1930",
+      "archiveYear": 1932,
+      "sha256": "18bcc34d5113d8ce374799f2f425163988320c3c4d3f5b7b2561ae9bb0e4d565"
+    },
+    "bls0560_1932": {
+      "url": "https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0560_1932.pdf",
+      "issuer": "U.S. Bureau of Labor Statistics",
+      "archiveTitle": "Wages and Hours of Labor in the Lumber Industry in the United States, 1930",
+      "archiveYear": 1932,
+      "sha256": "d14d9f0dd1d88d325f39bab886cb680938bac154487f2622988e328d16771a80"
+    },
+    "bls0567_1932": {
+      "url": "https://fraser.stlouisfed.org/files/docs/publications/bls/bls_0567_1932.pdf",
+      "issuer": "U.S. Bureau of Labor Statistics",
+      "archiveTitle": "Wages and Hours of Labor in the Iron and Steel Industry, 1931",
+      "archiveYear": 1932,
+      "sha256": "4e6f01635df41a31ad599a8848cf2d57169a674e6fbcb08562a2c49262ba3d55"
+    }
+  },
+  "tables": {
+    "wsp0170-escanaba": {
+      "page": 20,
+      "dpi": 192,
+      "scan": [
+        2080,
+        3550,
+        400,
+        400
+      ],
+      "crop": [
+        120,
+        579,
+        867,
+        447
+      ],
+      "pngSha256": "4a547e3c67d28f7c8dbfd00d03447b45d6d9e473741bf1e71e209c1d13688ff9",
+      "headerRows": 4,
+      "labelColumns": 1,
+      "headerSpans": [
+        "A1:F1",
+        "A2:F2",
+        "A3:A4",
+        "B3:D3",
+        "E3:F3"
+      ],
+      "cells": [
+        [
+          "Estimated monthly discharge of Escanaba River near Escanaba, Mich., for 1905.",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "[Drainage area, 800 square miles.]",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Month.",
+          "Discharge in second-feet.",
+          "",
+          "",
+          "Run-off.",
+          ""
+        ],
+        [
+          "",
+          "Maximum.",
+          "Minimum.",
+          "Mean.",
+          "Second-feet per square mile.",
+          "Depth in inches."
+        ],
+        [
+          "April",
+          "3,390",
+          "1,330",
+          "2,468",
+          "3.08",
+          "3.44"
+        ],
+        [
+          "May",
+          "3,390",
+          "960",
+          "2,322",
+          "2.90",
+          "3.34"
+        ],
+        [
+          "June",
+          "2,590",
+          "450",
+          "1,512",
+          "1.89",
+          "2.11"
+        ],
+        [
+          "July",
+          "1,205",
+          "320",
+          "669",
+          "0.836",
+          "0.964"
+        ],
+        [
+          "August",
+          "960",
+          "200",
+          "565",
+          "0.706",
+          "0.814"
+        ],
+        [
+          "September",
+          "1,985",
+          "385",
+          "708",
+          "0.885",
+          "0.987"
+        ],
+        [
+          "October",
+          "1,080",
+          "320",
+          "623",
+          "0.779",
+          "0.898"
+        ],
+        [
+          "November",
+          "860",
+          "520",
+          "699",
+          "0.874",
+          "0.975"
+        ],
+        [
+          "December",
+          "1,205",
+          "680",
+          "891",
+          "1.11",
+          "1.28"
+        ]
+      ]
+    },
+    "wsp0609-glenwood": {
+      "page": 17,
+      "dpi": 192,
+      "scan": [
+        2112,
+        3550,
+        400,
+        400
+      ],
+      "crop": [
+        39,
+        921,
+        882,
+        459
+      ],
+      "pngSha256": "5ac7ebb6139f16a6fb591d266352c450983e29924ed36cf456ad4306b8a28f2f",
+      "headerRows": 3,
+      "labelColumns": 1,
+      "headerSpans": [
+        "A1:E1",
+        "A2:A3",
+        "B2:D2",
+        "E2:E3"
+      ],
+      "cells": [
+        [
+          "Monthly discharge of Colorado River at Glenwood Springs, Colo., for the year ending September 30, 1925",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Month",
+          "Discharge in second-feet",
+          "",
+          "",
+          "Run-off in acre-feet"
+        ],
+        [
+          "",
+          "Maximum",
+          "Minimum",
+          "Mean",
+          ""
+        ],
+        [
+          "October",
+          "1,700",
+          "958",
+          "1,370",
+          "84,200"
+        ],
+        [
+          "November",
+          "1,300",
+          "831",
+          "1,140",
+          "67,800"
+        ],
+        [
+          "December",
+          "995",
+          "433",
+          "734",
+          "45,100"
+        ],
+        [
+          "January",
+          "964",
+          "564",
+          "735",
+          "45,200"
+        ],
+        [
+          "February",
+          "848",
+          "690",
+          "735",
+          "40,800"
+        ],
+        [
+          "March",
+          "2,340",
+          "763",
+          "1,270",
+          "78,100"
+        ],
+        [
+          "April",
+          "3,840",
+          "1,720",
+          "2,760",
+          "164,000"
+        ],
+        [
+          "May",
+          "11,000",
+          "3,080",
+          "6,450",
+          "397,000"
+        ],
+        [
+          "June",
+          "10,200",
+          "5,250",
+          "7,390",
+          "440,000"
+        ],
+        [
+          "July",
+          "5,530",
+          "1,720",
+          "3,330",
+          "205,000"
+        ],
+        [
+          "August",
+          "2,270",
+          "1,360",
+          "1,700",
+          "105,000"
+        ],
+        [
+          "September",
+          "2,340",
+          "1,320",
+          "1,700",
+          "101,000"
+        ],
+        [
+          "The year",
+          "11,000",
+          "433",
+          "2,450",
+          "1,770,000"
+        ]
+      ]
+    },
+    "wsp0334-rain": {
+      "page": 20,
+      "dpi": 192,
+      "scan": [
+        2128,
+        3475,
+        400,
+        400
+      ],
+      "crop": [
+        114,
+        906,
+        873,
+        336
+      ],
+      "pngSha256": "eaadf21aff2440e2395aada17e04a464cfcd0e87431cceeb74545f480c39593d",
+      "headerRows": 2,
+      "labelColumns": 2,
+      "headerSpans": [
+        "A1:H1"
+      ],
+      "cells": [
+        [
+          "Table 3. Precipitation, in inches, at selected stations in or near Ohio River basin for Mar. 23–27, 1913.",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "No.",
+          "Station.",
+          "Mar. 23.",
+          "Mar. 24.",
+          "Mar. 25.",
+          "Mar. 26.",
+          "Mar. 27.",
+          "Total."
+        ],
+        [
+          "",
+          "Ohio.",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "1",
+          "Toledo",
+          "0.00",
+          "2.44",
+          "2.68",
+          "0.34",
+          "0.68",
+          "6.14"
+        ],
+        [
+          "2",
+          "Circleville",
+          "0.20",
+          "1.50",
+          "2.00",
+          "2.30",
+          "0.40",
+          "6.40"
+        ],
+        [
+          "3",
+          "Columbus",
+          "0.00",
+          "0.60",
+          "2.62",
+          "2.72",
+          "1.00",
+          "6.94"
+        ],
+        [
+          "4",
+          "Cleveland",
+          "0.00",
+          "1.96",
+          "2.88",
+          "1.26",
+          "0.98",
+          "7.08"
+        ],
+        [
+          "5",
+          "Sandusky",
+          "2.20",
+          "1.58",
+          "2.05",
+          "0.95",
+          "0.40",
+          "7.18"
+        ],
+        [
+          "6",
+          "Cincinnati",
+          "0.00",
+          "2.21",
+          "4.15",
+          "1.11",
+          "0.00",
+          "7.47"
+        ],
+        [
+          "7",
+          "Dayton",
+          "0.50",
+          "2.90",
+          "3.30",
+          "1.50",
+          "0.80",
+          "9.00"
+        ],
+        [
+          "8",
+          "Bangorville",
+          "0.90",
+          "2.00",
+          "5.20",
+          "1.60",
+          "0.90",
+          "10.60"
+        ],
+        [
+          "9",
+          "Marion",
+          "1.40",
+          "2.00",
+          "4.40",
+          "1.90",
+          "1.00",
+          "10.70"
+        ],
+        [
+          "10",
+          "Bellefontaine",
+          "1.40",
+          "1.50",
+          "5.60",
+          "2.10",
+          "0.50",
+          "11.10"
+        ]
+      ]
+    },
+    "wsp0085-spokane": {
+      "page": 200,
+      "dpi": 192,
+      "scan": [
+        2086,
+        3554,
+        400,
+        400
+      ],
+      "crop": [
+        123,
+        777,
+        873,
+        465
+      ],
+      "pngSha256": "3f4971f87fc39c61ac864d509d861c0e5adde3f46123c1fb83bd9d7c20fdb0e5",
+      "headerRows": 4,
+      "labelColumns": 1,
+      "headerSpans": [
+        "A1:G1",
+        "A2:G2",
+        "A3:A4",
+        "B3:D3",
+        "E3:E4",
+        "F3:G3"
+      ],
+      "cells": [
+        [
+          "Estimated monthly discharge of Spokane River at Spokane, Wash.",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "[Drainage area, 4,005 square miles.]",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Month.",
+          "Discharge in second-feet.",
+          "",
+          "",
+          "Total in acre-feet.",
+          "Run-off.",
+          ""
+        ],
+        [
+          "",
+          "Maximum.",
+          "Minimum.",
+          "Mean.",
+          "",
+          "Second-feet per square mile.",
+          "Depth in inches."
+        ],
+        [
+          "1902.",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "January",
+          "8,764",
+          "5,172",
+          "6,759",
+          "415,595",
+          "1.69",
+          "1.95"
+        ],
+        [
+          "February",
+          "8,503",
+          "4,241",
+          "5,453",
+          "302,844",
+          "1.36",
+          "1.42"
+        ],
+        [
+          "March",
+          "9,028",
+          "6,523",
+          "8,215",
+          "505,121",
+          "2.05",
+          "2.36"
+        ],
+        [
+          "April",
+          "12,716",
+          "6,289",
+          "9,618",
+          "572,311",
+          "2.40",
+          "2.68"
+        ],
+        [
+          "May",
+          "25,269",
+          "12,416",
+          "18,558",
+          "1,141,087",
+          "4.63",
+          "5.34"
+        ],
+        [
+          "June",
+          "24,531",
+          "8,634",
+          "15,110",
+          "899,107",
+          "3.77",
+          "4.21"
+        ]
+      ]
+    },
+    "bls0565_1932-parks": {
+      "page": 14,
+      "dpi": 192,
+      "scan": [
+        1808,
+        2670,
+        300,
+        300
+      ],
+      "crop": [
+        168,
+        1053,
+        867,
+        405
+      ],
+      "pngSha256": "0e55023046fbc165247c41fa201598699e843eb19c5255d058582f664e6255cc",
+      "headerRows": 3,
+      "labelColumns": 1,
+      "headerSpans": [
+        "A1:E1",
+        "A2:A3",
+        "B2:B3",
+        "C2:D2",
+        "E2:E3"
+      ],
+      "cells": [
+        [
+          "Table 3. Growth in park acreage in 534 cities, 1925–26 to 1930, by population groups",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Population group",
+          "Number of cities reporting",
+          "Total park acreage",
+          "",
+          "Per cent of increase"
+        ],
+        [
+          "",
+          "",
+          "1925–26",
+          "1930",
+          ""
+        ],
+        [
+          "1,000,000 and over",
+          "5",
+          "31,089.7",
+          "37,684.91",
+          "21"
+        ],
+        [
+          "500,000 to 1,000,000",
+          "8",
+          "17,299.7",
+          "20,010.60",
+          "15"
+        ],
+        [
+          "250,000 to 500,000",
+          "21",
+          "47,932.1",
+          "56,550.18",
+          "18"
+        ],
+        [
+          "100,000 to 250,000",
+          "54",
+          "43,805.6",
+          "66,633.60",
+          "52"
+        ],
+        [
+          "50,000 to 100,000",
+          "85",
+          "25,305.3",
+          "33,622.65",
+          "32"
+        ],
+        [
+          "25,000 to 50,000",
+          "103",
+          "17,993.9",
+          "37,775.43",
+          "109"
+        ],
+        [
+          "10,000 to 25,000",
+          "174",
+          "12,701.6",
+          "20,815.52",
+          "63"
+        ],
+        [
+          "5,000 to 10,000",
+          "84",
+          "5,317.8",
+          "6,159.57",
+          "15"
+        ],
+        [
+          "Total",
+          "534",
+          "201,445.7",
+          "279,257.79",
+          "38"
+        ]
+      ]
+    },
+    "bls0560_1932-lumber": {
+      "page": 10,
+      "dpi": 192,
+      "scan": [
+        1808,
+        2670,
+        300,
+        300
+      ],
+      "crop": [
+        174,
+        237,
+        867,
+        303
+      ],
+      "pngSha256": "2963d7d02e607b3f6f6f33d60789f3e3dcfe5a970a5c4a6a2959acad8e7ff26f",
+      "headerRows": 3,
+      "labelColumns": 1,
+      "headerSpans": [
+        "A1:K1",
+        "A2:A3",
+        "B2:C2",
+        "D2:E2",
+        "F2:G2",
+        "H2:I2",
+        "J2:K2"
+      ],
+      "cells": [
+        [
+          "Table 2. Average hours and earnings, 1928 and 1930, by States",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "State",
+          "Number of establishments",
+          "",
+          "Number of employees",
+          "",
+          "Average full-time hours per week",
+          "",
+          "Average earnings per hour",
+          "",
+          "Average full-time earnings per week",
+          ""
+        ],
+        [
+          "",
+          "1928",
+          "1930",
+          "1928",
+          "1930",
+          "1928",
+          "1930",
+          "1928",
+          "1930",
+          "1928",
+          "1930"
+        ],
+        [
+          "Alabama",
+          "21",
+          "28",
+          "3,747",
+          "3,760",
+          "60.5",
+          "60.8",
+          "$0.243",
+          "$0.218",
+          "$14.70",
+          "$13.25"
+        ],
+        [
+          "Arkansas",
+          "15",
+          "15",
+          "4,250",
+          "3,569",
+          "59.2",
+          "58.5",
+          "0.303",
+          "0.301",
+          "17.94",
+          "17.61"
+        ],
+        [
+          "California",
+          "14",
+          "14",
+          "3,496",
+          "2,650",
+          "56.1",
+          "53.7",
+          "0.510",
+          "0.542",
+          "28.61",
+          "29.11"
+        ],
+        [
+          "Florida",
+          "12",
+          "12",
+          "2,321",
+          "2,191",
+          "61.3",
+          "61.3",
+          "0.261",
+          "0.236",
+          "16.00",
+          "14.47"
+        ],
+        [
+          "Georgia",
+          "19",
+          "29",
+          "1,813",
+          "2,107",
+          "59.3",
+          "58.0",
+          "0.244",
+          "0.218",
+          "14.47",
+          "12.64"
+        ],
+        [
+          "Idaho",
+          "5",
+          "5",
+          "1,769",
+          "1,205",
+          "48.0",
+          "48.1",
+          "0.547",
+          "0.575",
+          "26.26",
+          "27.66"
+        ]
+      ]
+    },
+    "bls0567_1932-iron": {
+      "page": 3,
+      "dpi": 192,
+      "scan": [
+        1808,
+        2660,
+        300,
+        300
+      ],
+      "crop": [
+        249,
+        822,
+        744,
+        390
+      ],
+      "pngSha256": "1cbb3f836fa38efea90a811330bebbeccbbf5290a18ea4c729f0312fde878237",
+      "headerRows": 3,
+      "labelColumns": 1,
+      "headerSpans": [
+        "A1:C1",
+        "A2:A3",
+        "B2:C2"
+      ],
+      "cells": [
+        [
+          "Table 1. Number of plants and of wage earners, 1931, by department",
+          "",
+          ""
+        ],
+        [
+          "Department",
+          "Number of—",
+          ""
+        ],
+        [
+          "",
+          "Plants",
+          "Wage earners"
+        ],
+        [
+          "Blast furnaces",
+          "34",
+          "9,825"
+        ],
+        [
+          "Bessemer converters",
+          "11",
+          "1,990"
+        ],
+        [
+          "Open-hearth furnaces",
+          "35",
+          "12,795"
+        ],
+        [
+          "Puddling mills",
+          "8",
+          "980"
+        ],
+        [
+          "Blooming mills",
+          "33",
+          "5,285"
+        ],
+        [
+          "Plate mills",
+          "17",
+          "4,090"
+        ],
+        [
+          "Standard rail mills",
+          "8",
+          "2,897"
+        ],
+        [
+          "Bar mills",
+          "43",
+          "7,104"
+        ],
+        [
+          "Sheet mills",
+          "15",
+          "11,816"
+        ],
+        [
+          "Tin-plate mills",
+          "9",
+          "10,083"
+        ],
+        [
+          "Total",
+          "213",
+          "66,865"
+        ]
+      ]
+    }
+  },
+  "lockSha256": "691621e3268dfa2e33932ea11c3763aae0d19e11321cf3aac9f504255a94e517"
+}

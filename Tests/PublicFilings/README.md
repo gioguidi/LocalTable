@@ -13,6 +13,19 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Collection 42
+
+The [two-period statement experiment](../../docs/PLAN-ROW-LAYOUT.md) uses 39 public images from 31 new documents. The 23 paper scans include 16 financial statements and seven ruled statistical tables. These are targeted examples, with few negative numbers. Two Canadian schedules share one page. Treat a document as one unit when resampling.
+
+| Group | Tables | Sources | Numbers | Inputs and selection |
+| --- | ---: | ---: | ---: | --- |
+| `financial-test` | 8 | 8 | 89 | [Digital annual reports](filings42/README.md) |
+| `scans-test` | 8 | 4 | 95 | [Canadian paper reports](scans42/README.md) |
+| `banks-test` | 8 | 4 | 114 | [Reserve Bank scans](banks42/README.md) |
+| `history-test` | 7 | 7 | 311 | [USGS and Bureau of Labor Statistics scans](history42/README.md) |
+| `textbook-test` | 8 | 8 | 171 | [Classroom tables](textbooks42/README.md) |
+| Total | 39 | 31 | 780 | [Reproduce the comparison](../Architecture/README.md) |
+
 ## Collection 41
 
 The [independent grid experiment](../../docs/ACCURACY-BODY-GRID.md) covers **740 numeric targets** in 39 tables from 30 new public documents. The 23 paper scans contribute 481 targets. These are new documents drawn from familiar sources. They measure performance on the sampled layouts. Keep all tables from one report together when resampling.
