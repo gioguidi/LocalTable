@@ -20,7 +20,7 @@ from PIL import Image, ImageOps
 import tesserocr
 import fast_layout
 import ink_grid
-import amount_rows
+import layout_choice
 import statement_grid
 import table_structure
 import row_alignment
@@ -503,22 +503,27 @@ def check(request):
                 continue
             if adjusted:
                 recovered = [adjusted]
-        if time.monotonic() + 1.4 < deadline:
-            try:
-                end = time.monotonic() + .35
-                adjusted = (row_alignment.reflow_heading(image, request, recovered or tables, end)
-                            or amount_rows.propose(image, request, recovered or tables, end))
-                if adjusted:
-                    recovered = [adjusted]
-            except (ValueError, TypeError, IndexError, KeyError, ArithmeticError, RuntimeError):
-                pass  # A failed optional crop check leaves the existing draft intact.
     tables = recovered or request["tables"]
+    original_pixels = len(tables) == 1 and "_image" not in tables[0]
     budget = [2_000_000, 5_000_000, 12, .35]
     retry_budget = [verify.SEPARATOR_LIMIT, verify.SEPARATOR_SECONDS]
     verification = [verify.VERIFY_CELLS,verify.VERIFY_SECONDS]
     results = [scan_one(table.pop("_image",image), table, deadline, budget, mask_image=image,
                         retry_budget=retry_budget,verification=verification) if time.monotonic()<deadline else None
                for table in tables]
+    if deadline-time.monotonic() >= .25:
+        verify.corroborate(tables,results,deadline)
+        verify.review_grid_amounts(tables, results, deadline, verification)
+    if original_pixels and time.monotonic() + .65 < deadline:
+        try:
+            revision = layout_choice.choose(image, request, tables, results[0], time.monotonic()+.35)
+            if revision:
+                table, checked = revision
+                if table is not tables[0]:
+                    recovered = tables = [table]
+                results = [checked]
+        except (ValueError, TypeError, IndexError, KeyError, ArithmeticError, RuntimeError, OSError):
+            pass  # Keep the already checked table intact on any optional failure.
     for table,result in zip(tables,results):
         if result and time.monotonic()<deadline:
             if table.get("recovered") or table.get("layoutWarning"):
@@ -530,9 +535,6 @@ def check(request):
                 result["styles"] = visual_style.detect(color,table)
             except (ArithmeticError, ValueError, TypeError, IndexError):
                 pass  # Incomplete geometry cannot invalidate the transcription.
-    if deadline-time.monotonic() >= .25:
-        verify.corroborate(tables,results,deadline)
-        verify.review_grid_amounts(tables, results, deadline, verification)
     if recovered:
         return {"grids":[{"cells":table["cells"], "fallback":bool(table.get("fallback")),
                          "layoutWarning":bool(table.get("layoutWarning"))} for table in tables],

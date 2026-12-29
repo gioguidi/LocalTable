@@ -1,5 +1,5 @@
 import {selectedPages, readPages} from "/document.js";
-import {assessment as scanAssessment, sourceName, Corrections, decorate, joinedAmounts, material, needsReview, requiresLayoutReview, resolveReadings, warningCells} from "/policy.js";
+import {alternateTitle, assessment as scanAssessment, sourceName, Corrections, decorate, joinedAmounts, material, needsReview, requiresLayoutReview, resolveReadings, warningCells} from "/policy.js";
 import {applyReports, validationWarning, warningKey} from "/validation.js";
 
 function assessment(t,beforeConversion=false) {
@@ -17,7 +17,7 @@ const $ = id => document.getElementById(id);
 const token = location.pathname.split("/")[1];
 let excel, address = "", pending = null, tables = [], selected = 0, writing = false;
 let isExcel = null, selectionRevision = 0;
-let confirmation = null, pdf = null;
+let confirmation = null, pdf = null, otherTitle = null;
 // Auto-insert is opt-in for this open pane. No restored state can trigger a write.
 $("autoInsert").checked = false;
 $("stack").checked = false;
@@ -133,7 +133,8 @@ function addHeading(row, label) {
 }
 // Disagreements are optional to inspect. A decision can only select a value
 // that was actually read. Retain both originals even after choosing a winner.
-function prepareReview(table) {
+function prepareReview(table,manualTitleRows=0) {
+  table.manualTitleRows=manualTitleRows;
   table.flags = [];
   table.filter = "All";
   table.edited = new Set();
@@ -420,6 +421,10 @@ function stackStatus(table, level) {
 }
 function showSummary(table) {
   showTotals(table);
+  if (otherTitle && (table.edited.size || table.flags.length!==table.readings.size)) {
+    otherTitle=null;
+    showTitle();
+  }
   for (const {field,pair,values} of rowPanels) {
     if (pair.hidden) continue;
     const r=table[field];
@@ -446,7 +451,8 @@ function showSummary(table) {
   $("pageWarnings").textContent=pageNotes.join(" ");
   $("pageWarnings").hidden=!pageNotes.length;
   const count = table.flags.length;
-  const total = table.cells.length * table.cells[0].length;
+  // User-arranged titles have no OCR boxes. Count only the original cells.
+  const total = (table.cells.length-table.manualTitleRows) * table.cells[0].length;
   const unchecked = table.source && table.source!=="pdf-ocr" ? 0 : total - table.checked - table.masks.size;
   const warnings = [];
   if (table.thirdReaderWarning) warnings.push(table.thirdReaderWarning);
@@ -635,6 +641,35 @@ $("keepRemaining").onclick = () => {
   showDifference(false);
   refresh();
 };
+// Switching drafts is reversible until the first edit or accepted OCR choice.
+function showTitle() {
+  $("titleCheck").hidden=!otherTitle;
+  $("titleLines").replaceChildren();
+  if (!otherTitle) return;
+  const table=tables[0], count=table.titleOption.count;
+  $("oneTitle").setAttribute("aria-pressed",count===1);
+  $("twoTitles").setAttribute("aria-pressed",count===2);
+  table.cells.slice(0,count).forEach(([line],r)=>{
+    const cell=$("titleLines").appendChild(document.createElement("strong"));
+    cell.textContent="Row "+(r+1);
+    $("titleLines").appendChild(document.createElement("span")).textContent=line;
+  });
+}
+function chooseTitle(count) {
+  const table=tables[0];
+  if (!otherTitle || otherTitle.titleOption.count!==count || writing || pending || pdf ||
+      table.edited.size || table.flags.length!==table.readings.size) return;
+  cancelPreview();
+  confirmation=null;
+  notice();
+  tables[0]=otherTitle;
+  otherTitle=table;
+  renderTable();
+  scheduleChecks(0);
+}
+$("oneTitle").onclick=()=>chooseTitle(1);
+$("twoTitles").onclick=()=>chooseTitle(2);
+
 // One layout check per table. Jumping to a row never accepts a reading.
 const rowPanels=[
   {field:"reviewRow",pair:$("rowPair"),image:$("rowCrop"),jump:$("goToRow"),values:$("rowValues")},
@@ -670,6 +705,7 @@ function showReviewRows(table) {
 function renderTable() {
   const table = tables[selected];
   closeFormats();
+  showTitle();
   showReviewRows(table);
   showOriginal(table);
   const issues = new Map(table.flags.map(item => [item.key, item]));
@@ -718,7 +754,7 @@ function renderTable() {
       } else if (table.unverified.has(key)) {
         input.parentElement.classList.add("flag");
         input.title = "Only one reading available. Check against the picture.";
-      } else if (table.checked && typeof table.checks?.[r]?.[c] !== "string") {
+      } else if (table.checked && r>=table.manualTitleRows && typeof table.checks?.[r]?.[c] !== "string") {
         input.parentElement.classList.add("unchecked");
         input.title = "Only one reading available.";
       }
@@ -983,18 +1019,22 @@ async function read(source) {
       t.cells.some(row => !Array.isArray(row) || row.length !== t.cells[0].length ||
         row.some(cell => typeof cell !== "string")))) throw new Error("No readable table found.");
     if (incoming.some(t => t.cells.length * t.cells[0].length > 30000)) throw new Error("Try cropping to fewer than 30,000 cells.");
-    tables = incoming.map(prepareReview);
-    pdf=null;
-    selected = 0;
-    for (const t of tables) {
+    for (const t of incoming) {
       if (t.rowsByPage?.length>1) t.previews=result.pagePreviews;
       if (result.skippedPages?.length) t.skippedPages=result.skippedPages;
       if ((!t.source || t.source==="pdf-ocr") && typeof result.thirdReaderWarning === "string")
         t.thirdReaderWarning = result.thirdReaderWarning;
       const pageImage = result.pagePreviews?.[t.page] ??
-        (t.page === tables[0].page ? result.preview : undefined);
+        (t.page === incoming[0].page ? result.preview : undefined);
       t.preview = typeof pageImage==="string" && pageImage.startsWith("data:image/png;base64,") ? pageImage : null;
     }
+    const alternative=incoming.length===1 && alternateTitle(incoming[0]);
+    const prepared=incoming.map(t=>prepareReview(t));
+    const option=alternative && prepareReview(alternative,alternative.titleOption.count);
+    otherTitle=prepared[0].reused?.size || option?.reused?.size ? null : option;
+    tables=prepared;
+    pdf=null;
+    selected=0;
     $("tablePicker").replaceChildren(...tables.map((t,i) => new Option("Table " + (i+1) + " of " + tables.length,i)));
     $("tablePicker").hidden = tables.length === 1;
     $("reviewTitle").hidden = tables.length > 1;
@@ -1023,6 +1063,8 @@ async function read(source) {
 }
 function clear() {
   cancelPreview();
+  otherTitle=null;
+  showTitle();
   showReviewRows(null);
   confirmation = null;
   displayedInputs.clear();

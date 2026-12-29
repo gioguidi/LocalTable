@@ -196,7 +196,13 @@ td.flag.critical.current input {box-shadow:inset 0 0 0 2px var(--urgent);backgro
 #acceptChoice {width:100%;background:var(--faint);color:var(--accent);border-color:var(--accent);
   font-size:12px;margin-top:7px;padding:6px;overflow-wrap:anywhere;max-height:72px;overflow:auto}
 
-#rowCheck,#formatExamples {margin-top:7px;padding:6px 9px;border-radius:6px;background:var(--light);font-size:12px}
+#titleCheck,#rowCheck,#formatExamples {margin-top:7px;padding:6px 9px;border-radius:6px;background:var(--light);font-size:12px}
+#titleCheck .heading {flex-wrap:wrap}
+#titleCheck button {font-size:12px;padding:5px 8px;border-color:var(--line)}
+#titleCheck button[aria-pressed=true] {background:var(--brand);color:#fff;border-color:var(--brand)}
+#titleLines {display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;margin:6px 0;overflow-wrap:anywhere}
+#titleLines strong {color:var(--accent);white-space:nowrap}
+#titleCheck p {font-size:12px}
 #rowCheckTitle,#grid th.checkRow {background:var(--warnbg);color:var(--warn)}
 #rowCheckTitle {display:block;margin:-6px -9px 5px;padding:5px 9px;border-radius:6px 6px 0 0}
 #grid th.checkRow {box-shadow:inset 3px 0 var(--warn)}

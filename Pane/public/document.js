@@ -23,7 +23,7 @@ export function selectedPages(text, count) {
 // continuations just because they have the same width or first data row.
 function header(table) {
   if (table.cells.length < 2 || table.cells[0].length < 2 ||
-      table.layoutWarning || table.reviewRow != null || table.reviewLastRow != null || table.fallback ||
+      table.layoutWarning || table.titleOption != null || table.reviewRow != null || table.reviewLastRow != null || table.fallback ||
       table.arithmetic?.caution?.some(([r])=>r===0) ||
       table.redacted?.some(k=>k.startsWith("0:")) ||
       Object.keys(table.decisions || {}).some(k=>k.startsWith("0:"))) return null;

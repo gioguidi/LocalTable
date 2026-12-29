@@ -37,7 +37,7 @@ MANIFESTS["banks35-test"] = HERE.parent / "banks35" / "banks-test.json"
 MANIFESTS["history34-test"] = HERE.parent / "history34" / "history-test.json"
 MANIFESTS["history35-test"] = HERE.parent / "history35" / "history-test.json"
 MANIFESTS["scans35-test"] = HERE.parent / "scans35" / "scans-test.json"
-for collection in (36, 37):
+for collection in (36, 37, 38):
     for series in ("banks", "history", "scans"):
         MANIFESTS[f"{series}{collection}-test"] = HERE.parent / f"{series}{collection}" / f"{series}-test.json"
 sys.path.insert(0, str(HERE.parent / "independent"))

@@ -235,6 +235,16 @@ def add_second_reading(root, result, raw, deadline=None):
                         and type(choice.get("uncertain")) is bool and type(choice.get("passes")) is int):
                     table["decisions"][key] = choice
         if table.get("recovered") or table.get("layoutWarning"):
+            option = reading.get("titleOption")
+            if (isinstance(option, dict) and len(tables) == 1 and not table["redacted"]
+                    and table.get("layoutWarning")):
+                count, lines = option.get("count"), option.get("lines")
+                if (type(count) is int and count in (1, 2) and len(cells) > count
+                        and isinstance(lines, list) and len(lines) == 3-count
+                        and all(isinstance(s, str) and 0 < len(s) <= 512 for s in lines)
+                        and not any(any(row[1:]) for row in cells[:count])
+                        and " ".join(lines).split() == " ".join(row[0] for row in cells[:count]).split()):
+                    table["titleOption"] = {"count": count, "lines": lines}
             first = -1
             for name in ("reviewRow", "reviewLastRow"):
                 index = reading.get(name)

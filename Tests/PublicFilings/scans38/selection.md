@@ -1,0 +1,7 @@
+# Sampling plan for paper collection 38
+
+Reserve two excerpts from different pages of each of the first 16 eligible companies in [this order](order.txt). Use the same [eligibility and transcription rules as collection 37](../scans37/selection.md), extending the document and issuer exclusions through collection 37. Fix the list before transcription. Check potential links to other issuers before final inclusion, and record skips. Use no new OCR or reader output.
+
+The list begins with the remaining 53 entries in [collection 37](../scans37/order.txt#L38). To avoid running out after exclusions, append a new sample from the [McGill corporate reports archive](https://archive.org/details/canadian-corporate-reports). Query `collection:canadian-corporate-reports AND year:1985`, then repeat for 1978 and 1955. Request the identifier, title, creator, and year. The archive returned 241, 209, and 78 records.
+
+Apply the [collection 29](../scans29/selection.md) annual report filter, sort by SHA-256 of each identifier within the year, and normalize creator keys as in that collection. Exclude all candidate identifiers in lists 27–37, all nonempty issuer or archive creator keys from the reports in collections 22–37, all creator keys in list 37, and empty or previously retained keys. A different report for a company considered and skipped before collection 37 can enter the screening pool if no report from the company has appeared in a benchmark. Interleave the 56, 26, and 27 remaining candidates in query order, skipping exhausted lists.

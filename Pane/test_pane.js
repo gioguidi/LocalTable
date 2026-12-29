@@ -793,6 +793,146 @@ test("only visible OCR pairs can trigger a merged column warning",async()=>{
   }
 });
 
+function wrappedTitle(count=1) {
+  const lines=["Statement of income","and retained earnings"];
+  const title=n=>n===2 ? lines : [lines.join(" ")];
+  const cells=[...title(count).map(s=>[s,"",""]),["Item","North","South"],
+    ["Sales","5,500","980"],["Costs","(360)","(40)"]];
+  const checks=structuredClone(cells);
+  checks[count+2][1]="360";
+  const key=(count+2)+":1";
+  return {cells,checks,checkStatus:"complete",layoutWarning:true,reviewRow:count+1,reviewLastRow:count+2,
+    titleOption:{count,lines:title(3-count)},styles:[{r:count+1,c:0,bold:true}],
+    arithmetic:{...clean,caution:[[count+2,2]]},snippets:{[key]:"data:image/png;base64,AAAA"},
+    decisions:{[key]:{value:"(360)",passes:2,reason:"Check the sign",uncertain:true}}};
+}
+
+test("choosing title rows moves the body and its evidence together and resets confirmation",async()=>{
+  for (const count of [1,2]) {
+    const {$,state,flush,writes,toggle}=await pane(body=>{
+      const {cells}=JSON.parse(body);
+      return {values:cells,reports:[{...clean,scaleRisk:[[cells.length-2,1]]}]};
+    });
+    const n=3-count, original=wrappedTitle(count);
+    state.scan={tables:[original]};
+    toggle("autoInsert");
+    toggle("formatting");
+    $("paste").onclick(); await flush();
+    assert.equal(writes.length,0);
+    assert.equal($("titleCheck").hidden,false);
+    assert.equal($("oneTitle")["aria-pressed"],count===1);
+    $("insert").onclick(); await flush();
+    assert.equal($("insert").textContent,"Insert anyway");
+    const pick=i=>$(i===1 ? "oneTitle" : "twoTitles").onclick();
+    pick(n); await flush();
+    assert.equal($("insert").textContent,"Insert table");
+    assert.equal($("titleLines").children.length,2*n);
+    assert.doesNotMatch($("checked").textContent,/lack a second reading/);
+    assert.deepEqual(state.request.cells,wrappedTitle(n).cells);
+    assert.equal($("goToRow").textContent,"Row "+(n+2));
+    assert.equal($("goToLastRow").textContent,"Row "+(n+3));
+    assert.ok($("totals").textContent.includes("1,000× error (B"+(n+2)+")"));
+    assert.ok($("totals").textContent.includes("close-up (C"+(n+3)+")"));
+    $("reviewChoices").onclick();
+    assert.equal($("snippet").src,"data:image/png;base64,AAAA");
+    assert.match($("decisionReason").textContent,/Check the sign/);
+    assert.equal($("visionText").textContent,"(360)");
+    assert.equal($("tessText").textContent,"360");
+    assert.ok($("difference").textContent.startsWith("B"+(n+3)));
+    pick(count); await flush();
+    assert.deepEqual(state.request.cells,original.cells);
+    pick(n); await flush();
+    $("insert").onclick(); await flush();
+    assert.equal(writes.length,0);
+    $("insert").onclick(); await flush();
+    assert.equal(writes.length,1);
+    assert.deepEqual(writes[0].values,wrappedTitle(n).cells);
+    assert.ok(writes[0].styles.some(s=>s.r===n+1 && s.c===0 && s.bold));
+    assert.deepEqual(Array.from(writes[0].highlights,p=>[p.r,p.c]),[[n+1,1],[n+2,1],[n+2,2]]);
+  }
+});
+
+test("a stale conversion cannot put warnings back at the old title offsets",async()=>{
+  const {$,state,flush,writes}=await pane();
+  const hold=deferred();
+  state.scan={tables:[wrappedTitle()]};
+  state.holdConvert=hold.promise;
+  state.reports=[{...clean,scaleRisk:[[2,1]]}];
+  $("paste").onclick();
+  const initial=flush();
+  await settle();
+  await settle();
+  assert.equal(state.request.cells.length,4);
+  state.holdConvert=null;
+  state.reports=[{...clean,scaleRisk:[[3,1]]}];
+  $("twoTitles").onclick();
+  assert.ok(state.signals.at(-1).aborted);
+  await flush();
+  hold.resolve(); await initial;
+  assert.match($("totals").textContent,/1,000× error \(B4\)/);
+  assert.equal(writes.length,0);
+});
+
+test("title choices never discard a user's edit or accepted reading",async()=>{
+  for (const action of ["edit","keep","change"]) {
+    const {$,state,flush}=await pane();
+    state.scan={tables:[wrappedTitle()]};
+    $("paste").onclick(); await flush();
+    if (action==="edit") {
+      const input=$("grid").tBodies[0].rows[0].cells[1].firstChild;
+      input.value="Edited title"; input.oninput();
+    } else {
+      $("reviewChoices").onclick();
+      $(action==="keep" ? "useVision" : "useTesseract").onclick();
+    }
+    await flush();
+    assert.equal($("titleCheck").hidden,true);
+    assert.equal($("titleLines").children.length,0);
+    $("twoTitles").onclick(); await flush();
+    assert.equal(state.request.cells.length,4);
+    if (action==="edit") assert.equal(state.request.cells[0][0],"Edited title");
+    else {
+      assert.equal(state.request.cells[3][1],action==="keep" ? "(360)" : "360");
+      assert.equal($("choicesBar").hidden,true);
+    }
+  }
+});
+
+test("conflicting, masked or malformed titles cannot be replaced or trigger Auto-insert",async()=>{
+  const {$,state,flush,writes,toggle}=await pane();
+  toggle("autoInsert");
+  for (const alter of [
+    t=>t.layoutWarning=false,t=>t.fallback=true,t=>t.source="tsv",t=>t.source="pdf-ocr",t=>t.redacted=["3:2"],
+    t=>t.cells[1][1]="Value",t=>t.checks[1][0]="Disputed",t=>t.decisions["0:0"]={},
+    t=>t.arithmetic.caution=[[0,0]],t=>t.reviewRow=1,t=>t.titleOption.count=1,
+    t=>t.titleOption.lines=[12],t=>t.titleOption.lines=["Different text"],t=>t.titleOption.lines=[],
+    t=>t.titleOption.lines=null,t=>t.titleOption.count="2",
+    t=>{ t.cells[1][0]=t.checks[1][0]="=TOTAL"; t.titleOption.lines=[t.cells[0][0]+" =TOTAL"]; }
+  ]) {
+    const t=wrappedTitle(2);
+    alter(t);
+    state.scan={tables:[t]};
+    $("paste").onclick(); await flush();
+    assert.equal($("titleCheck").hidden,true,String(alter));
+    assert.equal($("confidence").dataset.level,"review");
+    assert.equal(writes.length,0);
+  }
+  // The option alone must block an otherwise clean automatic write.
+  state.scan={tables:[{...grid(),titleOption:{count:1,lines:[]}}]};
+  $("paste").onclick(); await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("confidence").dataset.level,"review");
+  state.scan={tables:[wrappedTitle(),grid()]};
+  $("paste").onclick(); await flush();
+  assert.equal($("titleCheck").hidden,true);
+  assert.equal(writes.length,0);
+  state.scan={tables:[wrappedTitle()]};
+  $("paste").onclick(); await flush();
+  $("clear").onclick();
+  assert.equal($("titleLines").children.length,0);
+  assert.equal($("titleCheck").hidden,true);
+});
+
 test("the first questionable row blocks automatic writes with or without a close-up",async()=>{
   for (const [r,crop] of [[0,undefined],[1,"data:image/png;base64,AAAA"]]) {
     const {$,state,writes,toggle,flush}=await pane();

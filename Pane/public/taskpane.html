@@ -105,6 +105,17 @@
       <label class="row" id="previewPage" hidden>Source page<select id="pagePicker"></select></label>
       <div id="original"><img id="picture" alt="Source table"></div>
       <p id="missingPage" hidden></p>
+      <aside id="titleCheck" hidden aria-labelledby="titleCaption">
+        <div class="heading">
+          <strong id="titleCaption">Table title</strong>
+          <div class="inline" role="group" aria-label="Title rows">
+            <button id="oneTitle" aria-controls="titleLines grid">One row</button>
+            <button id="twoTitles" aria-controls="titleLines grid">Two rows</button>
+          </div>
+        </div>
+        <div id="titleLines" aria-live="polite" aria-atomic="true"></div>
+        <p>Choose before editing or accepting readings.</p>
+      </aside>
       <aside id="rowCheck" hidden aria-labelledby="rowCheckTitle">
         <strong id="rowCheckTitle">Check row alignment</strong>
         <div id="rowPair" class="rowPair">

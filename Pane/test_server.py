@@ -474,6 +474,22 @@ class ReaderTests(unittest.TestCase):
             self.assertEqual("reviewRowCrop" in table, type(index) is int and index == 0 and not masked)
             self.assertNotIn("boxes", table)
 
+    def test_title_alternative_is_a_reversible_break_on_review_only(self):
+        for count, lines, mask, warning, valid in (
+            (1, ["Income", "and costs"], [], True, True),
+            (1, ["Income", "and costs"], ["1:1"], True, False),
+            (1, ["Income", "and costs"], [], False, False),
+            (True, ["Income", "and costs"], [], True, False),
+            (1, ["Income", "and sales"], [], True, False),
+            (1, [None, "and costs"], [], True, False),
+        ):
+            cells = [["Income and costs", "", ""], ["Fees", "40", "30"]]
+            result = {"scanPNG": "image", "tables": [{"cells": cells, "layoutWarning": warning}]}
+            response = [{"checks": cells, "redacted": mask, "titleOption":{"count":count, "lines":lines}}]
+            with patch.object(server, "_run_secondary", return_value=json.dumps(response).encode()):
+                server.add_second_reading(Path("/private/helper"), result, json.dumps(result).encode())
+            self.assertEqual("titleOption" in result["tables"][0], valid)
+
     def test_last_row_requires_a_later_valid_index_and_no_mask_for_preview(self):
         cells = [["Parts", "200", "100"], ["Labor", "50", "75"]]
         for last, masked in ((1, False), (1, True), (2, False), (True, False), (0, False)):

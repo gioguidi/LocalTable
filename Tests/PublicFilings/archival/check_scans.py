@@ -45,7 +45,7 @@ def check_distinct(test, data, group):
             continue
         # The Census and Reserve Bank replications use new reports by the
         # same institutions. Only these pairs may share an issuer name.
-        same_series = any({group, key} <= {f"{series}{i}-test" for i in range(34, 38)}
+        same_series = any({group, key} <= {f"{series}{i}-test" for i in range(34, 39)}
                           for series in ("history", "banks"))
         old = json.loads(path.read_text())
         test.assertTrue(reports.keys().isdisjoint(old["reports"]), path)
@@ -70,7 +70,7 @@ def signature(case):
 
 def check_prior_inputs(test, data, cases, prior_root, *, collection=34):
     """Compare with the inputs that preceded this collection, excluding itself."""
-    test.assertIn(collection, range(34, 38))
+    test.assertIn(collection, range(34, 39))
     roots = ["2.2.0/release", *(f"2.{i}.0/datasets" for i in range(3, 8)),
              "accuracy-27/datasets", "accuracy-28/datasets", "accuracy-28/replication",
              "accuracy-29/datasets", "accuracy-210/datasets", "accuracy-210/replication"]
@@ -84,6 +84,9 @@ def check_prior_inputs(test, data, cases, prior_root, *, collection=34):
     if collection >= 37:
         roots.append("accuracy-213/datasets")
         expected = (4970, 4970, 4459)
+    if collection >= 38:
+        roots.append("accuracy-214/datasets")
+        expected = (5090, 5090, 4579)
     hashes, prior = [], []
     for root in roots:
         pattern = "*/images.json" if root.endswith("/release") else "*-*/images.json"

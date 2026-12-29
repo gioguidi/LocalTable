@@ -835,9 +835,65 @@ function splitAccountingRow({cells:rows, flags=[], edited}) {
   return -1;
 }
 
-// Either endpoint blocks automatic insertion without changing cell confidence.
+// Build the other draft from the raw scan, before OCR choices mutate the cells.
+// Only the title can change. Every piece of body evidence moves with its row.
+export function alternateTitle(t) {
+  const {count,lines}=t.titleOption || {};
+  if (t.layoutWarning!==true || t.fallback || t.source || t.page || t.rowsByPage || t.redacted?.length ||
+      ![1,2].includes(count) || !Array.isArray(lines) || lines.length!==3-count ||
+      t.cells.length<=count) return;
+  const width=t.cells[0].length, delta=lines.length-count;
+  const title=t.cells.slice(0,count).map(row=>row[0]);
+  const text=parts=>parts.join(" ").trim().replace(/\s+/gu," ");
+  if (width<2 || (t.cells.length+delta)*width>30000 ||
+      ![...lines,...title].every(s=>typeof s==="string" && s.length<=512 &&
+        /^\p{L}/u.test(s.trim()) && !/[\p{N}\p{C}\p{Sc}%‰]/u.test(s)) ||
+      text(lines)!==text(title) ||
+      t.cells.slice(0,count).some((row,r)=>row.some((cell,c)=>
+        (c && cell!=="") || (t.checks?.[r]?.[c]!=null && t.checks[r][c]!==cell)))) return;
+  const bodyRow=r=>Number.isInteger(r) && r>=count && r<t.cells.length;
+  const alt={...t,titleOption:{count:lines.length,lines:title},
+    cells:[...lines.map(line=>[line,...Array(width-1).fill("")]),
+      ...t.cells.slice(count).map(row=>row.slice())]};
+  // The rearranged title has no independent cell-by-cell reading.
+  if (t.checks) {
+    if (!Array.isArray(t.checks) || t.checks.length!==t.cells.length ||
+        t.checks.some(row=>!Array.isArray(row) || row.length!==width)) return;
+    alt.checks=[...lines.map(()=>Array(width).fill(null)),...t.checks.slice(count)];
+  }
+  for (const field of ["reviewRow","reviewLastRow"]) {
+    if (t[field]==null) continue;
+    if (!bodyRow(t[field])) return;
+    alt[field]=t[field]+delta;
+  }
+  for (const field of ["decisions","snippets"]) {
+    if (!t[field]) continue;
+    alt[field]={};
+    for (const [key,value] of Object.entries(t[field])) {
+      const [r,c]=key.split(":").map(Number);
+      if (!bodyRow(r) || !Number.isInteger(c) || c<0 || c>=width || key!==coordinate(r,c)) return;
+      alt[field][coordinate(r+delta,c)]=value;
+    }
+  }
+  if (t.arithmetic) {
+    alt.arithmetic={...t.arithmetic};
+    for (const [key,pairs] of Object.entries(t.arithmetic)) {
+      if (!Array.isArray(pairs)) continue;
+      if (pairs.some(p=>!Array.isArray(p) || p.length!==2 || !bodyRow(p[0]) ||
+          !Number.isInteger(p[1]) || p[1]<0 || p[1]>=width)) return;
+      alt.arithmetic[key]=pairs.map(([r,c])=>[r+delta,c]);
+    }
+  }
+  if (t.styles) {
+    if (!Array.isArray(t.styles) || t.styles.some(s=>!Number.isInteger(s?.r))) return;
+    alt.styles=t.styles.filter(s=>s.r===0 || s.r>=count).map(s=>s.r ? {...s,r:s.r+delta} : s);
+  }
+  return alt;
+}
+
+// Even a malformed layout suggestion must block automatic insertion.
 export function requiresLayoutReview(t) {
-  return t?.layoutWarning || t?.reviewRow!=null || t?.reviewLastRow!=null;
+  return t?.layoutWarning || t?.titleOption!=null || t?.reviewRow!=null || t?.reviewLastRow!=null;
 }
 
 export function assessment(t,beforeConversion=false) {
