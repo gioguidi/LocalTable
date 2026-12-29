@@ -401,7 +401,7 @@ print(json.dumps({'command': sys.argv[1:], 'size': len(payload)}))
 class DeadlineTests(unittest.TestCase):
     def test_capture_and_timeout_leave_one_shared_budget(self):
         # A synthetic snapshot and a stalled Vision call. Never read a device.
-        for capture, budget, left in ((0., 4., 3.57), (.3, 3.70, 3.57), (.8, 3.20, 3.57),
+        for capture, budget, left in ((0., 3.20, 4.37), (.3, 3.20, 4.07), (.8, 2.70, 4.07),
                                       (2., 2.10, 3.47), (5.75, .90, .92)):
             with self.subTest(capture=capture):
                 self.run_capture(capture, budget, left)
@@ -443,8 +443,8 @@ class DeadlineTests(unittest.TestCase):
         def native(cmd, **options):
             self.assertEqual(cmd[-1], "read")
             self.assertEqual(options["input"], b"synthetic")
-            self.assertAlmostEqual(options["timeout"], 4.)
-            now[0] += 3.8
+            self.assertAlmostEqual(options["timeout"], 3.2)
+            now[0] += 3.1
             return subprocess.CompletedProcess(cmd, 0, json.dumps(draft).encode())
 
         with patch.object(server.time, "monotonic", side_effect=lambda: now[0]), \

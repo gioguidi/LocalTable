@@ -352,10 +352,12 @@ def execute(root, command, body, timeout, *, page=None):
             left = remaining()
             reserve = 1.45 if action == "read" else .75 if action == "normalize" else 0.
             limit = left - min(reserve, left*.55)
+            # A slow primary read can consume the time needed for a full
+            # fallback plus one independent check. Keep both in the budget.
             if action == "read" and (root / "second_reader.py").is_file():
-                # Extend Vision beyond 2.10 s only if 3.75 s remain for
-                # normalization and fallback. The outer cap still applies.
-                limit = min(limit, max(2.10, min(4.0, left - 3.75)))
+                # Give a slow but responsive Vision process more time only
+                # when the snapshot left 4.25 s for normalization and fallback.
+                limit = min(limit, max(2.10, min(3.20, left - 4.25)))
         # Only constant operation names reach argv. Page selection is part of stdin.
         return subprocess.run([worker, action],input=data,stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL,timeout=limit,check=True).stdout
