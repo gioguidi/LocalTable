@@ -4,12 +4,13 @@ Run the [manual boundary diagnostic](geometry/README.md) on development data sep
 
 ## Choose the comparison
 
-Both trials use the same commands and group sizes. Start a separate work directory for each. Keep `BASE` on 2.12.0. Use the same version of the scoring scripts throughout a comparison.
+All three trials use the same commands and group sizes. Start a separate work directory for each. Keep `BASE` on 2.12.0. Use the same version of the scoring scripts throughout a comparison. Run the analysis from a checkout containing this guide. The frozen readers predate some of the reporting tools.
 
 | Trial | Checkout for `PILOT` | Public inputs |
 | --- | --- | --- |
 | Heading reconstruction | [ef723fc](https://github.com/gioguidi/LocalTable/tree/ef723fc301e4674f086e2376d53ef090b66840d2) | [Collection 40](../PublicFilings/README.md#collection-40) |
 | Independent rows and columns | [4f620db](https://github.com/gioguidi/LocalTable/tree/4f620db83ab7cda9e1367dcf879f66e7eedfefc4) | [Collection 41](../PublicFilings/README.md#collection-41) |
+| Two-period statements and ruled layouts | [28a34ba](https://github.com/gioguidi/LocalTable/tree/28a34ba303b3054113747f6161e8f1b0ab8ea87b) | [Collection 42](../PublicFilings/README.md#collection-42) |
 
 ## Reproduce the paired experiment
 
@@ -34,4 +35,63 @@ The `newSign`, `newScale`, and `newPeriod` fields screen for newly exposed risks
 ```sh
 python3.13 -IBS Tests/Architecture/report.py docs/ACCURACY-3.0.csv
 python3.13 -IBS Tests/Architecture/report.py docs/ACCURACY-BODY-GRID.csv
+python3.13 -IBS Tests/Architecture/report.py docs/ACCURACY-ROW-LAYOUT.csv
+```
+
+## Check whether the new layout detectors apply
+
+For the [two-period study](../../docs/ACCURACY-ROW-LAYOUT.md), the [proposal diagnostic](proposals.py) runs after the comparison. Run this command from the checkout containing the diagnostic, pointing at the frozen candidate and completed work directory.
+
+```sh
+python3.13 -IBS Tests/Architecture/proposals.py "$PILOT" "$WORK" > "$WORK/proposals.csv"
+```
+
+The diagnostic checks the staged candidate and dataset hashes against the run manifest. It reads each public image afresh with the same native binary and sends that draft to the two early detectors in their normal order. A proposal must require review. The [saved results](proposals42.csv) distinguish an annual or ruled proposal, a declined reconstruction, and missing single-grid evidence.
+
+The last two columns count signed amounts that match the reference at the same position under the reference number convention. Blank fields mean no comparable grid. These counts describe the first draft and the new proposals **before** crop verification, alternate layouts, and Excel number conversion. They cannot establish which route the timed process took. In particular, that process can run out of time before a layout is considered. Never add these observations to the paired scores.
+
+To count misplaced amounts in actual previews, run the existing offset diagnostic once for each build. It identifies the row or column displacement only when the figure is unique in both tables.
+
+```sh
+for build in baseline candidate reverse-a reverse-b
+do
+  python3.13 -IBS Tests/PublicFilings/offsets.py "$WORK/$build/"*-test
+done
+```
+
+## Test a tighter image
+
+This follow-up compares the 2.12.0 previews of full excerpts with 2.12.0 previews of the same pages cropped just above the units and dates. It is an exploratory test on known examples. Keep these observations separate from the main comparison.
+
+Reviewers marked the [cut coordinates](title_cuts42.json) from the source pixels and reference headings without using OCR results. Each top coordinate is the first pixel row to retain, measured from zero. The row count removes only the corresponding leading reference headings. A null entry means the cut would cross necessary information.
+
+```sh
+python3.13 -IBS Tests/Architecture/title_crop.py "$BASE" "$WORK" "$WORK/title-crop"
+```
+
+The [paired output](titles42.csv) uses the original release reads already saved under `baseline` and `reverse-a`. It reads each tighter image twice, in opposite orders, with the staged release. Each row gives the same target count before and after the cut. The cropped columns measure placement, wrong or extra numbers without cell warnings, correct numbers flagged, failures, and automatic insert attempts. These figures cannot establish that removing a heading is safe. For example, the ADT crop omits the parent-company qualifier.
+
+## Repeat the period safeguard check
+
+This is a development check after collection 42 was scored. Preserve the completed work directory. Stage [997d502](https://github.com/gioguidi/LocalTable/tree/997d502d3ef1003b9837a234d31adb538dbc4114) as `FOLLOW` with the same assets. The [comparison file](periods42.csv) pairs each saved `candidate` read with one `final` read. Its risk columns use the frozen candidate as the reference. The second Canadian run only checks repeatability.
+
+```sh
+for group in scans-test banks-test financial-test history-test textbook-test
+do
+  "$PYTHON" -IBS Tests/Architecture/paired.py --batch "$FOLLOW" "$WORK/datasets/$group" "$WORK/final/$group"
+done
+"$PYTHON" -IBS Tests/Architecture/paired.py --batch "$FOLLOW" "$WORK/datasets/scans-test" "$WORK/final2/scans-test"
+"$PYTHON" -IBS Tests/PublicFilings/impact.py "$WORK/candidate" "$WORK/final" scans-test
+```
+
+To audit all groups with the same context checks, run the following command at the repository root.
+
+```sh
+"$PYTHON" -IBS - "$WORK" <<'PY'
+from pathlib import Path
+import sys
+sys.path.insert(0, "Tests/Architecture")
+import report
+report.summary(report.collect(Path(sys.argv[1]), ("candidate", "final")))
+PY
 ```

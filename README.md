@@ -89,7 +89,9 @@ We tested the release and the [2.16 research build](docs/ACCURACY-2.16.md) on th
 
 These results describe a deliberately difficult mix of images. Copied cells and PDFs with selectable text follow different paths. [See the comparison and its limits](docs/ACCURACY-2.16.md) or [reproduce the results](Tests/PublicFilings/README.md#collection-39).
 
-**Research update.** After the [heading pilot](docs/ACCURACY-3.0.md), we tested an [experimental reader for ruled tables](docs/ACCURACY-BODY-GRID.md) on 39 more public images. It placed 324 of 740 numbers correctly in both runs. The release placed 224 and 229. Three Census scans accounted for all 95 repeatable gains. The experimental reader flagged more correct values, so it remains on the research branch.
+**Research update.** The [latest study](docs/ACCURACY-ROW-LAYOUT.md) tested two-period statements and ruled tables on 39 more public images. The release placed 275 of 780 numbers correctly. The experimental reader placed 277 and flagged two more correct numbers. Both completed 11 numeric tables. Gains from the [earlier Census scans](docs/ACCURACY-BODY-GRID.md) did not carry over to the new ruled tables.
+
+**Keep dates and units in the picture.** Check that each year has a separate column. Trimming a title helped some statements and hurt others. If two years appear in one cell, review the whole column before inserting.
 
 ## What stays local
 

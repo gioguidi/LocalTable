@@ -1,0 +1,54 @@
+{
+  "banks-test": {
+    "min1958-assets": {
+      "top": 180,
+      "rows": 2
+    },
+    "ric1964-earnings": {
+      "top": 235,
+      "rows": 1
+    },
+    "ny1956-assets": {
+      "top": 79,
+      "rows": 1
+    },
+    "ny1956-earnings": null,
+    "bos1951-earnings": {
+      "top": 347,
+      "rows": 1
+    }
+  },
+  "scans-test": {
+    "632714-income": {
+      "top": 184,
+      "rows": 2
+    },
+    "638592-revenue": {
+      "top": 26,
+      "rows": 1
+    },
+    "634607-income": {
+      "top": 154,
+      "rows": 1
+    },
+    "636291-assets": null
+  },
+  "financial-test": {
+    "acad-p096": {
+      "top": 47,
+      "rows": 2
+    },
+    "hiw-p055": {
+      "top": 39,
+      "rows": 2
+    },
+    "adt-p141": {
+      "top": 66,
+      "rows": 3
+    },
+    "eeft-p083": {
+      "top": 20,
+      "rows": 1
+    }
+  }
+}

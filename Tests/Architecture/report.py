@@ -124,7 +124,7 @@ def summary(rows):
 
 
 def published(path):
-    """Check that the CSV has the same 39 paired cases and 30 sources on both runs."""
+    """Check the same 39 paired cases and document groups on both runs."""
     with path.open(newline="") as stream:
         records = [{k: v if k in ('group','case','build') else float(v) if k == 'seconds' else int(v)
                     for k, v in row.items()} for row in csv.DictReader(stream)]
@@ -134,9 +134,15 @@ def published(path):
     for pair in PAIRS:
         rows = [r for r in records if r['build'] in pair]
         keys = [(r['group'], r['case'], r['source'], r['amounts']) for r in rows]
+        sources = {group: {r['source'] for r in rows if r['group'] == group} for group in GROUPS}
+        # Collections 40 and 41 used three Canadian documents. Collection
+        # 42 used four. Do not silently pool a report across two groups.
+        counts = {group: len(keys) for group, keys in sources.items()}
         if (Counter(r['group'] for r in rows[::2]) != GROUPS
                 or len({k[1] for k in keys}) != sum(GROUPS.values())
-                or len({k[2] for k in keys}) != 30 or keys[::2] != keys[1::2]
+                or counts['scans-test'] not in (3, 4)
+                or counts != {**GROUPS, 'banks-test': 4, 'scans-test': counts['scans-test']}
+                or len({k[2] for k in keys}) != sum(counts.values()) or keys[::2] != keys[1::2]
                 or identities is not None and keys != identities
                 or any(r['build'] != pair[i%2] for i,r in enumerate(rows))):
             raise ValueError('Unmatched pilot runs')

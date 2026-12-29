@@ -15,7 +15,7 @@ For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22
 
 ## Collection 42
 
-The [two-period statement experiment](../../docs/PLAN-ROW-LAYOUT.md) uses 39 public images from 31 new documents. The 23 paper scans include 16 financial statements and seven ruled statistical tables. These are targeted examples, with few negative numbers. Two Canadian schedules share one page. Treat a document as one unit when resampling.
+The [two-period statement experiment](../../docs/ACCURACY-ROW-LAYOUT.md) uses 39 public images from 31 new documents. The 23 paper scans include 16 financial statements and seven ruled statistical tables. These are targeted examples, with few negative numbers. Two Canadian schedules share one page. Treat a document as one unit when resampling.
 
 | Group | Tables | Sources | Numbers | Inputs and selection |
 | --- | ---: | ---: | ---: | --- |
