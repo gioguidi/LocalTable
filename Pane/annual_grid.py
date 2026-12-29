@@ -69,6 +69,10 @@ def _labels(rows, old, year, cuts, height):
         None,
     )
     if edge is None:
+        # A sparse second stub can contain only one or two section names.
+        # Do not project it away just because its left edge repeats too rarely.
+        if any(row[1] and any(c.isalnum() for c in row[1]) for row in old):
+            return
         return 1, None
     edge = min(p[3][0] for p in marks if p[3][0] >= edge - 0.4 * height)
     outer = max(p[3][2] for p in marks if p[3][0] < edge)
@@ -203,6 +207,6 @@ def propose(image, request):
                 or [r[-2:] for r in cells[year:]] != [r[-2:] for r in old[year:]]
             ):
                 return
-    if amounts._tokens(old) - amounts._tokens(cells) or fast_layout.solid_bar(image):
+    if not amounts.retains_printed_values(old, cells) or fast_layout.solid_bar(image):
         return
     return grid.reviewed_grid(image, request, {"boxes": []}, cells, bounds)

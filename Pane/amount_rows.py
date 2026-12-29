@@ -137,6 +137,49 @@ def _tokens(cells):
     return Counter(t for row in cells for v in row for t in re.findall(r"\w+|[$€£¥%()−+-]", v))
 
 
+# Compare printed amounts without assigning a locale or stripping punctuation.
+# A word counter alone cannot tell 1.250 from 1,250 or bind a minus to its amount.
+_PRINTED = re.compile(r"[(+−–-]?[0-9]+(?:[.,'’][0-9]+)*[%‰]?[)]?")
+
+
+def retains_printed_values(old, cells):
+    """Preserve numbers, signs, separators, and units when projecting lines."""
+    if not old or not cells or _tokens(old) - _tokens(cells):
+        return False
+
+    def figures(text):
+        # A detached currency glyph can occupy an entire column in the
+        # first draft. Its presence is checked separately by _tokens.
+        text = re.sub(r"[£$€¥₹]", "", text)
+        text = re.sub(r"([(−–+-]) +(?=[0-9])", r"\1", text)
+        return _PRINTED.findall(re.sub(r"(?<=[0-9]) +([%‰)])", r"\1", text))
+
+    def inventory(matrix):
+        return Counter(s for row in matrix for value in row for s in figures(value))
+
+    if inventory(old) - inventory(cells):
+        return False
+
+    def lanes(matrix):
+        # A spanning title can contain years. Only numeric observations
+        # anchor a column. Preserve their order even in a merged cell.
+        for column in list(zip(*matrix, strict=True))[1:]:
+            values = [s for text in column if not any(c.isalpha() for c in text)
+                      for s in figures(text)]
+            if values:
+                yield values
+
+    remaining = lanes(cells)
+    for values in lanes(old):
+        for candidate in remaining:
+            tokens = iter(candidate)
+            if all(value in tokens for value in values):
+                break
+        else:
+            return False
+    return True
+
+
 def _quality(cells):
     amounts = labels = 0
     for row in cells:

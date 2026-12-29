@@ -44,7 +44,7 @@ def sample(skew=0):
             fillcolor=255,
         )
         lines = [(s, round(x - skew * (y - 123)), round(y + skew * (x - 240))) for s, x, y in lines]
-    return image, dict(tables=[dict(cells=[["wrong", "grid"]], estimated=True, boxes=[])], lines=lines)
+    return image, dict(tables=[dict(cells=[["", ""]], estimated=True, boxes=[])], lines=lines)
 
 
 class BodyGridTests(unittest.TestCase):
@@ -73,7 +73,7 @@ class BodyGridTests(unittest.TestCase):
     def test_wrong_grid_has_no_effect_on_cell_locations(self):
         image, data = sample()
         first = body_grid.propose(image, data)
-        data["tables"][0]["cells"] = [["wrong"] * 7] * 20
+        data["tables"][0]["cells"] = [[""] * 7] * 20
         self.assertEqual(body_grid.propose(image, data), first)
 
     def test_no_guessing_from_an_ambiguous_crop(self):
@@ -112,6 +112,13 @@ class BodyGridTests(unittest.TestCase):
         self.assertEqual(grid["cells"][1], ["", "2019", "2020", "2021"])
         for key in ("lines", "lineRects"):
             del data[key][3]
+        self.assertIsNone(body_grid.propose(image, data))
+
+    def test_reject_native_only_amount_on_untitled_table(self):
+        image, data = sample()
+        data["lines"] = data["lines"][2:]
+        data["lineRects"] = [[x - 12, y - 5, x + 12, y + 5] for _, x, y in data["lines"]]
+        data["tables"][0]["cells"] = [["", "2019", "2020", "2021"], ["", "-120", "121", "122"]]
         self.assertIsNone(body_grid.propose(image, data))
 
     def test_distinct_unit_labels_stay_separate(self):

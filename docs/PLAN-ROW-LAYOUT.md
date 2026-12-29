@@ -17,3 +17,7 @@ Use the [paired comparison](../Tests/Architecture/README.md) with the same Swift
 ## Decision criteria
 
 Use the [same targets](PLAN-BODY-GRID.md#decision) in both runs. Require at least five percentage points more correctly placed values, eight points more on paper, five points more with matching context, and two more complete numeric tables out of 39. Require at least 20% fewer unmarked errors, no increase in the rate of correct numbers flagged, no new unmarked sign, period, or scale errors, and no new clean-table or automatic insertion failures. Inspect risk screen changes for actual causes. Target a median of four seconds or less and a 95th percentile of eight seconds or less. Check activation independently of success and avoid broad claims if only a few related layouts improve. Once scored, this collection becomes development data.
+
+### Protocol amendment before the complete comparison
+
+Static review and a synthetic case exposed a sparse second label column that the initial reader could collapse. We also added explicit checks for omitted numbers, changed separators, and shifted signs. We stopped the first comparison of 748dca3 after the digital group and part of the Canadian group. The digital baseline summary and some timings were visible at that point. The fixes used synthetic and earlier development examples only. We preserved the incomplete run separately, retained every input, and restarted both builds in both orders. The partial observations do not count as additional examples.

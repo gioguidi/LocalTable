@@ -109,6 +109,29 @@ class AnnualGridTests(unittest.TestCase):
         data["tables"][0]["cells"][1][1] = ""
         self.assertIsNone(annual_grid.propose(image, data))
 
+    def test_cannot_collapse_a_sparse_second_stub(self):
+        image, data, mark = sample(("2020", "2019"))
+        for i, y in enumerate((95, 125)):
+            mark("Memo " + str(i), 290, y, 32)
+        data["tables"][0]["cells"] = [
+            ["Statement of results", "", "", ""],
+            ["", "", "2020", "2019"],
+            ["Annual amounts:", "", "", ""],
+            ["Line 0", "Memo 0", "101", "205"],
+            ["Line 1", "Memo 1", "102", "206"],
+            ["Line 2", "", "", "207"],
+            ["Line 3", "", "104", "208"],
+        ]
+        self.assertIsNone(annual_grid.propose(image, data))
+
+    def test_global_token_counts_cannot_authorize_scale_or_sign_changes(self):
+        retains = annual_grid.amounts.retains_printed_values
+        self.assertFalse(retains([["", "1.250"]], [["", "1,250"]]))
+        self.assertFalse(retains([["", "-25", "25"]], [["", "25", "-25"]]))
+        self.assertFalse(retains([["", "13 %", "13"]], [["", "13", "13%"]]))
+        self.assertFalse(retains([["", "12 13"]], [["", "13"], ["", "12"]]))
+        self.assertTrue(retains([["", "12 13", "$", "25"]], [["", "12", "$ 25"], ["", "13", ""]]))
+
     def test_run_before_legacy_layout_and_respect_deadline(self):
         image, data, _ = sample()
         with patch.object(second_reader.geometry, "recover", side_effect=AssertionError):

@@ -10,6 +10,7 @@ from statistics import median
 
 from PIL import Image
 
+import amount_rows
 import fast_layout
 import ink_grid
 import statement_grid
@@ -342,5 +343,7 @@ def propose(image, request):
         for row in cells[start:]
     )
     if dense < 3 or (len(cells), len(cells[0])) == (len(original), len(original[0])):
+        return
+    if not amount_rows.retains_printed_values(original, cells):
         return
     return statement_grid.reviewed_grid(image, request, {"boxes": []}, cells, bounds)
