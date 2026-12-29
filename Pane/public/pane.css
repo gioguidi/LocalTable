@@ -96,6 +96,8 @@ select {border:1px solid var(--line);border-radius:5px;padding:5px;background:va
 @media(max-height:420px){footer{position:static}}
 /* Reading differences. A corner marker and accessible text accompany color. */
 #compare {margin:9px 0 5px;padding:9px 10px 10px;background:var(--warnbg);border:1px solid #df913a;border-radius:8px}
+#compare:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+#reviewPattern {font-size:12px}
 #difference {color:var(--warn);font-size:13px;font-variant-numeric:tabular-nums}
 #compare .inline {gap:4px}
 #previous,#next {background:none;border:0;color:var(--warn);padding:4px}

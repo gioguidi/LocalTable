@@ -9,6 +9,7 @@ import annual_grid
 import fast_layout
 import ocr_crops
 import row_alignment
+import row_anchors
 import statement_grid as grid
 
 
@@ -305,6 +306,14 @@ def choose(image, request, tables, reading, deadline):
     if candidates and time.monotonic() < deadline:
         _, draft, checked = max(candidates, key=lambda x: x[0])
         return draft, checked
+    if not large and time.monotonic() < deadline and not reading.get("titleOption"):
+        draft = row_anchors.propose(image, request, table)
+        if draft and time.monotonic() < deadline:
+            checked = _transfer(rows, draft["cells"], reading)
+            if checked:
+                if option := _title(draft["cells"], rows):
+                    return _offer(draft, checked, option)
+                return draft, checked
 
 
 def _native_bounds(image, request, rows):

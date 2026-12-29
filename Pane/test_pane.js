@@ -1328,6 +1328,160 @@ test("review separates figures from labels without clearing unreviewed number co
   assert.match($("difference").textContent,/B2 .*1 of 2/);
 });
 
+test("review similar signs in context, keeping one reading per K, then resume every other issue",async()=>{
+  const {$,state,flush,toggle,writes}=await pane();
+  const cells=[["Operating results","",""],["","2025","2024"],["Profit","(510)","389"],
+    ["Costs","44","(22)"],["Masked","(12)","19"]];
+  const checks=[cells[0],cells[1],["Profit","510","380"],["Cost","44","22"],["Masked","12","19"]];
+  const decision=value=>({value,uncertain:true,passes:2,reason:"Check the sign."});
+  const snippets={"2:1":"data:image/png;base64,AAAA","3:2":"data:image/png;base64,BBBB"};
+  state.scan={tables:[{cells,checks,snippets,redacted:["4:1"],checkStatus:"complete",
+    decisions:{"2:1":decision("(510)"),"3:2":decision("22")}}]};
+  toggle("autoInsert");
+  $("paste").onclick();await flush();
+  const panel=$("compare"), group=$("reviewPattern");
+  let pressed=0;
+  const key=options=>panel.onkeydown({target:panel,key:"k",preventDefault(){pressed++;},...options});
+  $("reviewChoices").onclick();
+  assert.equal(group.hidden,false);
+  assert.equal(group.textContent,"Review 2 sign differences");
+  group.onclick();
+  assert.match($("difference").textContent,/B3 .*1 of 2/);
+  assert.match($("cellContext").textContent,/Profit .*B2 2025/);
+  assert.equal($("snippet").src,snippets["2:1"]);
+  assert.equal($("keepRemaining").hidden,true);
+  for (const skip of ["repeat","isComposing","defaultPrevented","metaKey","ctrlKey","altKey","shiftKey"])
+    key({[skip]:true});
+  key({target:{tagName:"INPUT"}});
+  key({key:"Enter"});
+  assert.equal(pressed,0);
+  key();
+  key({repeat:true});
+  assert.equal(pressed,1);
+  assert.match($("difference").textContent,/C4 .*1 of 1/);
+  assert.match($("cellContext").textContent,/Costs .*C2 2024/);
+  assert.equal($("snippet").src,snippets["3:2"]);
+  assert.equal($("keepText").textContent,"Keep 22");
+  assert.match(group.textContent,/Show all \(3\)/);
+  key();
+  assert.equal(pressed,2);
+  assert.equal(group.hidden,true);
+  assert.match($("difference").textContent,/C3 .*1 of 2/);
+  assert.equal($("summary").textContent,"2 uncertain");
+  assert.equal($("grid").tBodies[0].rows[4].cells[2].firstChild.value,"");
+  $("filterLabels").onclick();
+  assert.match($("difference").textContent,/A4/);
+  await flush();
+  assert.equal(writes.length,0);
+});
+
+test("shortcuts never keep a choice before validation or while the warning is out of view",async()=>{
+  const {$,state,flush,writes}=await pane();
+  state.scan={tables:[{cells:[["Line","Amount"],["Income","490"]],checks:[["Line","Amount"],["Income","400"]],
+    decisions:{"1:1":{value:"490",uncertain:true,passes:2,reason:"Verify digits."}}}]};
+  $("paste").onclick();await flush();
+  $("reviewChoices").onclick();
+  let scrolled=false,blocked=false;
+  const key=options=>$("compare").onkeydown({target:$("compare"),key:"k",preventDefault(){blocked=true;},...options});
+  $("format").onchange();
+  assert.equal($("acceptChoice").hidden,true);
+  key();await flush();
+  assert.equal(blocked,false);
+  assert.equal($("acceptChoice").hidden,false);
+  key({key:"Enter",repeat:true,target:{tagName:"BUTTON"}});
+  assert.equal(blocked,true);
+  $("compare").scrollIntoView=()=>{ scrolled=true; };
+  $("decisionReason").getBoundingClientRect=()=>({...bounds(),bottom:200});
+  key();
+  assert.equal(scrolled,true);
+  assert.equal($("summary").textContent,"1 uncertain");
+  $("decisionReason").getBoundingClientRect=bounds;
+  scrolled=false;
+  $("difference").getBoundingClientRect=()=>({...bounds(),top:-20});
+  key();
+  assert.equal(scrolled,true);
+  assert.equal($("summary").textContent,"1 uncertain");
+  $("difference").getBoundingClientRect=bounds;
+  $("crop").hidden=false;
+  $("snippet").complete=false;
+  key();
+  assert.equal($("summary").textContent,"1 uncertain");
+  $("snippet").complete=true;
+  $("snippet").naturalWidth=100;
+  key();
+  assert.equal($("compare").hidden,true);
+  assert.equal(writes.length,0);
+});
+
+test("keeping a reading cannot overwrite a learned spelling",async()=>{
+  const {$,state,flush,writes,toggle}=await pane();
+  const cells=[["Account","Amount"],["Sules","58"],["Cost","25"]];
+  toggle("learn");
+  state.scan={tables:[{cells,checks:cells,checkStatus:"complete"}]};
+  $("paste").onclick();await flush();
+  const field=$("grid").tBodies[0].rows[1].cells[1].firstChild;
+  field.value="Sales";
+  field.oninput();
+  await flush();
+  $("insert").onclick();await flush();
+  assert.equal(writes.length,1);
+  state.scan={tables:[{cells,checks:[cells[0],["Salcs","58"],cells[2]],checkStatus:"complete",decisions:{
+    "1:0":{uncertain:true,value:"Sules",reason:"Check label.",passes:2}}}]};
+  $("paste").onclick();await flush();
+  $("reviewChoices").onclick();
+  assert.equal($("compare").hidden,false);
+  assert.equal($("acceptChoice").hidden,true);
+  $("compare").onkeydown({target:$("compare"),key:"k",preventDefault:assert.fail});
+  assert.equal($("grid").tBodies[0].rows[1].cells[1].firstChild.value,"Sales");
+  assert.equal(writes.length,1);
+});
+
+test("a conflicting close-up needs an explicit choice even with a proposed reading",async()=>{
+  const {$,state,flush,writes}=await pane();
+  const cells=[["Line","Amount"],["Sales","58"],["Cost","25"]];
+  const checks=[cells[0],["Sales","53"],cells[2]];
+  state.scan={tables:[{cells,checks,checkStatus:"complete",decisions:{
+    "1:1":{uncertain:true,value:"58",reason:"Check crop.",passes:2,reviewConflict:true}}}]};
+  $("paste").onclick();await flush();
+  $("reviewChoices").onclick();
+  assert.equal($("compare").hidden,false);
+  assert.equal($("acceptChoice").hidden,true);
+  $("compare").onkeydown({target:$("compare"),key:"k",preventDefault:assert.fail});
+  $("acceptChoice").onclick();
+  assert.equal($("summary").textContent,"1 uncertain");
+  assert.equal(writes.length,0);
+});
+
+test("pattern review keeps scale and contested warnings, page provenance and selection on exit",async()=>{
+  const {$,state,flush,writes}=await pane();
+  const cells=[["Line","Amount"],["Sales","5,500"],["Cost","2,000"],["Cash","100"]];
+  const checks=[cells[0],["Sales","5.500"],["Cost","2.000"],["Cash","120"]];
+  const decision={uncertain:true,reason:"Verify separators.",passes:2};
+  const pagePreviews={2:"data:image/png;base64,AAAA",3:"data:image/png;base64,BBBB"};
+  state.scan={pagePreviews,tables:[{cells,checks,checkStatus:"complete",source:"pdf-ocr",
+    page:2,rowsByPage:[{page:2,start:0},{page:3,start:2}],decisions:{
+      "1:1":{...decision,value:"5,500"},"2:1":{...decision,value:"2,000",contested:true}}}]};
+  state.reports=[{...clean,scaleRisk:[[1,1]]}];
+  $("paste").onclick();await flush();
+  $("reviewChoices").onclick();
+  assert.equal($("reviewPattern").textContent,"Review 2 separator differences");
+  $("reviewPattern").onclick();
+  assert.match($("decisionReason").textContent,/number warning/);
+  for (const page of [2,3]) {
+    assert.ok($("cellContext").textContent.startsWith("Page "+page));
+    assert.equal($("picture").src,pagePreviews[page]);
+    assert.equal($("acceptChoice").hidden,true);
+    $("compare").onkeydown({target:$("compare"),key:"k",preventDefault:assert.fail});
+    $("acceptChoice").onclick();
+    $("keepRemaining").onclick();
+    assert.equal($("summary").textContent,"3 uncertain");
+    if (page===2) $("next").onclick();
+  }
+  $("reviewPattern").onclick();
+  assert.match($("difference").textContent,/B3 .*2 of 3/);
+  assert.equal(writes.length,0);
+});
+
 test("items-only image paste uses the event snapshot and rejects unavailable HTML text",async()=>{
   const {$,document,calls,flush}=await pane();
   const image={type:"image/png"};

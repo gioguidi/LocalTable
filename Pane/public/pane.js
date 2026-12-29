@@ -196,9 +196,9 @@ function prepareReview(table,manualTitleRows=0) {
     const previous = retry && result.previousCheck;
     const original = typeof previous === "string" && previous !== second && previous !== vision
       ? " Earlier crop reading was “" + previous + "”." : "";
-    table.flags.push({r, c, vision, second, key, decided, chosen:row[c],
+    table.flags.push({r, c, vision, second, key, decided, chosen:row[c], group:comparisonGroup(vision,second),
       uncertain: !decided || result.uncertain || !!retry,
-      corroborated: result?.corroborated, contested: result?.contested,
+      corroborated: result?.corroborated, contested: result?.contested, reviewConflict:result?.reviewConflict,
       reason: decided ? (result.reviewConflict ?
         "Another close-up shows different digits or punctuation. Check the picture." : result.reason) + original : "No automatic choice available. Kept the first reading."});
   }));
@@ -223,7 +223,7 @@ function choices(table) {
   if (uncertain) items.sort((a,b)=>Number(!!b.critical)-Number(!!a.critical));
   if (!uncertain || table.filter==="All") return items;
   const filtered=items.filter(f=>Number.isInteger(table.filter) ?
-    f.c===table.filter && category(f)==="Figures" : category(f)===table.filter);
+    f.c===table.filter && category(f)==="Figures" : category(f)===table.filter || f.group===table.filter);
   if (filtered.length) return filtered;
   // Never hide the next kind of issue when a group is exhausted.
   table.filter="All";
@@ -232,9 +232,30 @@ function choices(table) {
 function category(f) {
   return f.numberWarning || /[\p{N}\p{Sc}%‰]|^\s*[-–—−]\s*$/u.test(f.vision+f.second) ? "Figures" : "Labels";
 }
+// Group only a single kind of visible difference. This is a navigation
+// aid, never evidence that two values are equivalent or safe to accept.
+function comparisonGroup(first,second) {
+  const a=first.replace(/\s/g,""), b=second.replace(/\s/g,"");
+  if (a===b || !/\p{Nd}/u.test(a+b)) return "";
+  if (!a || !b) return "blank";
+  for (const [pattern,name] of [[/[+()−–—-]/g,"sign"], [/[.,'’]/g,"separator"],
+      [/[\p{Sc}%‰]/gu,"unit"], [/\p{Nd}/gu,"digit"]]) {
+    if (a.replace(pattern,"")===b.replace(pattern,"")) return name;
+  }
+  return "";
+}
+const year = /^(?:19|20)\d{2}$/;
+const periodRow = row=>row.filter((s,c)=>c && year.test(s)).length>1;
 function visibleContext(table,item) {
   const name=item.c ? table.cells[item.r][0] : "";
-  const first=item.r ? table.cells[0][item.c] : "";
+  let first=item.r ? table.cells[0][item.c] : "";
+  // Skip a title above a year row, without using an arbitrary body amount
+  // as the heading. Include the coordinate so the cue can be checked.
+  if (!first.trim() && item.c) {
+    const row=table.cells.slice(0,Math.min(item.r,3)).findIndex(values=>
+      year.test(values[item.c]) && periodRow(values));
+    if (row>=0) first=columnName(item.c)+(row+1)+" "+table.cells[row][item.c];
+  }
   const labels=[name,first].map(v=>v.trim()).filter(Boolean);
   return labels.length ? labels.join(" · ") : (category(item)==="Figures" ? "Check amount or unit" : "Check label");
 }
@@ -314,10 +335,9 @@ function markColumns(table) {
   const report=table.arithmetic;
   for (const key of ["groupingReview","scaleRisk","mixedCurrency","mixedPercent"])
     for (const [,c] of report?.[key] || []) columns.add(c);
-  const year = /^(?:19|20)\d{2}$/;
-  const periods = table.cells.slice(0,3).map(row=>row.filter((s,c)=>c && year.test(s)).length);
+  const periods = table.cells.slice(0,3).map(periodRow);
   for (const f of table.flags) {
-    if (periods[f.r]>1 && f.c && needsReview(f) && year.test(f.vision) && year.test(f.second))
+    if (periods[f.r] && f.c && needsReview(f) && year.test(f.vision) && year.test(f.second))
       columns.add(f.c);
   }
   for (let c=0; c<table.cells[0].length; c++) {
@@ -604,6 +624,11 @@ function focusDifference(delta) {
   table.cursor = (table.cursor + delta + count) % count;
   showDifference(true);
 }
+function canKeep(table,item) {
+  return table.reviewing==="uncertain" && item.decided && item.chosen.trim() &&
+    table.cells[item.r][item.c]===item.chosen &&
+    !item.numberWarning && !item.contested && !item.reviewConflict && !table.checking && !table.validationError;
+}
 function showDifference(reveal) {
   $("grid").querySelector("td.current")?.classList.remove("current");
   const table = tables[selected];
@@ -612,7 +637,8 @@ function showDifference(reveal) {
   $("compare").hidden = !item;
   $("checked").hidden = $("choicesBar").hidden = true;
   $("snippet").removeAttribute("src");
-  $("cellContext").textContent=$("acceptChoice").textContent="";
+  $("reviewPattern").hidden=true;
+  $("cellContext").textContent=$("keepText").textContent="";
   for (const id of ["visionText","tessText","difference","summary","decisionReason","checked"]) $(id).textContent = "";
   if (!table) return;
   showSummary(table);
@@ -626,15 +652,23 @@ function showDifference(reveal) {
     filter.textContent=name+" "+n;
     filter.setAttribute("aria-pressed",table.filter===name);
   }
-  $("cellContext").textContent=visibleContext(table,item);
+  if (item.group && table.reviewing==="uncertain" && !Number.isInteger(table.filter)) {
+    const active=table.filter===item.group;
+    const similar=items.filter(f=>f.group===item.group).length;
+    const group=$("reviewPattern");
+    group.hidden=!active && (similar<2 || similar===count);
+    group.value=active ? "All" : item.group;
+    group.textContent=active ? "Reviewing "+item.group+"s · Show all ("+unresolved.length+")" :
+      "Review "+similar+" "+item.group+" differences";
+  }
   const page=table.rowsByPage?.findLast(p=>p.start<=item.r)?.page;
+  $("cellContext").textContent=(page ? "Page "+page+" · " : "")+visibleContext(table,item);
   if (page && page!==table.pageShown) {
     $("pagePicker").value=String(page);
     sourceImage(table,page);
   }
-  $("acceptChoice").hidden=table.reviewing!=="uncertain" || !item.decided ||
-    !!item.numberWarning || !!item.contested || !item.chosen;
-  $("acceptChoice").textContent=$("acceptChoice").hidden ? "" : "Keep "+item.chosen;
+  $("acceptChoice").hidden=!canKeep(table,item);
+  $("keepText").textContent=$("acceptChoice").hidden ? "" : "Keep "+item.chosen;
   $("difference").textContent = columnName(item.c) + (item.r + 1) + " · " + (table.cursor + 1) + " of " + count;
   const priority = !!item.critical && needsReview(item);
   $("difference").classList.toggle("critical",priority);
@@ -647,7 +681,7 @@ function showDifference(reveal) {
   // Bulk acceptance covers only non-numeric labels. Require an individual
   // choice for signs, units and any conflict the readers still contest.
   $("keepRemaining").hidden = table.reviewing!=="uncertain" || count<2 ||
-    items.some(f=>category(f)!=="Labels" || f.critical || f.contested || material(f));
+    items.some(f=>category(f)!=="Labels" || f.critical || f.contested || f.reviewConflict || material(f));
   $("keepRemaining").textContent="Keep "+count+" labels as shown";
   const snippet = table.snippets?.[item.key];
   $("crop").hidden = !snippet;
@@ -659,6 +693,7 @@ function showDifference(reveal) {
   const td = cellInput(item).parentElement;
   td.classList.add("current");
   if (reveal) {
+    if (!$("compare").contains?.(document.activeElement)) $("compare").focus?.({preventScroll:true});
     // Scroll the grid only. Keep the comparison and the source image in view.
     const scroller = $("grid").parentElement;
     const rect = td.getBoundingClientRect(), view = scroller.getBoundingClientRect();
@@ -717,7 +752,9 @@ function resolveDifference(item, value, reveal) {
 function chooseReading(reader) {
   const table = tables[selected];
   const item = table?.reviewing && choices(table)[table.cursor];
-  if (item) resolveDifference(item, item[reader], true);
+  if (!item || pending || writing || pdf || (reader==="chosen" && !canKeep(table,item))) return;
+  resolveDifference(item, item[reader], true);
+  if ($("compare").hidden) $("grid").parentElement.focus?.();
 }
 function toggleChoices(group) {
   const table = tables[selected];
@@ -732,15 +769,37 @@ $("previous").onclick = () => focusDifference(-1);
 $("next").onclick = () => focusDifference(1);
 $("useVision").onclick = () => chooseReading("vision");
 $("useTesseract").onclick = () => chooseReading("second");
-for (const name of ["All","Figures","Labels"]) $("filter"+name).onclick=()=>{
+function filterChoices(filter,preserve=false) {
   const table=tables[selected];
   if (table?.reviewing!=="uncertain") return;
-  table.filter=name;
-  table.cursor=0;
+  const current=preserve && choices(table)[table.cursor];
+  table.filter=filter;
+  table.cursor=current ? Math.max(0,choices(table).indexOf(current)) : 0;
   showDifference(true);
+}
+for (const name of ["All","Figures","Labels"]) $("filter"+name).onclick=()=>filterChoices(name);
+$("reviewPattern").onclick=()=>{
+  if (!$("reviewPattern").hidden) filterChoices($("reviewPattern").value,true);
 };
 $("acceptChoice").onclick=()=>{
   if (!$("acceptChoice").hidden) chooseReading("chosen");
+};
+$("compare").onkeydown=event=>{
+  // Holding Enter on a reader button must not accept the next cell.
+  if (event.repeat && event.key==="Enter") return event.preventDefault();
+  if (event.key!=="k" || event.repeat || event.isComposing || event.defaultPrevented ||
+      event.metaKey || event.ctrlKey || event.altKey || event.shiftKey ||
+      (event.target!==$("compare") && event.target?.tagName!=="BUTTON") ||
+      $("compare").hidden || $("acceptChoice").hidden) return;
+  event.preventDefault();
+  // Panel focus can survive scrolling to the grid. Reveal the readings
+  // and warning first instead of confirming something offscreen.
+  const view=document.querySelector("main").getBoundingClientRect();
+  if ($("difference").getBoundingClientRect().top<Math.max(0,view.top) ||
+      $("decisionReason").getBoundingClientRect().bottom>Math.min(innerHeight,view.bottom))
+    return $("compare").scrollIntoView({block:"center"});
+  if (!$("crop").hidden && ($("snippet").complete===false || $("snippet").naturalWidth===0)) return;
+  chooseReading("chosen");
 };
 $("keepRemaining").onclick = () => {
   const table = tables[selected];

@@ -144,7 +144,7 @@
         <button id="reviewColumn" class="link" aria-controls="compare" hidden></button>
         <button id="resolvedChoices" class="link" aria-controls="compare" aria-expanded="false" hidden>View resolved</button>
       </div>
-      <aside id="compare" aria-label="Compare readings" hidden>
+      <aside id="compare" aria-label="Compare readings" aria-describedby="difference cellContext decisionReason" tabindex="-1" hidden>
         <div class="heading">
           <strong id="difference" aria-live="polite"></strong>
           <div class="inline">
@@ -157,13 +157,14 @@
           <button id="filterFigures">Figures</button>
           <button id="filterLabels">Labels</button>
         </div>
+        <button id="reviewPattern" class="link" hidden></button>
         <p id="cellContext"></p>
         <div id="crop" hidden><img id="snippet" alt="Original cell"></div>
         <div id="choices">
           <button id="useVision"><span>Apple Vision</span><bdi id="visionText"></bdi></button>
           <button id="useTesseract"><span>Tesseract</span><bdi id="tessText"></bdi></button>
         </div>
-        <button id="acceptChoice" hidden>Keep suggestion</button>
+        <button id="acceptChoice" aria-keyshortcuts="K" hidden><span id="keepText"></span><kbd aria-hidden="true">K</kbd></button>
         <p id="decisionReason"></p>
         <button class="link" id="keepRemaining">Accept remaining choices</button>
       </aside>
