@@ -1,8 +1,8 @@
 # LocalTable for Excel on Mac
 
-**Turn a screenshot into editable Excel cells on your Mac.** Copy a table, open **Home → LocalTable**, and click **From Clipboard**. Check the preview and choose **Insert table**. Your image stays on the Mac, and recognition works offline after setup.
+**Copy a table image and turn it into editable Excel cells.** Choose **Home → LocalTable → From Clipboard**, check the preview, and select **Insert table**. Recognition runs on your Mac and works offline after setup.
 
-You can also open a PDF or drop an image into the sidebar. If you can select the original table on a web page, copy the cells directly. LocalTable can then read their contents without OCR.
+If you can select the original cells, copy them directly to skip image recognition. The sidebar also accepts image files and PDFs.
 
 [Install](#install-on-mac) · [Try it](#your-first-import) · [Review a scan](#review-a-scan) · [Accuracy](#accuracy-and-speed) · [Troubleshooting](docs/INSTALL.md#troubleshooting)
 
@@ -56,7 +56,7 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 <td width="35%" align="center" valign="top"><a href="docs/images/compare.png"><img src="docs/images/compare.png" width="270" alt="The sidebar compares 350 and 850 for Cash in 2025 and offers Review column B for three flagged figures"></a></td>
 <td valign="top">
 
-**Start with the layout.** Compare the first and last amounts with their row labels and years. A missing heading can put every correct number one row too high. If the alignment is off, capture one table at a time with complete borders and headings.
+**Start with the layout.** Compare the first and last amounts with their row labels and dates. Look again after each section break. A wrapped label can shift the rows below it. If the alignment is off, capture one table at a time with complete headings.
 
 **Review red figures first.** In this example, the readers disagree on Cash for 2025 (`350` or `850`). Choose **Review choices** to compare the readings with the image. **Review column B (3)** takes you through three flagged cells individually.
 
@@ -74,27 +74,23 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 
 ## Accuracy and speed
 
-**[LocalTable 2.12.0](https://github.com/gioguidi/LocalTable/releases/tag/v2.12.0)** is the supported Homebrew release. On the first test below it placed 190 more numbers correctly than 2.6.1. Paper scans remain difficult, especially when titles span several columns.
+**[LocalTable 2.12.0](https://github.com/gioguidi/LocalTable/releases/tag/v2.12.0) is the supported Homebrew release.** It works best with clearly separated rows and columns. Keep the original open when reading older scans.
 
-The release test used 120 public images, including 60 paper scans. Of 2,155 printed amounts, 966 reached the right cell as a number with the correct sign and scale. The test simulated Excel insertion with **Numbers → Automatic**.
+The [latest comparison](docs/ACCURACY-2.14.md) used 120 public images with 2,241 printed figures. A figure counts only when the simulated Excel result contains a number at the printed position with the correct sign and percentage scale.
 
-| First pass | 2.6.1 | 2.11 | 2.12 |
-| --- | ---: | ---: | ---: |
-| Correct placement | 36.0% | 40.2% | 44.8% |
-| Digital annual reports | 73.9% | 75.2% | 82.8% |
-| Paper scans | 13.4% | 19.8% | 26.0% |
-| Correct dimensions and all target figures | 30/120 | 35/120 | 39/120 |
-| Correct numbers flagged for review | 39.2% | 38.7% | 39.0% |
-| Unmarked errors per 1,000 targets, including extras | 148 | 129 | 127 |
-| Median warm read on the test Mac | 2.33 s | 2.57 s | 2.46 s |
+| Same images, first pass | 2.12.0 release | 2.14 experiment |
+| --- | ---: | ---: |
+| Figures in the correct cell | 50.6% | 53.0% |
+| Digital annual reports | 78.0% | 78.3% |
+| Historical paper scans | 37.7% | 41.3% |
+| Exact grid with every figure correct | 42/120 | 46/120 |
+| Whole table correct, including labels | 19/120 | 19/120 |
+| Unmarked wrong or extra numbers | 323 | 336 |
+| Median scan time, excluding Excel insertion | 2.19 s | 2.20 s |
 
-Reversing the order of the readers on the same images gave 45.2% correct placement for 2.12 and 41.3% for 2.11. Timings exclude Excel insertion. These figures describe this collection of images. Copying a selectable table directly skips OCR.
+**Why the experiment stays separate.** One table accounted for 42 of the 54 additional correct figures. Some dates and currency headings moved or disappeared, and more errors went unmarked. Reversing the test order reproduced the same gains and losses. These percentages describe this collection, which includes 60 paper scans.
 
-**Check the first and last amounts after each heading.** Every rebuilt grid requires you to choose **Insert table**, even with Auto-insert enabled.
-
-[Results and limitations](docs/ACCURACY-2.12.md) · [Test sources](Tests/PublicFilings/README.md#collection-35) · [First pass](docs/ACCURACY-2.12.csv) · [Repeat](docs/ACCURACY-2.12-repeat.csv) · [Earlier 2.6.1 results](docs/VALIDATION.md)
-
-**Development preview.** The [2.13 experiment](docs/ACCURACY-2.13.md) did not improve placement on a second set of 120 public images. Both versions placed 911 of 1,857 amounts correctly. The [row and number format previews](docs/ACCURACY-2.13.md#review-in-the-sidebar) remain on the development branch.
+[2.12 release evaluation](docs/ACCURACY-2.12.md) · [2.13 experiment](docs/ACCURACY-2.13.md) · [2.14 results and sidebar preview](docs/ACCURACY-2.14.md) · [Sources and rebuild instructions](Tests/PublicFilings/README.md#collection-37)
 
 ## What stays local
 

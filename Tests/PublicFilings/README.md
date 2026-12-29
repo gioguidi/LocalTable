@@ -13,6 +13,23 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Collection 37
+
+The [2.14 evaluation](../../docs/ACCURACY-2.14.md) uses 120 images from 91 public documents or individual photographs. The 2,241 printed figures include 1,369 on historical paper. For each group, the source notes explain selection, verification, limitations, and how to rebuild the images.
+
+| Group | Tables | Amounts | Sources and reproduction |
+| --- | ---: | ---: | --- |
+| `financial-test` | 20 | 341 | [Digital annual reports](filings37/README.md) |
+| `scans-test` | 32 | 513 | [McGill annual report scans](scans37/README.md) |
+| `banks-test` | 14 | 190 | [Federal Reserve reports from FRASER](banks37/README.md) |
+| `history-test` | 14 | 666 | [Historical U.S. Census scans](history37/README.md) |
+| `photos-test` | 20 | 222 | [Table photos and receipts](photos37/README.md) |
+| `textbook-test` | 20 | 309 | [Teaching material](textbooks37/README.md) |
+
+Use the [frozen protocol](../../docs/PLAN-2.14.md) and [paired comparison procedure](#version-27) with the signed [2.12.0 baseline](https://github.com/gioguidi/LocalTable/tree/v2.12.0) and the [research build](https://github.com/gioguidi/LocalTable/tree/2f4cc6fe0c683c88d6c7ef7674b86397008f5b6e). Verify each group's `LOCK.sha256`. Keep the same optional readers in both builds. Rotate the first reader by group in the order above. Repeat on the same images in reverse reader order. Report both passes and the paper subset separately.
+
+[Context scoring](ASSOCIATION.md) checks row labels, column headings, units, and signed Excel values independently of absolute row position. Keep the existing placement, unmarked-error, and whole-table scores alongside it. Use collection 37 only for regression after inspecting results.
+
 ## Collection 36
 
 The [2.13 comparison](../../docs/ACCURACY-2.13.md) uses 120 new images from 89 documents or photographs. The 1,857 scored amounts include 1,080 on scanned paper. Each archive has its own selection notes, reference data, verification tests, and rebuild instructions.
