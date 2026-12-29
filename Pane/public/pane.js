@@ -420,9 +420,10 @@ function stackStatus(table, level) {
 }
 function showSummary(table) {
   showTotals(table);
-  if (!$("rowCheck").hidden) {
-    const r=table.reviewRow;
-    $("rowValues").textContent=table.cells[r].map((s,c)=>
+  for (const {field,pair,values} of rowPanels) {
+    if (pair.hidden) continue;
+    const r=table[field];
+    values.textContent=table.cells[r].map((s,c)=>
       table.masks.has(r+":"+c) ? "Masked" : s || "Blank").join("  ·  ");
   }
   const [level, message] = assessment(table);
@@ -634,30 +635,42 @@ $("keepRemaining").onclick = () => {
   showDifference(false);
   refresh();
 };
-function showReviewRow(table) {
-  const r=table?.reviewRow;
-  $("rowCheck").hidden=!Number.isInteger(r) || !table.cells[r];
-  $("rowCrop").hidden=true;
-  $("rowCrop").removeAttribute("src");
-  $("rowCheckTitle").textContent=$("rowValues").textContent="";
-  if ($("rowCheck").hidden) return;
-  $("rowCheckTitle").textContent="Compare row "+(r+1);
-  const crop=table.reviewRowCrop;
-  if (typeof crop==="string" && crop.startsWith("data:image/png;base64,") &&
-      !table.cells[r].some((_,c)=>table.masks.has(r+":"+c))) {
-    $("rowCrop").src=crop;
-    $("rowCrop").hidden=false;
+// One layout check per table. Jumping to a row never accepts a reading.
+const rowPanels=[
+  {field:"reviewRow",pair:$("rowPair"),image:$("rowCrop"),jump:$("goToRow"),values:$("rowValues")},
+  {field:"reviewLastRow",pair:$("lastRowPair"),image:$("lastRowCrop"),jump:$("goToLastRow"),values:$("lastRowValues")}
+];
+function showReviewRows(table) {
+  const first=table?.reviewRow;
+  $("rowCheck").hidden=!Number.isInteger(first) || !table.cells[first];
+  for (const {field,pair,image,jump,values} of rowPanels) {
+    const r=table?.[field];
+    image.hidden=true;
+    image.removeAttribute("src");
+    values.textContent=jump.textContent="";
+    jump.onclick=null;
+    pair.hidden=$("rowCheck").hidden || !Number.isInteger(r) || !table.cells[r] ||
+      (field==="reviewLastRow" && r<=first);
+    if (pair.hidden) continue;
+    const label="Row "+(r+1);
+    jump.textContent=label;
+    jump.setAttribute("aria-label","Go to row "+(r+1)+" in the preview");
+    jump.onclick=()=>cellInput({r,c:0}).focus();
+    values.setAttribute("aria-label",label+" in the preview");
+    image.alt=label+" in the original";
+    const crop=table[field+"Crop"];
+    if (!table.masks.size && typeof crop==="string" && crop.length<=200_000 &&
+        crop.startsWith("data:image/png;base64,")) {
+      image.src=crop;
+      image.hidden=false;
+    }
   }
 }
-$("goToRow").onclick=()=>{
-  const r=tables[selected]?.reviewRow;
-  if (!$("rowCheck").hidden) cellInput({r,c:0}).focus();
-};
 
 function renderTable() {
   const table = tables[selected];
   closeFormats();
-  showReviewRow(table);
+  showReviewRows(table);
   showOriginal(table);
   const issues = new Map(table.flags.map(item => [item.key, item]));
   const {cells} = table;
@@ -676,7 +689,7 @@ function renderTable() {
   cells.forEach((row, r) => {
     const tr = tbody.insertRow();
     const number=addHeading(tr, r + 1);
-    if (r===table.reviewRow) {
+    if (r===table.reviewRow || (r===table.reviewLastRow && !$("lastRowPair").hidden)) {
       number.classList.add("checkRow");
       number.setAttribute("aria-label","Check row "+(r+1)+" against the original");
     }
@@ -767,7 +780,9 @@ function sourceImage(table, page) {
   $("original").classList.remove("big");
   $("zoom").title = "Enlarge original";
   $("zoom").setAttribute("aria-label", $("zoom").title);
-  setExpanded(!!preview && $("rowCrop").hidden && (page!==table.page || !uncertainCount(table) || innerHeight >= 720));
+  const showSource=$("rowCheck").hidden ? page!==table.page || !uncertainCount(table) || innerHeight >= 720
+    : rowPanels.some(({pair,image})=>!pair.hidden && image.hidden);
+  setExpanded(!!preview && showSource);
 }
 function showOriginal(table) {
   const pages=table.rowsByPage || [];
@@ -1008,7 +1023,7 @@ async function read(source) {
 }
 function clear() {
   cancelPreview();
-  showReviewRow(null);
+  showReviewRows(null);
   confirmation = null;
   displayedInputs.clear();
   tables = [];

@@ -20,6 +20,7 @@ from PIL import Image, ImageOps
 import tesserocr
 import fast_layout
 import ink_grid
+import amount_rows
 import statement_grid
 import table_structure
 import row_alignment
@@ -419,11 +420,19 @@ def scan_one(image, table, deadline, budget, mask_image=None, retry_budget=None,
 
 
 def _review_row(image, table, result, budget):
-    """Keep the first amount row and its source together for layout review."""
-    i = row_alignment.first_amount(table["cells"])
-    if i is None:
+    """Keep a single comparison anchored at the two ends of the amount block."""
+    rows = table["cells"]
+    first = row_alignment.first_amount(rows)
+    if first is None:
         return
-    result["reviewRow"] = i
+    last = len(rows) - 1 - row_alignment.first_amount(rows[::-1])
+    _preview_row(image, table, result, budget, first, "reviewRow")
+    if last > first:
+        _preview_row(image, table, result, budget, last, "reviewLastRow")
+
+
+def _preview_row(image, table, result, budget, i, name):
+    result[name] = i
     if result.get("redacted") or table.get("redacted") or budget[0] <= 0:
         return
     boxes = table.get("boxes") or []
@@ -439,9 +448,9 @@ def _review_row(image, table, result, budget):
         return
     preview.thumbnail((960, 128), Image.Resampling.LANCZOS)
     encoded = "data:image/png;base64," + crops.encode(preview)
-    if len(encoded) <= budget[0]:
+    if len(encoded) <= min(budget[0], 200_000):
         budget[0] -= len(encoded)
-        result["reviewRowCrop"] = encoded
+        result[name + "Crop"] = encoded
 
 
 def check(request):
@@ -496,8 +505,9 @@ def check(request):
                 recovered = [adjusted]
         if time.monotonic() + 1.4 < deadline:
             try:
-                adjusted = row_alignment.reflow_heading(
-                    image, request, recovered or tables, time.monotonic() + .35)
+                end = time.monotonic() + .35
+                adjusted = (row_alignment.reflow_heading(image, request, recovered or tables, end)
+                            or amount_rows.propose(image, request, recovered or tables, end))
                 if adjusted:
                     recovered = [adjusted]
             except (ValueError, TypeError, IndexError, KeyError, ArithmeticError, RuntimeError):

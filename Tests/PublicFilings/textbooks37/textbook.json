@@ -1,0 +1,150 @@
+{
+ "credit": "Locator and selection metadata only. See README.md for attributions, source terms, and the offline rebuild procedure.",
+ "seed": 37,
+ "books": {
+  "nza": {
+   "file": "nza.pdf",
+   "url": "https://www.nzqa.govt.nz/nqfdocs/ncea-resource/exams/2025/91406-res-2025.pdf",
+   "credit": "New Zealand Qualifications Authority, Level 3 Accounting, 91406, 2025 resources.",
+   "sha256": "360bb168a17eeca8ad90bf3fffa1e3f4fb9ced83aa66817e0a7b1d78cdd5e800",
+   "candidatePages": [2, 4, 5, 6],
+   "skipped": {}
+  },
+  "nzb": {
+   "file": "nzb.pdf",
+   "url": "https://www.nzqa.govt.nz/nqfdocs/ncea-resource/exams/2025/91177-res-2025.pdf",
+   "credit": "New Zealand Qualifications Authority, Level 2 Accounting, 91177, 2025 resources.",
+   "sha256": "8816ac61fcc3ed1d735b25793ee5284e3534617a647c2072b638088eb21c47a7",
+   "candidatePages": [3, 4],
+   "skipped": {}
+  },
+  "nzc": {
+   "file": "nzc.pdf",
+   "url": "https://www.nzqa.govt.nz/nqfdocs/ncea-resource/exams/2023/91176-res-2023.pdf",
+   "credit": "New Zealand Qualifications Authority, Level 2 Accounting, 91176, 2023 resources.",
+   "sha256": "d7aa5f45d679062cbe16273a312ddf40c7117884bd7b2a7ae9294887587618a9",
+   "candidatePages": [2],
+   "skipped": {}
+  },
+  "nzd": {
+   "file": "nzd.pdf",
+   "url": "https://www.nzqa.govt.nz/nqfdocs/ncea-resource/schedules/2025/91408-ass-2025.pdf",
+   "credit": "New Zealand Qualifications Authority, Level 3 Accounting, 91408, 2025 assessment schedule.",
+   "sha256": "4531ebfd52687469e2cbf0ccfa26f3a13f6a2a23203d5365f23e6b0642afe3e6",
+   "candidatePages": [1],
+   "skipped": {}
+  },
+  "nze": {
+   "file": "nze.pdf",
+   "url": "https://www.nzqa.govt.nz/nqfdocs/ncea-resource/exams/2025/91176-res-2025.pdf",
+   "credit": "New Zealand Qualifications Authority, Level 2 Accounting, 91176, 2025 resources.",
+   "sha256": "b8ad8a590d6f33e1ae213859ae5a8ac4831aed6ce78aba1538e19020f3c853d3",
+   "candidatePages": [2, 4],
+   "skipped": {}
+  },
+  "sqc": {
+   "file": "sqc.pdf",
+   "url": "https://www.sqa.org.uk/pastpapers/papers/papers/2025/N5_Accounting_QP_2025.pdf",
+   "credit": "Qualifications Scotland, 2025 National 5 Accounting, question paper.",
+   "sha256": "d3d690fe6bce5621bd8f0fa365a2e8d13503ff4c966d921c9f38ec8e76cf19d4",
+   "candidatePages": [3, 4, 5, 6, 9, 10, 11],
+   "skipped": {}
+  },
+  "za": {
+   "file": "za.pdf",
+   "url": "https://www.education.gov.za/Portals/0/CD/2021NovemberExamPapers/Non-Languages%20Nov%202021%20PDF/Accounting/P2/Accounting%20P2%20Nov%202021%20Eng.pdf",
+   "credit": "Department of Basic Education, South Africa, National Senior Certificate, Accounting, Paper 2, November 2021.",
+   "sha256": "0895c402649007356e8eaf1ad1f5b83616cac6c62efeb1e1cbbbde98e6613850",
+   "candidatePages": [3, 4, 5, 7, 8, 10, 11, 12, 13, 14, 15],
+   "skipped": {
+    "8": "Comma decimals are outside the scoring convention.",
+    "13": "Prices and quantities carry currency or unit text."
+   }
+  },
+  "zb": {
+   "file": "zb.pdf",
+   "url": "https://www.education.gov.za/Portals/0/CD/2021NovemberExamPapers/Non-Languages%20Nov%202021%20PDF/Accounting/P1/Accounting%20P1%20Nov%202021%20Eng.pdf",
+   "credit": "Department of Basic Education, South Africa, National Senior Certificate, Accounting, Paper 1, November 2021.",
+   "sha256": "bce2909cd25de006b6fc83cee842d5f4fc8bba1b86afbc924ffaaa93b6cdad5c",
+   "candidatePages": [2, 3, 4, 6, 8, 9, 10, 11],
+   "skipped": {
+    "11": "Formula sheet without a qualifying table."
+   }
+  },
+  "zc": {
+   "file": "zc.pdf",
+   "url": "https://www.education.gov.za/Portals/0/CD/2023%20NovPapers/Non-Languages%20November%202023%20PDF/Accounting/P1/Accounting%20P1%20Nov%202023%20Eng.pdf",
+   "credit": "Department of Basic Education, South Africa, National Senior Certificate, Accounting, Paper 1, November 2023.",
+   "sha256": "16fc36bd0a6d0d1edb45db89755ae49dd7de5b479b27f8359f6800b8240779c8",
+   "candidatePages": [3, 4, 5, 6, 7, 9, 10, 11, 12, 14],
+   "skipped": {}
+  },
+  "pm": {
+   "file": "pm.pdf",
+   "url": "https://www.accaglobal.com/content/dam/ACCA_Global/Students/resourceFinder/PM_MJ21_a.pdf",
+   "credit": "ACCA, Applied Skills, Performance Management, March/June 2021 sample answers.",
+   "sha256": "84c26dc17678df8bc550b6beb5029233a7242facf980ce2b6f0853f643e600c0",
+   "candidatePages": [2, 5],
+   "skipped": {
+    "5": "Mark allocations only."
+   }
+  },
+  "pm2": {
+   "file": "pm2.pdf",
+   "url": "https://www.accaglobal.com/content/dam/ACCA_Global/Students/fun/pm-2019-sepdec-sample-a.pdf",
+   "credit": "ACCA, Applied Skills, Performance Management, September/December 2019 sample answers.",
+   "sha256": "6c3d22cfe8d6964b61d6e5652ab4f6791d309cdfa79edbde68150ba336a123f9",
+   "candidatePages": [2, 4, 5],
+   "skipped": {
+    "4": "Centered-dot decimals fall outside the reference convention."
+   }
+  },
+  "pm3": {
+   "file": "pm3.pdf",
+   "url": "https://www.accaglobal.com/content/dam/acca/global/PDF-students/acca/f5/exampapers/MJ20%20PM%20Sample%20-%20Suggested%20Solutions%20and%20Marking%20Schemes%20v1.0.pdf",
+   "credit": "ACCA, Applied Skills, Performance Management, March/July 2020 sample answers.",
+   "sha256": "3eb3fd80f23bb4fa5f2b8caa0412feb2e54d96d862e72bcb4dcdd1f4a6b67e6f",
+   "candidatePages": [2, 3],
+   "skipped": {}
+  },
+  "wsu": {
+   "file": "wsu.pdf",
+   "url": "https://wpcdn.web.wsu.edu/wp-extension/uploads/sites/2056/2023/05/Using-Enterprise-Budgets-to-Make-Decisions-about-Your-Farm.pdf",
+   "credit": "Richard Carkner, Using Enterprise Budgets to Make Decisions about Your Farm, Pacific Northwest Extension PNW0535.",
+   "sha256": "806a3f961e994632c3e25fa31c01ae46a786d3a10744bd72bf2d76cf81134bcd",
+   "candidatePages": [6],
+   "skipped": {}
+  },
+  "umd": {
+   "file": "umd.pdf",
+   "url": "https://www.arec.umd.edu/sites/arec.umd.edu/files/files/documents/Archive/Enterprise%20Budgets%20in%20Farm%20Management_0.pdf",
+   "credit": "University of Maryland, Enterprise Budgets in Farm Management, Fact Sheet 545.",
+   "sha256": "16dde1169346f19bc39052f22544ff16801857a71e02afba93ffd7b1ac1d0511",
+   "candidatePages": [4, 6],
+   "skipped": {}
+  }
+ },
+ "referencesSha256": "745e23be39124fbbf117afb0dc47551382cdf86cf2adc8409559a98f45b05dfd",
+ "tables": [
+  {"key": "textbook37-001", "part": "test", "book": "nza", "page": 4, "dpi": 144, "crop": [165, 342, 860, 832], "headerRows": 1, "labelColumns": 1, "sections": [1, 6], "words": [[[], [50], [51]], [[52, 53, 54, 55], [], []], [[56, 57, 58], [59], []], [[60, 61, 62], [63], []], [[64, 65], [66], []], [[67, 68, 69, 70, 71, 72, 73, 74], [75], [76]], [[77], [], []], [[78, 79], [80], []], [[81, 82, 83, 84], [85], []], [[86], [87], []], [[88, 89, 90], [91], []], [[92, 93, 94, 95, 96, 97], [98], []], [[99, 100, 101, 102, 103, 104], [105], []], [[106, 107], [108], []], [[109, 110], [111], []], [[112], [113], [114]], [[115, 116, 117], [], [118]], [[119, 120, 121, 122], [], [123]], [[124, 125, 126], [], [127]]], "continuations": [], "png": "4b4d2df9638b293e2e5e75003cf15bdfef6a29946cff909c98dcced1924b75f9"},
+  {"key": "textbook37-002", "part": "test", "book": "nza", "page": 6, "dpi": 144, "crop": [227, 662, 739, 478], "headerRows": 2, "labelColumns": 1, "sections": [2, 6], "words": [[[], [50], []], [[], [], [52]], [[], [51], []], [[], [53], [54]], [[77, 78, 79, 80, 81], [], []], [[55], [56], [57]], [[58, 59], [60], [61]], [[62, 63], [64], [65]], [[82, 83, 84, 85, 86], [], []], [[66], [67], [68]], [[69, 70], [71], [72]], [[73, 74], [75], [76]]], "continuations": [1, 2], "png": "a3cd09b54e0e1ef0c4acf55b73694b853959b80d6e0daf39586be20cf2bf57d1"},
+  {"key": "textbook37-003", "part": "test", "book": "nzb", "page": 4, "dpi": 144, "crop": [79, 268, 1036, 677], "headerRows": 2, "labelColumns": 1, "sections": [5], "words": [[[], [17], [], [19], []], [[], [18], [20], [21], [22]], [[23], [], [24, 25], [], [26, 27]], [[28, 29], [], [30, 31], [], [32, 33]], [[36], [], [34], [], [35]], [[37, 38, 39, 40], [], [], [], []], [[41, 42, 43], [44, 45], [], [50, 51], []], [[46, 47], [48, 49], [52, 53], [54, 55], [56, 57]], [[58, 59], [], [60, 61], [], [62, 63]], [[64, 65], [], [66, 67], [], [68, 69]], [[70, 71], [], [72], [], [73]], [[74], [], [75, 76], [], [77, 78]], [[79], [], [80, 81], [], [82, 83]]], "continuations": [], "png": "2a41c84fde35a4ba721079dda08d394e8dac1e68dacb018ab1f54e160ce7bf7a"},
+  {"key": "textbook37-004", "part": "test", "book": "nzb", "page": 3, "dpi": 144, "crop": [83, 883, 1032, 610], "headerRows": 2, "labelColumns": 1, "sections": [3], "words": [[[], [248], [], [253], []], [[], [249], [254], [255], [258]], [[250, 251, 252], [], [256, 257], [], [259, 260]], [[261, 262], [], [], [], []], [[263, 264, 265], [266, 267], [], [268, 269], []], [[270, 271], [272, 273], [], [274, 275], []], [[276, 277, 278], [279, 280], [], [281, 282], []], [[283, 284, 285, 286], [287, 288], [289, 290], [291, 292], [293, 294]], [[295, 296], [], [297, 298], [], [299, 300]], [[301, 302], [], [303, 304], [], [305, 306]], [[307, 308, 309, 310], [], [311, 312], [], [313, 314]]], "continuations": [], "png": "bf90717eb93958c5a373eaefd2f2833f88477de5dd994fc702a7965722931907"},
+  {"key": "textbook37-005", "part": "test", "book": "nzc", "page": 2, "dpi": 144, "crop": [609, 252, 502, 397], "headerRows": 1, "labelColumns": 1, "sections": [], "words": [[[], [31]], [[36, 37], [38, 39]], [[44, 45, 46, 47], []], [[], [50, 51]], [[49], []], [[55, 56, 57, 58], [59]], [[65], [66, 67]], [[71, 72], [73, 74]], [[78, 79, 80, 81, 82], [83, 84]], [[89, 90, 91], [92, 93]]], "continuations": [3, 4], "png": "dcd0033d5896016fd898911fdf3e0fc130c83d3b9a9c3b09a73aaab453dcfc04"},
+  {"key": "textbook37-006", "part": "test", "book": "nzd", "page": 1, "dpi": 144, "crop": [67, 322, 1046, 594], "headerRows": 1, "labelColumns": 1, "sections": [1, 6], "words": [[[], [39, 40, 41, 42], [45, 46, 47]], [[], [43, 44], [48, 49]], [[50, 51], [], []], [[52, 53], [54, 55], []], [[56, 57, 58], [59, 60], []], [[61, 62, 63], [], [67, 68]], [[64, 65, 66], [69, 70], [71, 72]], [[73, 74], [], []], [[75, 76], [77, 78], []], [[79], [80, 81], []], [[82, 83, 84, 85], [86, 87], []], [[88], [89, 90], []], [[91, 92, 93], [], [94, 95]], [[96, 97, 98], [99, 100], [101, 102]], [[103, 104, 105, 106], [107], [108, 109]]], "continuations": [1], "png": "049244797ffe528a8c7c40a052fa23591b71ea6690522c1ef80a5c4a0bd88c2c"},
+  {"key": "textbook37-007", "part": "test", "book": "nze", "page": 4, "dpi": 144, "crop": [149, 368, 893, 560], "headerRows": 1, "labelColumns": 2, "sections": [10], "words": [[[40, 41], [42], [55]], [[43], [44, 45, 46], [136, 137]], [[], [47, 48], [108, 109]], [[49, 50], [56, 57], [110, 111]], [[51], [], []], [[], [58, 59, 60, 61, 62], [112, 113]], [[], [63, 64, 65, 66], [114, 115]], [[], [67, 68], [116]], [[], [69, 70], [117, 118]], [[], [71, 72, 73, 74], [119, 120]], [[], [75, 76, 77, 78], [121]], [[52, 53], [79, 80, 81], []], [[54], [], []], [[], [82, 83, 84], [122]], [[], [85, 86, 87], [123]], [[], [88, 89, 90], [124]], [[], [91, 92, 93], [125]]], "continuations": [4, 12], "png": "892a3e7ab382ddd6836c38ff4e368a2d4ea057d13d64038b8208c9af57b25b84"},
+  {"key": "textbook37-008", "part": "test", "book": "sqc", "page": 6, "dpi": 144, "crop": [165, 306, 691, 874], "headerRows": 1, "labelColumns": 1, "sections": [], "words": [[[], [28]], [[29], [30]], [[31, 32], [33]], [[34], [35]], [[36, 37], [38]], [[39, 40], [41]], [[42, 43, 44, 45, 46, 47], [48]], [[49, 50], [51]], [[52, 53], [54]], [[55], [56]], [[57, 58], [59]], [[60, 61], [62]], [[63, 64, 65], [66]], [[67, 68, 69, 70, 71], [72]], [[73, 74, 75, 76, 77], [78]], [[79, 80], [81]], [[82, 83], [84]], [[85], [86]], [[87], [88]]], "continuations": [], "png": "fec99767d6fff89cc8115dcd9f9a8a5db47cc26a1bb761a2624dacf5686c1a26"},
+  {"key": "textbook37-009", "part": "test", "book": "za", "page": 11, "dpi": 144, "crop": [158, 756, 909, 361], "headerRows": 1, "labelColumns": 1, "sections": [4], "words": [[[168], [198, 199], [205, 206]], [[169, 170], [200, 201], [207, 208]], [[171, 172, 173], [202, 203], [209, 210]], [[174, 175], [204], [211, 212]], [[176], [], []], [[177, 178], [213, 214], [229, 230]], [[179, 180, 181], [215, 216], [231]], [[182, 183, 184], [217, 218], [232, 233]], [[185], [219, 220], [234, 235]], [[186, 187], [221, 222], [236]], [[188, 189, 190, 191], [223, 224], [237, 238]], [[192, 193, 194, 195], [225, 226], [239, 240]], [[196], [227, 228], [241, 242]]], "continuations": [], "png": "25216f8bdf6710d206bf7f2a90865ee6bcf3609153be2596013a3eac47af6dae"},
+  {"key": "textbook37-010", "part": "test", "book": "zb", "page": 6, "dpi": 144, "crop": [171, 1254, 889, 288], "headerRows": 2, "labelColumns": 1, "sections": [], "words": [[[], [251, 252, 253], [273, 274, 275]], [[], [254], [276]], [[227, 228, 229, 230, 231], [255], [277, 278]], [[232, 233, 234], [256, 257, 258], [279, 280, 281]], [[235, 236, 237], [259, 260, 261], [282, 283, 284]], [[238, 239], [262, 263], [285, 286]], [[240, 241, 242], [264, 265, 266], [287, 288, 289]], [[243, 244, 245], [267, 268, 269], [290, 291, 292]], [[246, 247, 248], [270, 271], [293, 294]], [[249, 250], [272], [295, 296]]], "continuations": [], "png": "cecbe250e9248562b58db9aa310d84d711d29471d51c5a56875bf3f82e0335de"},
+  {"key": "textbook37-011", "part": "test", "book": "zb", "page": 4, "dpi": 144, "crop": [173, 267, 873, 360], "headerRows": 2, "labelColumns": 1, "sections": [], "words": [[[], [52, 53, 54], [82, 83, 84]], [[], [55], [85]], [[17, 18, 19], [56], [86]], [[20, 21], [57, 58, 59], []], [[22, 23, 24, 25], [60, 61, 62], [87, 88, 89]], [[26, 27], [63, 64, 65], []], [[28, 29, 30, 31, 32], [66, 67, 68], []], [[33, 34, 35], [69, 70, 71], []], [[36, 37], [72], []], [[38, 39, 40, 41, 42], [73], []], [[43, 44], [74, 75, 76], []], [[45, 46, 47], [77, 78], []], [[48, 49, 50], [79, 80, 81], [90, 91]]], "continuations": [], "png": "72eb4d583d6120fbabc0f0bd362011d108c03e71d4dca6041a453ca5e11ef85e"},
+  {"key": "textbook37-012", "part": "test", "book": "zc", "page": 7, "dpi": 144, "crop": [159, 506, 896, 189], "headerRows": 2, "labelColumns": 1, "sections": [], "words": [[[], [82], [95]], [[], [83], [96]], [[69, 70, 71], [84, 85, 86], [97, 98, 99]], [[72, 73, 74], [87, 88, 89], [100, 101, 102]], [[75, 76, 77], [90, 91, 92], [103, 104, 105]], [[78, 79, 80], [93, 94], [106]]], "continuations": [], "png": "04d92d575f68258d68eb9628e8df7d95e937bfce622ccb44fa73e8692c07e794"},
+  {"key": "textbook37-013", "part": "test", "book": "pm", "page": 2, "dpi": 144, "crop": [148, 624, 805, 119], "headerRows": 1, "labelColumns": 1, "sections": [], "words": [[[], [223], [229]], [[205, 206, 207, 208, 209, 210, 211, 212], [224], [230]], [[214, 215, 216], [225], [231]], [[219, 220, 221], [227], [233]]], "continuations": [], "png": "4496324a7947f4c89eb2369b66b1e2a0f39b915f2167f855fd08bc0a23495012"},
+  {"key": "textbook37-014", "part": "test", "book": "pm2", "page": 2, "dpi": 144, "crop": [69, 242, 775, 263], "headerRows": 1, "labelColumns": 1, "sections": [], "words": [[[], [25], [28], [31]], [[], [26], [29], []], [[22, 23, 24], [27], [30], [96]], [[], [56], [69], [82]], [[33], [57], [70], [83]], [[35, 36, 37, 38], [58, 59], [71, 72], [84, 85]], [[40, 41], [60, 61], [73, 74], [86, 87]], [[43, 44, 45, 46], [62, 63], [75, 76], [88, 89]], [[48, 49, 50, 51, 52], [64, 65], [77, 78], [90, 91]], [[54], [67], [80], [93]]], "continuations": [1], "png": "dbcc5207c26ccd5af55b706eecf6e2928cacfb736255c808769c0049fdf0ca37"},
+  {"key": "textbook37-015", "part": "test", "book": "pm3", "page": 3, "dpi": 144, "crop": [132, 295, 761, 184], "headerRows": 2, "labelColumns": 1, "sections": [], "words": [[[17, 18, 19, 20, 21], [22], [27], [32]], [[], [23], [28], [33]], [[68, 69, 70], [24], [29], [34]], [[71, 72, 73], [25], [30], [35]], [[74, 75, 76], [26], [31], [36]], [[77, 78], [37], [38], [39]]], "continuations": [], "png": "9ee6d48b8eb6ff7fd355c48c369b41820c98b500e0fb28d29723ef81dcb6e510"},
+  {"key": "textbook37-016", "part": "test", "book": "pm3", "page": 2, "dpi": 144, "crop": [132, 445, 880, 117], "headerRows": 1, "labelColumns": 1, "sections": [], "words": [[[], [30], [34], [38]], [[20], [31], [35], [39]], [[21], [32], [36], [40]], [[22], [33], [37], [41]]], "continuations": [], "png": "8039b4254303886894e8457289a60bc7424c8a899c234529e4aab15e8156e202"},
+  {"key": "textbook37-017", "part": "test", "book": "wsu", "page": 6, "dpi": 144, "crop": [128, 221, 795, 686], "headerRows": 1, "labelColumns": 2, "sections": [1], "words": [[[6], [7], [8, 9, 10], [14], [15, 16]], [[], [], [11, 12, 13], [], [17, 18]], [[89, 90], [], [], [], []], [[19, 20], [21], [22], [23], [24]], [[25], [26], [27], [28], [29]], [[30], [31], [32], [33], [34]], [[35, 36], [], [], [], []], [[37, 38, 39], [40], [41], [42], [43]], [[44, 45, 46], [47], [48], [49], [50]], [[51, 52], [53], [54], [55], [56]], [[57, 58], [59], [60], [61], [62]], [[63, 64, 65, 66], [67], [68], [69], [70]], [[71], [72], [73], [74], [75]], [[76, 77, 78, 79], [80], [81], [82], [83]], [[84], [85], [86], [87], [88]], [[91, 92, 93], [], [], [], [94]], [[95, 96, 97], [], [], [], [98]]], "continuations": [1, 7], "png": "c15c808e0630f11aea5b3d26019982038ee0ddc8a5b7529821ef437ccd12b549"},
+  {"key": "textbook37-018", "part": "test", "book": "umd", "page": 6, "dpi": 144, "crop": [112, 162, 817, 226], "headerRows": 1, "labelColumns": 2, "sections": [1], "words": [[[64], [23], [24], [25], [26]], [[65, 66], [], [], [], []], [[29, 30, 31, 32, 33, 34], [35], [36], [37], [38]], [[40, 41, 42, 43, 44, 45], [46], [47], [48], [49]], [[51, 52, 53, 54, 55, 56], [57], [58], [59], [60]], [[67], [], [], [], [62]]], "continuations": [], "png": "79e0e38d12a21b97f9d86cf2c07df1791625c5576eba2c7c06e61ca1026ceb24"},
+  {"key": "textbook37-019", "part": "test", "book": "umd", "page": 4, "dpi": 144, "crop": [125, 152, 750, 482], "headerRows": 1, "labelColumns": 2, "sections": [1, 3, 5, 10], "words": [[[20], [21], [22], [23], [24]], [[173, 174], [], [], [], []], [[175], [27], [28], [29], [30]], [[176, 177], [], [], [], []], [[178], [32], [33], [34], [35]], [[179], [], [], [], []], [[37, 38], [39], [40], [41], [42]], [[44, 45], [46], [47], [48], [49]], [[51, 52], [53], [54], [55], [56]], [[180], [58], [59], [60], [61]], [[181, 182], [], [], [], []], [[63], [64], [65], [66], [67]], [[69], [70], [71], [72], [73]], [[75], [76], [77], [78], [79]], [[81], [82], [83], [84], [85]]], "continuations": [], "png": "c2e46305e7ff2a54967c1f97f6787b7e094b80ae54326c56e8750285bc6e5faf"},
+  {"key": "textbook37-020", "part": "test", "book": "nze", "page": 2, "dpi": 144, "crop": [78, 416, 518, 1166], "headerRows": 1, "labelColumns": 1, "sections": [], "words": [[[], [75]], [[76, 77], [79, 80]], [[197, 198], [84, 85]], [[199], [90, 91]], [[89], [96, 97]], [[101], [102, 103]], [[109, 110], [111, 112]], [[116, 117], [118, 119]], [[125], [126, 127]], [[134, 135, 136, 137], [138, 139]], [[144, 145], [146, 147]], [[156, 157, 158], [159, 160]], [[161, 162, 163], [164, 165]], [[166], [167, 168]], [[169, 170, 171, 172], [173, 174]], [[175, 176, 177], [178, 179]], [[180, 181, 182], [183, 184]], [[185, 186], [187, 188]], [[189, 190, 191], [192, 193]], [[194], [195, 196]], [[], [200, 201]]], "continuations": [], "png": "7c574ab482c10f5149681e5a7e38ffeba94887bd9a6123f4be50420e8b061714"}
+ ]
+}

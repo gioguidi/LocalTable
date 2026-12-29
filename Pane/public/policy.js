@@ -835,9 +835,9 @@ function splitAccountingRow({cells:rows, flags=[], edited}) {
   return -1;
 }
 
-// A row review blocks insertion without changing any cell's OCR confidence.
+// Either endpoint blocks automatic insertion without changing cell confidence.
 export function requiresLayoutReview(t) {
-  return t?.layoutWarning || t?.reviewRow!=null;
+  return t?.layoutWarning || t?.reviewRow!=null || t?.reviewLastRow!=null;
 }
 
 export function assessment(t,beforeConversion=false) {

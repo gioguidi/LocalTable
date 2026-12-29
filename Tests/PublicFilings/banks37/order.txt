@@ -1,0 +1,14 @@
+dal1957 Dallas frbdal/1957_frb_dallas.pdf
+stl1961 St._Louis frbsl_history/annualreports/1961_frbstl_annualreport_review.pdf
+atl1935 Atlanta frbatl/1935_frbatl_annualreport.pdf
+min1941 Minneapolis frbminn/1941_frb_minneapolis.pdf
+ny1942 New_York frbny/1942_frb_newyork.pdf
+sf1951 San_Francisco frbsf/1951_frb_sanfrancisco.pdf
+kc1945 Kansas_City frbkc/1945_frb_kansascity.pdf
+ric1946 Richmond frbrich/1946_frb_richmond.pdf
+bos1949 Boston frbbos/1949_frbboston_annualreport.pdf
+chi1949 Chicago frbchi/frbchi_annual_1949.pdf
+phi1948 Philadelphia frbphi/1948_frb_philadelphia.pdf
+cle1952 Cleveland frbclev/Annual_Report_1952.pdf
+atl1960 Atlanta frbatl/1960_frbatl_annualreport.pdf
+min1933 Minneapolis frbminn/1933_frb_minneapolis.pdf

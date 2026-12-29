@@ -849,6 +849,85 @@ test("row review never exposes masked values, arbitrary URLs or another table’
   }
 });
 
+test("one alignment check links to both endpoints without accepting sign, digit or scale warnings",async()=>{
+  const {$,state,flush,writes,toggle}=await pane();
+  const cells=[["Expense","North","South"],["Equipment","5,500","4,200"],
+    ["Rent","845","960"],["Returns","(120)","(40)"]];
+  const checks=structuredClone(cells);
+  checks[1][2]="4,290";
+  checks[3][1]="120";
+  const crop="data:image/png;base64,";
+  state.scan={preview:crop+"AAAA",tables:[{cells,checks,checkStatus:"complete",
+    reviewRow:1,reviewRowCrop:crop+"BBBB",reviewLastRow:3,reviewLastRowCrop:crop+"CCCC"}]};
+  state.reports=[{...clean,scaleRisk:[[1,1]]}];
+  toggle("autoInsert");
+  $("paste").onclick(); await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("original").hidden,true);
+  assert.equal($("rowCrop").src,crop+"BBBB");
+  assert.equal($("lastRowCrop").src,crop+"CCCC");
+  const rows=$("grid").tBodies[0].rows;
+  for (const [r,jump,values] of [[1,"goToRow","rowValues"],[3,"goToLastRow","lastRowValues"]]) {
+    assert.ok(rows[r].cells[0].classList.contains("checkRow"));
+    assert.equal($(values).textContent,cells[r].join("  ·  "));
+    assert.equal($(jump)["aria-label"],"Go to row "+(r+1)+" in the preview");
+    let jumped=false;
+    rows[r].cells[1].firstChild.focus=()=>{jumped=true;};
+    $(jump).onclick();
+    assert.ok(jumped);
+  }
+  assert.ok(rows[1].cells[2].classList.contains("numericWarning"));
+  assert.ok(rows[1].cells[3].classList.contains("flag"));
+  assert.ok(rows[3].cells[2].classList.contains("flag"));
+  assert.match($("totals").textContent,/1,000×.*B2/);
+  const last=rows[3].cells[2].firstChild;
+  last.value="(130)"; last.oninput(); await flush();
+  assert.match($("lastRowValues").textContent,/\(130\)/);
+  assert.equal($("lastRowCrop").src,crop+"CCCC");
+  assert.ok(rows[1].cells[3].classList.contains("flag"));
+  assert.equal(writes.length,0);
+  $("clear").onclick();
+  assert.equal($("lastRowCrop").src,undefined);
+  assert.equal($("lastRowValues").textContent,"");
+  assert.equal($("goToLastRow").onclick,null);
+});
+
+test("last-row metadata fails closed and never leaks across stacked tables",async()=>{
+  const {$,state,flush,writes,toggle}=await pane();
+  const crop="data:image/png;base64,AAAA";
+  const guarded={...grid(),reviewRow:0,reviewLastRow:1,reviewRowCrop:crop,reviewLastRowCrop:crop};
+  state.scan={preview:crop,tables:[
+    grid(),guarded,{...guarded,redacted:["1:1"]},{...guarded,reviewLastRow:0},
+    {...guarded,reviewLastRow:9},{...guarded,reviewLastRowCrop:"https://invalid.example/image"},
+    {...guarded,reviewLastRowCrop:crop+"x".repeat(200000)}
+  ]};
+  state.reports=state.scan.tables.map(()=>clean);
+  toggle("autoInsert");
+  $("paste").onclick(); await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("rowCheck").hidden,true);
+  $("stackWarnings").children[0].onclick();
+  assert.equal($("lastRowCrop").src,crop);
+  for (const index of [2,3,4,5,6,0]) {
+    $("tablePicker").onchange({target:{value:index}}); await flush();
+    assert.equal($("lastRowCrop").src,undefined);
+    assert.equal($("lastRowPair").hidden,[0,3,4].includes(index));
+    if (index===2) {
+      assert.equal($("rowCrop").src,undefined);
+      assert.match($("lastRowValues").textContent,/Masked/);
+      assert.equal($("original").hidden,false);
+    }
+  }
+  $("insert").onclick(); await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("insert").textContent,"Insert anyway");
+  state.scan={tables:[{...grid(),reviewLastRow:1}]};
+  $("paste").onclick(); await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("rowCheck").hidden,true);
+  assert.equal($("confidence").dataset.level,"review");
+});
+
 test("a verified reconstruction still needs a manual insert, with no extra cell flags",async()=>{
   for (const estimated of [true,false]) {
     const {$,state,writes,toggle,flush}=await pane();
@@ -1004,7 +1083,8 @@ test("PDF joins preserve the second page's flags, masked cells, source, styles a
   assert.equal(combined.styles[1].r,3);
   for (const alter of [r=>r.page++,r=>r.tables[0].cells[0][0]="Price",
     r=>r.tables[0].redacted=["0:0"],r=>r.tables[0].checks[0][1]="Yes",
-    r=>r.tables[0].layoutWarning=true,r=>r.tables[0].reviewRow=0,r=>r.tables[0].source="pdf"]) {
+    r=>r.tables[0].layoutWarning=true,r=>r.tables[0].reviewRow=0,
+    r=>r.tables[0].reviewLastRow=1,r=>r.tables[0].source="pdf"]) {
     const b=make(3,"Expenses");alter(b);
     assert.equal(collectPages([make(2,"Income"),b],true).tables.length,2);
   }
@@ -1020,7 +1100,8 @@ test("PDF joins preserve the second page's flags, masked cells, source, styles a
 test("PDF row close-ups count towards the shared preview limit",async()=>{
   const {readPages}=await moduleFor("document.js");
   const plan={count:2,numbers:[1,2]};
-  const read=async({page})=>({page,pageCount:2,tables:[{...grid(),reviewRow:0,reviewRowCrop:{length:24_000_001}}]});
+  const read=async({page})=>({page,pageCount:2,tables:[{...grid(),reviewRow:0,reviewLastRow:1,
+    reviewRowCrop:{length:12_000_000},reviewLastRowCrop:{length:12_000_001}}]});
   await assert.rejects(readPages(plan,{},read,()=>{}),/preview limits/);
 });
 

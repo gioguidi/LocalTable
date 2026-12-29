@@ -213,14 +213,25 @@ class HeadingTests(unittest.TestCase):
             remaining = [budget]
             second_reader._review_row(self.image, self.table, result, remaining)
             self.assertEqual(result["reviewRow"], 2)
-            self.assertEqual("reviewRowCrop" in result, include)
-            self.assertEqual(budget - remaining[0], len(result.get("reviewRowCrop", "")))
+            self.assertEqual(result["reviewLastRow"], 4)
+            for name in ("reviewRowCrop", "reviewLastRowCrop"):
+                self.assertEqual(name in result, include)
+            self.assertEqual(budget - remaining[0],
+                             sum(len(v) for k,v in result.items() if k.endswith("Crop")))
 
     def test_solid_bar_in_gutter_prevents_full_row_preview(self):
         self.image.paste(0, (146, 50, 158, 57))
         result = {}
         second_reader._review_row(self.image, self.table, result, [4096])
-        self.assertEqual(result, {"reviewRow": 2})
+        self.assertEqual(result["reviewRow"], 2)
+        self.assertNotIn("reviewRowCrop", result)
+
+    def test_single_amount_row_has_no_duplicate_thumbnail(self):
+        image, data = statement(YEARS, BODY[0])
+        result = {}
+        second_reader._review_row(image, data["tables"][0], result, [4096])
+        self.assertEqual(result["reviewRow"], 1)
+        self.assertNotIn("reviewLastRow", result)
 
 
 if __name__ == "__main__":

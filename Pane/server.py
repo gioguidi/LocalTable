@@ -234,14 +234,17 @@ def add_second_reading(root, result, raw, deadline=None):
                         and isinstance(choice.get("reason"),str)
                         and type(choice.get("uncertain")) is bool and type(choice.get("passes")) is int):
                     table["decisions"][key] = choice
-        row_index = reading.get("reviewRow")
-        if ((table.get("recovered") or table.get("layoutWarning"))
-                and type(row_index) is int and 0 <= row_index < len(cells)):
-            table["reviewRow"] = row_index
-            crop = reading.get("reviewRowCrop")
-            if (not table["redacted"] and isinstance(crop, str) and len(crop) <= 200_000
-                    and crop.startswith("data:image/png;base64,iVBORw0KGgo")):
-                table["reviewRowCrop"] = crop
+        if table.get("recovered") or table.get("layoutWarning"):
+            first = -1
+            for name in ("reviewRow", "reviewLastRow"):
+                index = reading.get(name)
+                if type(index) is not int or not first < index < len(cells):
+                    break
+                first = table[name] = index
+                crop = reading.get(name + "Crop")
+                if (not table["redacted"] and isinstance(crop, str) and len(crop) <= 200_000
+                        and crop.startswith("data:image/png;base64,iVBORw0KGgo")):
+                    table[name + "Crop"] = crop
         checked = sum(value is not None for row in checks for value in row)
         if checked:
             table["checks"] = checks

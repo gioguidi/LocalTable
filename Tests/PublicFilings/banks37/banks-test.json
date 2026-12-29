@@ -1,0 +1,363 @@
+{
+  "referenceSha256": "10b974227846a9a50c485f976edc0b79a6c9a41ae99a9aef6784283096cba9ea",
+  "reports": {
+    "stl1961": {
+      "index": 1,
+      "url": "https://fraser.stlouisfed.org/files/docs/historical/frbsl_history/annualreports/1961_frbstl_annualreport_review.pdf",
+      "issuer": "Federal Reserve Bank of St. Louis",
+      "archiveYear": 1961,
+      "sha256": "df09d908332faaa95efcfebbdcb67aa9aeb0766716faf9801f8609e2a4e4741f"
+    },
+    "atl1935": {
+      "index": 2,
+      "url": "https://fraser.stlouisfed.org/files/docs/historical/frbatl/1935_frbatl_annualreport.pdf",
+      "issuer": "Federal Reserve Bank of Atlanta",
+      "archiveYear": 1935,
+      "sha256": "7cd204f5550530d93e49a7965b82d64dc40639757565ff12d95a59744a400959"
+    },
+    "ny1942": {
+      "index": 4,
+      "url": "https://fraser.stlouisfed.org/files/docs/historical/frbny/1942_frb_newyork.pdf",
+      "issuer": "Federal Reserve Bank of New York",
+      "archiveYear": 1942,
+      "sha256": "d3d6dc1094d0835dc3d2e8d826ef482616fc5d025e550568344497d81a684d05"
+    },
+    "sf1951": {
+      "index": 5,
+      "url": "https://fraser.stlouisfed.org/files/docs/historical/frbsf/1951_frb_sanfrancisco.pdf",
+      "issuer": "Federal Reserve Bank of San Francisco",
+      "archiveYear": 1951,
+      "sha256": "d40a6dd987d9507831723298139d19eb9c1bcf5944ba87d23b994e5d6658e71c"
+    },
+    "ric1946": {
+      "index": 7,
+      "url": "https://fraser.stlouisfed.org/files/docs/historical/frbrich/1946_frb_richmond.pdf",
+      "issuer": "Federal Reserve Bank of Richmond",
+      "archiveYear": 1946,
+      "sha256": "dac0964517fb1771844105e9c4a1f0a624327feee2b872c04dd624937fc09645"
+    },
+    "bos1949": {
+      "index": 8,
+      "url": "https://fraser.stlouisfed.org/files/docs/historical/frbbos/1949_frbboston_annualreport.pdf",
+      "issuer": "Federal Reserve Bank of Boston",
+      "archiveYear": 1949,
+      "sha256": "08fe40f5f5a3916e8b6b8515afbbca9975628d29fee923cd45d46f38378c55c7"
+    },
+    "chi1949": {
+      "index": 9,
+      "url": "https://fraser.stlouisfed.org/files/docs/historical/frbchi/frbchi_annual_1949.pdf",
+      "issuer": "Federal Reserve Bank of Chicago",
+      "archiveYear": 1949,
+      "sha256": "650d178b741d12231e847a045a3da5a3d3a41500b3de63c13f83ed37c1338c0c"
+    }
+  },
+  "tables": {
+    "stl1961-assets": {
+      "page": 5,
+      "native": [2610, 3330],
+      "ppi": [300, 300],
+      "crop": [1296, 185, 1091, 674],
+      "pngSha256": "daad94275ac3822934045eb1786602ad12b776e974b3c14b327e4b2c4aad8b60",
+      "headerRows": 4,
+      "labelColumns": 1,
+      "cells": [
+        ["STATEMENT OF CONDITION", "", ""],
+        ["FEDERAL RESERVE BANK OF ST. LOUIS", "", ""],
+        ["Assets", "", ""],
+        ["(in thousands of dollars)", "December 31, 1961", "December 31, 1960"],
+        ["Gold Certificate Reserves", "$679,572", "$721,711"],
+        ["Federal Reserve Notes of Other Banks", "21,784", "21,671"],
+        ["Other Cash", "17,621", "23,197"],
+        ["Discounts and Advances", "2,210", "7,764"],
+        ["U. S. Government Securities", "1,165,881", "1,090,624"],
+        ["Uncollected Items", "306,100", "329,743"],
+        ["Other Assets", "16,232", "14,981"],
+        ["Total Assets", "$2,209,400", "$2,209,691"]
+      ]
+    },
+    "stl1961-volume": {
+      "page": 3,
+      "native": [2610, 3330],
+      "ppi": [300, 300],
+      "crop": [1310, 176, 1101, 673],
+      "pngSha256": "5231e7f957c1014e578098e7a2dffdc1fa52698a64c7fed916f19feace2210dd",
+      "headerRows": 5,
+      "labelColumns": 1,
+      "cells": [
+        ["Table I", "", ""],
+        ["COMBINED VOLUME OF OPERATIONS", "", ""],
+        ["AT THE ST. LOUIS BANK AND THE LOUISVILLE, MEMPHIS,", "", ""],
+        ["AND LITTLE ROCK BRANCHES IN 1961 AND 1960", "", ""],
+        ["Number of Pieces Handled (in thousands)", "1961", "1960"],
+        ["Checks (Total)", "215,590", "203,864"],
+        ["City Checks", "35,807", "34,095"],
+        ["Country Checks", "145,624", "136,600"],
+        ["Government Checks", "23,056", "21,585"],
+        ["Postal Money Orders", "11,103", "11,584"],
+        ["Currency", "190,515", "201,375"],
+        ["Coin¹", "490,087", "426,623"],
+        ["Transfer of Funds", "159", "152"]
+      ]
+    },
+    "atl1935-income": {
+      "page": 4,
+      "native": [1076, 1491],
+      "ppi": [150, 150],
+      "crop": [125, 303, 881, 646],
+      "pngSha256": "932a56ecd0dc94482e7dbecb7c01514531524ff5c4b2331b30499a645aff1385",
+      "headerRows": 1,
+      "labelColumns": 1,
+      "cells": [
+        ["Distribution of Net Income", ""],
+        ["NET AMOUNT AVAILABLE FOR DEPRECIATION, RESERVES, DIVIDENDS AND SURPLUS", "$483,138.09"],
+        ["DISTRIBUTION:", ""],
+        ["DEPRECIATION RESERVES (BANK BUILDINGS)", "$47,293.27"],
+        ["OTHER RESERVES", "90,177.06"],
+        ["DIVIDENDS PAID", "260,537.74"],
+        ["PAID TO THE TREASURER OF THE UNITED STATES FOR EARNINGS ON FUNDS RECEIVED FROM THE SECRETARY OF THE TREASURY (SECTION 13-b)", "9,065.91"],
+        ["TRANSFERRED TO SURPLUS (SECTION 7)", "76,064.11"],
+        ["", "$483,138.09"]
+      ]
+    },
+    "atl1935-volume": {
+      "page": 5,
+      "native": [1094, 1502],
+      "ppi": [150, 150],
+      "crop": [95, 175, 902, 539],
+      "pngSha256": "d7d533d7ec760b7f23e1eea26d65029d5de70b2d89d56ea8073390c8adc92b21",
+      "headerRows": 5,
+      "labelColumns": 1,
+      "cells": [
+        ["Volume of Business", "", ""],
+        ["Transacted By the Principal Departments of the", "", ""],
+        ["Federal Reserve Bank of Atlanta", "", ""],
+        ["During the Year 1935", "", ""],
+        ["", "Number", "Amount"],
+        ["BILLS DISCOUNTED", "463", "$2,721,746.26"],
+        ["INDUSTRIAL ADVANCES", "81", "635,097.10"],
+        ["CURRENCY RECEIVED AND COUNTED", "107,482,866", "368,730,557.00"],
+        ["COIN RECEIVED AND COUNTED", "58,990,470", "7,467,154.00"],
+        ["CHECKS HANDLED:", "", ""],
+        ["(a) ALL CHECKS—EXCEPT GOVERNMENT", "28,532,123", "7,830,898,000.00"],
+        ["(b) U. S. GOVERNMENT CHECKS", "10,390,601", "777,930,373.60"]
+      ]
+    },
+    "ny1942-assets": {
+      "page": 43,
+      "native": [1808, 2700],
+      "ppi": [300, 300],
+      "crop": [151, 930, 1430, 681],
+      "pngSha256": "92f640432548bbada16dc1fcfda8bede3475e22008907a0f7e33efc063275491",
+      "headerRows": 2,
+      "labelColumns": 1,
+      "cells": [
+        ["(In thousands of dollars)", "", ""],
+        ["ASSETS", "Dec. 31, 1942", "Dec. 31, 1941"],
+        ["Gold certificates on hand and due from U. S. Treasury", "$6,855,451", "$8,164,207"],
+        ["Redemption Fund—Federal Reserve notes", "1,364", "1,047"],
+        ["Other cash", "73,223", "46,842"],
+        ["Total reserves", "$6,930,038", "$8,212,096"],
+        ["Bills discounted:", "", ""],
+        ["Secured by U. S. Government obligations, direct and guaranteed", "$235", "$615"],
+        ["Other bills discounted", "1,062", "75"],
+        ["Total bills discounted", "$1,297", "$690"],
+        ["Industrial advances", "$611", "$1,098"]
+      ]
+    },
+    "ny1942-earnings": {
+      "page": 45,
+      "native": [1808, 2700],
+      "ppi": [300, 300],
+      "crop": [145, 1049, 1443, 624],
+      "pngSha256": "cc60fccf30cf717de62dc7f547be81f542446d5c9044f9ba082b9b809e4f677c",
+      "headerRows": 4,
+      "labelColumns": 1,
+      "cells": [
+        ["Profit and Loss Account", "", ""],
+        ["For the Calendar Years 1942 and 1941", "", ""],
+        ["(In thousands of dollars)", "", ""],
+        ["", "1942", "1941"],
+        ["Earnings", "$14,078", "$11,415"],
+        ["Net expenses", "8,880", "7,975"],
+        ["Current net earnings", "$5,198", "$3,440"],
+        ["Additions to current net earnings:", "", ""],
+        ["Profits on sales of U.S. Government securities", "$967", "$386"],
+        ["All other", "7", "9"],
+        ["Total additions", "$974", "$395"]
+      ]
+    },
+    "sf1951-assets": {
+      "page": 2,
+      "native": [2550, 3312],
+      "ppi": [300, 300],
+      "crop": [241, 232, 2077, 816],
+      "pngSha256": "037e4b28f5de0f24d0c5758462dccbb82050108fbace83ecbd41c31d21cef090",
+      "headerRows": 2,
+      "labelColumns": 1,
+      "cells": [
+        ["COMPARATIVE STATEMENT OF CONDITION", "", ""],
+        ["ASSETS", "Dec. 31, 1951", "Dec. 31, 1950"],
+        ["Gold certificates", "$2,400,423,188.04", "$2,534,870,369.21"],
+        ["Redemption fund—Federal Reserve notes", "63,315,402.84", "38,190,601.66"],
+        ["Total gold certificate reserves", "$2,463,738,590.88", "$2,573,060,970.87"],
+        ["Other cash", "33,486,373.03", "30,892,517.64"],
+        ["Discounts and advances:", "", ""],
+        ["Secured by United States Government obligations", "0", "0"],
+        ["Other discounts and advances", "0", "0"],
+        ["Total discounts and advances", "0", "0"]
+      ]
+    },
+    "sf1951-earnings": {
+      "page": 3,
+      "native": [2550, 3312],
+      "ppi": [300, 300],
+      "crop": [199, 93, 2152, 922],
+      "pngSha256": "6ca4b25ba1fdc80a12f4a8ba83acbf2db0c425cb33d01dcaf478d174f6affccf",
+      "headerRows": 3,
+      "labelColumns": 1,
+      "cells": [
+        ["FEDERAL RESERVE BANK OF SAN FRANCISCO", "", ""],
+        ["EARNINGS AND EXPENSES", "", ""],
+        ["CURRENT EARNINGS", "1951", "1950"],
+        ["Discounts and advances", "$1,049,427.13", "$75,664.80"],
+        ["United States Government securities", "38,167,280.50", "24,837,543.72"],
+        ["Industrial loans", "24,720.44", "0"],
+        ["Commitments to make industrial loans", "3,058.56", "3,701.75"],
+        ["All other", "11,869.59", "9,817.23"],
+        ["Total current earnings", "$39,256,356.22", "$24,926,727.50"]
+      ]
+    },
+    "ric1946-assets": {
+      "page": 2,
+      "native": [5100, 6600],
+      "ppi": [600, 600],
+      "crop": [668, 454, 3829, 1178],
+      "pngSha256": "478e26aec3e9f19df0164ce81d3e6be4db3c9aca10c1c916d1f0cce20abc84a8",
+      "headerRows": 2,
+      "labelColumns": 1,
+      "cells": [
+        ["COMPARATIVE STATEMENT OF CONDITION", "", ""],
+        ["ASSETS:", "DECEMBER 31, 1946", "DECEMBER 31, 1945"],
+        ["Gold certificates", "$1,103,169,923.60", "$1,042,109,699.50"],
+        ["Redemption Fund for Federal Reserve notes", "59,913,560.44", "60,083,190.44"],
+        ["TOTAL GOLD CERTIFICATE RESERVES", "1,163,083,484.04", "1,102,192,889.94"],
+        ["Other cash", "25,076,433.11", "18,486,879.77"],
+        ["Discounts and advances", "7,315,500.00", "2,749,000.00"],
+        ["Industrial loans", "", "52,560.98"]
+      ]
+    },
+    "ric1946-earnings": {
+      "page": 3,
+      "native": [5100, 6600],
+      "ppi": [600, 600],
+      "crop": [343, 473, 3848, 825],
+      "pngSha256": "b2f3427ee98542e40bcd9b7982a5ab522aa12101e337ae85a6f9da067e6d97cf",
+      "headerRows": 2,
+      "labelColumns": 1,
+      "cells": [
+        ["COMPARATIVE PROFIT AND LOSS ACCOUNT", "", ""],
+        ["EARNINGS:", "1946", "1945"],
+        ["Discounts and advances", "$133,716.82", "$59,277.64"],
+        ["Interest earned on industrial loans under Section 13b", "863.81", "4,530.93"],
+        ["Fees received on commitments to make industrial loans", "1,526.90", "3,510.09"],
+        ["Interest on United States securities", "9,107,157.86", "8,686,181.89"],
+        ["Other earnings", "12,483.23", "10,121.49"],
+        ["Total Current Earnings", "9,255,748.62", "8,763,622.04"]
+      ]
+    },
+    "bos1949-assets": {
+      "page": 2,
+      "native": [4350, 6300],
+      "ppi": [600, 600],
+      "crop": [625, 380, 3638, 1882],
+      "pngSha256": "aa7996ee21f203e4035d275fa0418e94b1f2c3a3a86563822116cc59cb05d85b",
+      "headerRows": 3,
+      "labelColumns": 1,
+      "cells": [
+        ["Comparative Statement of Condition", "", ""],
+        ["DECEMBER 31, 1948", "", ""],
+        ["ASSETS—", "December 31, 1948", "December 31, 1947"],
+        ["Interdistrict Settlement Fund", "$297,178,823.00", "$299,611,948.59"],
+        ["Gold Certificates with Federal Reserve Agent", "460,000,000.00", "460,000,000.00"],
+        ["Redemption Fund for Federal Reserve Notes", "54,026,193.23", "56,119,667.37"],
+        ["TOTAL GOLD CERTIFICATE RESERVES", "$811,205,016.23", "$815,731,615.96"],
+        ["Other Cash", "32,787,474.13", "24,804,165.60"],
+        ["TOTAL CASH", "$843,992,490.36", "$840,535,781.56"],
+        ["Discounts and Advances", "13,067,875.00", "5,473,400.00"],
+        ["U. S. Government Securities—System Account", "1,539,747,000.00", "1,495,808,000.00"],
+        ["TOTAL LOANS AND SECURITIES", "$1,552,814,875.00", "$1,501,281,400.00"]
+      ]
+    },
+    "bos1949-earnings": {
+      "page": 3,
+      "native": [4350, 6300],
+      "ppi": [600, 600],
+      "crop": [0, 388, 3765, 1929],
+      "pngSha256": "b2acbd6c1fec8b508e12aa094a866e982c8ba03a4183c4e9f6f467a6008f8767",
+      "headerRows": 4,
+      "labelColumns": 1,
+      "cells": [
+        ["Comparative Statement of Earnings and Expenses", "", ""],
+        ["FOR YEAR 1948", "", ""],
+        ["", "December 31, 1948", "December 31, 1947"],
+        ["Current Earnings:", "", ""],
+        ["Advances to Member Banks", "$95,295.91", "$111,253.58"],
+        ["Foreign Loans on Gold", "158,250.51", "39,785.97"],
+        ["Industrial Loans", "0", "418.20"],
+        ["Commitments-Industrial Loans", "423.62", "0"],
+        ["U. S. Government Securities:", "", ""],
+        ["System Account", "20,050,265.30", "10,202,755.90"],
+        ["Repurchase Option", "0", "185,677.06"],
+        ["All Other", "17,965.56", "14,797.97"],
+        ["TOTAL CURRENT EARNINGS", "$20,322,200.90", "$10,554,688.68"]
+      ]
+    },
+    "chi1949-assets": {
+      "page": 38,
+      "native": [2561, 3309],
+      "ppi": [300, 300],
+      "crop": [200, 154, 2137, 1075],
+      "pngSha256": "0299d082c717aee461183821c341a538b3b9fb61fc8f98a542cbdbd8fbdcd595",
+      "headerRows": 5,
+      "labelColumns": 1,
+      "cells": [
+        ["FEDERAL RESERVE BANK OF CHICAGO", "", ""],
+        ["COMPARATIVE STATEMENT OF CONDITION", "", ""],
+        ["DECEMBER 31, 1949, AND DECEMBER 31, 1948", "", ""],
+        ["ASSETS", "", ""],
+        ["", "Dec. 31, 1949", "Dec. 31, 1948"],
+        ["Gold Certificates On Hand and Due from U. S. Treasury", "$4,375,007,011.53", "$4,371,527,751.76"],
+        ["Redemption Fund—Federal Reserve Notes", "82,956,787.50", "106,421,425.00"],
+        ["Other Cash", "29,799,938.29", "40,332,361.59"],
+        ["Total Cash", "$4,487,763,737.32", "$4,518,281,538.35"],
+        ["Bills Discounted", "9,751,829.40", "28,157,000.00"],
+        ["Total Bills", "$9,751,829.40", "$28,157,000.00"],
+        ["U. S. Government Securities", "2,817,903,000.00", "3,332,925,000.00"],
+        ["Total Bills and Securities", "$2,827,654,829.40", "$3,361,082,000.00"]
+      ]
+    },
+    "chi1949-earnings": {
+      "page": 39,
+      "native": [2559, 3307],
+      "ppi": [300, 300],
+      "crop": [228, 186, 2131, 996],
+      "pngSha256": "700495fbddb35fba1e3c64ef6bba782bb648718bd6e8ea68e5ad9165f8d5e7d4",
+      "headerRows": 4,
+      "labelColumns": 1,
+      "cells": [
+        ["FEDERAL RESERVE BANK OF CHICAGO", "", ""],
+        ["COMPARATIVE STATEMENT OF EARNINGS AND EXPENSES", "", ""],
+        ["YEAR ENDED DECEMBER 31, 1949, AND YEAR ENDED DECEMBER 31, 1948", "", ""],
+        ["", "1949", "1948"],
+        ["Earnings", "$47,051,999.33", "$43,407,726.69"],
+        ["Expenses:", "", ""],
+        ["Operating Expenses", "10,040,239.13", "9,407,419.49"],
+        ["Assessment for Board of Governors", "446,200.00", "442,736.46"],
+        ["Cost of Federal Reserve Currency", "1,121,901.80", "993,356.72"],
+        ["Total Current Expenses", "$11,608,340.93", "$10,843,512.67"],
+        ["Current Net Earnings", "$35,443,658.40", "$32,564,214.02"]
+      ]
+    }
+  },
+  "lockSha256": "bafb9ab57972e821eb05babac045de816ae3b614e9fdd057227176295cf5bc30"
+}

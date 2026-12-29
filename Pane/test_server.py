@@ -474,6 +474,20 @@ class ReaderTests(unittest.TestCase):
             self.assertEqual("reviewRowCrop" in table, type(index) is int and index == 0 and not masked)
             self.assertNotIn("boxes", table)
 
+    def test_last_row_requires_a_later_valid_index_and_no_mask_for_preview(self):
+        cells = [["Parts", "200", "100"], ["Labor", "50", "75"]]
+        for last, masked in ((1, False), (1, True), (2, False), (True, False), (0, False)):
+            result = {"scanPNG": "image", "tables": [{"cells": cells, "layoutWarning": True}]}
+            response = [{"checks": cells, "reviewRow": 0, "reviewLastRow": last,
+                         "redacted": ["0:1"] if masked else [],
+                         "reviewLastRowCrop": "data:image/png;base64,iVBORw0KGgo="}]
+            with patch.object(server, "_run_secondary", return_value=json.dumps(response).encode()):
+                server.add_second_reading(Path("/private/helper"), result, json.dumps(result).encode())
+            valid = type(last) is int and last == 1
+            table = result["tables"][0]
+            self.assertEqual("reviewLastRow" in table, valid)
+            self.assertEqual("reviewLastRowCrop" in table, valid and not masked)
+
     def test_allow_blank_corner_but_review_an_empty_first_column(self):
         table = {"cells":[["", "Costs"], ["Parts", "20"]], "boxes":[[[0,10,120,90]]]}
         self.assertFalse(server._unplaced_content(table, [["Costs",80,20], ["—",60,95]]))

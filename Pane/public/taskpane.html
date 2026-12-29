@@ -106,13 +106,16 @@
       <div id="original"><img id="picture" alt="Source table"></div>
       <p id="missingPage" hidden></p>
       <aside id="rowCheck" hidden aria-labelledby="rowCheckTitle">
-        <div class="heading">
-          <strong id="rowCheckTitle"></strong>
-          <button class="link" id="goToRow" aria-controls="grid">Go to row</button>
-        </div>
-        <div id="rowPair">
+        <strong id="rowCheckTitle">Check row alignment</strong>
+        <div id="rowPair" class="rowPair">
           <img id="rowCrop" alt="Original row" hidden>
-          <div id="rowValues" tabindex="0" role="group" aria-label="Row in the preview"></div>
+          <button class="link" id="goToRow" aria-controls="grid"></button>
+          <div id="rowValues" class="rowValues" tabindex="0" role="group"></div>
+        </div>
+        <div id="lastRowPair" class="rowPair" hidden>
+          <img id="lastRowCrop" alt="Original row" hidden>
+          <button class="link" id="goToLastRow" aria-controls="grid"></button>
+          <div id="lastRowValues" class="rowValues" tabindex="0" role="group"></div>
         </div>
       </aside>
       <div class="heading space">

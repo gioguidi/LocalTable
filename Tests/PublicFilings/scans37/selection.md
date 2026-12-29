@@ -1,0 +1,7 @@
+# Historical Canadian reports, collection 37
+
+Reserve 32 excerpts from 16 additional companies for a blind comparison. Continue the [fixed list](../scans36/order.txt#L51) at line 51 after the last selection in collection 36. Keep the remaining 90 [candidates](order.txt) in order. Use the [McGill University Canadian corporate reports collection](https://archive.org/details/canadian-corporate-reports). Fix the order and sampling plan before transcription.
+
+Take the first 16 eligible corporate issuers. Exclude prior documents and issuers through collection 36, potential affiliations, inaccessible reports, original PDFs over 22 MB, and reports without two readable comparative financial schedules on distinct scanned pages. Require upright, legible English-language excerpts. Determine language from page content, including the archival index where available. Record exclusions.
+
+Prefer income or operations and a different schedule. Prefer opening groups with printed subtotals and three to nine rows of amounts. Retain all comparative columns, units, captions, and intervening labels where practical. Follow the [collection 29 reference protocol](../scans29/selection.md). Use original colors and unenhanced Poppler crops. Keep the 160 dpi default unless a page requires adjustment. Existing archival search text can locate pages and flag figures for closer inspection. Use no new OCR, LocalTable outputs, or benchmark results during preparation. Check image hashes and reference grids against historical inputs before locking.
