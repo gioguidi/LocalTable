@@ -1,10 +1,12 @@
 import {selectedPages, readPages} from "/document.js";
-import {alternateTitle, assessment as scanAssessment, sourceName, Corrections, decorate, joinedAmounts, material, needsReview, requiresLayoutReview, resolveReadings, warningCells} from "/policy.js";
+import {alternateTitle, assessment as scanAssessment, sourceName, Corrections, decorate, omitSpacers, joinedAmounts, material, needsReview, requiresLayoutReview, resolveReadings, warningCells} from "/policy.js";
 import {applyReports, validationWarning, warningKey} from "/validation.js";
 
 function assessment(t,beforeConversion=false) {
   const [level,message] = scanAssessment(t,beforeConversion);
   const warning = validationWarning(t);
+  if (t.columnFormats?.size && level!=="review" && !warning)
+    return ["review","Check the column format you chose before inserting."];
   if (level === "review" && warning && !t.checking && !t.validationError &&
       (t.arithmetic?.scaleRisk?.length || t.arithmetic?.groupingReview?.length || t.arithmetic?.mixedCurrency?.length))
     return ["review",message+" "+warning];
@@ -21,6 +23,12 @@ let confirmation = null, pdf = null, otherTitle = null;
 // Auto-insert is opt-in for this open pane. No restored state can trigger a write.
 $("autoInsert").checked = false;
 $("stack").checked = false;
+$("continuous").checked = false;
+$("continuous").onchange = () => {
+  confirmation=null;
+  refresh();
+  notice($("continuous").checked ? "Only the blank rows between tables will be skipped. Check where each section starts." : "");
+};
 $("autoInsert").onchange = () => {
   $("stack").checked = $("autoInsert").checked;
   refresh();
@@ -91,7 +99,14 @@ function refresh() {
   $("autoInsert").disabled = !isExcel || !!pending || writing;
   $("stackOption").hidden = !$("autoInsert").checked && tables.length < 2;
   $("stack").disabled = !!pending || writing;
-  $("insert").disabled = !address || !tables.length || !!pdf || !!pending || writing || !isExcel;
+  const joinable = importingAll() && tables.every(t=>!t.source && !t.columnFormats.size &&
+    t.cells[0].length===tables[0].cells[0].length);
+  $("continuousOption").hidden = !joinable;
+  $("continuous").disabled = !joinable || !!pending || writing;
+  if (!joinable) $("continuous").checked=false;
+  $("stackHint").textContent=$("continuous").checked ? "without gaps" : "with a blank row";
+  const choosingFormat = !$("applyColumn").hidden && !$("applyColumn").disabled;
+  $("insert").disabled = !address || !tables.length || !!pdf || !!pending || writing || !isExcel || choosingFormat;
   $("insert").textContent = writing ? "Inserting…" : confirmation ? "Insert anyway" :
     importingAll() ? "Insert all tables" : "Insert table";
   $("review").inert = writing;
@@ -138,6 +153,7 @@ function prepareReview(table,manualTitleRows=0) {
   table.flags = [];
   table.filter = "All";
   table.edited = new Set();
+  table.columnFormats = new Map();
   table.cursor = 0;
   table.reviewing = false;
   table.checked = 0;
@@ -243,7 +259,8 @@ function updateReadings(sources,data,numbers) {
   let offset=0;
   for (const table of sources) {
     const current = table.reviewing && choices(table)[table.cursor];
-    resolveReadings(table,numbers==="automatic" ? data : null,offset);
+    // A user-selected format is not independent evidence for a disputed digit.
+    resolveReadings(table,numbers==="automatic" && !table.columnFormats.size ? data : null,offset);
     const point=table.arithmetic?.groupingReview?.[0];
     table.proposed = point && convertedExample(data,point[0]+offset,point[1]);
     offset+=table.cells.length+1;
@@ -304,16 +321,33 @@ function markColumns(table) {
 
 function examplePoints(table) {
   if ($("format").value!=="automatic" || table.validationError || table.checking) return [];
-  const report=table.arithmetic;
-  const positions=new Map();
+  const report=table.arithmetic, positions=new Map();
   for (const kind of ["ambiguous","groupingReview"]) {
     for (const [r,c] of report?.[kind] || []) {
       const key=r+":"+c;
       if (!table.masks.has(key)) positions.set(key,[r,c]);
-      if (positions.size===5) return [...positions.values()];
     }
   }
+  for (const [c,{changes}] of table.columnFormats)
+    for (const {r} of changes) positions.delete(r+":"+c);
   return [...positions.values()];
+}
+
+// A format choice is never an OCR decision. Keep other warnings, identifiers,
+// percentages and edited or disputed cells out of the column action.
+function columnCandidates(table,points) {
+  const columns=new Map();
+  if (table.source && table.source!=="pdf-ocr") return columns;
+  const blocked=warningCells({...table.arithmetic,ambiguous:[],groupingReview:[]},table.joined);
+  for (const [r,c] of points) {
+    const key=r+":"+c, raw=table.cells[r][c];
+    if (!r || table.columnFormats.has(c) || table.readings.has(key) || table.edited.has(key) ||
+        blocked.has(key) || table.checks?.[r]?.[c]!==raw ||
+        !/^[\s$€£¥₹₩₽(−–+-]*[1-9]\d{0,2}[.,]\d{3}[\s)$€£¥₹₩₽]*$/u.test(raw)) continue;
+    if (!columns.has(c)) columns.set(c,[]);
+    columns.get(c).push([r,c]);
+  }
+  return columns;
 }
 
 let formatRequest;
@@ -322,23 +356,29 @@ function closeFormats() {
   formatRequest=null;
   $("compareFormats").setAttribute("aria-expanded",false);
   $("compareFormats").textContent="Compare number formats";
-  $("formatExamples").hidden=$("formatTable").hidden=true;
+  $("formatExamples").hidden=$("formatTable").hidden=$("columnOptions").hidden=true;
+  $("applyColumn").hidden=$("applyColumn").disabled=true;
+  $("applyColumn").onclick=$("formatColumn").onchange=null;
   $("formatRows").replaceChildren();
   $("formatStatus").textContent="";
+  refresh();
 }
-$("compareFormats").onclick=async()=>{
-  if (formatRequest) return closeFormats();
-  const table=tables[selected];
-  if (!table || pending || writing) return;
-  const points=examplePoints(table);
-  if (!points.length) return;
+$("columnMode").onchange=()=>{
+  const mode=$("columnMode").value;
+  $("formatTable").dataset.mode=mode;
+  $("applyColumn").disabled=!$("applyColumn").onclick || !["us","italian"].includes(mode);
+  refresh();
+};
+async function previewFormats(table,points,column) {
+  formatRequest?.abort();
   const request=formatRequest=new AbortController();
-  $("compareFormats").setAttribute("aria-expanded",true);
-  $("compareFormats").textContent="Hide comparison";
-  $("formatExamples").hidden=false;
+  $("formatRows").replaceChildren();
+  $("formatTable").hidden=$("applyColumn").hidden=true;
+  $("applyColumn").onclick=null;
+  $("columnMode").disabled=true;
+  $("columnMode").value="";
+  $("columnMode").onchange();
   $("formatStatus").textContent="Comparing formats…";
-  // Explicit locales convert each cell independently. Use the same local
-  // converter as Insert, but never apply these results or change the draft.
   const cells=points.map(([r,c])=>[table.cells[r][c]]);
   try {
     const readings=[];
@@ -350,20 +390,70 @@ $("compareFormats").onclick=async()=>{
         throw new Error("Missing sample value");
       readings.push(data);
     }
-    points.forEach(([r,c],i)=>{
+    const changes=points.map(([r,c],i)=>{
       const row=$("formatRows").insertRow();
       addHeading(row,columnName(c)+(r+1)+" · "+cells[i][0]);
       for (const data of readings) row.insertCell().textContent=convertedExample(data,i,0) ?? "Text";
+      return {r,raw:cells[i][0],us:readings[0].values[i][0],italian:readings[1].values[i][0]};
     });
+    $("formatScroll").scrollTop=0;
     $("formatTable").hidden=false;
-    $("formatStatus").textContent="Preview only. A dot marks decimals. Use Numbers above to change the format for all tables.";
+    $("formatStatus").textContent="Preview only. A dot marks decimals. The Numbers setting applies to all tables.";
+    if (column===undefined || changes.some(({us,italian},i)=>!Number.isFinite(us) ||
+        !Number.isFinite(italian) || us===italian || readings.some(d=>d.percent[i][0]))) return;
+    $("formatStatus").textContent="Only the "+changes.length+(changes.length===1 ? " cell shown" : " cells shown")+
+      " will use this format. A dot marks decimals. Check the original before inserting.";
+    $("columnMode").disabled=false;
+    $("applyColumn").hidden=false;
+    $("applyColumn").onclick=()=>{
+      const mode=$("columnMode").value;
+      if (request.signal.aborted || tables[selected]!==table || pending || writing ||
+          !["us","italian"].includes(mode) || column!==Number($("formatColumn").value)) return;
+      table.columnFormats.set(column,{mode,changes});
+      showTitle();
+      notice();
+      scheduleChecks(0);
+    };
   } catch {
     if (!request.signal.aborted) $("formatStatus").textContent="Couldn’t compare formats. Check the original.";
   }
+}
+$("compareFormats").onclick=()=>{
+  if (formatRequest) return closeFormats();
+  const table=tables[selected];
+  if (!table || pending || writing) return;
+  const points=examplePoints(table);
+  if (!points.length) return;
+  $("compareFormats").setAttribute("aria-expanded",true);
+  $("compareFormats").textContent="Hide comparison";
+  $("formatExamples").hidden=false;
+  const columns=columnCandidates(table,points);
+  $("columnOptions").hidden=!columns.size;
+  if (!columns.size) return previewFormats(table,points.slice(0,5));
+  const select=$("formatColumn");
+  select.replaceChildren(...[...columns.keys()].map(c=>new Option(columnName(c),String(c))));
+  select.value=String(columns.keys().next().value);
+  select.onchange=()=>{
+    const c=Number(select.value);
+    return previewFormats(table,columns.get(c),c);
+  };
+  return select.onchange();
+};
+$("resetColumns").onclick=()=>{
+  const table=tables[selected];
+  if (!table || pending || writing) return;
+  table.columnFormats.clear();
+  showTitle();
+  notice();
+  scheduleChecks(0);
 };
 
 function showTotals(table) {
   markColumns(table);
+  $("columnChoices").hidden=!table.columnFormats.size;
+  $("columnSummary").textContent=[...table.columnFormats].map(([c,{mode,changes}])=>
+    columnName(c)+" · "+(mode==="us" ? "US" : "European")+" ("+changes.length+
+    (changes.length===1 ? " cell)" : " cells)")).join("  /  ");
   $("compareFormats").hidden=!examplePoints(table).length;
   const report = table.arithmetic;
   const summary = $("totals");
@@ -643,9 +733,9 @@ $("keepRemaining").onclick = () => {
 };
 // Switching drafts is reversible until the first edit or accepted OCR choice.
 function showTitle() {
-  $("titleCheck").hidden=!otherTitle;
+  $("titleCheck").hidden=!otherTitle || !!tables[0]?.columnFormats.size;
   $("titleLines").replaceChildren();
-  if (!otherTitle) return;
+  if ($("titleCheck").hidden) return;
   const table=tables[0], count=table.titleOption.count;
   $("oneTitle").setAttribute("aria-pressed",count===1);
   $("twoTitles").setAttribute("aria-pressed",count===2);
@@ -658,7 +748,7 @@ function showTitle() {
 function chooseTitle(count) {
   const table=tables[0];
   if (!otherTitle || otherTitle.titleOption.count!==count || writing || pending || pdf ||
-      table.edited.size || table.flags.length!==table.readings.size) return;
+      table.edited.size || table.columnFormats.size || table.flags.length!==table.readings.size) return;
   cancelPreview();
   confirmation=null;
   notice();
@@ -759,6 +849,11 @@ function renderTable() {
         input.title = "Only one reading available.";
       }
       input.addEventListener("input", () => {
+        const format=table.columnFormats.get(c);
+        if (format) {
+          format.changes=format.changes.filter(change=>change.r!==r);
+          if (!format.changes.length) table.columnFormats.delete(c);
+        }
         table.edited.add(key);
         if (table.unverified.delete(key)) input.parentElement.classList.remove("flag");
         table.reused?.delete(key);
@@ -850,7 +945,28 @@ function combinedCells(sources) {
 function conversionBody(sources, numbers) {
   const blockHeights = sources.length > 1 ? sources.map(t=>t.cells.length) : undefined;
   const redacted = sources.map(table=>Array.from(table.masks));
-  return JSON.stringify({cells:combinedCells(sources), numbers, blockHeights, redacted});
+  const choices=confirmedFormats(sources);
+  return JSON.stringify({cells:combinedCells(sources), numbers, blockHeights, redacted,
+    confirmedFormats:choices.length ? choices : undefined});
+}
+// The final conversion must reproduce every number the user previewed. Use
+// table-local coordinates in the UI and include each stacked spacer exactly once.
+function confirmedFormats(sources,data) {
+  const selections=[];
+  let offset=0;
+  for (const t of sources) {
+    for (const [c,{mode,changes}] of t.columnFormats) {
+      for (const change of changes) {
+        const r=change.r, key=r+":"+c;
+        if (t.cells[r][c]!==change.raw || t.masks.has(key) || t.edited.has(key) || t.readings.has(key) ||
+            (data && (data.values?.[offset+r]?.[c]!==change[mode] || data.percent?.[offset+r]?.[c]!==false)))
+          throw new Error("Column values changed. Reset column formats and check the preview.");
+        selections.push([offset+r,c,mode]);
+      }
+    }
+    offset+=t.cells.length+1;
+  }
+  return selections;
 }
 let previewTimer, previewRequest;
 function cancelPreview() {
@@ -886,6 +1002,7 @@ function scheduleChecks(delay=200) {
     try {
       const data = await post("convert", conversionBody(sources,numbers), request.signal);
       if (previewRequest === request) {
+        confirmedFormats(sources,data);
         applyReports(sources,data);
         updateReadings(sources,data,numbers);
       }
@@ -908,6 +1025,7 @@ function autoBlock(table, anchor, revision, beforeConversion=false) {
   if (!anchor?.address || !anchor.sheetId) return "Select a single, unmerged cell first.";
   if (tables.length > 1 && !importingAll()) return "Choose which table to insert.";
   for (const t of importingAll() ? tables : [table]) {
+    if (t.columnFormats.size) return "Check your column format and insert manually.";
     const [level, reason] = assessment(t,beforeConversion);
     if (level === "review") return (tables.length>1 ? "Table "+(tables.indexOf(t)+1)+". " : "")+reason;
   }
@@ -1032,6 +1150,7 @@ async function read(source) {
     const prepared=incoming.map(t=>prepareReview(t));
     const option=alternative && prepareReview(alternative,alternative.titleOption.count);
     otherTitle=prepared[0].reused?.size || option?.reused?.size ? null : option;
+    $("continuous").checked=false;
     tables=prepared;
     pdf=null;
     selected=0;
@@ -1063,6 +1182,8 @@ async function read(source) {
 }
 function clear() {
   cancelPreview();
+  $("columnChoices").hidden=true;
+  $("columnSummary").textContent="";
   otherTitle=null;
   showTitle();
   showReviewRows(null);
@@ -1126,9 +1247,13 @@ function selectTable(index) {
 }
 $("tablePicker").onchange = event => selectTable(Number(event.target.value));
 $("format").onchange = () => {
+  const reset=tables.some(table=>table.columnFormats.size);
+  for (const table of tables) table.columnFormats.clear();
+  showTitle();
   refresh();
   notice();
   scheduleChecks(0);
+  if (reset) notice("Column formats reset. The Numbers setting applies to all tables.");
 };
 $("clear").onclick = clear;
 function showInserted(range,sources,ambiguous) {
@@ -1158,8 +1283,10 @@ async function insertTable(expected, numbers, auto) {
   notice();
   try {
     const sources = importingAll() ? tables : [table];
-    const data = await post("convert", conversionBody(sources,numbers), auto?.work.signal);
+    const continuous = !auto && sources.length>1 && $("continuous").checked;
+    let data = await post("convert", conversionBody(sources,numbers), auto?.work.signal);
     if (auto && pending !== auto.work) return;
+    confirmedFormats(sources,data);
     const resolved = sources.flatMap(t=>t.flags.filter(f=>f.resolution));
     const newWarning = applyReports(sources,data);
     updateReadings(sources,data,numbers);
@@ -1170,15 +1297,16 @@ async function insertTable(expected, numbers, auto) {
       // A second click must still refer to the same draft, findings and selection.
       const risky = warnings.some(t=>t.skippedPages?.length || t.fallback || t.unverified.size || requiresLayoutReview(t) || t.arithmetic?.scaleRisk?.length ||
         t.arithmetic?.groupingReview?.length || t.arithmetic?.mixedCurrency?.length || t.edited.size);
-      if (newWarning || resolved.some(needsReview) || risky || (sources.length>1 && warnings.length)) {
-        const key=JSON.stringify([expected,selectionRevision,numbers,
+      if (continuous || newWarning || resolved.some(needsReview) || risky || (sources.length>1 && warnings.length)) {
+        const key=JSON.stringify([expected,selectionRevision,numbers,continuous,
           sources.map(t=>[assessment(t),warningKey(t.arithmetic)])]);
         if (confirmation!==key) {
           confirmation=key;
           const first = warnings[0];
           if (first && first!==table) selectTable(tables.indexOf(first));
           const indices = warnings.map(t=>tables.indexOf(t)+1);
-          const where = sources.length>1 && indices.length ?
+          const where = continuous && !indices.length ? "No separator rows will be added. " :
+            sources.length>1 && indices.length ?
             "Check "+(indices.length===1 ? "table " : "tables ")+indices.join(", ")+". " :
             first?.skippedPages?.length ? "Some PDF pages were skipped. " :
             requiresLayoutReview(first) ? "Check the table layout. " :
@@ -1190,6 +1318,7 @@ async function insertTable(expected, numbers, auto) {
       confirmation=null;
     }
     decorate(data,sources,$("formatting").checked,$("fit").checked);
+    if (continuous) data=omitSpacers(data,sources);
     if (!$("highlight").checked) delete data.highlights;
     if (auto) {
       if (pending !== auto.work) return;

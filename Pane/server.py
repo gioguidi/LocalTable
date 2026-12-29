@@ -449,8 +449,12 @@ def execute(root, command, body, timeout, *, page=None):
             redacted = request.pop("redacted",None)
             request.pop("rowModes",None)
             request.pop("columnModes",None)
+            if "confirmedFormats" in request and request.get("numbers") != "automatic":
+                raise ValueError("Column choices require Automatic mode")
             if request.get("numbers") == "automatic":
                 inferred = finance.hints(rows, sizes, redacted)
+                if "confirmedFormats" in request:
+                    inferred = finance.confirmed_formats(rows, inferred, request.pop("confirmedFormats"), sizes, redacted)
                 request["cells"] = finance.conversion_cells(rows, inferred)
                 request.update({k:v for k,v in inferred.items() if k in ("rowModes","columnModes")})
             body = json.dumps(request,ensure_ascii=False).encode()

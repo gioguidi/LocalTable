@@ -628,7 +628,14 @@ def retry_fallback(results, pending, deadline):
                 text,score = crops.recognize(api, crops.enlarged_preview(results[i]["snippets"][key]))
                 item["passes"] += 1
                 if text == reading and score >= 90 and time.monotonic() < until:
-                    item.update(value=reading, uncertain=True, fallbackDigitRetry=True,
+                    if item.get("contested"):
+                        # Earlier crop evidence applied to the other reading.
+                        for flag in ("cropConfirmed", "cropRepeat", "crossCheck", "corroborated"):
+                            item.pop(flag, None)
+                        item.update(targetedRetry=True, reviewConflict=True)
+                    else:
+                        item["fallbackDigitRetry"] = True
+                    item.update(value=reading, uncertain=True,
                                 reason="PP-OCRv5 and a larger crop agree. Verify the digit in the image.")
     except (RuntimeError, OSError, ValueError):
         pass  # Optional work cannot invalidate the original OCR.
@@ -829,6 +836,17 @@ def corroborate(tables, results, deadline):
                             reason="An enlarged crop shows a minus sign. Verify the sign before inserting.")
             record_confirmation(item, first, second, reading)
             check_review_conflict(item, first, second, reading)
+            # A reconstructed statement can lose a correct native digit to
+            # a crop. Only recheck the original when PP-OCRv5 supports it.
+            # Share the existing retry budget and keep the dispute visible.
+            if (len(pending) < 4 and tables[i].get("_statement") and r and c
+                    and reading == first and item.get("contested") and item["value"] == second
+                    and not result.get("redacted") and not item.get("targetedRetry")
+                    and GROUPED.fullmatch(first) and GROUPED.fullmatch(second)
+                    and len(first) == len(second) and sum(x != y for x,y in zip(first,second)) == 1
+                    and time.monotonic() + .15 < deadline
+                    and (r,c) not in _equation_cells(tables[i]["cells"], result)):
+                pending[i,key] = first
             if item.get("targetedRetry"):
                 item["uncertain"] = True
             if item.get("corroborated") and item.get("cropRepeat")==reading:

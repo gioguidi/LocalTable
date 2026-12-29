@@ -529,6 +529,13 @@ def _layout(image, request, deadline):
             pass
         if rebuilt and time.monotonic() + 1 < deadline:
             recovered = [rebuilt]
+    if recovered and time.monotonic() + 1.4 < deadline:
+        try:
+            preserved = layout_choice.preserve_rows(image, request, recovered)
+            if preserved and time.monotonic() + 1 < deadline:
+                return [preserved], None, False
+        except (ValueError, TypeError, IndexError, KeyError, ArithmeticError, OSError):
+            pass
     tables = recovered or request["tables"]
     original_pixels = len(tables) == 1 and "_image" not in tables[0] and tables[0] is not rebuilt
     return recovered, evidence, original_pixels

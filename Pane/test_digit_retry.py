@@ -393,6 +393,23 @@ class DigitRetryTests(unittest.TestCase):
              patch.object(crops,"recognize",return_value=(tess,conf)) as read:
             verify.corroborate(tables,results,time.monotonic()+seconds)
             return model,api,read
+    def test_statement_dispute_keeps_warning_and_requires_two_confirmations(self):
+        for protected, masked, confidence in [(False,False,90),(True,False,97),(False,True,97),(False,False,89)]:
+            tables,results=sample()
+            tables[0].update(fallback=False, recovered=True, _statement=True)
+            result=results[0]
+            if masked:
+                result["redacted"]=["0:0"]
+            item=result["decisions"]["1:1"]
+            item.update(value="19,562,012",cropConfirmed=True)
+            with patch.object(verify,"_equation_cells",return_value={(1,1)} if protected else set()):
+                self.run_case(tables,results,pp="18,562,012",tess="18,562,012",conf=confidence)
+            switched=not protected and not masked and confidence>=90
+            self.assertEqual(item["value"],"18,562,012" if switched else "19,562,012")
+            self.assertTrue(item["uncertain"] and item["contested"])
+            self.assertEqual(bool(item.get("targetedRetry")),switched)
+            self.assertEqual(bool(item.get("cropConfirmed")),not switched)
+
     def test_both_confirm_only_existing_alternative_keep_review(self):
         for reverse in (True,False):
             t,r=sample()

@@ -20,6 +20,64 @@ spec.loader.exec_module(server)
 
 
 class InputRoutingTests(unittest.TestCase):
+    def test_column_formats_keep_blocks_separate_and_revalidate_original_cells(self):
+        rows = [["Item", "Amount"], ["A", "5,634"], ["B", ""], ["", ""],
+                ["Item", "Amount"], ["A", "(2,405)"], ["B", "6,782"]]
+        payload = dict(numbers="automatic", cells=rows, blockHeights=[3, 3], redacted=[["2:1"], []],
+                       confirmedFormats=[[1, 1, "us"], [5, 1, "italian"]], columnModes=["text", "us"])
+        values = [row[:] for row in rows]
+        values[1][1], values[5][1] = 5634, -2.405
+        with patch.object(server.subprocess, "run") as worker:
+            worker.return_value.stdout = json.dumps(dict(values=values, percent=[[False]*2]*7)).encode()
+            result = server.execute(Path(__file__).parent, "convert", json.dumps(payload).encode(), 5)
+            request = json.loads(worker.call_args.kwargs["input"])
+        self.assertEqual(request["cells"], rows)
+        self.assertEqual([row[1] for row in request["rowModes"]],
+                         ["automatic", "us", "automatic", "automatic", "automatic", "italian", "automatic"])
+        self.assertNotIn("columnModes", request)
+        self.assertNotIn("confirmedFormats", request)
+        self.assertEqual(result["ambiguous"], 1)
+        self.assertEqual(result["reports"][1]["ambiguous"], [[2, 1]])
+        for report in result["reports"]:
+            self.assertNotIn("groupedUS", report)
+            self.assertNotIn("balanced", report)
+
+    def test_invalid_column_choices_never_reach_the_worker(self):
+        root = Path(__file__).parent
+        cells = [["Name", "Value"], ["A", "5,634"], ["B", "4,875"]]
+        def convert(points, numbers="automatic", rows=cells, **options):
+            data = dict(cells=rows, numbers=numbers, confirmedFormats=points, **options)
+            return server.execute(root, "convert", json.dumps(data).encode(), 5)
+        choice = [[1, 1, "us"]]
+        with patch.object(server.subprocess, "run") as worker:
+            for bad in (None, {}, [], ["1:1"], [[1, 1]], [[True, 1, "us"]], [[1, 1.0, "us"]],
+                        [[1, -1, "us"]], [[3, 1, "us"]], [[1, 1, "text"]], [[1, 1, "automatic"]],
+                        choice*2, choice+[[2, 1, "italian"]]):
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    convert(bad)
+            for value in ("=1+2", "1,234%", "001,234", "17.5", "1,000,000", "42", "1 234"):
+                with self.subTest(value=value), self.assertRaises(ValueError):
+                    convert(choice, rows=[cells[0], ["A", value]])
+            with self.assertRaises(ValueError):
+                convert(choice, numbers="us")
+            with self.assertRaises(ValueError):
+                convert(choice, rows=[["Label","ID"],cells[1]])
+            with self.assertRaises(ValueError):
+                convert(choice, rows=[cells[0],["A",""]], redacted=[["1:1"]])
+            with self.assertRaises(ValueError):
+                convert(choice, rows=[cells[0],["",""],cells[1]], blockHeights=[1,1])
+            worker.assert_not_called()
+
+    def test_reviewed_grouping_can_be_overridden_without_erasing_the_warning(self):
+        rows = [["Label", "Amount"], ["A", "5,634"]]
+        inferred = {"rowModes":[["automatic", "us"]]*2, "groupingReview":{0:[[1, 1]]}}
+        selected = server.finance.confirmed_formats(rows, inferred, [[1, 1, "italian"]])
+        self.assertEqual(selected["rowModes"][1][1], "italian")
+        self.assertEqual(inferred["rowModes"][1][1], "us")
+        reports = server.finance.validate_converted(rows, [rows[0], ["A", 5.634]], [[False]*2]*2,
+                                                     "automatic", inferred=selected)
+        self.assertEqual(reports[0]["groupingReview"], [[1, 1]])
+
     def test_hidden_columns_do_not_fall_back_to_plain_text(self):
         root = Path(__file__).resolve().parent
         html = b'<table><tr><td>Item<td>Cost<tr><td>Sales<td style="display:table-column">123</table>'

@@ -1015,3 +1015,35 @@ export function decorate(data,sources,formatting,fit) {
   if (highlights.length) data.highlights=highlights;
   return data;
 }
+
+// Conversion and validation always see independent blocks. Only the final
+// write may omit generated spacers. Never filter empty rows from the scan.
+export function omitSpacers(data,sources) {
+  const skip=new Set();
+  let end=0;
+  for (const [i,table] of sources.entries()) {
+    if (i) skip.add(end++);
+    end+=table.cells.length;
+  }
+  const invalid=new Error("The table boundaries changed. Check the preview and try again.");
+  for (const key of ["values","percent","percentDigits"]) {
+    if (key==="percentDigits" && data[key]===undefined) continue;
+    if (data[key]?.length!==end) throw invalid;
+    for (const r of skip) {
+      const blank=key==="values" ? "" : key==="percent" ? false : 0;
+      if (!data[key][r].every(v=>v===blank)) throw invalid;
+    }
+  }
+  const rows=[];
+  let next=0;
+  for (let r=0;r<end;r++) if (!skip.has(r)) rows[r]=next++;
+  const result={...data};
+  for (const key of ["values","percent","percentDigits"])
+    if (data[key]) result[key]=data[key].filter((_,r)=>!skip.has(r));
+  for (const key of ["styles","generalFormats","highlights"])
+    if (data[key]) result[key]=data[key].map(item=>{
+      if (!Number.isInteger(rows[item.r])) throw invalid;
+      return {...item,r:rows[item.r]};
+    });
+  return result;
+}

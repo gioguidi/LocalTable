@@ -1,9 +1,11 @@
 """Compare layouts after verification. An edit must keep the original amount evidence."""
+from collections import defaultdict, deque
 import re
 from statistics import median
 import time
 
 import amount_rows
+import annual_grid
 import fast_layout
 import ocr_crops
 import row_alignment
@@ -303,3 +305,108 @@ def choose(image, request, tables, reading, deadline):
     if candidates and time.monotonic() < deadline:
         _, draft, checked = max(candidates, key=lambda x: x[0])
         return draft, checked
+
+
+def _native_bounds(image, request, rows):
+    """Match every cell to one observed line, without borrowing another row's box."""
+    lines, rects = request.get("lines", []), request.get("lineRects", [])
+    if not 8 <= len(lines) == len(rects) <= 500:
+        return
+    by_text = defaultdict(deque)
+    height = median(b - t for l, t, r, b in rects)
+    for (text, x, y), box in sorted(zip(lines, rects), key=lambda p: (p[0][2], p[0][1])):
+        l, t, r, b = box
+        if not text or not (0 <= l <= x < r <= image.width and 0 <= t <= y < b <= image.height):
+            return
+        by_text[text].append((x, y, box))
+    result = []
+    previous = None
+    for row in rows:
+        band, centers = [], []
+        for text in row:
+            if not text:
+                band.append(None)
+                continue
+            if not by_text[text]:
+                return
+            x, y, box = by_text[text].popleft()
+            if centers and x <= centers[-1][0]:
+                return
+            centers.append((x, y))
+            band.append(box)
+        ys = [y for _, y in centers]
+        if (not ys or max(ys) - min(ys) > .65 * height
+                or previous is not None and min(ys) - previous < .35 * height):
+            return
+        previous = max(ys)
+        result.append(band)
+    if not any(by_text.values()):
+        return result
+
+
+def preserve_rows(image, request, recovered):
+    """Veto lost headings and spurious breaks only on physically corroborated drafts."""
+    native = request.get("tables", [])
+    if (len(native) != 1 or not native[0].get("estimated") or not 1 <= len(recovered) <= 3
+            or request.get("factor", 1) != 1 or image.width * image.height > 4_000_000
+            or any(t.get("redacted") or t.get("fallback") or t.get("_image") or t.get("_headerParts")
+                   for t in native + recovered)):
+        return
+    rows = native[0]["cells"]
+    current = [row for table in recovered for row in table["cells"]]
+    if (not 5 <= len(rows) <= 100 or not 2 <= len(rows[0]) <= 8 or len(rows)*len(rows[0]) > 500
+            or any(len(row) != len(rows[0]) for row in rows)
+            or sum(map(len, current)) > 500 or any(len(s) > 512 for row in rows+current for s in row)):
+        return
+    data = _amounts(rows)
+    if not data or not 1 <= data[0] <= 9 or len(data) < 3:
+        return
+    first = data[0]
+    # Require the entire body, including labels, blanks and signs, in order.
+    # An empty column in the fallback may be a phantom gutter.
+    body = rows[first:]
+    if len(current) < len(body):
+        return
+    head, tail = current[:-len(body)], current[-len(body):]
+    if tail != body:
+        return
+    header = rows[:first]
+    # Two distinct consecutive years, or a repeated unit row in the same lanes.
+    # Multi-level headings with different units must retain their own spans.
+    def axis(row):
+        years = [annual_grid._year(s) for s in row[1:]]
+        return (len(years) > 1 and all(years) and abs(years[0] - years[1]) == 1
+                and all(b-a == years[1]-years[0] for a, b in zip(years, years[1:])))
+
+    if len(recovered) == 1:
+        if (len(head) >= first or sum(map(axis, header)) != 1
+                or not amount_rows._tokens(head) <= amount_rows._tokens(header)
+                or not any(any(c.isalpha() for c in s) for r in header for s in r)):
+            return
+    else:
+        units = any(len(r) >= 3 and len(set(r[1:])) == 1
+                    and re.fullmatch(r"[$£€][’' ]?000s?", r[1]) for r in header)
+        if head != header or not (units or any(map(axis, header))):
+            return
+        # A continuation has no new headings and uses the same columns.
+        for prev, following in zip(recovered, recovered[1:]):
+            if (not re.match(r"^total\b", prev["cells"][-1][0], re.I)
+                    or not following["cells"][0][0]
+                    or any(following["cells"][0][1:])
+                    or any(any(r[1:]) and not any(amount_rows._number(s) for s in r[1:])
+                           for r in following["cells"])):
+                return
+    bounds = _native_bounds(image, request, rows)
+    if not bounds or fast_layout.solid_bar(image):
+        return
+    # Reject crossed lanes or an apparent column with too few aligned amounts.
+    height = median(b-t for _, t, _, b in request["lineRects"])
+    right = 0
+    for c in range(1, len(rows[0])):
+        boxes = [bounds[i][c] for i in data if amount_rows._number(rows[i][c])]
+        if (len(boxes) < 3 or min(b[0] for b in boxes) <= right
+                or max(b[2] for b in boxes) - min(b[2] for b in boxes) > 1.5 * height):
+            return
+        right = max(b[2] for b in boxes)
+    original_boxes = [band for t in recovered for band in t.get("boxes", [])]
+    return grid.reviewed_grid(image, request, {"boxes": original_boxes}, rows, bounds)

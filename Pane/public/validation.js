@@ -71,6 +71,6 @@ export function validationWarning(t) {
   if (t.arithmetic?.unconverted?.length)
     return "Some figures would be inserted as text. Check the number format.";
   if (t.arithmetic?.ambiguous?.length)
-    return "Ambiguous separators. Choose US or European under Numbers to match the source, or keep these cells as text.";
+    return "Ambiguous separators. Compare US or European readings below, or keep these cells as text.";
   return "";
 }

@@ -1713,6 +1713,38 @@ def _verified_groups(rows, header, risky):
     }
 
 
+def _scaled_money(rows):
+    """Offer, never silently accept, grouped integers under matching dollar headings."""
+    if not 5 <= len(rows) <= 150 or not 3 <= len(rows[0]) <= 16 or not _us_context(rows):
+        return set()
+    axes = [i for i, row in enumerate(rows[:5])
+            if len(set(row[1:])) == 1 and re.fullmatch(r"\$[’' ]?000s?", row[1].strip())]
+    if len(axes) != 1:
+        return set()
+    start = axes[0] + 1
+    points = defaultdict(list)
+    for r, row in enumerate(rows):
+        if (any(len(s) > 256 or _units(s) - {"USD"} for s in row)
+                or _IDENTIFIER.search(row[0]) or IDS.fullmatch(label(row[0])) or _FX.search(row[0])):
+            return set()
+        if r < start or _RATE_LABEL.search(row[0]) or _NOT_AMOUNT.search(row[0]):
+            continue
+        for c, value in enumerate(row[1:], 1):
+            raw = value.strip().translate(SIGNS)
+            if raw.lower() in ("", "-", "nil"):
+                continue
+            if re.fullmatch(r"\(?[0-9]{1,3}\)?", raw) and parse(raw, US):
+                continue
+            if not (re.fullmatch(r"(?:-?[1-9][0-9]{0,2},[0-9]{3}|\([1-9][0-9]{0,2},[0-9]{3}\))", raw)
+                    and parse(raw, US) and parse(raw, IT)):
+                return set()
+            points[c].append((r,c))
+    supported = [group for group in points.values() if len(group) >= 3]
+    if len(supported) < 2:
+        return set()
+    return {p for group in supported for p in group}
+
+
 def hints(cells, sizes, redacted=None):
     """Keep separate grids independent when a single Excel range stacks several."""
     width = len(cells[0])
@@ -1734,6 +1766,8 @@ def hints(cells, sizes, redacted=None):
         proposed = set() if blocked else _series_groups(block,header,modes)
         spaced = set() if blocked else _decimal_spaces(block)
         verified = set() if (masked or unit_columns or mixed) else _verified_groups(block,header,risky)
+        if not blocked:
+            verified.update(_scaled_money(block))
         # Wider quantity labels only support suggestions, including for any
         # related total-hours rows. Keep the automatic rule unchanged.
         quantities = ("sales quantity","quantity sold")

@@ -153,6 +153,50 @@ def _grouped_amounts(rows, header, offset, inferred, values, percent, warnings):
     return grouped
 
 
+def confirmed_formats(cells, inferred, selections, block_heights=None, redacted=None):
+    """Apply explicit separator choices to ambiguous numbers only, never to a whole mode matrix."""
+    if not isinstance(selections, list) or not 0 < len(selections) <= len(cells)*len(cells[0]):
+        raise ValueError("Invalid column format selection")
+    selected = {}
+    for entry in selections:
+        if not isinstance(entry, list) or len(entry) != 3:
+            raise ValueError("Invalid column format entry")
+        r, c, mode = entry
+        if (type(r) is not int or type(c) is not int or not 0 <= r < len(cells)
+                or not 0 <= c < len(cells[r]) or mode not in (US, IT) or (r, c) in selected):
+            raise ValueError("Invalid column format cell")
+        selected[r, c] = mode
+
+    # Inferred rows may share the same list. Never mutate a neighboring row.
+    original = inferred.get("rowModes") or [inferred["columnModes"]]*len(cells)
+    modes = [row[:] for row in original]
+    manual = set()
+    for offset, rows, masked in _masked_blocks(cells, block_heights, redacted):
+        header = _header_index(rows)
+        proposed = {tuple(p) for p in inferred.get("groupingReview", {}).get(offset, [])}
+        columns = {}
+        for r, row in enumerate(rows):
+            for c, raw in enumerate(row):
+                mode = selected.pop((offset+r, c), None)
+                if mode is None:
+                    continue
+                if columns.setdefault(c, mode) != mode:
+                    raise ValueError("Conflicting choices for one column")
+                us, it = parse(raw, US), parse(raw, IT)
+                if (r <= header or (r, c) in masked or IDS.fullmatch(label(rows[header][c]))
+                        or IDS.fullmatch(label(row[0])) or not us or not it or us[0] == it[0]
+                        or us[2] == "%" or modes[offset+r][c] == "text"
+                        or (modes[offset+r][c] != AUTO and (r, c) not in proposed)):
+                    raise ValueError("Cell is not an ambiguous amount")
+                modes[offset+r][c] = mode
+                manual.add(offset)
+    if selected:
+        raise ValueError("Cannot format a separator row")
+    result = dict(inferred, rowModes=modes, manual=manual)
+    result.pop("columnModes", None)
+    return result
+
+
 def validate_converted(cells, values, percent, numbers, block_heights=None, redacted=None, *, inferred=None):
     """Recheck the exact Excel payload, preserving the source's rounding intervals.
 
@@ -231,7 +275,7 @@ def validate_converted(cells, values, percent, numbers, block_heights=None, reda
         # A proposed separator cannot confirm itself or another reading.
         # _grouped_amounts excludes every warning coordinate. Keep its
         # independent evidence for unrelated cells in the same grid.
-        if (numbers == AUTO and inferred and not report["different"] and not mixed
+        if (numbers == AUTO and inferred and offset not in inferred.get("manual", ()) and not report["different"] and not mixed
                 and not warnings["mixedPercent"]):
             grouped = _grouped_amounts(rows,header,offset,inferred,values,percent,warnings)
             if grouped:

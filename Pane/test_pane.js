@@ -1622,6 +1622,7 @@ test("comparing separator scales previews both locales without selecting a forma
   const rows=$("formatRows").rows;
   assert.deepEqual(rows[0].cells.map(cell=>cell.textContent),["B2 · (6,325)","-6325","-6.325"]);
   assert.deepEqual(rows[1].cells.map(cell=>cell.textContent),["B3 · 1.234%","1.234%","1234%"]);
+  assert.ok($("applyColumn").hidden);
   assert.equal($("format").value,"automatic");
   assert.equal($("grid").tBodies[0].rows[1].cells[2].firstChild.value,"(6,325)");
   assert.equal($("confidence").dataset.level,"review");
@@ -1663,4 +1664,114 @@ test("separator previews reflect converted percentages and leave raw text editab
   assert.match($("totals").textContent,/7\. 3% → 7\.3%/);
   assert.equal($("grid").tBodies[0].rows[1].cells[2].firstChild.value,"7. 3%");
   assert.equal(writes.length,0);
+});
+
+// The real converter is exercised separately. Here simulate only the two
+// interpretations of a simple comma + three digits, and record the request.
+async function columnPane(cells,report) {
+  const ui=await pane(body=>{
+    const {cells,numbers,confirmedFormats=[],blockHeights}=JSON.parse(body);
+    const values=structuredClone(cells);
+    const number=(s,mode)=>Number(s.replace(",",mode==="us" ? "" : "."));
+    if (numbers!=="automatic") {
+      for (const row of values) row[0]=number(row[0],numbers);
+    } else if (!ui.state.ignoreChoices) {
+      for (const [r,c,mode] of confirmedFormats) values[r][c]=number(cells[r][c],mode);
+    }
+    const reports=blockHeights ? [clean,report] : [report];
+    return {values,percent:cells.map(row=>row.map(()=>false)),reports};
+  });
+  ui.state.scan={tables:[{cells,checks:structuredClone(cells),checkStatus:"complete"}]};
+  return ui;
+}
+function chooseFormat($,mode) {
+  $("columnMode").value=mode;
+  $("columnMode").onchange();
+  assert.equal($("applyColumn").disabled,false);
+  assert.equal($("insert").disabled,true);
+  $("applyColumn").onclick();
+}
+
+test("column format previews every affected cell, resets, and never writes on Apply",async()=>{
+  const cells=[["Line","Amount","Other"],...Array.from({length:7},(_,i)=>["Row "+i,(i+1)+",234","3,824"])];
+  const ui=await columnPane(cells,{...clean,ambiguous:[...cells.slice(1).map((_,i)=>[i+1,1]),[1,2]]});
+  const {$,state,flush,writes,toggle}=ui;
+  toggle("autoInsert");
+  $("paste").onclick(); await flush();
+  await $("compareFormats").onclick();
+  assert.equal($("formatRows").rows.length,7);
+  assert.deepEqual($("formatRows").rows[6].cells.map(c=>c.textContent),["B8 · 7,234","7234","7.234"]);
+  assert.equal($("applyColumn").disabled,true);
+  $("formatColumn").value="2"; await $("formatColumn").onchange();
+  assert.equal($("formatRows").rows.length,1);
+  chooseFormat($,"italian"); await flush();
+  assert.deepEqual(state.request.confirmedFormats,[[1,2,"italian"]]);
+  assert.match($("columnSummary").textContent,/C · European/);
+  assert.equal(state.payload.values[1][2],3.824);
+  assert.equal(state.payload.values[1][1],"1,234");
+  assert.equal(state.request.numbers,"automatic");
+  assert.equal(writes.length,0);
+  $("resetColumns").onclick(); await flush();
+  assert.ok($("columnChoices").hidden);
+  assert.equal(state.request.confirmedFormats,undefined);
+  await $("compareFormats").onclick();
+  chooseFormat($,"us"); await flush();
+  assert.equal(state.request.confirmedFormats.length,7);
+  assert.deepEqual(state.request.cells,cells);
+  assert.equal(writes.length,0);
+  $("insert").onclick(); await flush();
+  assert.equal(writes.length,1);
+  assert.deepEqual(writes[0].values[7],["Row 6",7234,"3,824"]);
+  assert.equal($("grid").tBodies[0].rows[7].cells[2].firstChild.value,"7,234");
+});
+
+test("column choices preserve stacked spacers, masks, disputed digits and other warnings",async()=>{
+  const cells=[["Item","Amount"],["A","5,634"],["B","3,789"],["C","4,820"],["D","5,890"]];
+  const {$,state,writes,flush,toggle}=await columnPane(cells,{...clean,groupingReview:[[1,1],[2,1],[3,1],[4,1]],scaleRisk:[[4,1]]});
+  const table=state.scan.tables[0];
+  table.redacted=["2:1"];
+  table.checks[3][1]="4,920";
+  state.scan.tables.unshift(grid("2,676"));
+  $("paste").onclick(); await flush();
+  toggle("stack"); await flush();
+  $("tablePicker").onchange({target:{value:"1"}});
+  await $("compareFormats").onclick();
+  assert.equal($("formatRows").rows.length,1);
+  chooseFormat($,"us"); await flush();
+  assert.deepEqual(state.request.confirmedFormats,[[4,1,"us"]]);
+  assert.deepEqual(state.request.blockHeights,[2,5]);
+  assert.deepEqual(state.request.redacted,[[],["2:1"]]);
+  assert.deepEqual(state.payload.values.slice(1),[["Sales","2,676"],["",""],["Item","Amount"],
+    ["A",5634],["B",""],["C","4,820"],["D","5,890"]]);
+  assert.match($("totals").textContent,/Check separators.*1,000×/);
+  assert.ok($("grid").tBodies[0].rows[3].cells[2].classList.contains("flag"));
+  $("insert").onclick(); await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("insert").textContent,"Insert anyway");
+  $("resetColumns").onclick(); await flush();
+  assert.notEqual($("insert").textContent,"Insert anyway");
+  assert.equal(state.request.confirmedFormats,undefined);
+});
+
+test("column choices reject stale previews and silently ignored overrides",async()=>{
+  const {$,state,writes,flush}=await columnPane([["Item","Amount"],["A","5,634"],["B","5,119"]],
+    {...clean,ambiguous:[[1,1],[2,1]]});
+  $("paste").onclick(); await flush();
+  await $("compareFormats").onclick();
+  const stale=$("applyColumn").onclick;
+  const input=$("grid").tBodies[0].rows[1].cells[2].firstChild;
+  input.value="9,999"; input.oninput(); await flush();
+  $("columnMode").value="us"; stale(); await flush();
+  assert.equal(state.request.confirmedFormats,undefined);
+  await $("compareFormats").onclick();
+  assert.equal($("formatRows").rows.length,1);
+  state.ignoreChoices=true;
+  chooseFormat($,"us"); await flush();
+  assert.match($("confidence").textContent,/Reset column formats/);
+  $("insert").onclick(); await flush();
+  assert.equal(writes.length,0);
+  assert.match($("notice").textContent,/Reset column formats/);
+  $("format").value="text"; $("format").onchange(); await flush();
+  assert.equal(state.request.confirmedFormats,undefined);
+  assert.equal($("columnChoices").hidden,true);
 });
