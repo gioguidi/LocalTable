@@ -13,6 +13,7 @@ A pass requires all of the following.
 - Excel stores 5,500, negative $42.50, 12.5%, and zero as numbers with the expected display formats
 - Excel preserves a leading zero, a date-like string, and literal `=1+2` text without creating a formula
 - A second import into occupied cells stops
+- A simulated image and conversion exercise the sidebar’s **Shift row left** confirmation. Excel stores the shifted 5,500, negative $42.50, and 12.5% in their new cells, and Undo restores the original grid
 - LocalTable Undo clears the values and restores all original number formats, including an inherited percentage format
 - A later edit causes Undo to stop, preserving the changed cell
 

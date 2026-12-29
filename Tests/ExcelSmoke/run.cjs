@@ -76,6 +76,31 @@ function integration(excel) {
   return {api:window.LTExcel, error:() => lastError};
 }
 
+// Simulate the input image and converter. Send the actual sidebar's confirmed
+// shift to Excel so cell types and formats are verified at their destinations.
+async function shiftedExample() {
+  const {pane}=require("../../Pane/test_pane.js");
+  const cells=[["","5,500","($42.50)","12.5%"],["Code","0","00123","=1+2"]];
+  const {$,state,flush,writes}=await pane(()=>({
+    values:[["",5500,-42.5,0.125],["Code",0,"00123","=1+2"]],
+    percent:data.percent, percentDigits:data.percentDigits,
+    reports:[{exact:0,rounded:0,different:0,issues:[]}]
+  }));
+  state.scan={tables:[{cells,checks:cells,checkStatus:"complete"}]};
+  $("paste").onclick(); await flush();
+  const gap=$("grid").tBodies[0].rows[0].cells[1].firstChild;
+  gap.select=()=>{};
+  gap.onfocus();
+  assert.equal($("shiftLeft").hidden,false);
+  $("shiftLeft").onclick();
+  $("insert").onclick(); await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("insert").textContent,"Insert anyway");
+  $("insert").onclick(); await flush();
+  assert.equal(writes.length,1);
+  return writes[0];
+}
+
 async function test(excel, before) {
   const {api,error} = integration(excel);
   try {
@@ -102,6 +127,16 @@ async function test(excel, before) {
     assert.equal(await api.undo(), "Smoke!C3:F4");
     assert.deepEqual(excel("sync"), before);
     assert.equal(api.canUndo(), false);
+    const shifted = await shiftedExample();
+    assert.equal(await api.insert(shifted,address), "Smoke!C3:F4");
+    const moved = excel("sync");
+    assert.deepEqual(moved.values, [[5500,-42.5,0.125,""],["Code",0,"00123","=1+2"]]);
+    assert.equal(moved.formats[0][0], "#,##0");
+    assert.match(moved.displayed[0][1], /^\(.*\$.*\)$/);
+    assert.equal(moved.formats[0][2], "0.0%");
+    assert.equal(await api.undo(), "Smoke!C3:F4");
+    assert.deepEqual(excel("sync"), before);
+    console.log("Confirmed shift and Undo", moved.displayed[0]);
     await api.insert(data,address);
     const changed = excel("edit");
     assert.equal(changed.values[1][1], 17);
