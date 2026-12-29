@@ -24,10 +24,20 @@ let confirmation = null, pdf = null, otherTitle = null;
 $("autoInsert").checked = false;
 $("stack").checked = false;
 $("continuous").checked = false;
+function sectionStarts() {
+  let next=1;
+  const starts=tables.map(t=>{
+    const start=next;
+    next+=t.cells.length;
+    return start;
+  });
+  return "Without gaps, tables start on rows "+starts.slice(0,6).join(", ")+
+    (starts.length>6 ? ", …" : "")+" of the import.";
+}
 $("continuous").onchange = () => {
   confirmation=null;
   refresh();
-  notice($("continuous").checked ? "Only the blank rows between tables will be skipped. Check where each section starts." : "");
+  notice($("continuous").checked ? sectionStarts() : "");
 };
 $("autoInsert").onchange = () => {
   $("stack").checked = $("autoInsert").checked;
@@ -402,7 +412,7 @@ async function previewFormats(table,points,column) {
     if (column===undefined || changes.some(({us,italian},i)=>!Number.isFinite(us) ||
         !Number.isFinite(italian) || us===italian || readings.some(d=>d.percent[i][0]))) return;
     $("formatStatus").textContent="Only the "+changes.length+(changes.length===1 ? " cell shown" : " cells shown")+
-      " will use this format. A dot marks decimals. Check the original before inserting.";
+      " will use this format. A dot marks decimals. Check for a 1,000× difference.";
     $("columnMode").disabled=false;
     $("applyColumn").hidden=false;
     $("applyColumn").onclick=()=>{
@@ -1314,14 +1324,15 @@ async function insertTable(expected, numbers, auto) {
           const first = warnings[0];
           if (first && first!==table) selectTable(tables.indexOf(first));
           const indices = warnings.map(t=>tables.indexOf(t)+1);
-          const where = continuous && !indices.length ? "No separator rows will be added. " :
+          const where = continuous && !indices.length ? "" :
             sources.length>1 && indices.length ?
             "Check "+(indices.length===1 ? "table " : "tables ")+indices.join(", ")+". " :
             first?.skippedPages?.length ? "Some PDF pages were skipped. " :
             requiresLayoutReview(first) ? "Check the table layout. " :
             first?.unverified.size ? "Check the figures from the single reading. " :
             first?.fallback ? "Check the fallback result. " : "Check the number warnings. ";
-          return notice(where+"Choose Insert anyway to keep these values.",true);
+          const placement = continuous ? sectionStarts()+" " : "";
+          return notice(where+placement+"Choose Insert anyway to keep these values.",true);
         }
       }
       confirmation=null;

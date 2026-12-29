@@ -1700,6 +1700,7 @@ test("column format previews every affected cell, resets, and never writes on Ap
   $("paste").onclick(); await flush();
   await $("compareFormats").onclick();
   assert.equal($("formatRows").rows.length,7);
+  assert.match($("formatStatus").textContent,/1,000×/);
   assert.deepEqual($("formatRows").rows[6].cells.map(c=>c.textContent),["B8 · 7,234","7234","7.234"]);
   assert.equal($("applyColumn").disabled,true);
   $("formatColumn").value="2"; await $("formatColumn").onchange();

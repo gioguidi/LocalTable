@@ -36,6 +36,7 @@ test("omit spacers only on confirmed manual insert and reset with each scan",asy
   toggle("continuous"); $("insert").onclick(); await flush();
   assert.equal(writes.length,0);
   assert.equal($("insert").textContent,"Insert anyway",$("notice").textContent);
+  assert.match($("notice").textContent,/start on rows 1, 3 of the import/);
   $("insert").onclick(); await flush();
   assert.equal(writes.length,1);
   assert.equal(writes[0].values.length,4);
