@@ -255,7 +255,7 @@ def choose(image, request, tables, reading, deadline):
     if (len(tables) != 1 or len(request.get("tables", [])) > 1 or not reading
             or reading.get("redacted") or request.get("factor", 1) != 1
             or not 1 <= len(request.get("lines", [])) == len(request.get("lineRects", [])) <= 500
-            or image.mode != "L" or image.width*image.height > 4_000_000 or time.monotonic() >= deadline):
+            or image.mode != "L" or image.width*image.height > 6_000_000 or time.monotonic() >= deadline):
         return
     table = tables[0]
     rows = table["cells"]
@@ -268,11 +268,13 @@ def choose(image, request, tables, reading, deadline):
             or any(t.get("redacted") or t.get("_image") or t.get("fallback") or t.get("_headerParts")
                    for t in tables+request.get("tables", [])) or fast_layout.solid_bar(image)):
         return
-    split = _stacked(image, request, table, reading, deadline)
+    large = image.width*image.height > 4_000_000
+    split = None if large else _stacked(image, request, table, reading, deadline)
     if split and time.monotonic() < deadline:
         return split
     candidates = []
-    for method in (row_alignment.reflow_heading, amount_rows.propose, _leading):
+    methods = (_leading,) if large else (row_alignment.reflow_heading, amount_rows.propose, _leading)
+    for method in methods:
         if time.monotonic() >= deadline:
             break
         draft = (method(image, request, table) if method is _leading
@@ -280,6 +282,9 @@ def choose(image, request, tables, reading, deadline):
         if not draft:
             continue
         cells = draft["cells"]
+        if (len(cells) > len(rows) and cells[-len(rows):] == rows
+                and not amount_rows.supports_heading(image, request, tables)):
+            continue
         if option := _title(rows, cells):
             if time.monotonic() < deadline:
                 return _offer(table, reading, option)

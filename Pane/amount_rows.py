@@ -205,12 +205,11 @@ def _confirm_split(image, prior, cells, bounds, deadline):
     return time.monotonic() < deadline
 
 
-def drafts(image, request, tables):
-    """Produce at most two alternatives with the same signed amount order."""
+def _geometry(image, request, tables, pixel_limit):
     lines = request.get('lines', [])
     rects = request.get('lineRects', [])
     if (len(tables) != 1 or len(request.get('tables', [])) > 1
-            or request.get('factor', 1) != 1 or image.width*image.height > 4_000_000
+            or request.get('factor', 1) != 1 or image.width*image.height > pixel_limit
             or not 10 <= len(lines) == len(rects) <= 500 or image.mode != 'L'
             or any(t.get('redacted') or t.get('_image') or t.get('_headerParts')
                    or t.get('fallback') for t in [*tables,*request.get('tables', [])])
@@ -223,6 +222,200 @@ def drafts(image, request, tables):
     lanes = _lanes(rows, height, image.width)
     if not lanes or not 1 <= lanes[0] <= 12 or len(rows) > 100:
         return
+    return rows, height, lanes
+
+
+def _anchors(old, body):
+    """Match one fixed column map down the entire numeric block."""
+    start = len(old) - len(body)
+    if not body or start < 1 or any(_number(v) for row in old[:start] for v in row[1:]):
+        return
+    columns = [j for j, v in enumerate(old[start]) if j and _number(v)]
+    if not columns or len(columns) != len(body[0])-1 or columns[-1] != len(old[0])-1:
+        return
+    complete = []
+    for i, (row, proposed) in enumerate(zip(old[start:], body)):
+        if not any(proposed[1:]):
+            if any(row[j] for j in columns) or not (
+                    proposed[0].isupper() or proposed[0].endswith(":")):
+                return
+            continue
+        figures = proposed[1:]
+        for j, value in zip(columns, figures):
+            # Leave an identical uncertain token (e.g. trailing punctuation)
+            # in place for crop verification. It cannot support an anchor.
+            if row[j] == value and (not value or re.fullmatch(r"[^\s\d]*\d[\d,.'’]*[^\s\d]*", value)):
+                continue
+            if (not _number(row[j]) or not _number(value)
+                    or row[j].replace(" ", "").lstrip("$€£¥") != value.replace(" ", "").lstrip("$€£¥")):
+                return
+        if all(_number(v) for v in figures):
+            complete.append(i)
+    # A run of matching rows near the top cannot justify a change below it.
+    if (len(complete) >= 3 and complete[0] == 0 and complete[-1] == len(body)-1
+            and any(len(body)//3 <= i < len(body)-len(body)//3 for i in complete[1:-1])):
+        return columns
+
+
+def _heading_order(prior, header, columns):
+    """Keep every period, unit and qualifier over its original series."""
+    for k, row in enumerate(header):
+        periods = [s[:4] for s in row[1:] if grid._YEAR.fullmatch(s)]
+        if len(periods) == len(columns) and len(set(periods)) < len(periods):
+            # Footnotes alone do not distinguish two series for one year.
+            if not k:
+                return False
+            qualifiers = ["".join(c for c in s.casefold() if c.isalnum()) for s in header[k-1][1:]]
+            if len(set(zip(qualifiers, periods))) != len(periods):
+                return False
+    # Estimated grids can assign a standalone report title to the final
+    # column. Allow it to span the table only when its full text survives.
+    titles = {r[0] for r in header if not any(r[1:])
+              and re.search(r"\b(?:statement|balance sheet|report)\b", r[0], re.I)}
+    for i, j in enumerate(columns, 1):
+        texts = iter(row[i] for row in header)
+        for row in prior:
+            if row[j] in titles and sum(map(bool, row)) == 1:
+                continue
+            if row[j] and row[j] not in texts:
+                return False
+    return True
+
+
+def supports_heading(image, request, tables):
+    """Only add a caption when the existing columns and row breaks are supported."""
+    geometry = _geometry(image, request, tables, 6_000_000)
+    if not geometry:
+        return False
+    rows, height, lanes = geometry
+    old = tables[0]["cells"]
+    if len(lanes[1])+1 != len(old[0]):
+        return False
+    draft = _project(rows, height, lanes)
+    if not draft:
+        return False
+    body = draft[0][lanes[0]:]
+    columns = _anchors(old, body)
+    prior = old[:-len(body)]
+    return (bool(columns) and all(any(r[j] for r in prior) for j in columns)
+            and _heading_order(prior, draft[0][:lanes[0]], columns))
+
+
+def _restores_context(old, header, body):
+    """Require a newly observed period row, qualifier, or missing body labels."""
+    prior = old[:-len(body)]
+    if len(header) <= len(prior):
+        return False
+    dates = [r for r in header if all(grid._YEAR.fullmatch(s) for s in r[1:])]
+    if len(dates) != 1 or not any(c.isalpha() for c in header[0][0]):
+        return False
+    years = dates[0][1:]
+    index = header.index(dates[0])
+    repeated = len({s[:4] for s in years}) < len(years)
+    labels = iter(row[0] for row in header)
+    if any(row[0] and row[0] not in labels for row in prior):
+        return False
+    restored = 0
+    for a, b in zip(old[-len(body):], body):
+        if a[1:] != b[1:] or (a[0] and a[0] != b[0]):
+            return False
+        restored += int(not a[0] and any(c.isalpha() for c in b[0]))
+    return (restored >= 2 or not any(row[1:] == years for row in prior)
+            or (repeated and index > 0 and header[index-1] not in prior))
+
+
+def _collapse_columns(old, header, body, columns):
+    # At least one complete header row must tie each amount series to the
+    # same period. Do not treat a sparse note or unit column as a gutter.
+    start = len(old)-len(body)
+    prior = old[:start]
+    if not any(all(a[j] and a[j] == b[i] for i, j in enumerate(columns, 1))
+               for a, b in zip(reversed(prior), reversed(header))):
+        return
+    labels = []
+    for j in sorted(set(range(len(old[0]))) - set(columns)):
+        values = {row[j] for row in old[start:] if row[j]}
+        if values and values <= set("$€£¥"):
+            if j+1 not in columns or any(row[j] and not row[j+1] for row in old[start:]):
+                return
+        elif j >= columns[0]:
+            return
+        elif values:
+            labels.append(j)
+    if len(labels) != 1:
+        return
+    # A headed gutter beside a label may be an intentional, sparse notes
+    # or units column. Only allow redundant stubs to the left of the label.
+    if any(row[j] for row in prior for j in range(labels[0]+1, len(row)) if j not in columns):
+        return
+    # Retain exact signs, separators, captions and section labels. A change
+    # in which cell contains a currency sign must never change its row.
+    for a, b in zip(old[start:], body):
+        if a[labels[0]] != b[0]:
+            return
+        for i, j in enumerate(columns, 1):
+            prefix = a[j-1] if j-1 != labels[0] and j-1 not in columns else ""
+            if (prefix + a[j]).replace(" ", "") != b[i].replace(" ", ""):
+                return
+    return True
+
+
+def rebuild(image, request, tables):
+    """Recover missing context or remove spurious columns before checking crops."""
+    if len(tables) != 1:
+        return
+    table = tables[0]
+    old = table["cells"]
+    if (not (table.get("estimated") or table.get("layoutWarning"))
+            or not 4 <= len(old) <= 100 or not 3 <= len(old[0]) <= 17
+            or any(len(row) != len(old[0]) for row in old)):
+        return
+    geometry = _geometry(image, request, tables, 6_000_000)
+    if not geometry:
+        return
+    rows, height, lanes = geometry
+    first, edges, _ = lanes
+    if len(old[0]) < len(edges)+1:
+        return
+    draft = _project(rows, height, lanes)
+    if not draft:
+        return
+    cells, bounds = draft
+    body = cells[first:]
+    columns = _anchors(old, body)
+    header = cells[:first]
+    if not columns or not _heading_order(old[:-len(body)], header, columns):
+        return
+    if len(old[0]) == len(edges)+1:
+        if not _restores_context(old, header, body):
+            return
+    elif not _collapse_columns(old, header, body, columns):
+        return
+    if _tokens(old) - _tokens(cells) or fast_layout.solid_bar(image):
+        return
+    boxes = table.get("boxes") or []
+    if boxes:
+        if len(boxes) != len(old) or any(len(band) != len(old[0]) for band in boxes):
+            return
+        # A tight word crop can hide a detached currency symbol or a dash
+        # in a seemingly blank cell. Retain the original evidence whenever
+        # the cell is unchanged. Coverage below still has to hold exactly.
+        start = len(old)-len(body)
+        for r, (before, after) in enumerate(zip(boxes[start:], bounds[first:])):
+            for i, j in enumerate(columns, 1):
+                if before[j] and old[start+r][j] == body[r][i]:
+                    if grid._marks(before[j], request["lines"]) != grid._marks(after[i], request["lines"]):
+                        return
+                    after[i] = before[j]
+    return grid.reviewed_grid(image, request, {"boxes": boxes}, cells, bounds)
+
+
+def drafts(image, request, tables):
+    """Produce at most two alternatives with the same signed amount order."""
+    geometry = _geometry(image, request, tables, 4_000_000)
+    if not geometry:
+        return
+    rows, height, lanes = geometry
     first, edges, cuts = lanes
     # A vertically centered label over the stub can be higher than all of the
     # period headings. Group the headings first, then attach just this stub.

@@ -19,6 +19,7 @@ sys.path.insert(0, str(VENDOR))
 from PIL import Image, ImageOps
 import tesserocr
 import fast_layout
+import amount_rows
 import ink_grid
 import layout_choice
 import statement_grid
@@ -503,8 +504,18 @@ def check(request):
                 continue
             if adjusted:
                 recovered = [adjusted]
+    # Rebuild only before verification. When a column changes, every crop
+    # and financial check must run against the new coordinates.
+    rebuilt = None
+    if time.monotonic() + 1.4 < deadline:
+        try:
+            rebuilt = amount_rows.rebuild(image, request, recovered or request["tables"])
+        except (ValueError, TypeError, IndexError, KeyError, ArithmeticError, OSError):
+            pass
+        if rebuilt and time.monotonic() + 1 < deadline:
+            recovered = [rebuilt]
     tables = recovered or request["tables"]
-    original_pixels = len(tables) == 1 and "_image" not in tables[0]
+    original_pixels = len(tables) == 1 and "_image" not in tables[0] and tables[0] is not rebuilt
     budget = [2_000_000, 5_000_000, 12, .35]
     retry_budget = [verify.SEPARATOR_LIMIT, verify.SEPARATOR_SECONDS]
     verification = [verify.VERIFY_CELLS,verify.VERIFY_SECONDS]
