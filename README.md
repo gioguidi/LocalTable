@@ -76,21 +76,19 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 
 **[LocalTable 2.12.0](https://github.com/gioguidi/LocalTable/releases/tag/v2.12.0) is the supported Homebrew release.** It works best with clearly separated rows and columns. Keep the original open when reading older scans.
 
-In the [latest public test](docs/ACCURACY-SELECTION.md), the release placed **1,050 of 2,956 numbers** in the expected cells on the first pass. A placement must include the right sign and percentage scale. A typical recognition call took about two seconds after preparation.
+In the [latest comparison](docs/ACCURACY-ANCHORS.md), the release placed **2,716 of 5,674 numbers (47.9%)** in the correct Excel cells. A correct number must also have the right sign and percentage scale. Recognition took a median of 2.0 seconds after preparation.
 
-| Input | Tables | Correct numbers in place, 2.12.0 |
+| Source | Tables | Correctly placed numbers in 2.12.0 |
 | --- | ---: | ---: |
-| Digital annual reports | 30 | 352/456 (77%) |
-| Course tables | 40 | 178/776 (23%) |
-| Photos of ruled tables | 20 | 175/239 (73%) |
-| Historical paper scans | 60 | 227/1,194 (19%) |
-| German and Austrian digital tables | 10 | 118/291 (41%) |
+| Digital US annual reports | 60 | 835/1,033 (80.8%) |
+| Course materials | 70 | 402/1,268 (31.7%) |
+| Historical paper scans | 100 | 676/2,121 (31.9%) |
+| Camera photos, including five receipts | 40 | 347/550 (63.1%) |
+| International digital reports | 30 | 456/702 (65.0%) |
 
-The sample deliberately includes difficult scans. It does not predict accuracy on your own files. Copied cells and PDFs with selectable text use different methods.
+**Check the first amount under each heading.** A missing caption can shift every amount by one row. The release got every number in place with no extra numbers in 97 of 300 tables. We deliberately included difficult layouts. These results cover images only. Copied cells and selectable PDF text use separate import paths.
 
-**Check the first amount under each heading.** A wrapped title can shift a whole column even when each digit is clear. On the first pass, the release placed every number correctly in 45 of 160 tables. It also left 465 wrong or extra numbers without an individual cell marker.
-
-**Research branch.** The experimental reader placed 1,241 numbers correctly in the same comparison. It still flagged too many correct values, and only 47 tables had every number in place. The new column and spacing controls are experimental. [Read the results](docs/ACCURACY-SELECTION.md) or [repeat the comparison](Tests/Architecture/README.md#collection-43).
+**Research branch.** The experimental reader placed 53.1% correctly. It still missed the targets for complete tables and unflagged errors. Its [grouped review and keyboard controls](docs/USAGE.md#experimental-review-controls) are experimental. [Read the evidence](docs/ACCURACY-ANCHORS.md) or [repeat the comparison](Tests/Architecture/README.md#collection-44).
 
 ## What stays local
 

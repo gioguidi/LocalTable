@@ -56,7 +56,8 @@ def summary(rows):
         scopes["paper"] = [r for r in batch if r["group"] in report.PAPER]
         scopes["banks excluding recurring years"] = [r for r in scopes["banks-test"]
                                                      if not r["case"].startswith(PRIOR_YEARS)]
-        scopes["photographed tables"], scopes["receipts"] = scopes["photos-test"][:35], scopes["photos-test"][35:]
+        scopes["photographed tables"] = [r for r in scopes["photos-test"] if r["case"] < "photo44-036"]
+        scopes["receipts"] = [r for r in scopes["photos-test"] if r["case"] >= "photo44-036"]
         print("Group", "images", *FIELDS)
         for group, selected in scopes.items():
             totals = report.total(selected)
@@ -73,6 +74,15 @@ def summary(rows):
             print("excluding strongest", key, best, "net", sum(effects.values())-gain, "of", n)
         changes = [b["placed"]-a["placed"] for a, b in zip(pair[::2], pair[1::2], strict=True)]
         print("improved, tied, worse", sum(d > 0 for d in changes), changes.count(0), sum(d < 0 for d in changes))
+    # Post-run sensitivity only. Keep failures and fallback in all primary results.
+    matched = [group for group in zip(rows[::3], rows[1::3], rows[2::3], strict=True)
+               if not any(r["failed"] or r["fallback"] for r in group)]
+    for i, name in enumerate(NAMES):
+        subset = report.total(group[i] for group in matched)
+        print("without any fallback or failure", name, len(matched), *(subset[k] for k in FIELDS))
+    for _, prior, candidate in matched:
+        if prior["placed"] != candidate["placed"]:
+            print("changed vs prior", candidate["case"], prior["placed"], candidate["placed"])
 
 
 def check_repeat(rows, sample):

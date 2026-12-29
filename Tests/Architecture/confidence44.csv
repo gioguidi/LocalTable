@@ -1,0 +1,20 @@
+evidence,documents,correct,wrong,cropRepeat_correct,cropRepeat_wrong,crossCheck_correct,crossCheck_wrong,both_correct,both_wrong,noCropMatch_correct,noCropMatch_wrong
+typed,106,1241,1032,151,99,143,103,107,71,1023,902
+identical readers,83,632,409,0,0,0,0,0,0,632,409
+either cell mark,91,512,585,123,82,117,87,84,55,327,474
+number warning,7,61,9,2,0,1,0,1,0,59,8
+no cell mark,92,729,447,28,17,26,16,23,16,696,428
+layout warning without cell mark,64,512,386,16,16,13,15,12,15,492,368
+review flag,90,453,585,123,82,117,87,84,55,268,474
+review flag only,90,451,576,121,82,116,87,83,55,268,466
+decision without conflict or retry,81,352,326,100,74,106,76,74,50,198,225
+also no layout or mask risk recorded,29,161,15,22,5,30,6,15,5,96,9
+"also heading, label and continuous column",9,47,4,10,0,13,0,7,0,21,4
+both readers agree on heading and label,5,14,0,3,0,3,0,2,0,2,0
+also plain and matches Excel value,6,32,1,4,0,6,0,2,0,14,1
+"same visible digits, sign, scale and unit",2,5,0,0,0,1,0,0,0,2,0
+same except a possible edge bar,1,3,0,0,0,0,0,0,0,0,0
+matching amount or possible bar plus agreed heading and label,1,3,0,0,0,0,0,0,0,0,0
+numeric only: scaleRisk,1,8,0,0,0,0,0,0,0,8,0
+numeric only: groupingReview,2,33,0,0,0,0,0,0,0,33,0
+numeric only: mixedPercent,1,18,0,0,0,0,0,0,0,18,0
