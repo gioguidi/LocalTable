@@ -13,6 +13,23 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Collection 36
+
+The [2.13 comparison](../../docs/ACCURACY-2.13.md) uses 120 new images from 89 documents or photographs. The 1,857 scored amounts include 1,080 on scanned paper. Each archive has its own selection notes, reference data, verification tests, and rebuild instructions.
+
+| Group | Tables | Amounts | Rebuild instructions |
+| --- | ---: | ---: | --- |
+| `financial-test` | 20 | 330 | [Digital annual reports](filings36/README.md) |
+| `scans-test` | 32 | 453 | [McGill annual report scans](scans36/README.md) |
+| `banks-test` | 14 | 168 | [Federal Reserve reports from FRASER](banks36/README.md) |
+| `history-test` | 14 | 459 | [Historical U.S. Census scans](history36/README.md) |
+| `photos-test` | 20 | 184 | [Table photos and receipts](photos36/README.md) |
+| `textbook-test` | 20 | 263 | [Teaching material](textbooks36/README.md) |
+
+Verify each group's `LOCK.sha256` before recognition. Use the [paired comparison procedure](#version-27) with the signed [2.12.0 baseline](https://github.com/gioguidi/LocalTable/tree/v2.12.0) and the frozen candidate. Keep the optional readers identical. Alternate the starting reader by group in the order above. Repeat on the same images with the starting reader reversed. Report both passes and the paper subset separately. The score for the primary comparison uses Automatic conversion without accepting any suggestions.
+
+Each table was checked against earlier benchmarks for duplicates. These archives can still share designs with older reports. Keep paper scans separate from the digital controls. Use the collection for regression testing after seeing its results.
+
 ## Collection 35
 
 The [2.12 experiment](../../docs/ACCURACY-2.12.md) uses 120 new images with 2,155 scored numeric positions. The three paper archives contain 60 scans and 1,210 numbers. Selection and transcription use public sources. Synthetic drawings exercise individual code paths separately. No personal screenshots or workbooks are included.
