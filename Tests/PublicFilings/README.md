@@ -13,6 +13,21 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Collection 45
+
+The [printed row experiment](../../docs/PLAN-GEOMETRY.md) covers **96 new public excerpts and 2,103 amounts**. Each guide describes the sources, selection, crop coordinates, and reconstruction checks. Use its group name under a fresh `$WORK/datasets` folder for the [three-reader comparison](../Architecture/README.md#collection-45). No examples are downloaded by the add-in.
+
+| Group | Tables | Source URLs | Amounts | Rebuild guide |
+| --- | ---: | ---: | ---: | --- |
+| `financial-test` | 16 | 8 | 315 | [Digital US reports](filings45/README.md) |
+| `history-test` | 16 | 16 | 605 | [Government paper scans](history45/README.md) |
+| `textbook-test` | 16 | 10 | 303 | [Classroom tables](textbooks45/README.md) |
+| `banks-test` | 16 | 8 | 226 | [Reserve Bank paper scans](banks45/README.md) |
+| `international-test` | 16 | 16 | 472 | [Decimal-comma reports in seven languages](international45/README.md) |
+| `photos-test` | 16 | 1 | 182 | [Ruled tables photographed in the wild](photos45/README.md) |
+
+Two paper groups contribute 831 amounts. The 16 photographs share an archive, and ten show only two scored rows. Filings, books, and bank reports repeat publishers and layouts. These examples test specific problems. The sample mix differs from collection 44, so compare builds on the same images.
+
 ## Collection 44
 
 The [heading study](../../docs/PLAN-ANCHORS.md) uses **300 public excerpts with 5,674 numeric targets**. Each guide links to the sources, describes the reference conventions, and explains how to rebuild and check the inputs locally. The repository stores reference data and crop instructions. The Excel add-in never downloads these examples.

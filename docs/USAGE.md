@@ -69,6 +69,17 @@ When several disagreements involve the same kind of change, **Review choices** c
 
 When a **Keep** button is visible, focus the comparison panel and press **K** to keep that one proposed reading. If part of the comparison is offscreen, the first press scrolls to it. When a caution blocks the shortcut, compare the two readings directly or edit the cell. Grouping differences never approves a group of figures.
 
+### Fix a shifted row or column
+
+On the **research branch**, you can preview one shift on an unedited image containing a single table. Use it only when the picture confirms a misplaced gap. Blank cells can be intentional (e.g., a heading above several years).
+
+1. Select the empty cell where the first value should go. Choose **Shift row left** or **Shift column up**. Press **Shift+Tab** from the cell to reach the controls by keyboard
+2. Read the list of moves. For example, if B3 is blank and the amount in C3 belongs in B3, a left shift moves C3 into B3, D3 into C3, and so on. The last cell becomes blank. The addresses refer to the preview
+3. Check labels, years, and totals against the image. The source grid and arithmetic checks stay in their original positions. **Reset shift** cancels the preview. Editing or changing the number format also cancels it
+4. Choose **Insert table**, then **Insert anyway** after checking the preview. The moved amounts retain their numeric types, percentage settings, and cell warnings
+
+You cannot combine a shift with a masked cell, a manual format override, a changed reading, or another shift. For a missing column or several misaligned rows, crop the table again.
+
 ## Numbers, formatting, and corrections
 
 **In 2.12**, the reader can restore a caption above the table or separate amount columns even when there are no year headings. Check the first amount after every heading. If “Expenses” is above “Freight” in the image, the shipping cost belongs beside “Freight”. Check the last amount in each column too. Rebuilt grids still require review.

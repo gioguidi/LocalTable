@@ -2,6 +2,32 @@
 
 Run the [manual boundary diagnostic](geometry/README.md) on development data separately from the [paired experiment](../../docs/PLAN-3.0.md). Neither tool accesses the clipboard, a workbook, or an online recognition API.
 
+## Collection 45
+
+The [plan](../../docs/PLAN-GEOMETRY.md) fixes the sample and release criteria before recognition. Recompute the published comparison offline with Python 3.13.
+
+```sh
+python3.13 -IBS Tests/Architecture/geometry45.py --report docs/ACCURACY-GEOMETRY.csv Tests/Architecture/repeat45.csv
+```
+
+For a new run, follow the staging instructions below for three separate checkouts. Use [2.12.0](https://github.com/gioguidi/LocalTable/tree/v2.12.0) as `BASE`, [60d7ee5](https://github.com/gioguidi/LocalTable/tree/60d7ee5a7bde61b5c5723d8b4c39026950262625) as `PREVIOUS`, and [d3efb5f](https://github.com/gioguidi/LocalTable/tree/d3efb5fdca71beb0dee5cf4476643d7dea60d1ff) as `PILOT`. Reuse the same native binary and model assets after checking Swift source equality. Rebuild the [six groups](../PublicFilings/README.md#collection-45) under an empty work directory. Launch from this reporting checkout, with other recognition tasks stopped.
+
+```sh
+source Pane/python.sh
+"$PYTHON" -IBS Tests/Architecture/geometry45.py "$BASE" "$PREVIOUS" "$PILOT" "$WORK"
+```
+
+The runner freezes reader and image inventories and reuses the scoring columns described in collection 44. It automatically runs a separate reverse-order sample. Keep the primary and repeat CSVs separate. Per-group preparation times go to standard output.
+
+### Optional shift audit
+
+Replay the saved Automatic conversions in the simulated sidebar. For every available shift, check that the first click waits for confirmation, the second writes the expected permutation, and resetting preserves the original conversion request. The script checks numbers, percentage precision, formats, and highlights. No workbook or clipboard is involved. Only the second command reads the answer key. It reports the most a user could gain with perfect choices, including the option to leave the table alone.
+
+```sh
+node Tests/Architecture/shift_replay.cjs "$WORK/candidate" > "$WORK/shifts.jsonl"
+"$PYTHON" -IBS Tests/Architecture/shift_report.py "$WORK/candidate" "$WORK/shifts.jsonl"
+```
+
 ## Collection 44
 
 The [registration](../../docs/PLAN-ANCHORS.md) covers three readers, 300 images, and a separate repeatability check. To inspect the published scores without reading any images, use Python 3.13 from the repository root.
