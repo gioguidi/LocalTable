@@ -2,7 +2,44 @@
 
 Run the [manual boundary diagnostic](geometry/README.md) on development data separately from the [paired experiment](../../docs/PLAN-3.0.md). Neither tool accesses the clipboard, a workbook, or an online recognition API.
 
-## Choose the comparison
+## Collection 43
+
+The [layout selection study](../../docs/ACCURACY-SELECTION.md) uses seven groups and 160 images. The older 39-image runner below has different group sizes. To audit the published per-image measurements without any OCR dependencies, run the following command at the project root.
+
+```sh
+python3.13 -IBS Tests/Architecture/selection_report.py docs/ACCURACY-SELECTION.csv
+```
+
+To repeat recognition, follow the staging instructions below with `BASE` on 2.12.0 and `PILOT` on [ea92df7](https://github.com/gioguidi/LocalTable/tree/ea92df7a80aeb0a2741d4c2f22905f443dbce381). Prepare the [seven locked groups](../PublicFilings/README.md#collection-43) in a fresh `$WORK/datasets` directory. Run the following commands from the checkout containing this guide. Keep the two readers and input files unchanged. Each process prepares its reader once per batch. At most two recognition batches run concurrently.
+
+```sh
+source Pane/python.sh
+"$PYTHON" -IBS Tests/Architecture/selection.py "$BASE" "$PILOT" "$WORK"
+"$PYTHON" -IBS Tests/Architecture/selection_report.py "$WORK/results.csv"
+"$PYTHON" -IBS Tests/Architecture/selection_flags.py "$WORK" --details
+"$PYTHON" -IBS Tests/Architecture/selection_flags.py "$WORK" --repeat --details
+"$PYTHON" -IBS Tests/PublicFilings/alignment_limits.py "$WORK/candidate/"*-test
+```
+
+The [plan](../../docs/PLAN-SELECTION.md) fixes the automatic comparison. The following diagnostics have different purposes and stay outside those scores.
+
+- **Development layouts.** Stage [cb7f60d](https://github.com/gioguidi/LocalTable/tree/cb7f60d18168762756465982b07d58a172a00f03) as `PREVIOUS`. Point `OLD` to the parent directory of the rebuilt collection 39–42 work folders. The diagnostic compares complete intermediate grids in memory, using each image's native read once. The published run cached the native requests privately by image digest. The reference convention is used only to score the returned grids
+- **Previous build.** One extra read per new image estimates how much changed since the preceding research branch. It has no paired reverse pass
+- **Manual choices.** Stage this checkout as `$TIP/runtime`. The [simulator](choices.cjs) uses saved first-pass candidate readings and the real converter with a simulated Excel host. It tries every offered column under each convention in separate sessions, then tests omission of added spacer rows in another fresh session. It supplies no answer key to the sidebar. `newWrong` counts newly erroneous numeric positions or extras, including previously blank or text cells. `errorsRemoved` counts positions that no longer hold a numeric error
+
+```sh
+"$PYTHON" -IBS Tests/Architecture/alternatives.py "$PREVIOUS/runtime" \
+  "$OLD/accuracy-216" "$OLD/architecture-30" "$OLD/body-grid" "$OLD/row-layout" > "$WORK/alternatives.csv"
+for group in textbook-test history-test financial-test international-test scans-test photos-test banks-test; do
+  "$PYTHON" -IBS Tests/Architecture/selection.py --batch "$PREVIOUS" \
+    "$WORK/datasets/$group" "$WORK/previous/$group"
+done
+"$PYTHON" -IBS Tests/PublicFilings/impact.py "$WORK/previous" "$WORK/candidate" \
+  textbook-test history-test financial-test international-test scans-test photos-test banks-test
+"$PYTHON" -IBS Tests/Architecture/selection_manual.py "$TIP/runtime" "$WORK" "$WORK/manual.csv"
+```
+
+## Collections 40–42
 
 All three trials use the same commands and group sizes. Start a separate work directory for each. Keep `BASE` on 2.12.0. Use the same version of the scoring scripts throughout a comparison. Run the analysis from a checkout containing this guide. The frozen readers predate some of the reporting tools.
 

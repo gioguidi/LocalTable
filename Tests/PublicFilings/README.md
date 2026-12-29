@@ -13,6 +13,23 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Collection 43
+
+The [layout selection experiment](../../docs/PLAN-SELECTION.md) covers **160 public excerpts and 2,956 numeric targets**. It groups 70 filing and classroom tables as everyday examples and uses 60 paper scans, 20 photos, and 10 decimal-comma tables as stress cases. This targeted mix does not estimate how often users encounter each layout.
+
+| Group | Tables | Source URLs | Numbers | Inputs and selection |
+| --- | ---: | ---: | ---: | --- |
+| `financial-test` | 30 | 30 | 456 | [Digital annual reports](filings43/README.md) |
+| `scans-test` | 20 | 5 | 371 | [Canadian paper reports](scans43/README.md) |
+| `banks-test` | 20 | 10 | 221 | [Federal Reserve Bank scans](banks43/README.md) |
+| `history-test` | 20 | 20 | 602 | [US health and tax statistics scans](history43/README.md) |
+| `textbook-test` | 40 | 16 | 776 | [Classroom tables](textbooks43/README.md) |
+| `photos-test` | 20 | 1 | 239 | [Camera photos of ruled tables](photos43/README.md) |
+| `international-test` | 10 | 10 | 291 | [German and Austrian decimal-comma tables](international43/README.md) |
+| Total | 160 | 92 | 2,956 | |
+
+Resample by source URL, keeping all 20 photos from one archive together. Six chapters of one textbook contribute 502 targets. Report the decimal-comma group separately and normalize only its scoring key. Both readers receive the original images. Keep manual format and layout choices out of the Automatic scores.
+
 ## Collection 42
 
 The [two-period statement experiment](../../docs/ACCURACY-ROW-LAYOUT.md) uses 39 public images from 31 new documents. The 23 paper scans include 16 financial statements and seven ruled statistical tables. These are targeted examples, with few negative numbers. Two Canadian schedules share one page. Treat a document as one unit when resampling.

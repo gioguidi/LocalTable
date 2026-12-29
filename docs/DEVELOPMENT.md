@@ -10,6 +10,16 @@
 4. [Reading selection](../Pane/choose_reading.py) weighs the observed strings, close-ups, and surrounding formats. The optional [third reader](../Pane/third_reader.py) checks up to 24 disputed crops with a 1.4-second timeout within the recognition budget. It can support or contest an existing reading. The pipeline has no generative model
 5. [Financial checks](../Pane/finance.py) recognize common labeled relationships. [Import policy](../Pane/public/policy.js) determines which tables qualify for automatic insertion. The [Excel integration](../Pane/public/excel.js) checks the destination, writes typed cells, and retains a single in-memory undo record for the open pane
 
+### Research sidebar controls
+
+These controls belong to the [collection 43 experiment](ACCURACY-SELECTION.md). The supported [2.12.0 release](https://github.com/gioguidi/LocalTable/releases/tag/v2.12.0) has its own [walkthrough](../README.md).
+
+1. Leave **Numbers** on **Automatic**. Open **Compare number formats** when the original has ambiguous separators. Pick a column and compare every listed value with the picture. For example, `5,500` can mean 5500 or 5.5. Select **US** or **European**, then **Apply to this column**. Only the listed cells change. **Other warnings** offers a read-only sample
+2. Verify the table and destination, then insert manually. A number format cannot resolve conflicting digits. Editing a cell resets the choices in that table because the edit can change the evidence for the entire table. **Reset column formats** clears the selected table's overrides. Changing the global **Numbers** setting clears all overrides
+3. If an image was split into same-width tables, **Stack all tables** keeps one blank row between sections by default. Choose **Omit added blank rows** only if the picture shows a continuous table. Check the starting rows relative to the import and confirm before inserting. The option preserves blanks within sections. It is unavailable with column overrides or multi-page PDFs
+
+The [choice simulation](../Tests/Architecture/choices.cjs) exercises both formats and the spacer option independently. Each session starts with the same saved OCR result. The choices are never used in automatic recognition scores.
+
 ### How the image-first grid works
 
 [The 2.12 detector](../Pane/ink_grid.py) estimates row centers from vertical strips of the image and, separately, looks for white space across the page. Each row votes for gaps between columns. A wide caption can cross a gap without erasing the votes below it. Neither search needs a date or reads a word. Vision still runs first in the service. Its word positions enter this detector only after the boundary search.
