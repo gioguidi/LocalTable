@@ -13,6 +13,21 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Collection 48
+
+The [2.13 readiness check](../../docs/PLAN-READINESS.md) uses **48 public images with 1,258 amounts** across 37 source URLs. No user screenshots enter this sample. For the [paired comparison](../Architecture/README.md#collection-48), replace each guide’s standalone output and verification paths with the group directory under `$WORK/datasets` (e.g., `$WORK/datasets/financial-test`).
+
+| Group | Tables | Source URLs | Amounts | Rebuild guide |
+| --- | ---: | ---: | ---: | --- |
+| `financial-test` | 8 | 8 | 149 | [US annual reports](filings48/README.md) |
+| `history-test` | 8 | 8 | 318 | [Government paper scans](history48/README.md) |
+| `textbook-test` | 8 | 8 | 200 | [Classroom tables](textbooks48/README.md) |
+| `banks-test` | 8 | 4 | 143 | [Reserve Bank paper scans](banks48/README.md) |
+| `international-test` | 8 | 8 | 351 | [International reports](international48/README.md) |
+| `photos-test` | 8 | 1 | 97 | [Photographs](photos48/README.md) |
+
+Two visual readings agreed on the 461 targets on paper and the 97 photographed amounts. The photos come from one archive, five chapters supply 163 classroom targets, and all eight bank tables have two numeric columns. Related layouts limit what a source-level comparison can tell us. Keep the printed values, including rounded subtotals.
+
 ## Collection 47
 
 The [grid experiment](../../docs/PLAN-GRID.md) covers **48 public images and 1,282 amounts**. Each guide gives sources, crop selection, and instructions to rebuild the group in `$WORK/datasets` for the [paired comparison](../Architecture/README.md#collection-47).

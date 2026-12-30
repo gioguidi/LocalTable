@@ -15,7 +15,7 @@ Eight tables from eight new PDFs contain 200 numeric targets, including 48 negat
 
 ## Selection and validation
 
-We chose eight of [143 candidate pages](../textbooks39/test_textbooks39.py) across the eight PDFs to vary headings, spacing, and column counts. We checked each grid against the rendered crop before OCR. A separate PDFKit pass matched the unordered digit groups in every crop. PDFKit and Poppler both read the PDF text layer.
+We chose eight of [143 candidate pages](textbook.json) across the eight PDFs to vary headings, spacing, and column counts. We checked each grid against the rendered crop before OCR. A separate PDFKit pass matched the unordered digit groups in every crop. PDFKit and Poppler both read the PDF text layer.
 
 The [tests](test_textbooks48.py) check source hashes, word positions, selected arithmetic relationships, and overlap through collection 47. Against 6,099 prior images and 5,588 structured references, we found no duplicate image, repeated source URL, identical or scaled target sequence, or matching rows above the screening thresholds. Related chapters can share company names and layouts.
 

@@ -137,7 +137,8 @@ The [heading preview](USAGE.md#fix-a-missing-heading) and [manual shift](USAGE.m
 
 ### Practical limits
 
-- The sidebar allows eight seconds per image or selected PDF page, including an image retry after a rejected paste. The helper shares its budget across the snapshot, Vision, fallback, and local rechecks. The helper gives Vision up to 3.2 seconds when the fallback is installed and the snapshot leaves enough time. A slow capture reduces the allowance. A background warm-up uses the bundled example when necessary. Excel selection, conversion, and writes can take additional time
+- The sidebar allows eight seconds per image or selected PDF page, including an image retry after a rejected paste. The helper gives Vision up to 3.2 seconds when the fallback is installed. A slow snapshot reduces that allowance. Conversion, selection, and writes can take additional time
+- After a timeout, the helper can prepare Vision on the bundled example. The research build can wait up to 0.6 seconds for an existing preparation to finish. It first budgets for a 2.1-second read, 4.25 seconds for fallback and checks, and up to 0.75 seconds to enlarge a small PNG. If no spare time remains it skips the wait. The original captured image and the same deadline apply throughout. An idle preparation lock does not confirm that Vision succeeded
 - Image layout can merge cells, lose a spanning title, or group nearby tables incorrectly. English OCR can struggle with unfamiliar scripts. Both readers can share an error
 - PDF imports support simple layouts. Hidden content, annotations, or complex drawing operations can prevent direct extraction. Use a tightly cropped screenshot if the original and the preview disagree
 - The sidebar’s formatting is approximate. Undo tracks the most recent import while the pane is open. Events and range snapshots help detect overlapping edits. A change that arrives after Excel accepts a write or clear cannot retroactively cancel it
@@ -164,6 +165,8 @@ node --test Pane/test_*.js Tests/ExcelSmoke/guards.test.cjs
 The tests exercise Swift recognition and conversion, synthetic PDF generation, clipboard parsing, financial checks, reader policy, local HTTPS behavior, and Excel insertion against a simulated workbook. Build the ZIP before running the Python tests. The packaged installer test uses a temporary profile and simulated macOS registration to check installation, rejection of modified files, upgrade, rollback, and removal. The [macOS workflow](../.github/workflows/ci.yml) runs these checks on pushes and pull requests and verifies signatures on release tags.
 
 ## Benchmark
+
+For the [2.13 readiness comparison](ACCURACY-READINESS.md), run the [collection 48 checks](../Tests/Architecture/README.md#collection-48). The warmed benchmark waits for background preparation between inputs. The separate contention test is necessary to exercise the wait inside the request itself.
 
 Read the [2.16 results](ACCURACY-2.16.md), [2.15 results](ACCURACY-2.15.md), [2.14 results](ACCURACY-2.14.md), [2.13 comparison](ACCURACY-2.13.md), [2.12 release results](ACCURACY-2.12.md), and [2.6.1 validation](VALIDATION.md) before comparing versions. The [150 rendered filing excerpts](../Tests/PublicFilings/expansion/README.md) and [two sets of 22 and 16 paper scans](../Tests/PublicFilings/archival/README.md) use fixed grid positions. Preserve the images, references, and scoring code when comparing builds. After examining results, treat inputs as regression cases. Keep new issuers separate for future evaluations.
 

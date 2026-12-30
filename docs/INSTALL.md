@@ -251,6 +251,8 @@ Removal stops the helper, removes the matching certificate and trust, and moves 
 
 ## Troubleshooting
 
+If the sidebar reports that LocalTable is busy, wait a few seconds and try again. A canceled scan can still be finishing in the helper. Check that the clipboard still contains the intended picture before you click **From Clipboard** again. The previous preview can remain visible after a failed request.
+
 | Symptom | What to do |
 | --- | --- |
 | `brew` is missing | See [Homebrew installation](https://brew.sh) or use the [manual source build](#build-and-install) with your own arm64 CPython 3.13 |

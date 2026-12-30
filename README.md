@@ -4,6 +4,8 @@
 
 For selectable tables, copy the original cells to skip image recognition. For a PDF, choose **Open file** and select the pages you need.
 
+**[2.12.0](https://github.com/gioguidi/LocalTable/releases/tag/v2.12.0) is the supported Homebrew version.** This branch is testing changes for 2.13. You can check the version that Excel loaded below **Insert table**.
+
 [Install](#install-on-mac) · [Try it](#your-first-import) · [Review a scan](#review-a-scan) · [Accuracy](#accuracy-and-speed) · [Troubleshooting](docs/INSTALL.md#troubleshooting)
 
 ![Excel mockup showing Home → LocalTable, the sidebar preview, and a table inserted at C3](docs/images/workflow.svg)
@@ -30,7 +32,7 @@ brew update
 brew upgrade gioguidi/tap/localtable && localtable install
 ```
 
-Check the version below **Insert table** after reopening Excel. Run `localtable doctor` to diagnose setup or `localtable check` to test a sample scan.
+Reopen Excel after updating. Run `localtable doctor` to diagnose setup or `localtable check` to test a sample scan.
 
 [Manual installation](docs/INSTALL.md#build-and-install) · [Model settings](docs/INSTALL.md#optional-third-reader) · [Repair](docs/INSTALL.md#diagnose-and-repair) · [Uninstall](docs/INSTALL.md#remove)
 
@@ -56,13 +58,13 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 <td width="35%" align="center" valign="top"><a href="docs/images/compare.png"><img src="docs/images/compare.png" width="270" alt="The sidebar compares 350 and 850 for Cash in 2025 and offers Review column B for three flagged figures"></a></td>
 <td valign="top">
 
-**Start with the layout.** Check one amount near the top, middle, and bottom against its row label and year. Repeat after any section break. If a column contains only currency symbols or the labels shift, retake the screenshot with one complete table and its headings.
+**Start with the layout.** Match the first and last amounts under each year to their row labels. Repeat after each section break. If a wrapped heading shifts a row, crop one complete table with its headings and try again.
 
 **Review red figures first.** In this example, the readers disagree on Cash for 2025 (`350` or `850`). Choose **Review choices** to compare the readings with the image. **Review column B (3)** takes you through three flagged cells individually.
 
 **Check the scale.** A lone `5,500` can mean `5500` or `5.5`. Start with **Numbers → Automatic**. Choose **US** for comma thousands or **European** for decimal commas only if the convention fits every table in the pane. Even an exact total can be off by a factor of 1,000.
 
-**Leave auto-insert off for financial statements, scans, and photos.** Both readers can agree on the same error. Orange cells need a look, and unmarked values can still be wrong.
+**Leave auto-insert off for financial statements, scans, and photos.** Check orange figures and dotted cells against the original. A dotted line means the second reader missed that cell. Both readers can also agree on a wrong value.
 
 [PDF page selection](docs/USAGE.md#pdfs-and-multiple-tables) · [Formatting and corrections](docs/USAGE.md#numbers-formatting-and-corrections) · [Auto-insert and Undo](docs/USAGE.md#one-click-imports)
 
@@ -74,9 +76,7 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 
 ## Accuracy and speed
 
-**[LocalTable 2.12.0](https://github.com/gioguidi/LocalTable/releases/tag/v2.12.0) is the supported Homebrew release.** It works best with clearly separated rows and columns. Keep the original open when reading older scans.
-
-In a [300-image comparison](docs/ACCURACY-ANCHORS.md), the release placed **2,716 of 5,674 numbers (47.9%)** in the correct Excel cells. A correct number must also have the right sign and percentage scale. Recognition took a median of 2.0 seconds after preparation.
+In a [300-image comparison](docs/ACCURACY-ANCHORS.md), **2.12.0 placed 2,716 of 5,674 numbers (47.9%)** in the correct Excel cells. A correct number must also have the right sign and percentage scale. Recognition took a median of 2.0 seconds after preparation.
 
 | Source | Tables | Correctly placed numbers in 2.12.0 |
 | --- | ---: | ---: |
@@ -88,9 +88,11 @@ In a [300-image comparison](docs/ACCURACY-ANCHORS.md), the release placed **2,71
 
 The release placed every number correctly with no extras in 97 of 300 tables. The set deliberately includes difficult layouts. These results cover images only. Copied cells and selectable PDF text use separate import paths.
 
-**Check the first and last amounts under each heading.** A heading can wrap onto two printed lines while occupying one Excel row. If the first number is one row off, check the rest of that column before editing individual digits.
+### Why 2.13 is still in testing
 
-On [48 more public tables](docs/ACCURACY-GRID.md), 2.12.0 placed 554 of 1,282 amounts correctly. The previous research reader placed 693. A new spacing check placed 676 after it split a wrapped heading. We removed that change. The [earlier heading test](docs/ACCURACY-ALIGNMENT.md) used different images.
+On [48 new public tables](docs/ACCURACY-READINESS.md), the 2.13 candidate placed **493 of 1,258 amounts (39.2%)** correctly. The same images gave 389 correct placements for 2.12.0 and 470 for the previous research build. Only 13 of the candidate’s 48 tables had a complete numeric grid. All 23 additional placements over the previous build came from one table, and the gain disappeared on two reruns.
+
+The research sidebar marks figures that missed a second check, including on joined PDF pages. In 2.12.0 a dotted line may be the only indication. **Check signs against the original**, especially when dashes separate labels from amounts. In a scanned bank report, both readers mistook a dash for a minus sign.
 
 <details>
 <summary>Preview the experimental heading repair</summary>

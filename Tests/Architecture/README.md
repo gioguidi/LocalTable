@@ -2,6 +2,29 @@
 
 Run the [manual boundary diagnostic](geometry/README.md) on development data separately from the [paired experiment](../../docs/PLAN-3.0.md). Neither tool accesses the clipboard, a workbook, or an online recognition API.
 
+## Collection 48
+
+The [plan](../../docs/PLAN-READINESS.md) separates routine scans from requests that arrive while Vision is preparing. Recompute the published routine results offline with Python 3.13.
+
+```sh
+python3.13 -IBS Tests/Architecture/geometry45.py --collection 48 --report docs/ACCURACY-READINESS.csv Tests/Architecture/repeat48.csv
+```
+
+For a fresh run, stage [2.12.0](https://github.com/gioguidi/LocalTable/tree/v2.12.0) as `BASE`, [d7c0e93](https://github.com/gioguidi/LocalTable/tree/d7c0e93d505256655adaceed6819221c44b05ff1) as `PREVIOUS`, and [dd7853d](https://github.com/gioguidi/LocalTable/tree/dd7853dd880be32dfc327fb36a585e68b4872999) as `PILOT`. Use the same native binary and model assets in all three staged checkouts. Follow the [six source guides](../PublicFilings/README.md#collection-48) to populate a new `$WORK/datasets` directory. Run from the reporting checkout.
+
+```sh
+source Pane/python.sh
+"$PYTHON" -IBS Tests/Architecture/geometry45.py --collection 48 "$BASE" "$PREVIOUS" "$PILOT" "$WORK"
+"$PYTHON" -IBS Tests/PublicFilings/offsets.py "$WORK"/candidate/*-test
+```
+
+To repeat the [contention test](preparation48.csv) separately, set `GRID47` to the root containing the [collection 47 datasets](../PublicFilings/README.md#collection-47). The test releases a simulated warmup lock after 300 ms or holds it throughout the request. The input, readers, and number conversion are real. Workbook insertion is simulated. The fallback column counts returned tables, so an empty result has zero fallback tables.
+
+```sh
+"$PYTHON" -IBS Tests/Architecture/preparation.py "$PREVIOUS" "$GRID47/datasets"
+"$PYTHON" -IBS Tests/Architecture/preparation.py "$PILOT" "$GRID47/datasets"
+```
+
 ## Collection 47
 
 The [plan](../../docs/PLAN-GRID.md) fixes the comparison before recognition. Recompute the published totals with Python 3.13 without loading any images or models.
