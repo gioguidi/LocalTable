@@ -23,7 +23,6 @@ import amount_rows
 import annual_grid
 import body_grid
 import ink_grid
-import physical_grid
 import layout_choice
 import source_layout
 import statement_grid
@@ -561,14 +560,6 @@ def check(request):
         image = color.convert("L")
     recovered, evidence, original_pixels = _layout(image, request, deadline)
     tables = recovered or request["tables"]
-    if original_pixels and time.monotonic() + 1.4 < deadline:
-        try:
-            proposal = physical_grid.propose(image, request, tables, time.monotonic()+.4)
-            if proposal and time.monotonic()+1 < deadline:
-                recovered = tables = [proposal]
-                original_pixels = False  # Do not layer a second heading revision on this grid.
-        except (ValueError, TypeError, IndexError, KeyError, ArithmeticError, RuntimeError, OSError):
-            pass
     budget = [2_000_000, 5_000_000, 12, .35]
     retry_budget = [verify.SEPARATOR_LIMIT, verify.SEPARATOR_SECONDS]
     verification = [verify.VERIFY_CELLS,verify.VERIFY_SECONDS]

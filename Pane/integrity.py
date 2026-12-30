@@ -27,7 +27,7 @@ STATE = {"localhost.pem", "localhost.key", "token", "LocalTable.xml", "local.ggu
 MODULES = (
     "server.py", "structured.py", "second_reader.py", "third_reader.py", "third_integrity.py",
     "ocr_crops.py", "ocr_verification.py", "choose_reading.py", "visual_style.py",
-    "amount_rows.py", "annual_grid.py", "body_grid.py", "fast_layout.py", "ink_grid.py", "layout_choice.py", "physical_grid.py", "recover_layout.py", "row_alignment.py", "row_anchors.py",
+    "amount_rows.py", "annual_grid.py", "body_grid.py", "fast_layout.py", "ink_grid.py", "layout_choice.py", "recover_layout.py", "row_alignment.py", "row_anchors.py",
     "source_layout.py", "statement_grid.py", "table_structure.py", "structure_model.py",
     "finance.py", "finance_amounts.py", "finance_formats.py", "finance_relations.py",
 )
