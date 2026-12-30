@@ -76,7 +76,7 @@ Check the version below **Insert table** after reopening Excel. Run `localtable 
 
 **[LocalTable 2.12.0](https://github.com/gioguidi/LocalTable/releases/tag/v2.12.0) is the supported Homebrew release.** It works best with clearly separated rows and columns. Keep the original open when reading older scans.
 
-In the [latest comparison](docs/ACCURACY-ANCHORS.md), the release placed **2,716 of 5,674 numbers (47.9%)** in the correct Excel cells. A correct number must also have the right sign and percentage scale. Recognition took a median of 2.0 seconds after preparation.
+In a [300-image comparison](docs/ACCURACY-ANCHORS.md), the release placed **2,716 of 5,674 numbers (47.9%)** in the correct Excel cells. A correct number must also have the right sign and percentage scale. Recognition took a median of 2.0 seconds after preparation.
 
 | Source | Tables | Correctly placed numbers in 2.12.0 |
 | --- | ---: | ---: |
@@ -88,7 +88,9 @@ In the [latest comparison](docs/ACCURACY-ANCHORS.md), the release placed **2,716
 
 **Check the first amount under each heading.** A missing caption can shift every amount by one row. The release got every number in place with no extra numbers in 97 of 300 tables. We deliberately included difficult layouts. These results cover images only. Copied cells and selectable PDF text use separate import paths.
 
-**Research branch.** The experimental reader placed 53.1% correctly. It still missed the targets for complete tables and unflagged errors. Its [grouped review and keyboard controls](docs/USAGE.md#experimental-review-controls) are experimental. [Read the evidence](docs/ACCURACY-ANCHORS.md) or [repeat the comparison](Tests/Architecture/README.md#collection-44).
+**What changed in testing?** On [96 more public images](docs/ACCURACY-GEOMETRY.md), 2.12.0 placed 803 of 2,103 amounts correctly (38.2%). Both research readers placed 969 (46.1%). The latest automatic repair added no correct placements. We kept it out of the add-in. The different mix of scans makes these percentages specific to each test set.
+
+**If one row is off by a cell**, check the picture for a genuine blank before moving anything. The research branch lets you [preview and reset a shift](docs/USAGE.md#fix-a-shifted-row-or-column) before writing to Excel. This control is experimental and unavailable in Homebrew 2.12.0.
 
 ## What stays local
 
