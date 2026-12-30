@@ -22,6 +22,10 @@ The [choice simulation](../Tests/Architecture/choices.cjs) exercises both format
 
 ### How the image-first grid works
 
+The [collection 47 experiment](ACCURACY-GRID.md) checks horizontal whitespace and repeated right edges independently of the words, then tests up to six physical crops against a draft. The [four-way diagnostic](../Tests/Architecture/geometry/README.md#collection-47) measures how much the same single-pass reader changes with annotated rows, columns, or both.
+
+For stacked dates, the recovered first row owns one pair of verification crops per date. Each pair is also checked for masking. The research branch stops layout changes once those crops are assigned. Moving the first row without moving its checks could verify the wrong heading. See [the regression tests](../Pane/test_statement_layout.py).
+
 [The 2.12 detector](../Pane/ink_grid.py) estimates row centers from vertical strips of the image and, separately, looks for white space across the page. Each row votes for gaps between columns. A wide caption can cross a gap without erasing the votes below it. Neither search needs a date or reads a word. Vision still runs first in the service. Its word positions enter this detector only after the boundary search.
 
 A candidate must account for each observed line once, have at least three fully populated rows of figures, and recover content the earlier grid missed. Changing the number of rows alone is insufficient. A title can span several cells. The reader retains the original pixels for mask checks, then sends the selected cell crops to the existing second reader. This runs inside the usual time budget. A replacement always needs review, even if the readers agree.

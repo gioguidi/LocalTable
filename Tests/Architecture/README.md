@@ -2,6 +2,36 @@
 
 Run the [manual boundary diagnostic](geometry/README.md) on development data separately from the [paired experiment](../../docs/PLAN-3.0.md). Neither tool accesses the clipboard, a workbook, or an online recognition API.
 
+## Collection 47
+
+The [plan](../../docs/PLAN-GRID.md) fixes the comparison before recognition. Recompute the published totals with Python 3.13 without loading any images or models.
+
+```sh
+python3.13 -IBS Tests/Architecture/geometry45.py --collection 47 --report docs/ACCURACY-GRID.csv Tests/Architecture/repeat47.csv
+python3.13 -IBS Tests/Architecture/geometry/axes47.py --report Tests/Architecture/geometry/axes47.csv
+```
+
+For a new run, follow the staging instructions below in separate checkouts. Use [2.12.0](https://github.com/gioguidi/LocalTable/tree/v2.12.0) as `BASE`, [1687265](https://github.com/gioguidi/LocalTable/tree/16872651ff77ec11957e726e824518d4ad6d8497) as `PREVIOUS`, and [8133620](https://github.com/gioguidi/LocalTable/tree/8133620cb36e67fc10d79798be21d14f4c410280) as `PILOT`. Rebuild the [six groups](../PublicFilings/README.md#collection-47) under a fresh `$WORK/datasets` folder. Use this checkout to score the three builds.
+
+```sh
+source Pane/python.sh
+"$PYTHON" -IBS Tests/Architecture/geometry45.py --collection 47 "$BASE" "$PREVIOUS" "$PILOT" "$WORK"
+"$PYTHON" -IBS Tests/PublicFilings/paired_placement.py "$WORK/previous" "$WORK/candidate"
+"$PYTHON" -IBS Tests/PublicFilings/offsets.py "$WORK"/candidate/*-test
+```
+
+The [paired diagnostic](../PublicFilings/paired_placement.py) reserves all correct placements retained by both builds, then matches remaining gains to available copies within each image, including their sign and percentage scale. A repeated amount can only match once per copy. A match elsewhere shows availability. It does not show which original cell supplied the number. Run the separate [row and column diagnostic](geometry/README.md#collection-47) after the timing comparison.
+
+For the [post-fix check](guard47.csv), stage [550c611](https://github.com/gioguidi/LocalTable/tree/550c6117f5dfb6325841ef08822e3cd7cbdd7efd) in `FINAL`. A value of 1 in `identical` means the saved recognition record and both conversions matched the previous build, ignoring elapsed time and run identifiers.
+
+```sh
+for group in financial history textbook banks international photos
+do
+  "$PYTHON" -IBS Tests/Architecture/geometry45.py --collection 47 --batch "$FINAL" "$WORK/datasets/$group-test" "$WORK/final/$group-test"
+done
+"$PYTHON" -IBS Tests/PublicFilings/paired_placement.py "$WORK/previous" "$WORK/final"
+```
+
 ## Collection 46
 
 The [plan](../../docs/PLAN-ALIGNMENT.md) covers placement, accuracy, timing, and a separate sidebar exercise. Recheck the published scores without images or a Mac using Python 3.13.

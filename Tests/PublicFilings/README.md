@@ -13,6 +13,23 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Collection 47
+
+The [grid experiment](../../docs/PLAN-GRID.md) covers **48 public images and 1,282 amounts**. Each guide gives sources, crop selection, and instructions to rebuild the group in `$WORK/datasets` for the [paired comparison](../Architecture/README.md#collection-47).
+
+| Group | Tables | Source URLs | Amounts | Rebuild guide |
+| --- | ---: | ---: | ---: | --- |
+| `financial-test` | 8 | 8 | 120 | [US annual reports](filings47/README.md) |
+| `history-test` | 8 | 8 | 279 | [Government paper scans](history47/README.md) |
+| `textbook-test` | 8 | 7 | 201 | [Classroom tables](textbooks47/README.md) |
+| `banks-test` | 8 | 4 | 130 | [Reserve Bank paper scans](banks47/README.md) |
+| `international-test` | 8 | 8 | 375 | [International reports](international47/README.md) |
+| `photos-test` | 8 | 1 | 177 | [Photographs](photos47/README.md) |
+
+Two independent readings checked the 409 figures on paper scans. The 177 photo targets come from one archive. One photographed table accounts for 63 targets, and five chapters of one textbook account for 145 classroom targets. Subtotals are cross-checks only. The reference keeps the printed value even where arithmetic suggests a source error, as in the [Ebro Foods report](international47/README.md).
+
+The separate [boundary annotations](../Architecture/geometry/cuts47/) describe approximate visual gutters. They were prepared without seeing predictions and never enter the three readers.
+
 ## Collection 46
 
 The [whole-table alignment experiment](../../docs/PLAN-ALIGNMENT.md) uses 48 previously unused public table images and **1,166 amounts**. Each guide links the sources and explains how to reconstruct the inputs under `$WORK/datasets` for the [paired comparison](../Architecture/README.md#collection-46).

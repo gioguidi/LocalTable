@@ -86,14 +86,16 @@ In a [300-image comparison](docs/ACCURACY-ANCHORS.md), the release placed **2,71
 | Camera photos, including five receipts | 40 | 347/550 (63.1%) |
 | International digital reports | 30 | 456/702 (65.0%) |
 
-**Check the first amount under each heading.** A missing caption can shift every amount by one row. The release got every number in place with no extra numbers in 97 of 300 tables. We deliberately included difficult layouts. These results cover images only. Copied cells and selectable PDF text use separate import paths.
+The release placed every number correctly with no extras in 97 of 300 tables. The set deliberately includes difficult layouts. These results cover images only. Copied cells and selectable PDF text use separate import paths.
 
-**Why check the headings?** A missing title can move every amount up one row even when both readers agree on the digits. On [48 additional public tables](docs/ACCURACY-ALIGNMENT.md), 203 amounts appeared exactly one row away in the correct column. The release placed 433 of 1,166 amounts correctly. Both research readers placed 501. The latest automated caption check added no placements, so we removed it. Each test set has a different mix of sources.
+**Check the first and last amounts under each heading.** A heading can wrap onto two printed lines while occupying one Excel row. If the first number is one row off, check the rest of that column before editing individual digits.
+
+On [48 more public tables](docs/ACCURACY-GRID.md), 2.12.0 placed 554 of 1,282 amounts correctly. The previous research reader placed 693. A new spacing check placed 676 after it split a wrapped heading. We removed that change. The [earlier heading test](docs/ACCURACY-ALIGNMENT.md) used different images.
 
 <details>
 <summary>Preview the experimental heading repair</summary>
 
-On the research branch, choose **Fix headings** before editing the cells. Compare the first and last amounts with the picture. If the title is missing, type it and preview which rows will move. Choose **Reset shift** to cancel. This control is unavailable in Homebrew 2.12.0.
+On the research branch, choose **Fix headings** before editing the cells. If a printed line is missing, select the row it belongs above, enter the text, and preview the move. Choose **Reset shift** to cancel. Homebrew 2.12.0 does not include this control.
 
 <a href="docs/images/heading-preview.png"><img src="docs/images/heading-preview.png" width="330" alt="Synthetic example showing Revenue by region restored above the years, moving North to row 3 and Total to row 5"></a>
 
