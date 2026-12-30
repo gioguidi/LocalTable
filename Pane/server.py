@@ -26,6 +26,9 @@ import third_integrity
 PORT = 43827
 SCAN_SECONDS = 8
 REPLY_MARGIN = .25
+PRIMARY_MIN = 2.10
+FALLBACK_RESERVE = 4.25
+ENLARGE_LIMIT = .75
 MAX_FILE_BYTES = 80_000_000
 LIMITS = {"/api/clipboard": 0, "/api/paste": 6_000_000, "/api/read": MAX_FILE_BYTES,
           "/api/pdf": MAX_FILE_BYTES, "/api/page": MAX_FILE_BYTES,
@@ -325,7 +328,12 @@ def prepare_vision(root):
             pass
         finally:
             _preparing.release()
-    threading.Thread(target=warm, daemon=True).start()
+    try:
+        threading.Thread(target=warm, daemon=True).start()
+    except (RuntimeError, OSError):
+        # No worker took ownership. Keep this fallback usable and let the
+        # next request try Vision again.
+        _preparing.release()
 
 
 def skipped_page(snapshot, reason):
@@ -357,7 +365,7 @@ def execute(root, command, body, timeout, *, page=None):
             if action == "read" and (root / "second_reader.py").is_file():
                 # Give a slow but responsive Vision process more time only
                 # when the snapshot left 4.25 s for normalization and fallback.
-                limit = min(limit, max(2.10, min(3.20, left - 4.25)))
+                limit = min(limit, max(PRIMARY_MIN, min(3.20, left - FALLBACK_RESERVE)))
         # Only constant operation names reach argv. Page selection is part of stdin.
         return subprocess.run([worker, action],input=data,stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL,timeout=limit,check=True).stdout
@@ -473,21 +481,30 @@ def execute(root, command, body, timeout, *, page=None):
     if command != "read":
         return {"error":"Choose a supported input method."}
 
+    small_png = (len(body)>24 and body.startswith(b"\x89PNG\r\n\x1a\n")
+                 and max(struct.unpack(">II",body[16:24]))<=800)
+    # A previous request may be finishing preparation. Wait only out of
+    # spare time, after capture, without reading the clipboard again.
+    if _preparing.locked():
+        spare = remaining() - PRIMARY_MIN - FALLBACK_RESERVE - (ENLARGE_LIMIT if small_png else 0)
+        if spare > 0 and _preparing.acquire(timeout=min(.60, spare)):
+            _preparing.release()
+
     # Only Vision consumes an enlargement. Skip it during background preparation.
     fallback = _preparing.locked()
     enlarged = b""
     scale_failed = False
-    if (not fallback and len(body)>24 and body.startswith(b"\x89PNG\r\n\x1a\n")
-            and max(struct.unpack(">II",body[16:24]))<=800):
+    if not fallback and small_png:
         try:
             enlarged = subprocess.run([sys.executable,"-I","-B","-S",str(root/"fast_layout.py"),"--enlarge"],
-                input=body, capture_output=True, check=True, timeout=min(.75, remaining()*.10)).stdout
+                input=body, capture_output=True, check=True, timeout=min(ENLARGE_LIMIT, remaining()*.10)).stdout
         except (OSError,subprocess.SubprocessError):
             # A skipped scale decision can change the number of grids and
             # their row assignments. Allow a native read, but require review.
             scale_failed = True
     try:
-        if fallback or _preparing.locked():
+        fallback = fallback or _preparing.locked()
+        if fallback:
             raise subprocess.TimeoutExpired("read", timeout)
         raw = run("read", enlarged or body)
         result = decode(raw)
@@ -510,20 +527,23 @@ def execute(root, command, body, timeout, *, page=None):
         result = snapshot if snapshot and "tables" in snapshot and "preview" in snapshot else decode(run("normalize",body))
         raw = json.dumps(result).encode()
     add_second_reading(root, result, raw, deadline)
-    if scale_failed:
-        for table in result.get("tables", []):
+    preparing = fallback and _preparing.locked()
+    for table in result.get("tables", []):
+        if scale_failed:
             table["layoutWarning"] = True
+        if fallback:
+            # The service knows whether Vision ran, even if a partial
+            # response from the second reader omitted the fallback flag.
+            table["fallback"] = True
+            if preparing:
+                table["visionPreparing"] = True
     # Report preparation only if it still overlaps the fallback response.
     # An unlocked worker does not prove that Vision started successfully.
-    if fallback and _preparing.locked():
-        if result.get("tables") == []:
-            message = "Apple Vision was still preparing on this Mac. No table was found. Try again in a few minutes."
-            if page is not None and snapshot:
-                return dict(skipped_page(snapshot, message), visionPreparing=True)
-            return {"error": message}
-        for table in result.get("tables", []):
-            if table.get("fallback"):
-                table["visionPreparing"] = True
+    if preparing and result.get("tables") == []:
+        message = "Apple Vision was still preparing on this Mac. No table was found. Try again in a few minutes."
+        if page is not None and snapshot:
+            return dict(skipped_page(snapshot, message), visionPreparing=True)
+        return {"error": message}
     if snapshot and snapshot.get("pageCount"):
         # OCR returns only the rendered crop. Recover its source page from the
         # trusted snapshot so that page numbers survive both reader fallbacks.

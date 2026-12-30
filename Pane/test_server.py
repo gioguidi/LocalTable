@@ -421,7 +421,8 @@ class DeadlineTests(unittest.TestCase):
         def secondary(cmd, raw, env, deadline):
             self.assertAlmostEqual(deadline, 17.75)
             self.assertAlmostEqual(float(env["LOCALTABLE_SCAN_DEADLINE"]), 100. + left)
-            return json.dumps({"grids":[{"cells":[["2"]], "fallback":True}],
+            # Even a secondary worker that omits its flag must require review.
+            return json.dumps({"grids":[{"cells":[["2"]]}],
                                "readings":[{"checks":[["2"]]}]}).encode()
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -435,6 +436,66 @@ class DeadlineTests(unittest.TestCase):
         warm.assert_called_once_with(root)
         self.assertTrue(result["tables"][0]["fallback"])
         self.assertNotIn("visionPreparing", result["tables"][0])
+
+    def test_preparation_can_finish_after_capture_without_a_second_snapshot(self):
+        png = b"\x89PNG\r\n\x1a\n" + bytes(20)
+        for capture, wait, image in ((.1, .6, b"original"), (1.2, .2, b"original"), (1.8, 0, b"original"),
+                                     (.45, .2, png), (1.2, 0, png)):
+            snapshot = {"scanPNG":base64.b64encode(image).decode(), "tables":[], "preview":"thumb"}
+            with self.subTest(capture=capture, wait=wait), patch.object(server, "_preparing") as lock, \
+                    patch.object(server.time, "monotonic") as clock, \
+                    patch.object(server.subprocess, "run") as worker, \
+                    patch.object(server, "_run_secondary", return_value=b"[]") as secondary, \
+                    patch.object(server, "prepare_vision") as warm:
+                now = [10.]
+                clock.side_effect = lambda: now[0]
+                lock.locked.side_effect = lambda: not lock.release.called
+                def finish(timeout):
+                    self.assertAlmostEqual(timeout, wait)
+                    now[0] += timeout
+                    return True
+                lock.acquire.side_effect = finish
+                def native(cmd, **options):
+                    if cmd[-1] == "snapshot":
+                        now[0] += capture
+                        return subprocess.CompletedProcess(cmd, 0, json.dumps(snapshot).encode())
+                    self.assertEqual(options["input"], image)
+                    if cmd[-1] == "--enlarge":
+                        now[0] += options["timeout"]
+                        return subprocess.CompletedProcess(cmd, 0, b"")
+                    self.assertGreaterEqual(17.75 - now[0] - options["timeout"], 4.25 - 1e-8)
+                    return subprocess.CompletedProcess(cmd, 0, b'{"scanPNG":"sample","tables":[{"cells":[["2"]]}]}')
+                worker.side_effect = native
+                result = server.execute(Path(__file__).parent, "clipboard", b"", 8)
+                expected = ["snapshot"]
+                if wait:
+                    expected.extend(["--enlarge", "read"] if image == png else ["read"])
+                self.assertEqual([call.args[0][-1] for call in worker.call_args_list], expected)
+                self.assertEqual(lock.acquire.call_count, int(bool(wait)))
+                self.assertEqual(lock.release.call_count, int(bool(wait)))
+                self.assertAlmostEqual(secondary.call_args.args[-1], 17.75)
+                warm.assert_not_called()
+                if wait:
+                    self.assertFalse(result["tables"][0].get("fallback"))
+
+    def test_preparation_start_failure_does_not_disable_future_scans(self):
+        root = Path(__file__).parent
+        draft = b'{"tables":[{"cells":[["42"]]}]}'
+        for error in (RuntimeError, OSError):
+            with self.subTest(error=error), patch.object(server.threading.Thread, "start", side_effect=error), \
+                    patch.object(server.subprocess, "run") as worker, \
+                    patch.object(server, "_run_secondary", return_value=b'{"grids":[{"cells":[["2"]]}],"readings":[{}]}'):
+                worker.side_effect = [subprocess.TimeoutExpired("read", 3.2),
+                                      subprocess.CompletedProcess([], 0, b'{"tables":[],"scanPNG":"pixels"}'),
+                                      subprocess.CompletedProcess([], 0, draft)]
+                first = server.execute(root, "read", b"first", 8)["tables"][0]
+                self.assertTrue(first["fallback"])
+                self.assertNotIn("visionPreparing", first)
+                self.assertFalse(server._preparing.locked())
+                second = server.execute(root, "read", b"next", 8)["tables"][0]
+                self.assertEqual(second["cells"], [["42"]])
+                self.assertNotIn("fallback", second)
+                self.assertEqual([call.args[0][-1] for call in worker.call_args_list], ["read","normalize","read"])
 
     def test_slow_native_read_finishes_once_without_starting_preparation(self):
         now = [10.]
@@ -503,9 +564,11 @@ class DeadlineTests(unittest.TestCase):
         png = b"\x89PNG\r\n\x1a\n" + bytes(20)
         snapshot = dict(scanPNG=base64.b64encode(png).decode(), tables=[], preview="thumb")
         fallback = {"grids":[{"cells":[["2"]], "fallback":True}], "readings":[{"checks":[["2"]]}]}
-        with tempfile.TemporaryDirectory() as temp, server._preparing, \
+        with tempfile.TemporaryDirectory() as temp, patch.object(server, "_preparing") as busy, \
                 patch.object(server.subprocess, "run") as worker, patch.object(server, "prepare_vision") as warm, \
                 patch.object(server, "_run_secondary", return_value=json.dumps(fallback).encode()) as secondary:
+            busy.locked.return_value = True
+            busy.acquire.return_value = False
             root = Path(temp)
             (root / "second_reader.py").touch()
             worker.return_value.stdout = json.dumps(snapshot).encode()
