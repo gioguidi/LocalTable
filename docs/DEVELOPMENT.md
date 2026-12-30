@@ -129,7 +129,7 @@ A blank or split interior row is repaired only when every cell matches a separat
 
 For a small set of disputed amounts, the third reader can use an enlarged crop in its existing request. The numbers must have the same punctuation and disagree on one digit or repeated instances of the same digit. A change requires exact agreement with the full-image reading and remains flagged. This path skips identifiers, masked or reconstructed tables, and numbers involved in checked equations.
 
-The [manual shift](USAGE.md#fix-a-shifted-row-or-column) on the research branch changes only the confirmed Excel payload. The original grid stays available for comparison. The [printed line and timing trial](ACCURACY-GEOMETRY.md) is archived in its frozen commit. It made no difference to the new sample.
+The [heading preview](USAGE.md#fix-a-missing-heading) and [manual shift](USAGE.md#fix-a-shifted-row-or-column) on the research branch change only the confirmed Excel payload. The original grid stays available for comparison. The [printed line and timing trial](ACCURACY-GEOMETRY.md) and [detached caption trial](ACCURACY-ALIGNMENT.md) remain available in their frozen commits. Neither changed recognition results on its new sample.
 
 ### Practical limits
 

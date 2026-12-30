@@ -17,10 +17,13 @@ source Pane/python.sh
 "$PYTHON" -IBS Tests/Architecture/geometry45.py --collection 46 "$BASE" "$PREVIOUS" "$PILOT" "$WORK"
 node Tests/Architecture/shift_replay.cjs "$WORK/candidate" --headings > "$WORK/headings.jsonl"
 "$PYTHON" -IBS Tests/Architecture/shift_report.py "$WORK/candidate" "$WORK/headings.jsonl"
+"$PYTHON" -IBS Tests/Architecture/heading_audit.py "$WORK/candidate" "$WORK/headings.jsonl" Tests/Architecture/heading46.jsonl
 "$PYTHON" -IBS Tests/PublicFilings/offsets.py "$WORK"/candidate/*-test
 ```
 
 The heading replay checks each offered action using the real pane handlers, a saved conversion, and a simulated Excel host. It checks values, percentages, precision, formatting, highlights, confirmation, and reset. The scorer loads references separately and asks how many placements a perfect choice could recover. The test caption is a placeholder for the new row. Only numeric positions earn credit.
+
+The [saved choices](heading46.jsonl) record a separate AI reviewer’s decisions based on the public images and proposed cell text alone. The audit applies a choice only if the pane offered it. This developer exercise used the original top-row control. It does not measure human performance. For a regression check of the later row selector, add `--all-rows` to the Node command on earlier development data. Use the resulting file with `shift_report.py` only. Multiple available insertion points need separate decisions.
 
 ## Collection 45
 

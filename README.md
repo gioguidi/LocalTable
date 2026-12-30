@@ -88,9 +88,18 @@ In a [300-image comparison](docs/ACCURACY-ANCHORS.md), the release placed **2,71
 
 **Check the first amount under each heading.** A missing caption can shift every amount by one row. The release got every number in place with no extra numbers in 97 of 300 tables. We deliberately included difficult layouts. These results cover images only. Copied cells and selectable PDF text use separate import paths.
 
-**What changed in testing?** On [96 more public images](docs/ACCURACY-GEOMETRY.md), 2.12.0 placed 803 of 2,103 amounts correctly (38.2%). Both research readers placed 969 (46.1%). The latest automatic repair added no correct placements. We kept it out of the add-in. The different mix of scans makes these percentages specific to each test set.
+**Why check the headings?** A missing title can move every amount up one row even when both readers agree on the digits. On [48 additional public tables](docs/ACCURACY-ALIGNMENT.md), 203 amounts appeared exactly one row away in the correct column. The release placed 433 of 1,166 amounts correctly. Both research readers placed 501. The latest automated caption check added no placements, so we removed it. Each test set has a different mix of sources.
 
-**If one row is off by a cell**, check the picture for a genuine blank before moving anything. The research branch lets you [preview and reset a shift](docs/USAGE.md#fix-a-shifted-row-or-column) before writing to Excel. This control is experimental and unavailable in Homebrew 2.12.0.
+<details>
+<summary>Preview the experimental heading repair</summary>
+
+On the research branch, choose **Fix headings** before editing the cells. Compare the first and last amounts with the picture. If the title is missing, type it and preview which rows will move. Choose **Reset shift** to cancel. This control is unavailable in Homebrew 2.12.0.
+
+<a href="docs/images/heading-preview.png"><img src="docs/images/heading-preview.png" width="330" alt="Synthetic example showing Revenue by region restored above the years, moving North to row 3 and Total to row 5"></a>
+
+[How to fix headings](docs/USAGE.md#fix-a-missing-heading) · [Fix one shifted row or column](docs/USAGE.md#fix-a-shifted-row-or-column) · [Earlier 96-image comparison](docs/ACCURACY-GEOMETRY.md)
+
+</details>
 
 ## What stays local
 
