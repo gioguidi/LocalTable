@@ -30,19 +30,32 @@ function verify(raw, output, r, c, up) {
 async function headings({$,state,writes,flush},cells) {
   const options=[];
   if ($("fixHeadings").hidden) return options;
-  for (const add of [true,false]) {
+  const positions=[0,-1];
+  for (const position of positions) {
+    const add=position>=0;
     $("fixHeadings").onclick();
     assert.equal($("insert").disabled,true);
     if (add && !$("headingText").disabled) {
+      if (process.argv.includes("--all-rows")) {
+        const target=$("headingRow");
+        if (!position) {
+          const end=Number(target.max);
+          assert.ok(end>=1 && end<=cells.length);
+          for (let i=1;i<end;i++) positions.push(i);
+        }
+        target.value=String(position+1);
+        target.oninput();
+      }
       $("headingText").value="Sample heading";
       $("headingText").oninput();
+      assert.equal($("addHeadingRow").disabled,false);
     }
     const button=$(add ? "addHeadingRow" : "removeHeadingRow");
     if (button.hidden || button.disabled) {
       $("fixHeadings").onclick();
       continue;
     }
-    const row=add ? 0 : Number(button.textContent.match(/\d+$/)[0])-1;
+    const row=add ? position : Number(button.textContent.match(/\d+$/)[0])-1;
     if (!add) assert.ok(cells[row].every(v=>v===""));
     button.onclick();
     assert.ok($("headingAnchors").children.length);
@@ -58,13 +71,13 @@ async function headings({$,state,writes,flush},cells) {
       if (add) {
         const extra=Array(cells[0].length).fill(field==="values" ? "" : field==="percent" ? false : 0);
         if (field==="values") extra[0]="Sample heading";
-        expected.unshift(extra);
+        expected.splice(row,0,extra);
       } else expected.splice(row,1);
       assert.deepEqual(output[field],expected);
     }
     for (const field of ["highlights","styles","generalFormats"]) {
       const expected=structuredClone(state.payload[field]||[]).filter(s=>add || s.r!==row);
-      for (const item of expected) item.r+=add ? 1 : item.r>row ? -1 : 0;
+      for (const item of expected) if (item.r>=row) item.r+=add ? 1 : -1;
       assert.deepEqual(output[field]||[],expected);
     }
     options.push({add,row});

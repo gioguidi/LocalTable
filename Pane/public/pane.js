@@ -935,9 +935,13 @@ function validHeading(text) {
   return text.length<=200 && !/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(text) &&
     /[^\s\p{Default_Ignorable_Code_Point}\u2800]/u.test(text);
 }
+function headingPosition(first) {
+  const value=$("headingRow").value;
+  return /^[1-9]\d*$/.test(value) && Number(value)<=first+1 ? Number(value)-1 : -1;
+}
 function showHeadings(t) {
   const change=t?.repair?.heading, toggle=$("fixHeadings"), panel=$("headingPanel");
-  const anchors=$("headingAnchors"), input=$("headingText");
+  const anchors=$("headingAnchors"), input=$("headingText"), row=$("headingRow");
   const rows=repairable(t) && t.converted && !t.repair ? headingRows(t) : null;
   toggle.hidden=rows?.first==null || (!rows.room && rows.blank<0);
   toggle.textContent=t?.headingOpen ? "Cancel heading edit" : "Fix headings";
@@ -945,12 +949,15 @@ function showHeadings(t) {
   panel.hidden=!change && (!t?.headingOpen || toggle.hidden);
   anchors.replaceChildren();
   $("headingPreview").textContent="";
-  if (panel.hidden || change) input.value="";
+  if (panel.hidden || change) {
+    input.value="";
+    row.value="1";
+  }
   if (panel.hidden) return;
   const {first,last,blank,room}=change || rows;
   const delta=!change ? 0 : change.text ? 1 : -1;
   $("headingPreview").textContent=!change ? "Compare the first and last amounts with the picture." :
-    change.text ? "Add A1 as text · "+change.text : "Remove blank row "+(blank+1);
+    change.text ? "Add A"+(change.at+1)+" as text · "+change.text : "Remove blank row "+(blank+1);
   for (const r of new Set([first,last])) {
     const line=anchors.appendChild(document.createElement("div"));
     line.textContent="Row "+(r+1)+(delta ? " → "+(r+1+delta) : "")+" · "+t.cells[r].map(v=>v || "—").join("  |  ");
@@ -963,9 +970,15 @@ function showHeadings(t) {
   }
   $("headingActions").hidden=!!change;
   if (change) return;
+  const at=headingPosition(first);
+  row.max=String(first+1);
+  row.disabled=!room || first===0;
+  $("headingRange").textContent="Insert above row"+(first ? " (1–"+(first+1)+")" : "");
+  $("headingLabel").textContent="Missing heading"+(at<0 ? "" : " in A"+(at+1));
   input.disabled=!room;
-  $("addHeadingRow").disabled=!room || !validHeading(input.value);
+  $("addHeadingRow").disabled=!room || at<0 || !validHeading(input.value);
   $("headingHint").textContent=!room ? "Another row exceeds 30,000 cells." :
+    at<0 ? "Choose a whole row number from 1 to "+(first+1)+"." :
     input.value && !validHeading(input.value) ? "Use one line of 1–200 visible characters." : "";
   $("removeHeadingRow").hidden=blank<0;
   $("removeHeadingRow").disabled=!!input.value;
@@ -984,13 +997,14 @@ $("fixHeadings").onclick=()=>{
     $("headingPanel").scrollIntoView?.({block:"nearest"});
   }
 };
-$("headingText").oninput=()=>showHeadings(tables[selected]);
+$("headingRow").oninput=$("headingText").oninput=()=>showHeadings(tables[selected]);
 function previewHeading(add) {
   const t=tables[selected];
   if (!repairable(t) || !t.headingOpen || !t.converted || t.repair || pending || writing || pdf) return;
   const rows=headingRows(t), raw=$("headingText").value;
-  if (rows.first==null || (add ? !rows.room || !validHeading(raw) : rows.blank<0 || raw)) return;
-  t.repair={heading:{...rows,text:add ? raw.trim() : ""},preview:t.converted};
+  const at=add ? headingPosition(rows.first) : rows.blank;
+  if (rows.first==null || at<0 || (add ? !rows.room || !validHeading(raw) : raw)) return;
+  t.repair={heading:{...rows,at,text:add ? raw.trim() : ""},preview:t.converted};
   t.headingOpen=false;
   confirmation=t.gap=null;
   showSummary(t);
@@ -1075,8 +1089,9 @@ function shiftedOutput(t,data) {
   if (!repairable(t) || (!heading && !blankGap(t))) throw invalid;
   if (heading) {
     const rows=headingRows(t);
-    if (rows.first!==heading.first || rows.last!==heading.last ||
-        (heading.text ? !rows.room || !validHeading(heading.text) : rows.blank<0 || rows.blank!==heading.blank)) throw invalid;
+    if (rows.first!==heading.first || rows.last!==heading.last || !Number.isInteger(heading.at) ||
+        heading.at<0 || heading.at>rows.first ||
+        (heading.text ? !rows.room || !validHeading(heading.text) : rows.blank!==heading.at)) throw invalid;
   }
   for (const field of ["values","percent","percentDigits"]) {
     if (field==="percentDigits" && !data[field] && !preview[field]) continue;
@@ -1089,8 +1104,9 @@ function shiftedOutput(t,data) {
       if (heading.text) {
         const row=Array(fresh[0].length).fill(field==="values" ? "" : field==="percent" ? false : 0);
         if (field==="values") row[0]=heading.text;
-        out[field]=[row,...fresh];
-      } else out[field]=fresh.filter((_,r)=>r!==heading.blank);
+        out[field]=fresh.slice();
+        out[field].splice(heading.at,0,row);
+      } else out[field]=fresh.filter((_,r)=>r!==heading.at);
       continue;
     }
     out[field]=data[field].map(row=>row.slice());
@@ -1103,12 +1119,13 @@ function shiftedOutput(t,data) {
     let items=data[field];
     // Keep formatting synthesizes bold on an empty first row. Explicit
     // source styles already disqualify that row in headingRows().
-    if (field==="styles" && heading?.blank===0 && !heading.text)
+    if (field==="styles" && heading?.at===0 && !heading.text)
       items=items?.filter(s=>s.r!==0 || s.bold!==true || Object.keys(s).length!==3);
     if (items) out[field]=items.map(item=>{
       if (!heading) return {...item,...destinations.get(item.r+":"+item.c)};
-      if (!heading.text && item.r===heading.blank) throw invalid;
-      return {...item,r:item.r+(heading.text ? 1 : item.r>heading.blank ? -1 : 0)};
+      if (item.r<heading.at) return item;
+      if (!heading.text && item.r===heading.at) throw invalid;
+      return {...item,r:item.r+(heading.text ? 1 : -1)};
     });
   }
   if (data.widths && !heading && !t.repair.up) {
@@ -1738,7 +1755,7 @@ function pasteSource(clipboard) {
 }
 document.addEventListener("paste", event => {
   if (event.defaultPrevented || event.target.isContentEditable ||
-      event.target.closest?.("input[type=text], #grid input, textarea, [contenteditable=true]")) return;
+      event.target.closest?.("input[type=text], input[type=number], #grid input, textarea, [contenteditable=true]")) return;
   event.preventDefault();
   if (writing || pending) return;
   try { read(pasteSource(event.clipboardData)); }

@@ -1489,8 +1489,9 @@ function focusCell($,r,c) {
   return input;
 }
 
-for (const add of [true,false]) test("heading preview "+(add ? "adds literal text" : "removes only a blank")+
+for (const row of [1,2,3,0]) test("heading preview "+(row ? "adds literal text in A"+row : "removes only a blank")+
     " while retaining typed rows, flags, and source anchors",async()=>{
+  const add=!!row;
   const cells=[["Year","2025","2024"],["","",""],["Sales","$50","$20"],["Growth","3.2%","4%"]];
   const checks=structuredClone(cells);
   checks[2][1]="$55";
@@ -1502,7 +1503,7 @@ for (const add of [true,false]) test("heading preview "+(add ? "adds literal tex
   }));
   const crop="data:image/png;base64,AAAA";
   state.scan={tables:[{cells,checks,checkStatus:"complete",layoutWarning:true,reviewRow:2,
-    reviewRowCrop:crop,reviewLastRow:3,styles:[{r:2,c:1,bold:true}]}]};
+    reviewRowCrop:crop,reviewLastRow:3,styles:[{r:0,c:0,bold:true},{r:2,c:1,bold:true}]}]};
   toggle("formatting");toggle("autoInsert");
   $("paste").onclick();await flush();
   assert.equal($("fixHeadings").hidden,false);
@@ -1513,9 +1514,15 @@ for (const add of [true,false]) test("heading preview "+(add ? "adds literal tex
   assert.match($("removeHeadingRow").textContent,/row 2/);
   const title="=SUM(1,2)";
   if (add) {
+    assert.equal($("headingRow").value,"1");
+    assert.equal($("headingRow").max,"3");
+    $("headingRow").value=String(row);
+    $("headingRow").oninput();
+    assert.ok($("headingLabel").textContent.includes("A"+row));
     $("headingText").value=title;
     $("headingText").oninput();
     $("addHeadingRow").onclick();
+    assert.ok($("headingPreview").textContent.includes("A"+row));
     assert.ok($("headingPreview").textContent.includes(title));
   } else $("removeHeadingRow").onclick();
   const offset=add ? 1 : -1;
@@ -1536,13 +1543,41 @@ for (const add of [true,false]) test("heading preview "+(add ? "adds literal tex
   assert.deepEqual(state.request.cells,cells);
   const data=structuredClone(writes[0]);
   assert.equal(data.values.length,cells.length+offset);
-  assert.deepEqual(data.values[0],add ? [title,"",""] : cells[0]);
+  const headers=cells.slice(0,add ? 2 : 1);
+  if (add) headers.splice(row-1,0,[title,"",""]);
+  assert.deepEqual(data.values.slice(0,2+offset),headers);
+  assert.ok(data.styles.some(s=>s.r===(row===1 ? 1 : 0) && s.c===0 && s.bold));
   assert.deepEqual(data.values[2+offset],["Sales",50,20]);
   assert.deepEqual(data.values[3+offset],["Growth",0.032,0.04]);
   assert.deepEqual(data.percent[3+offset],[false,true,true]);
   assert.deepEqual(data.percentDigits[3+offset],[0,1,0]);
   assert.ok(data.styles.some(s=>s.r===2+offset && s.c===1 && s.bold && s.numFormat.includes("$")));
   assert.deepEqual(data.highlights,[{r:2+offset,c:1},{r:3+offset,c:2}]);
+});
+
+test("heading position rejects invalid rows and resets after restoring the grid",async()=>{
+  const {$,state,flush,writes}=await pane();
+  const cells=[["Year","2024"],["Rent","500"]];
+  state.scan={tables:[{cells,checks:cells,checkStatus:"complete"}]};
+  $("paste").onclick();await flush();
+  $("fixHeadings").onclick();
+  $("headingText").value="Costs";
+  for (const n of ["","0","-1","1.5","3","1e0"]) {
+    $("headingRow").value=n;
+    $("headingRow").oninput();
+    assert.equal($("addHeadingRow").disabled,true);
+    $("addHeadingRow").onclick();
+    assert.equal($("restoreGrid").hidden,true);
+  }
+  $("headingRow").value="2";
+  $("headingRow").oninput();
+  $("addHeadingRow").onclick();
+  assert.match($("headingPreview").textContent,/A2/);
+  $("restoreGrid").onclick();
+  $("fixHeadings").onclick();
+  assert.equal($("headingRow").value,"1");
+  assert.equal($("headingText").value,"");
+  assert.equal(writes.length,0);
 });
 
 test("removing a blank first row omits only its generated bold formatting",async()=>{
@@ -1790,7 +1825,7 @@ test("items-only image paste uses the event snapshot and rejects unavailable HTM
 
 test("opening, editing and clearing never request a new clipboard snapshot",async()=>{
   const {document,calls,flush,$}=await pane();
-  for (const target of [{isContentEditable:true},{closest:()=>true}])
+  for (const target of [{isContentEditable:true},{closest:()=>true},{closest:s=>s.includes("input[type=number]")}])
     document.onpaste({target,preventDefault(){assert.fail("An editor must keep the paste event");}});
   const busy=deferred();
   const waiting=await pane(null,{ready:()=>busy.promise,watch:async()=>{}});

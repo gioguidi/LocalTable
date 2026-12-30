@@ -24,7 +24,7 @@ def heading(payload, add, row):
     for field in ("values", "percent"):
         rows = payload[field].copy()
         if add:
-            rows.insert(0, (["Sample heading"] + [""]*(len(rows[0])-1) if field == "values"
+            rows.insert(row, (["Sample heading"] + [""]*(len(rows[0])-1) if field == "values"
                             else [False]*len(rows[0])))
         else:
             if any(rows[row]):

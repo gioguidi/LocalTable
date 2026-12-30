@@ -198,7 +198,11 @@
         <strong id="headingPreview" role="status" tabindex="-1"></strong>
         <div id="headingAnchors"></div>
         <div id="headingActions">
-          <label for="headingText">Missing heading in A1</label>
+          <div class="row">
+            <label id="headingRange" for="headingRow">Insert above row</label>
+            <input id="headingRow" type="number" min="1" step="1" value="1" autocomplete="off">
+          </div>
+          <label id="headingLabel" for="headingText">Missing heading in A1</label>
           <input type="text" id="headingText" autocomplete="off" placeholder="Enter the printed heading">
           <p id="headingHint" role="status"></p>
           <button id="addHeadingRow" disabled>Preview new heading</button>

@@ -74,11 +74,13 @@ When a **Keep** button is visible, focus the comparison panel and press **K** to
 Use **Fix headings** on the research branch when the picture has a caption above the grid that the preview missed. A single missing line can leave all the numbers one row too high. If only one value is in the wrong place, edit the cell instead.
 
 1. Open **Fix headings** before editing any cells. Compare the first and last amounts with the picture. The panel shows their proposed row numbers and includes close-ups when available
-2. Type the exact missing caption and choose **Preview new heading**. LocalTable adds a row at the top, puts the caption in A1 as literal text, and moves the whole table down one row. A1 here means the first cell of the preview, wherever you insert it
+2. Set **Insert above row** to the first row that should move down. Leave it at 1 for a title above the whole table. For a missing line of units below two rows of headings, enter 3. Type the exact missing text and choose **Preview new heading**. The text goes in column A of the preview as literal text. Rows above your choice stay in place
 3. If the preview instead has an extra empty row before the amounts, leave the caption box empty. Choose **Preview removing blank row** only when that row is missing from the picture. This option is available only for an empty row without conflicting readings, marks, or source formatting
 4. Compare the proposed first and last positions again. **Reset shift** cancels the change. To accept it, choose **Insert table**, then **Insert anyway**. Use **Undo** in the sidebar to reverse the last insertion before making further changes in Excel
 
-For example, suppose the screenshot shows a title in the first row, years in the second, and revenue in the third. If the preview starts with the years and shows revenue in row 2, restoring the title moves revenue to row 3. Check that the last amount also moves to its intended row.
+In this synthetic example, both readers agree on every cell they found. They still missed **Revenue by region** at the top. Restoring it moves North from row 2 to row 3 and Total from row 4 to row 5. The editable grid below shows the original positions so you can compare them.
+
+<a href="images/heading-preview.png"><img src="images/heading-preview.png" width="374" alt="Research sidebar with a synthetic Revenue by region image, the proposed heading in A1, first and last row moves, and Reset shift"></a>
 
 This control is for a single, unedited image with numeric data. Masked cells, alternate title choices, or a previous correction can make it unavailable. The original grid and its arithmetic checks keep their original row numbers. Verify totals against the picture and apply only one layout change per import.
 

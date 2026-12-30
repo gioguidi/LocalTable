@@ -106,7 +106,9 @@ select {border:1px solid var(--line);border-radius:5px;padding:5px;background:va
 #headingAnchors div {padding:3px 0}
 #headingAnchors img {display:block;width:100%;max-height:48px;object-fit:contain}
 #headingPanel button,#headingText {width:100%;padding:5px;margin-top:4px}
-#headingText {border:1px solid var(--line);border-radius:5px;background:var(--bg)}
+#headingText,#headingRow {border:1px solid var(--line);border-radius:5px;background:var(--bg)}
+#headingRow {width:6em;padding:4px;min-width:0}
+#headingActions .row {margin-bottom:5px}
 #headingHint {color:var(--warn)}
 #repair .inline {flex-wrap:wrap;margin-top:5px}
 #repair button,#shiftNote {font-size:12px}
