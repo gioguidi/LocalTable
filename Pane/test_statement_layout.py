@@ -484,6 +484,25 @@ class ReadingTests(unittest.TestCase):
             self.assertEqual((table["cells"][0][1],result["checks"][0][1]),("",""))
             self.assertFalse(result["snippets"])
 
+    def test_stacked_date_crops_cannot_follow_a_replaced_heading(self):
+        image = Image.new("L", (200, 80), 255)
+        parts = [[[80, 0, 140, 20], [80, 20, 140, 40]],
+                 [[140, 0, 200, 20], [140, 20, 200, 40]]]
+        dates = dict(cells=[["Period", "March 31 2025", "March 31 2024"], ["Cash", "20", "10"]],
+                     boxes=[[[0, 0, 80, 40], [80, 0, 140, 40], [140, 0, 200, 40]],
+                            [[0, 40, 80, 80], [80, 40, 140, 80], [140, 40, 200, 80]]],
+                     _headerParts=parts, _statement=True, recovered=True, layoutWarning=True)
+        with (patch.object(reader.annual_grid, "propose", return_value=None),
+              patch.object(reader.body_grid, "propose", return_value=None),
+              patch.object(reader.geometry, "recover", return_value=[dates]),
+              patch.object(reader.statement_grid, "single_period") as refine):
+            grids, evidence, allow_revision = reader._layout(
+                image, {"tables": [], "lines": []}, time.monotonic()+6)
+        refine.assert_not_called()
+        self.assertIs(grids[0], dates)
+        self.assertIsNone(evidence)
+        self.assertFalse(allow_revision)
+
 
 class RestoredRowsTests(unittest.TestCase):
     @staticmethod

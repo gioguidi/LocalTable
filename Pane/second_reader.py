@@ -484,6 +484,10 @@ def _layout(image, request, deadline):
             continue
         if not recovered:
             continue
+        if len(recovered) == 1 and recovered[0].get("_headerParts"):
+            # Each stacked date has two mask and verification crops tied
+            # to row zero. A new layout would invalidate those coordinates.
+            return recovered, None, False
         if (recover is recover_layout and len(recovered) == 1
                 and len(recovered[0]["cells"][0]) == 2 and time.monotonic() + 1.4 < deadline):
             try:
