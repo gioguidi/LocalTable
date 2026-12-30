@@ -1,0 +1,43 @@
+{
+  "dpi": 110,
+  "files": {
+    "images.json": "894e72761b3b590d130f15accd9a671a98f10057a7aae814c648dcac14fe14bf",
+    "references.json": "515cd3c9dba66fa4b02ec43cb31dac3724b07989555ac21aff6ac07316b492a4"
+  },
+  "reports": {
+    "YELP": {
+      "url": "https://companiesmarketcap.com/annual-reports/616.ar.en.2024.pdf",
+      "sha256": "b4ab6181526ae8f64c067a2e98ee355ed2fd59af4172b64d40658f1e3867ec12"
+    },
+    "MPT": {
+      "url": "https://companiesmarketcap.com/annual-reports/3286.ar.en.2024.pdf",
+      "sha256": "b0fc505891e20b4c24e54903761c96a18703bfd37c3aa763b334ef6bd3f236d5"
+    },
+    "AAON": {
+      "url": "https://companiesmarketcap.com/annual-reports/3531.ar.en.2024.pdf",
+      "sha256": "057f16076d0e6ccf83a7594768c91b0d496e428168b9557f3179ad73f38aaa0d"
+    },
+    "CHMG": {
+      "url": "https://companiesmarketcap.com/annual-reports/141255.ar.en.2024.pdf",
+      "sha256": "7b61750b9394ab9a3127fe5662db00b7ab1bb8acd1ef17383bd3174339952b8b"
+    },
+    "METC": {
+      "url": "https://companiesmarketcap.com/annual-reports/1355.ar.en.2024.pdf",
+      "sha256": "b7c7104fea65b293921a876ef858c903208d8fd946b115e0c82fb9b34dcd8ce9"
+    },
+    "VTOL": {
+      "url": "https://companiesmarketcap.com/annual-reports/7831.ar.en.2024.pdf",
+      "sha256": "0e34ad102c8ca78aba05e5da912487ea840f0401d7bd33f0b334d6be8def4117"
+    }
+  },
+  "cases": [
+    {"issuer": "YELP", "page": 203, "start": 31, "joins": [], "before": [0, 2, 2], "lineCount": 10, "crop": [64, 784, 809, 263], "gridSha256": "8ab7de89f7e65b2f22aafd9b4d072f99e90bfec16703cba4a7d83495942cc8d2", "pngSha256": "1ce95c0e607951eaf471a8268b1e8e95ade1d71d702c1610397009a92120c830", "yearRow": 1, "periodCell": [0, 1], "unitCell": null, "sectionRows": []},
+    {"issuer": "MPT", "page": 77, "start": 3, "joins": [2], "before": [0, 6, 0, 0], "unit": 1, "lineCount": 15, "crop": [25, 105, 849, 290], "gridSha256": "83ead45b7d40a223c94520b18eb0e294b2ea245d3a4a01000f7882345e73ccc4", "pngSha256": "84c47fe2e109815fb7d854f93db4dbea146222e9e4ca3ae2638d3333ec301f70", "yearRow": 1, "periodCell": [0, 1], "unitCell": [2, 1], "sectionRows": [3, 9]},
+    {"issuer": "AAON", "page": 59, "start": 3, "joins": [], "before": [0, 4, 0, 0], "unit": 1, "lineCount": 12, "crop": [109, 125, 719, 276], "gridSha256": "6ba950e8bfa2957e0e2c40706fcde354569ea2ffbe810619bbff161e55fbdaa8", "pngSha256": "b9364ce50a35cf5b458b4486b90813aadc3e105e96924d5e1f653a322419041b", "yearRow": 1, "periodCell": [0, 1], "unitCell": [2, 1], "sectionRows": []},
+    {"issuer": "CHMG", "page": 117, "start": 2, "joins": [], "lineCount": 6, "crop": [64, 123, 804, 136], "gridSha256": "7f9739b8ac7e1a297beabddc09543850b47a4a1d25aca9b92ddd7ec42625d701", "pngSha256": "488f13f515fb6fce830f243ec28230e7500a8b7742a0eb60b1f20ed5a6414a3a", "yearRow": 0, "periodCell": null, "unitCell": null, "sectionRows": []},
+    {"issuer": "METC", "page": 88, "start": 4, "joins": [], "before": [0, 4, 0, 0], "lineCount": 11, "crop": [150, 142, 602, 221], "gridSha256": "37e1efca079aa5212cfdaaaad4c03a32d80ee79554198ecd95897fbcb44800de", "pngSha256": "4a448d9f833696084c817264764246feab58ea1ab70f518472aa8d04faa36cad", "yearRow": 1, "periodCell": [0, 1], "unitCell": [1, 0], "sectionRows": [2]},
+    {"issuer": "VTOL", "page": 94, "start": 33, "joins": [], "before": [0, 2, 0], "lineCount": 7, "crop": [63, 758, 785, 157], "gridSha256": "ec1d454cffe76cc79cc2c6d668b5edf872521892896f12106be02807a61374d6", "pngSha256": "6d5534d921446b4f320491c3b0dd09ed3b290108abf567496148f3b36795f910", "yearRow": 1, "periodCell": [0, 1], "unitCell": null, "sectionRows": []},
+    {"issuer": "YELP", "page": 219, "start": 3, "joins": [5, 12], "before": [0, 4, 0, 0], "lineCount": 15, "crop": [64, 112, 804, 387], "gridSha256": "da84c98a42f05c224faaea6f4bb6ffca048dd32c30c81474d85ef5e7adf625e8", "pngSha256": "3ee5f296311dea153bbd21094b2fb0e096b5fcbba9895cc1afc29b6d19c94135", "yearRow": 1, "periodCell": [0, 1], "unitCell": null, "sectionRows": [3, 11]},
+    {"issuer": "MPT", "page": 67, "start": 23, "joins": [], "before": [0, 6, 0], "lineCount": 12, "crop": [25, 500, 854, 236], "gridSha256": "362eb68ec1f56f44b641647805b0cbede9a7dd40eceb9bf141ae399c60fca503", "pngSha256": "ff603a4c9e9bde0d1c61b5029644256f68693f2a890b3b72e218e448920e2428", "yearRow": 1, "periodCell": [0, 1], "unitCell": null, "sectionRows": [2]}
+  ]
+}

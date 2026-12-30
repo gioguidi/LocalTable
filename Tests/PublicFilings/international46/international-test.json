@@ -1,0 +1,320 @@
+{
+  "dpi": 144,
+  "files": {
+    "images.json": "bab1983a19a9cb6cb6ad800533c23c0f11d1f4638f325d542da548fa183140ce",
+    "references.json": "78642d4b60e43e3419f38e79480efdc22c5c62fa24dca0c58cae18d93242311a"
+  },
+  "reports": {
+    "DHL": {
+      "url": "https://group.dhl.com/content/dam/deutschepostdhl/de/media-center/investors/documents/zwischenberichte/2024/DHL-Group-Quartalsmitteilung-Q3-2024.pdf",
+      "sha256": "ca3adfcbb897fca55d17476e5f38d59e3f086c220d06f6b6daf27841e6a0bbca"
+    },
+    "KION": {
+      "url": "https://berichte.kiongroup.com/2024/zb/3/_assets/downloads/2024-Q3_Quartalsmitteilung_KION_Group.pdf?h=r8q7i_Cr",
+      "sha256": "afcabb8bf0ab28b1231f8ad19e33434b4c848efcf35868aaaa5c87e856401441"
+    },
+    "FREELANCE": {
+      "url": "https://investors.freelance.com/wp-content/uploads/2024/10/CP-Freelance-S1-Results_FR.pdf",
+      "sha256": "0e2230e1b087444239bb1415478fae74c545f6cfbaeeee2da58a37168fa752b6"
+    },
+    "GAUMONT": {
+      "url": "https://www.gaumont.com/sites/com/files/2024-09/R%C3%A9sultats%20semestriels%20consolid%C3%A9s%20au%2030%20juin%202024.pdf",
+      "sha256": "6959e53e06a3f950c68011d78b6097d442dd3f1e27c0ae0203218f62cefb8f63"
+    },
+    "RCS": {
+      "url": "https://italia-informa.com/public/italiainforma/ComunicatiStampa/RCS/RCS_27_MARZO.pdf",
+      "sha256": "8a09450a21a0178f8a6125de742eb95382fa9a85563c7144fe2f7e21a7c3a77b"
+    },
+    "ELISA": {
+      "url": "https://static.elisa.com/v2/image/2tqybbhjs47b/5QWtrdGlbVdkynIlvOdv5Z/Osavuosikatsaus%20Q1%202024.pdf",
+      "sha256": "9654d0d4cb2bb72a65b58ec074b3ef8c6ca3db24a5c0e3cb2d756eeb38cb5dfb"
+    },
+    "PURMO": {
+      "url": "https://purmogroup.com/wp-content/uploads/2024/04/Purmo_Group_Q1_2024_osavuosikatsaus_24042024_FINAL.pdf",
+      "sha256": "7cde46df4e41d6c7ab910d84aeffa708a7ed1a1e5c2301b2e8b2e8c5080e76e1"
+    },
+    "KEMIRA": {
+      "url": "https://www.kemira.com/app/uploads/2024/04/kemira-tammi-maaliskuun-2024-osavuosikatsaus.pdf",
+      "sha256": "cbb6c4cd3bd4cea9ad1bacdc97e79422ea095c605617bd4d48de86c749ed7b4e"
+    }
+  },
+  "cases": [
+    {
+      "issuer": "DHL",
+      "page": 3,
+      "points": [
+        38,
+        280,
+        557,
+        422
+      ],
+      "cuts": [
+        290,
+        346,
+        390,
+        431,
+        473,
+        520
+      ],
+      "rowCuts": [
+        297,
+        311,
+        324,
+        338,
+        352,
+        366,
+        380,
+        393,
+        407
+      ],
+      "headerRows": 1,
+      "labelColumns": 1,
+      "titles": [],
+      "gridSha256": "3a11bbfc7b319935ce7ca948657dffffcc6c9096b5e6aea99477705c41cf5493",
+      "pngSha256": "583c2ed79e1627e2651b51a4509a18b7f07036ef87c52d0f12f2c9e15d9fe68b"
+    },
+    {
+      "issuer": "KION",
+      "page": 22,
+      "points": [
+        70,
+        185,
+        524,
+        399
+      ],
+      "cuts": [
+        297,
+        362,
+        416,
+        471
+      ],
+      "rowCuts": [
+        201,
+        215,
+        232,
+        248,
+        271,
+        293,
+        309,
+        324,
+        340,
+        355,
+        381
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "titles": [],
+      "gridSha256": "d3a0f213ef1547ad06f8733aabbcb41d0d7ba3c9b19a99b33af24245912f2eed",
+      "pngSha256": "9881c053e0e4f685a9da1c2b7f83bd9dc1016369fb9074b49f38d92e4aaad21c"
+    },
+    {
+      "issuer": "FREELANCE",
+      "page": 4,
+      "points": [
+        59,
+        409,
+        515,
+        735
+      ],
+      "cuts": [
+        300,
+        408
+      ],
+      "rowCuts": [
+        442,
+        467,
+        489,
+        511,
+        532,
+        554,
+        575,
+        596,
+        617,
+        639,
+        660,
+        682,
+        703
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "titles": [
+        0
+      ],
+      "gridSha256": "ff31e73d99df2917f4118f255f1b5b71105bf301d5c59bd60efc9524a8b26917",
+      "pngSha256": "ca39d9763a5237690ed989aec1218a76f8c2493668c724c6926415d183ee8736"
+    },
+    {
+      "issuer": "GAUMONT",
+      "page": 4,
+      "points": [
+        47,
+        105,
+        562,
+        329
+      ],
+      "cuts": [
+        401,
+        482
+      ],
+      "rowCuts": [
+        125,
+        140,
+        155,
+        171,
+        186,
+        202,
+        218,
+        233,
+        249,
+        265,
+        281,
+        297,
+        314
+      ],
+      "headerRows": 1,
+      "labelColumns": 1,
+      "titles": [],
+      "gridSha256": "41dbe29b2bc554d9cf51cfb0652b0797ae8f841ee89d3efe5d683a1786325121",
+      "pngSha256": "29cc10dfca6e1217ecd6a5876175e04a0b79434a08f633752e0bfada29952bba"
+    },
+    {
+      "issuer": "RCS",
+      "page": 24,
+      "points": [
+        53,
+        176,
+        526,
+        342
+      ],
+      "cuts": [
+        281,
+        361,
+        401,
+        475
+      ],
+      "rowCuts": [
+        211,
+        227,
+        239,
+        250,
+        262,
+        273,
+        285,
+        296,
+        308,
+        319,
+        331
+      ],
+      "headerRows": 1,
+      "labelColumns": 1,
+      "titles": [],
+      "gridSha256": "0c030e60ad19f3db86c6fb97d3860242a165c1e6fd6107ec8f8914c8ccfc6e83",
+      "pngSha256": "2b054e437596553a2d9a4c2d2cbf8020a4543db3add5fca037c1821fb797c8b3"
+    },
+    {
+      "issuer": "ELISA",
+      "page": 12,
+      "points": [
+        66,
+        73,
+        539,
+        351
+      ],
+      "cuts": [
+        303,
+        367,
+        435,
+        486
+      ],
+      "rowCuts": [
+        93,
+        110,
+        126,
+        145,
+        165,
+        181,
+        195,
+        209,
+        225,
+        241,
+        258,
+        275,
+        288,
+        302,
+        318,
+        335
+      ],
+      "headerRows": 3,
+      "labelColumns": 2,
+      "titles": [
+        0
+      ],
+      "gridSha256": "0b9e3da26eaeb7a201a36b3506346e0356a0eadc81490ff917edf471be60ba1b",
+      "pngSha256": "8a9d10ce9b66189a9d7a35ca4090b1860262b5db87bdc940e8677acc26060171"
+    },
+    {
+      "issuer": "PURMO",
+      "page": 40,
+      "points": [
+        32,
+        145,
+        563,
+        319
+      ],
+      "cuts": [
+        275,
+        350,
+        422,
+        503
+      ],
+      "rowCuts": [
+        163,
+        178,
+        192,
+        207,
+        221,
+        235,
+        249,
+        263,
+        277,
+        291,
+        305
+      ],
+      "headerRows": 1,
+      "labelColumns": 1,
+      "titles": [],
+      "gridSha256": "33799d32b913ddde589beb202cf9d39ca661a139c950a04b575800971e9291e6",
+      "pngSha256": "2ffb5533a5d05b956a4a4ccd3171cf9c9c5ab93f3902c3ec20e887b51755842c"
+    },
+    {
+      "issuer": "KEMIRA",
+      "page": 32,
+      "points": [
+        23,
+        277,
+        420,
+        438
+      ],
+      "cuts": [
+        256,
+        311,
+        366
+      ],
+      "rowCuts": [
+        310,
+        330,
+        344,
+        358,
+        373,
+        387,
+        401,
+        416
+      ],
+      "headerRows": 1,
+      "labelColumns": 1,
+      "titles": [],
+      "gridSha256": "28a6cd86d4597ac447516fd97d1750889b9180cd994a619c66f4a4948ea5b92f",
+      "pngSha256": "9d5915851d1c758a1208cc9312259078983b908af625db7bd46bf1d03295787d"
+    }
+  ]
+}

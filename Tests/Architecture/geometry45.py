@@ -1,4 +1,4 @@
-"""Frozen three-reader comparison and reverse-order repeat on collection 45."""
+"""Frozen three-reader comparison and reverse-order repeat on collections 45 and 46."""
 from argparse import ArgumentParser
 import json
 from pathlib import Path
@@ -23,7 +23,7 @@ def manifest(work, readers):
                 sampling=paired.digest(HERE / "anchor_repeat.py"))
 
 
-def run(work, readers, *, reverse=False):
+def run(work, readers, *, collection=45, reverse=False):
     # Reuse the frozen collection 44 scorer in this process only.
     anchors.GROUPS = dict.fromkeys(GROUPS, 2) if reverse else GROUPS
     frozen = manifest(work, readers)
@@ -38,7 +38,8 @@ def run(work, readers, *, reverse=False):
             if (paired.digest(source / "LOCK.sha256") != frozen["datasets"][group]
                     or paired.inventory(readers[k]) != frozen["readers"][k]):
                 raise ValueError("Changed inputs or reader")
-            subprocess.run([sys.executable, "-IBS", __file__, "--repeat-batch" if reverse else "--batch",
+            subprocess.run([sys.executable, "-IBS", __file__, "--collection", str(collection),
+                            "--repeat-batch" if reverse else "--batch",
                             readers[k], source, work / slot / group], check=True)
     if frozen != manifest(work, readers):
         raise ValueError("Experiment changed")
@@ -54,11 +55,16 @@ def audit(primary, repeat):
 
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--collection", type=int, choices=(45,46), default=45)
     mode = parser.add_mutually_exclusive_group()
     for flag in ("batch", "repeat-batch", "report"):
         mode.add_argument("--"+flag, action="store_true")
     parser.add_argument("paths", type=Path, nargs="+")
     args = parser.parse_args()
+    if args.collection == 46:
+        GROUPS = dict.fromkeys(GROUPS, 8)
+        TARGETS = dict(zip(GROUPS, (172, 275, 213, 120, 286, 100), strict=True))
+        SOURCES = dict(zip(GROUPS, (6, 8, 8, 4, 8, 1), strict=True))
     paths = [p.resolve() for p in args.paths]
     if args.batch or args.repeat_batch:
         paired.batch(*paths, groups=dict.fromkeys(GROUPS, 2) if args.repeat_batch else GROUPS)
@@ -69,8 +75,8 @@ if __name__ == "__main__":
         repeat = work / "repeat"
         for name, count in GROUPS.items():
             anchor_repeat.sample(repeat / "datasets" / name, work / "datasets" / name, count)
-        run(work, paths[:3])
-        run(repeat, paths[:3], reverse=True)
+        run(work, paths[:3], collection=args.collection)
+        run(repeat, paths[:3], collection=args.collection, reverse=True)
         audit(work / "results.csv", repeat / "results.csv")
     else:
         parser.error("Provide BASE PREVIOUS CANDIDATE WORK or --report PRIMARY.csv REPEAT.csv")
