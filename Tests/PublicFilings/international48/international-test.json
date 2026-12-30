@@ -1,0 +1,336 @@
+{
+  "dpi": 144,
+  "files": {
+    "images.json": "1bc182353c1d5b3357cb592ecc868a307303adb451d3f9b3e49480aca3bb2b3e",
+    "references.json": "0199cad1620ecedf4359db5e55c54f945e858c4b7bf57b71b98d7caf0014ac1c"
+  },
+  "reports": {
+    "FISKARS": {
+      "url": "https://mb.cision.com/Main/17472/4055784/3071799.pdf",
+      "sha256": "b7ebf02890d0d15a81affaab1f411995fac47fe5769c7ad40739850e2bdea44d"
+    },
+    "SCANFIL": {
+      "url": "https://www.scanfil.com/wp-content/uploads/2026/06/Scanfil-tammi-maaliskuu-2025-osavuosikatsaus.pdf",
+      "sha256": "38f88d0495ddde5108e3004a705c85ed960770f67d2a22db89dff7e749dbc1e1"
+    },
+    "DUERR": {
+      "url": "https://www.durr-group.com/fileadmin/durr-group.com/Media/News/2025/Files/250723-duerr-h1-2025-DE.pdf",
+      "sha256": "1fd1da8af9a2b3eb061020b005b4a23b01eea27e1afae45d6722b48f4aede0b6"
+    },
+    "CAIRO": {
+      "url": "https://www.cairocommunication.it/sites/default/files/comunicati/Comunicato%20stampa%20approvazione%20risultati%20al%2031%20dicembre%202025.pdf",
+      "sha256": "5d4ad3e972d0db42bbbe19b048107bac8704abcc21bef928a15c0929e4cc3898"
+    },
+    "NOS": {
+      "url": "https://www.nos.pt/content/dam/nos/institucional/investidores/investidores_pt/resultados-e-apresenta%C3%A7%C3%B5es/resultados/resultados-2025/4t25/NOS-Comunicado-de-resultados-4T25.pdf",
+      "sha256": "fabb297f03e679be698b2a00c4495bfd0ecbedfdd87819704c7d845dac3c1f65"
+    },
+    "INVISIO": {
+      "url": "https://storage.mfn.se/c9deaec6-2bc5-45b8-a382-71e35368da6a/kvartalsrapport-q3-2025.pdf",
+      "sha256": "4e2ef16cc9a26fdfd070a33c1f744984f5515dfd6a3abf96b697e7b0f3599e70"
+    },
+    "BOULE": {
+      "url": "https://storage.mfn.se/fe678542-b453-42b4-8baf-1b9f22c7913b/delarsrapport-q3-2025.pdf",
+      "sha256": "69081ca0a54af5cf7c649b83549490fad542d44ca6311ec5e2c1d08b22c423bb"
+    },
+    "TELIA": {
+      "url": "https://mb.cision.com/Main/40/4255012/3738768.pdf",
+      "sha256": "90d9ebfda7ae2428b4b16610ddcaa050a768390d5982910ac7bcc613cbad0a96"
+    }
+  },
+  "cases": [
+    {
+      "issuer": "FISKARS",
+      "page": 24,
+      "points": [
+        39,
+        67,
+        555,
+        214
+      ],
+      "cuts": [
+        303,
+        351,
+        387,
+        422,
+        456,
+        488,
+        523
+      ],
+      "rowCuts": [
+        84,
+        100,
+        115,
+        126,
+        142,
+        157,
+        168,
+        178,
+        188,
+        199
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "gridSha256": "d5f2c192982e3a25693d101cbbbdb1598e6fbf3af003071f32ad4a1295fe9160",
+      "pngSha256": "6dc873783a6628ae9beb92176160d99bb839d5eaf27eda2215c0b71969965b69"
+    },
+    {
+      "issuer": "SCANFIL",
+      "page": 2,
+      "points": [
+        51,
+        472,
+        522,
+        618
+      ],
+      "cuts": [
+        271,
+        336,
+        399,
+        460
+      ],
+      "rowCuts": [
+        489,
+        501,
+        515,
+        528,
+        541,
+        554,
+        567,
+        580,
+        593,
+        606
+      ],
+      "headerRows": 1,
+      "labelColumns": 1,
+      "gridSha256": "93d3522e2f9b2f5f05ce0b394c9489904a8937f3cddf626c3101b965f8ad67c0",
+      "pngSha256": "2a2998502441130f4d29b8b780e627188c8a2b9c4deeb560266480bb2aeec252"
+    },
+    {
+      "issuer": "DUERR",
+      "page": 5,
+      "points": [
+        68,
+        143,
+        490,
+        264
+      ],
+      "cuts": [
+        199,
+        252,
+        304,
+        344,
+        394,
+        445
+      ],
+      "rowCuts": [
+        159,
+        177,
+        195,
+        212,
+        230,
+        248
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "titles": [
+        0
+      ],
+      "gridSha256": "ed5b98a9e69ef178c04d9db6b4c87868c3da66a4b124116c1147f5fd291e2c83",
+      "pngSha256": "72583ee371efac75449c6a5bb98538d0a63a980b0900ab73738de3168ea63bf1"
+    },
+    {
+      "issuer": "CAIRO",
+      "page": 7,
+      "points": [
+        58,
+        102,
+        510,
+        380
+      ],
+      "cuts": [
+        369,
+        445
+      ],
+      "rowCuts": [
+        120,
+        136,
+        151,
+        166,
+        182,
+        197,
+        212,
+        228,
+        243,
+        258,
+        274,
+        289,
+        304,
+        319,
+        335,
+        350,
+        365
+      ],
+      "headerRows": 1,
+      "labelColumns": 1,
+      "gridSha256": "5dde4deffbcb52878271a5cecaef358a5d6ca858e5627a227cea065e6e1de456",
+      "pngSha256": "3824487bcd51c3652e194d7114f4ee8b5f981b65dafd105299ac1b7184cf9916"
+    },
+    {
+      "issuer": "NOS",
+      "page": 10,
+      "points": [
+        132,
+        256,
+        463,
+        405
+      ],
+      "cuts": [
+        330,
+        378,
+        412
+      ],
+      "rowCuts": [
+        270,
+        291,
+        311,
+        323,
+        335,
+        347,
+        359,
+        371,
+        383
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "titles": [
+        0
+      ],
+      "gridSha256": "6476e1c5459d85273857a067857e6ea9aae121f95f7fdba1d40e3dda91e9ac21",
+      "pngSha256": "956ef9c0619ae2f6f2ba4537b7bee55d17c5274e7c3d76b23042e99db317ea5f"
+    },
+    {
+      "issuer": "INVISIO",
+      "page": 11,
+      "points": [
+        50,
+        166,
+        415,
+        337
+      ],
+      "cuts": [
+        215,
+        244,
+        278,
+        311,
+        346,
+        379
+      ],
+      "rowCuts": [
+        182,
+        195,
+        208,
+        218,
+        228,
+        240,
+        267,
+        284,
+        295,
+        307,
+        319
+      ],
+      "headerRows": 2,
+      "labelColumns": 2,
+      "spans": [
+        [
+          0,
+          2,
+          3
+        ],
+        [
+          0,
+          4,
+          5
+        ]
+      ],
+      "gridSha256": "5e9c5e7e7af4237f3086cf92291e4dbe81578b1988c019e1513fe2bb828e80b5",
+      "pngSha256": "2705cdbc822f9662af5ce722c323e9caaaf7d85e5d7a09ecea78d5eb8f4ce455"
+    },
+    {
+      "issuer": "BOULE",
+      "page": 10,
+      "points": [
+        45,
+        106,
+        551,
+        345
+      ],
+      "cuts": [
+        333,
+        373,
+        420,
+        463,
+        508
+      ],
+      "rowCuts": [
+        123,
+        134,
+        145,
+        156,
+        167,
+        182,
+        196,
+        207,
+        218,
+        229,
+        240,
+        251,
+        266,
+        279,
+        290,
+        301,
+        315,
+        329
+      ],
+      "headerRows": 2,
+      "labelColumns": 2,
+      "gridSha256": "18e1b9745344cfdf8e1d19096b443c29fd9c17a393b091dc7a21e38290388a24",
+      "pngSha256": "bcba6b929134e3db1fb7df02cd2c7644be59bf366dbc2e1301a7ed7c13c48eba"
+    },
+    {
+      "issuer": "TELIA",
+      "page": 9,
+      "points": [
+        38,
+        584,
+        557,
+        731
+      ],
+      "cuts": [
+        251,
+        305,
+        348,
+        408,
+        462,
+        507
+      ],
+      "rowCuts": [
+        599,
+        610,
+        622,
+        634,
+        646,
+        658,
+        670,
+        682,
+        694,
+        706,
+        718
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "gridSha256": "b6c48c5e9bade8ea41010ea8e8a68de774401be8e232fc9fd82d38d0aefea02c",
+      "pngSha256": "11819949faa346522db834788d05d7491e0ea55f2a0a8a64581f89664960f0a5"
+    }
+  ]
+}

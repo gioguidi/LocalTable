@@ -1,0 +1,8 @@
+sr011acc 20 hearing 16 423 447 557
+sr021acc 15 glucose 19 51 452 243
+sr023 22 teeth 16 51 454 398
+sr024acc 15 hematocrit 50 32 482 205
+sr026acc 12 region 1 381 437 573
+c1968392 4 population 89 76 516 154
+wsp0567 27 castor 16 58 307 198
+wsp0568 27 brazos 14 325 304 454

@@ -1,0 +1,51 @@
+{
+  "dpi": 110,
+  "files": {
+    "images.json": "fc710685af7d31439189df7db1bdd5c5c9c64f557df52b8ca6387c3f366734d8",
+    "references.json": "2bb303bd8719442a9767c9ed500867c1e2bfdb710369a2be934476ba0c4cf6cd"
+  },
+  "reports": {
+    "EXEL": {
+      "url": "https://companiesmarketcap.com/annual-reports/2266.ar.en.2024.pdf",
+      "sha256": "bc9e868d56820c6faf16bb1485a68c8bd7ec227245970da2d20355af82667f35"
+    },
+    "LNN": {
+      "url": "https://companiesmarketcap.com/annual-reports/7281.ar.en.2024.pdf",
+      "sha256": "0b8ac7d78317bc7590f46f3223164bf4cbbc1c8b70865528d4052d6fbfd4a2a8"
+    },
+    "NBIX": {
+      "url": "https://companiesmarketcap.com/annual-reports/1685.ar.en.2024.pdf",
+      "sha256": "0bc67d4dfae04b4407bcf40f523db0217567c6d5a762d86f0470edfc6704d06b"
+    },
+    "ISRG": {
+      "url": "https://companiesmarketcap.com/annual-reports/491.ar.en.2024.pdf",
+      "sha256": "d86ba0abb8df23bd486a730e473f807fe81cc0402a3a6eb628d3bfddcea2caa3"
+    },
+    "PEBO": {
+      "url": "https://companiesmarketcap.com/annual-reports/1489.ar.en.2024.pdf",
+      "sha256": "ecaa8062f5eea8a221029e5ab933bd4dc47923de311b36e476baa7d59f2b8fb6"
+    },
+    "SNA": {
+      "url": "https://companiesmarketcap.com/annual-reports/362.ar.en.2024.pdf",
+      "sha256": "4c966a35f79c5f8805442f15c843b1840c813a5f91ca3e957a8bc77204f4f6d7"
+    },
+    "POR": {
+      "url": "https://companiesmarketcap.com/annual-reports/3371.ar.en.2024.pdf",
+      "sha256": "08052b53f9c837d7ee103bbd24ad12c9d69e9b46b5a902a7f29b4b7e9d503948"
+    },
+    "AVTR": {
+      "url": "https://companiesmarketcap.com/annual-reports/7931.ar.en.2024.pdf",
+      "sha256": "2adbc1fab2eff7a9f94df2b9106aa9e7691834f1a9674fc6189d1fd4eef1dfac"
+    }
+  },
+  "cases": [
+    {"issuer": "EXEL", "page": 114, "start": 3, "joins": [], "before": [0, 2, 0], "lineCount": 9, "crop": [58, 114, 790, 264], "gridSha256": "abc1213ca9ef42f91cc71a6c19d7078de33b1f30389b3648712e955f51d956a4", "yearRow": 1, "periodCell": [0, 1], "unitCell": null, "sectionRows": [6], "pngSha256": "6c5f047c4131e0dbf0a7313a3ab8e629a50af8d6bc260da185b5cfbf0e45271e"},
+    {"issuer": "LNN", "page": 67, "start": 21, "joins": [2, 7], "before": [0, 6, 0, 0], "lineCount": 11, "crop": [88, 502, 744, 245], "gridSha256": "91c915f54249240cb416b1cc55f3db941e49b04bf39b19380b129c84c74c415a", "yearRow": 1, "periodCell": [0, 1], "unitCell": [1, 0], "sectionRows": [], "pngSha256": "d154fc1c406d45d29dd1cc5903ec2efb99dd3da24a8d1a4b94aab00ec0e46ce1"},
+    {"issuer": "NBIX", "page": 204, "start": 31, "joins": [], "before": [0, 2, 0], "lineCount": 7, "crop": [85, 714, 736, 160], "gridSha256": "119ce30059831c83735fa1561be0fbbfce1b254deef599c12cf807183fe08ef0", "yearRow": 1, "periodCell": [0, 1], "unitCell": [1, 0], "sectionRows": [], "pngSha256": "0f4bd6bf5d653f97e970796207d7e4e7a02bd3733cfeebce2cdb45e027be578b"},
+    {"issuer": "ISRG", "page": 101, "start": 5, "joins": [7, 12], "before": [0, 4, 0, 0], "lineCount": 14, "crop": [64, 92, 810, 329], "gridSha256": "fe253a71177c3f6f8495bf56a9888bb20de12e29a0aebe72c24f68079ebe5608", "yearRow": 1, "periodCell": [0, 1], "unitCell": null, "sectionRows": [3, 5, 9], "pngSha256": "48ee220ed79a671025ce62a7ee4bb06226f80dc7efb883a68a11da74194adbad"},
+    {"issuer": "PEBO", "page": 136, "start": 34, "joins": [], "lineCount": 6, "crop": [240, 908, 454, 145], "gridSha256": "41c2bd5c50b8886f2fd31e78caeb789ca07c7eb042e1345d7a82ec82a7e3eae9", "yearRow": 0, "periodCell": null, "unitCell": [0, 0], "sectionRows": [], "pngSha256": "20d05c70908a4cadd539d3eeb79ec58bfc356de95161e2ef635692856a85085e"},
+    {"issuer": "SNA", "page": 127, "start": 1, "joins": [], "lineCount": 13, "crop": [56, 81, 787, 293], "gridSha256": "4030eaddd1ed81b4ab547ed285b78da67af7f9c8dcaaa45c79b7cd5e8b6b8ab0", "yearRow": 0, "periodCell": null, "unitCell": [0, 0], "sectionRows": [1, 9], "pngSha256": "8a9e7fe4d983f7ac6f5a46cc6a331b56d9cfdb1ea31d4d0e833bea54da6e1e49"},
+    {"issuer": "POR", "page": 103, "start": 5, "joins": [], "before": [0, 4, 0], "lineCount": 12, "crop": [66, 152, 805, 291], "gridSha256": "2c4e85679974943023da7a0793597ab85d30f5fdcc0aecff3005d6c252c86581", "yearRow": 1, "periodCell": [0, 1], "unitCell": null, "sectionRows": [2], "pngSha256": "959a6dd6d105fae6988246ec4e4854cc774cc23177e6642d5e96d11e145424fa"},
+    {"issuer": "AVTR", "page": 88, "start": 3, "joins": [8], "before": [0, 4, 0, 0], "lineCount": 10, "crop": [85, 136, 741, 255], "gridSha256": "4907d857defc1b10c612403e0acad3a41d7604feac4e510d28977ab91155f2bc", "yearRow": 1, "periodCell": [0, 1], "unitCell": [1, 0], "sectionRows": [2], "pngSha256": "d506f5bce37ddfdefde1ec88a7f9831478067cf294a1add57e7aca6861534421"}
+  ]
+}

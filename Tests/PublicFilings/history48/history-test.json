@@ -1,0 +1,1005 @@
+{
+  "referenceSha256": "da0d82b89a7499d05dfab1da75056270b318eb345145126e8f49a95174ea17ed",
+  "reports": {
+    "sr011acc": {
+      "url": "https://www.cdc.gov/nchs/data/series/sr_11/sr11_011acc.pdf",
+      "issuer": "U.S. National Center for Health Statistics",
+      "archiveTitle": "Vital and Health Statistics, Series 11, No. 11",
+      "archiveYear": 1965,
+      "sha256": "bdced7f1b4953f37ba15532ef06c426b7f9dc69c70c06621b70e6ae61305d7bc"
+    },
+    "sr021acc": {
+      "url": "https://www.cdc.gov/nchs/data/series/sr_11/sr11_021acc.pdf",
+      "issuer": "U.S. National Center for Health Statistics",
+      "archiveTitle": "Vital and Health Statistics, Series 11, No. 21",
+      "archiveYear": 1966,
+      "sha256": "ef26d1bb17161029a7bbca1476fba663caf16adf9df67c8a5fb8a517271e54ad"
+    },
+    "sr023": {
+      "url": "https://www.cdc.gov/nchs/data/series/sr_11/sr11_023.pdf",
+      "issuer": "U.S. National Center for Health Statistics",
+      "archiveTitle": "Vital and Health Statistics, Series 11, No. 23",
+      "archiveYear": 1967,
+      "sha256": "cf17bf1868a4581c4d8df763f18387b65bfd65b1d91123f80c498824df30ae77"
+    },
+    "sr024acc": {
+      "url": "https://www.cdc.gov/nchs/data/series/sr_11/sr11_024acc.pdf",
+      "issuer": "U.S. National Center for Health Statistics",
+      "archiveTitle": "Vital and Health Statistics, Series 11, No. 24",
+      "archiveYear": 1967,
+      "sha256": "e1700c20ae4b8e111e772d25376683c5be777139076c9d59fa1629d7ed50b87c"
+    },
+    "sr026acc": {
+      "url": "https://www.cdc.gov/nchs/data/series/sr_11/sr11_026acc.pdf",
+      "issuer": "U.S. National Center for Health Statistics",
+      "archiveTitle": "Vital and Health Statistics, Series 11, No. 26",
+      "archiveYear": 1967,
+      "sha256": "0aea35741e8e4414e0faa3f546f080827ea405ccec0be0edf8700bbe18de1389"
+    },
+    "c1968392": {
+      "url": "https://www2.census.gov/library/publications/1968/demographics/P25-392.pdf",
+      "issuer": "U.S. Census Bureau",
+      "archiveTitle": "Current Population Reports, Series P-25, No. 392",
+      "archiveYear": 1968,
+      "sha256": "5a2673cff70543e7f678a709df6fae57ebe21024a6cb43bf8c1c30386a60fea7"
+    },
+    "wsp0567": {
+      "url": "https://pubs.usgs.gov/wsp/0567/report.pdf",
+      "issuer": "U.S. Geological Survey",
+      "archiveTitle": "Surface Water Supply of the United States, 1923, Water-Supply Paper 567",
+      "archiveYear": 1926,
+      "sha256": "315d1cd2fa7290f181eabda82d60055c3f7de2ff1bb5bf65e4dafa3d07e91cec"
+    },
+    "wsp0568": {
+      "url": "https://pubs.usgs.gov/wsp/0568/report.pdf",
+      "issuer": "U.S. Geological Survey",
+      "archiveTitle": "Surface Water Supply of the United States, 1923, Water-Supply Paper 568",
+      "archiveYear": 1927,
+      "sha256": "b446da040864acb4cdfd69253d2152922ae8006ab652b6af5d03d35e252068b8"
+    }
+  },
+  "tables": {
+    "sr011acc-hearing": {
+      "page": 20,
+      "dpi": 192,
+      "scan": [
+        2271,
+        3079,
+        300,
+        300
+      ],
+      "scanStrips": 27,
+      "crop": [
+        48,
+        1269,
+        1293,
+        402
+      ],
+      "pngSha256": "36987dcff9c5087f233007edac1c438a7d6dc52647d43fab3e165caf11bb6e95",
+      "headerRows": 2,
+      "labelColumns": 1,
+      "headerSpans": [
+        "A1:A2",
+        "C1:D1"
+      ],
+      "cells": [
+        [
+          "Frequency in cycles per second",
+          "United States (18-24 years)",
+          "Wisconsin State Fairs (18-24 years)",
+          "",
+          "Dadson-King (18-24 years)",
+          "National Health Survey (15-24 years)"
+        ],
+        [
+          "",
+          "1960-62",
+          "1955",
+          "1954",
+          "1952",
+          "1935-36"
+        ],
+        [
+          "500",
+          "17.6",
+          "12.2",
+          "23.9",
+          "10.8",
+          "29.8"
+        ],
+        [
+          "1000",
+          "9.7",
+          "7.7",
+          "17.2",
+          "7.0",
+          "21.3"
+        ],
+        [
+          "2000",
+          "10.5",
+          "8.9",
+          "19.2",
+          "14.5",
+          "19.8"
+        ],
+        [
+          "4000",
+          "12.3",
+          "10.9",
+          "18.0",
+          "7.2",
+          "22.5"
+        ],
+        [
+          "Number of examinees",
+          "945",
+          "122",
+          "202",
+          "99",
+          "1,179"
+        ]
+      ]
+    },
+    "sr021acc-glucose": {
+      "page": 15,
+      "dpi": 192,
+      "scan": [
+        2328,
+        3112,
+        300,
+        300
+      ],
+      "scanStrips": 28,
+      "crop": [
+        57,
+        153,
+        1299,
+        576
+      ],
+      "pngSha256": "13ebedced93c8e025f51bdc3d69dd194b3293d267151ac5198a03d2f103d0e1f",
+      "headerRows": 2,
+      "labelColumns": 1,
+      "headerSpans": [
+        "A1:A2",
+        "B1:B2",
+        "C1:D1"
+      ],
+      "cells": [
+        [
+          "Parity",
+          "Number of women",
+          "Excess of actual over expected mean glucose level in mg.%",
+          ""
+        ],
+        [
+          "",
+          "",
+          "Unadjusted",
+          "Adjusted"
+        ],
+        [
+          "0",
+          "651",
+          "-0.1",
+          "-"
+        ],
+        [
+          "1",
+          "454",
+          "2.8",
+          "3.0"
+        ],
+        [
+          "2",
+          "616",
+          "-2.7",
+          "-2.6"
+        ],
+        [
+          "3",
+          "509",
+          "-2.3",
+          "-2.2"
+        ],
+        [
+          "4",
+          "358",
+          "-0.6",
+          "-0.9"
+        ],
+        [
+          "5",
+          "228",
+          "0.4",
+          "-"
+        ],
+        [
+          "6",
+          "132",
+          "-0.3",
+          "-0.3"
+        ],
+        [
+          "7",
+          "91",
+          "0.6",
+          "0.4"
+        ],
+        [
+          "8",
+          "71",
+          "4.7",
+          "4.4"
+        ],
+        [
+          "9 and over",
+          "157",
+          "9.2",
+          "8.5"
+        ]
+      ]
+    },
+    "sr023-teeth": {
+      "page": 22,
+      "dpi": 192,
+      "scan": [
+        2336,
+        3057,
+        300,
+        300
+      ],
+      "scanStrips": 1,
+      "crop": [
+        48,
+        153,
+        1314,
+        1041
+      ],
+      "pngSha256": "48f0a75c716d3bd8f5a59b40ee76958468c2cb906fb270a82a2fc753fababf64",
+      "headerRows": 1,
+      "labelColumns": 1,
+      "headerSpans": [],
+      "cells": [
+        [
+          "Sex and age",
+          "Total DMF teeth",
+          "Decayed",
+          "Missing",
+          "Filled"
+        ],
+        [
+          "Both sexes",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Total, 18-79 years",
+          "17.9",
+          "1.4",
+          "9.4",
+          "7.0"
+        ],
+        [
+          "Men",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Total, 18-79 years",
+          "17.2",
+          "1.5",
+          "9.2",
+          "6.5"
+        ],
+        [
+          "18-24 years",
+          "13.4",
+          "2.2",
+          "4.6",
+          "6.6"
+        ],
+        [
+          "25-34 years",
+          "15.8",
+          "1.8",
+          "6.2",
+          "7.8"
+        ],
+        [
+          "35-44 years",
+          "17.2",
+          "1.3",
+          "8.1",
+          "7.8"
+        ],
+        [
+          "45-54 years",
+          "18.0",
+          "1.3",
+          "10.9",
+          "5.8"
+        ],
+        [
+          "55-64 years",
+          "20.4",
+          "1.1",
+          "14.7",
+          "4.6"
+        ],
+        [
+          "65-74 years",
+          "22.3",
+          "0.8",
+          "18.1",
+          "3.5"
+        ],
+        [
+          "75-79 years",
+          "24.4",
+          "0.7",
+          "21.7",
+          "2.0"
+        ],
+        [
+          "Women",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "Total, 18-79 years",
+          "18.5",
+          "1.4",
+          "9.6",
+          "7.5"
+        ],
+        [
+          "18-24 years",
+          "14.1",
+          "2.0",
+          "5.0",
+          "7.2"
+        ],
+        [
+          "25-34 years",
+          "17.5",
+          "1.6",
+          "7.5",
+          "8.4"
+        ],
+        [
+          "35-44 years",
+          "18.8",
+          "1.3",
+          "9.2",
+          "8.3"
+        ],
+        [
+          "45-54 years",
+          "19.6",
+          "1.1",
+          "11.5",
+          "7.0"
+        ],
+        [
+          "55-64 years",
+          "21.9",
+          "0.8",
+          "14.8",
+          "6.3"
+        ],
+        [
+          "65-74 years",
+          "22.8",
+          "0.5",
+          "16.8",
+          "5.5"
+        ],
+        [
+          "75-79 years",
+          "25.0",
+          "0.7",
+          "20.1",
+          "4.3"
+        ]
+      ]
+    },
+    "sr024acc-hematocrit": {
+      "page": 15,
+      "dpi": 192,
+      "scan": [
+        2296,
+        3112,
+        300,
+        300
+      ],
+      "scanStrips": 28,
+      "crop": [
+        150,
+        96,
+        1296,
+        519
+      ],
+      "pngSha256": "cd39d94bbe2a07474177f9a17d80f723a48102dc37974bcc1e4f68cf6be35641",
+      "headerRows": 3,
+      "labelColumns": 1,
+      "headerSpans": [
+        "A1:C1",
+        "A2:A3",
+        "B3:C3"
+      ],
+      "cells": [
+        [
+          "Table 1. Mean hematocrit in adults, by sex and age: United States, 1960-62",
+          "",
+          ""
+        ],
+        [
+          "Age",
+          "Men",
+          "Women"
+        ],
+        [
+          "",
+          "Ml. percent",
+          ""
+        ],
+        [
+          "Total, 18-79 years",
+          "46.5",
+          "42.4"
+        ],
+        [
+          "18-24 years",
+          "46.7",
+          "41.4"
+        ],
+        [
+          "25-34 years",
+          "47.0",
+          "41.8"
+        ],
+        [
+          "35-44 years",
+          "46.6",
+          "42.0"
+        ],
+        [
+          "45-54 years",
+          "46.5",
+          "42.5"
+        ],
+        [
+          "55-64 years",
+          "46.1",
+          "43.7"
+        ],
+        [
+          "65-74 years",
+          "45.8",
+          "43.2"
+        ],
+        [
+          "75-79 years",
+          "45.1",
+          "43.1"
+        ]
+      ]
+    },
+    "sr026acc-region": {
+      "page": 12,
+      "dpi": 192,
+      "scan": [
+        2256,
+        3092,
+        300,
+        300
+      ],
+      "scanStrips": 27,
+      "crop": [
+        3,
+        1143,
+        1308,
+        576
+      ],
+      "pngSha256": "62b3bf7f6617b72792e5bec03e6f3acf01f148109f959863375eef8694e5b7ab",
+      "headerRows": 4,
+      "labelColumns": 1,
+      "headerSpans": [
+        "A1:A4",
+        "B1:G1",
+        "B2:D2",
+        "E2:G2",
+        "B4:G4"
+      ],
+      "cells": [
+        [
+          "Tonal frequency in cycles per second",
+          "Excess of actual over expected rates",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "Thresholds of -5 dB. or less",
+          "",
+          "",
+          "Thresholds of more than +15 dB.",
+          "",
+          ""
+        ],
+        [
+          "",
+          "Northeast",
+          "South",
+          "West",
+          "Northeast",
+          "South",
+          "West"
+        ],
+        [
+          "",
+          "Number per 100 population",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "500",
+          "-4.2",
+          "+6.5",
+          "-0.8",
+          "+0.2",
+          "+0.3",
+          "-0.4"
+        ],
+        [
+          "1000",
+          "-5.2",
+          "+3.1",
+          "+2.9",
+          "-0.6",
+          "+0.7",
+          "-"
+        ],
+        [
+          "2000",
+          "-6.8",
+          "+3.4",
+          "+4.2",
+          "+1.2",
+          "+0.1",
+          "-1.2"
+        ],
+        [
+          "3000",
+          "-2.3",
+          "+1.9",
+          "+1.0",
+          "-0.6",
+          "+0.6",
+          "-"
+        ],
+        [
+          "4000",
+          "+0.9",
+          "+0.1",
+          "-1.0",
+          "-2.1",
+          "+1.2",
+          "+1.1"
+        ],
+        [
+          "6000",
+          "-",
+          "+0.4",
+          "-0.2",
+          "-1.2",
+          "+0.3",
+          "+0.9"
+        ]
+      ]
+    },
+    "c1968392-population": {
+      "page": 4,
+      "dpi": 192,
+      "scan": [
+        2560,
+        3296,
+        300,
+        300
+      ],
+      "scanStrips": 1,
+      "crop": [
+        267,
+        228,
+        1281,
+        234
+      ],
+      "pngSha256": "522c4ecbfaa7b8e478e947bbd5a1b5a817ec750c467a455699868f6da508cf19",
+      "headerRows": 2,
+      "labelColumns": 1,
+      "headerSpans": [
+        "A1:A2",
+        "B1:B2",
+        "C1:C2",
+        "D1:E1",
+        "F1:G1"
+      ],
+      "cells": [
+        [
+          "Area and type of population",
+          "July 1, 1967",
+          "April 1, 1960",
+          "Total change, 1960 to 1967",
+          "",
+          "Average annual percent change",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "Number",
+          "Percent",
+          "1960 to 1967",
+          "1950 to 1960"
+        ],
+        [
+          "TOTAL RESIDENT POPULATION",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "American Samoa",
+          "28,800",
+          "20,051",
+          "8,800",
+          "+43.7",
+          "+5.0",
+          "+0.6"
+        ],
+        [
+          "Canal Zone",
+          "55,600",
+          "42,122",
+          "13,500",
+          "+32.1",
+          "+3.8",
+          "-2.3"
+        ],
+        [
+          "Guam",
+          "94,000",
+          "67,044",
+          "26,900",
+          "+40.2",
+          "+4.7",
+          "+1.2"
+        ],
+        [
+          "Puerto Rico",
+          "2,697,000",
+          "2,349,544",
+          "348,000",
+          "+14.8",
+          "+1.9",
+          "+0.6"
+        ],
+        [
+          "Trust Territory of the Pacific Islands",
+          "93,000",
+          "76,256",
+          "16,700",
+          "+21.9",
+          "+2.7",
+          "+3.0"
+        ],
+        [
+          "Virgin Islands of the United States",
+          "56,000",
+          "32,099",
+          "23,900",
+          "+74.5",
+          "+7.7",
+          "+1.9"
+        ]
+      ]
+    },
+    "wsp0567-castor": {
+      "page": 27,
+      "dpi": 192,
+      "scan": [
+        2160,
+        3550,
+        400,
+        400
+      ],
+      "scanStrips": 1,
+      "crop": [
+        48,
+        174,
+        873,
+        420
+      ],
+      "pngSha256": "cb7557e05b0222716927db3ba3ace15578cff9b0dd80b8635e7118186beba1e8",
+      "headerRows": 2,
+      "labelColumns": 1,
+      "headerSpans": [
+        "A1:A2",
+        "B1:E1",
+        "F1:F2"
+      ],
+      "cells": [
+        [
+          "Month",
+          "Discharge in second-feet",
+          "",
+          "",
+          "",
+          "Run-off in inches"
+        ],
+        [
+          "",
+          "Maximum",
+          "Minimum",
+          "Mean",
+          "Per square mile",
+          ""
+        ],
+        [
+          "October",
+          "119",
+          "41",
+          "70.1",
+          "0.177",
+          "0.20"
+        ],
+        [
+          "November",
+          "237",
+          "84",
+          "132",
+          "0.334",
+          "0.37"
+        ],
+        [
+          "December",
+          "2,360",
+          "89",
+          "269",
+          "0.681",
+          "0.79"
+        ],
+        [
+          "January",
+          "5,580",
+          "179",
+          "822",
+          "2.08",
+          "2.40"
+        ],
+        [
+          "February",
+          "7,980",
+          "249",
+          "1,400",
+          "3.54",
+          "3.69"
+        ],
+        [
+          "March",
+          "6,900",
+          "261",
+          "1,570",
+          "3.97",
+          "4.58"
+        ],
+        [
+          "April",
+          "5,310",
+          "299",
+          "1,040",
+          "2.63",
+          "2.93"
+        ],
+        [
+          "May",
+          "7,200",
+          "423",
+          "2,260",
+          "5.72",
+          "6.60"
+        ],
+        [
+          "June",
+          "1,870",
+          "190",
+          "612",
+          "1.55",
+          "1.73"
+        ],
+        [
+          "July",
+          "168",
+          "51",
+          "94.6",
+          "0.239",
+          "0.28"
+        ],
+        [
+          "August",
+          "874",
+          "46",
+          "188",
+          "0.476",
+          "0.55"
+        ],
+        [
+          "September",
+          "157",
+          "50",
+          "93.6",
+          "0.237",
+          "0.26"
+        ],
+        [
+          "The year",
+          "7,980",
+          "41",
+          "713",
+          "1.81",
+          "24.38"
+        ]
+      ]
+    },
+    "wsp0568-brazos": {
+      "page": 27,
+      "dpi": 192,
+      "scan": [
+        2128,
+        3550,
+        400,
+        400
+      ],
+      "scanStrips": 1,
+      "crop": [
+        42,
+        975,
+        870,
+        387
+      ],
+      "pngSha256": "25d5293b7e0053ff2d93aae7bcc44ecadfc7a9941435fd5b437a0df2d5d69f79",
+      "headerRows": 2,
+      "labelColumns": 1,
+      "headerSpans": [
+        "A1:A2",
+        "B1:D1",
+        "E1:E2"
+      ],
+      "cells": [
+        [
+          "Month",
+          "Discharge in second-feet",
+          "",
+          "",
+          "Run-off in acre-feet"
+        ],
+        [
+          "",
+          "Maximum",
+          "Minimum",
+          "Mean",
+          ""
+        ],
+        [
+          "October",
+          "161",
+          "81",
+          "114",
+          "6,980"
+        ],
+        [
+          "November",
+          "800",
+          "98",
+          "226",
+          "13,500"
+        ],
+        [
+          "December",
+          "278",
+          "81",
+          "138",
+          "8,490"
+        ],
+        [
+          "January",
+          "490",
+          "81",
+          "146",
+          "9,000"
+        ],
+        [
+          "February",
+          "3,200",
+          "214",
+          "772",
+          "42,900"
+        ],
+        [
+          "March",
+          "440",
+          "81",
+          "183",
+          "11,300"
+        ],
+        [
+          "April",
+          "66,900",
+          "117",
+          "6,950",
+          "414,000"
+        ],
+        [
+          "May",
+          "25,700",
+          "352",
+          "2,980",
+          "183,000"
+        ],
+        [
+          "June",
+          "32,900",
+          "245",
+          "5,750",
+          "342,000"
+        ],
+        [
+          "July",
+          "1,280",
+          "-",
+          "241",
+          "14,800"
+        ],
+        [
+          "August",
+          "-",
+          "-",
+          "16.9",
+          "1,040"
+        ],
+        [
+          "September",
+          "19,200",
+          "-",
+          "885",
+          "52,600"
+        ],
+        [
+          "The year",
+          "66,900",
+          "-",
+          "1,520",
+          "1,100,000"
+        ]
+      ]
+    }
+  },
+  "lockSha256": "93092876e24a84a14dc636377303945e68cfc4756a03e253fabb9ada5934edf7"
+}
