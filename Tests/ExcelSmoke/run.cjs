@@ -87,6 +87,26 @@ async function confirmPreview($, flush, writes) {
   return writes[0];
 }
 
+async function partialExample() {
+  const {pane}=require("../../Pane/test_pane.js");
+  const cells=[["Account","Units","Cost","Rate"],["00123","5,500","($42.50)","12.5%"]];
+  const {$,state,flush,writes,toggle}=await pane(()=>({
+    values:[cells[0],data.values[0]],
+    percent:[data.percent[1],data.percent[0]], percentDigits:[data.percentDigits[1],data.percentDigits[0]],
+    reports:[{exact:0,rounded:0,different:0,issues:[]}]
+  }));
+  state.scan={tables:[{cells,checks:[cells[0],["00123",null,"($42.50)","12.5%"]],checkStatus:"partial"}]};
+  toggle("autoInsert");
+  // The live adapter supports number formats only. Disabling Excel fills
+  // must not disable the sidebar warning or the confirmation step.
+  $("highlight").checked=false;
+  $("paste").onclick(); await flush(); await flush();
+  assert.ok($("grid").tBodies[0].rows[1].cells[2].classList.contains("flag"));
+  const payload=await confirmPreview($,flush,writes);
+  assert.equal(payload.highlights,undefined);
+  return payload;
+}
+
 async function shiftedExample() {
   const {pane}=require("../../Pane/test_pane.js");
   const cells=[["","5,500","($42.50)","12.5%"],["Code","0","00123","=1+2"]];
@@ -152,6 +172,14 @@ async function test(excel, before) {
     assert.equal(await api.undo(), "Smoke!C3:F4");
     assert.deepEqual(excel("sync"), before);
     assert.equal(api.canUndo(), false);
+    const partial = await partialExample();
+    assert.equal(await api.insert(partial,address), "Smoke!C3:F4");
+    const checked = excel("sync");
+    assert.deepEqual(checked.values[1],data.values[0]);
+    assert.equal(checked.formats[1][1],"#,##0");
+    assert.equal(await api.undo(), "Smoke!C3:F4");
+    assert.deepEqual(excel("sync"), before);
+    console.log("Confirmed single reading and Undo", checked.displayed[1]);
     const shifted = await shiftedExample();
     assert.equal(await api.insert(shifted,address), "Smoke!C3:F4");
     const moved = excel("sync");
