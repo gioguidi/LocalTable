@@ -1,4 +1,4 @@
-"""Frozen three-reader comparison and reverse-order repeat on collections 45 and 46."""
+"""Frozen three-reader comparison and reverse-order repeat on collections 45–47."""
 from argparse import ArgumentParser
 import json
 from pathlib import Path
@@ -55,7 +55,7 @@ def audit(primary, repeat):
 
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("--collection", type=int, choices=(45,46), default=45)
+    parser.add_argument("--collection", type=int, choices=(45, 46, 47), default=45)
     mode = parser.add_mutually_exclusive_group()
     for flag in ("batch", "repeat-batch", "report"):
         mode.add_argument("--"+flag, action="store_true")
@@ -65,6 +65,10 @@ if __name__ == "__main__":
         GROUPS = dict.fromkeys(GROUPS, 8)
         TARGETS = dict(zip(GROUPS, (172, 275, 213, 120, 286, 100), strict=True))
         SOURCES = dict(zip(GROUPS, (6, 8, 8, 4, 8, 1), strict=True))
+    elif args.collection == 47:
+        GROUPS = dict.fromkeys(GROUPS, 8)
+        TARGETS = dict(zip(GROUPS, (120, 279, 201, 130, 375, 177), strict=True))
+        SOURCES = dict(zip(GROUPS, (8, 8, 7, 4, 8, 1), strict=True))
     paths = [p.resolve() for p in args.paths]
     if args.batch or args.repeat_batch:
         paired.batch(*paths, groups=dict.fromkeys(GROUPS, 2) if args.repeat_batch else GROUPS)

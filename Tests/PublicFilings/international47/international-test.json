@@ -1,0 +1,363 @@
+{
+  "dpi": 144,
+  "files": {
+    "images.json": "15345be6b60a3d8b8196d0436cc34a61d13303c6cee85b32d61826cff2d6d2a6",
+    "references.json": "9b6c31298550ea2cca46da02870facff1e458250798da52cd2db437788e46eaa"
+  },
+  "reports": {
+    "KRONES": {
+      "url": "https://www.krones.com/media/downloads/Q3_2025_d.pdf",
+      "sha256": "041023b67c08ec4d3dcc5695ca6169caeeb27afa4f3a698bb729fc106b1e0066"
+    },
+    "EBRO": {
+      "url": "https://www.ebrofoods.es/wp-content/uploads/informe_anual/informeanual2025/pdf/1-4-0-areas-de-negocio.pdf",
+      "sha256": "724b4f483f87f17358dfc48ca3b65cd59393631f48f5b25de0e0437e5e66d216"
+    },
+    "ALMA": {
+      "url": "https://mb.cision.com/Public/11209/4259193/92a5a21858a4b9a8.pdf",
+      "sha256": "87a71b8be53803a747b3dc81676c58237065ce3913fb728237c218a3dee41d65"
+    },
+    "NEXITY": {
+      "url": "https://echanges.dila.gouv.fr/OPENDATA/AMF/349/2025/07/FC349590326_20250724.pdf",
+      "sha256": "5af9c778aba2909c78ff69aa6918189265fff973ab432df7869073556b83a3c8"
+    },
+    "MANITOU": {
+      "url": "https://www.manitou-group.com/wp-content/uploads/2025/07/250730_CP_Resultats_S1_2025_FR.pdf",
+      "sha256": "d6e77e0fdce8f4970e70b8203ddd3eff5dfc331344204de06bf577821c3ebe75"
+    },
+    "MONDADORI": {
+      "url": "https://www.gruppomondadori.it/content/uploads/2025/03/CS-Bilancio-2024_ITA.pdf",
+      "sha256": "6aaae3b2565c0ab9a624b8b4e9f080088da9c5023c7ffd8cdc638e05e647c4c3"
+    },
+    "KARNELL": {
+      "url": "https://storage.mfn.se/f482d62d-2847-47b3-be71-fb831f5eb571/karnell-q4-2024.pdf",
+      "sha256": "dede255804f643eb9b9da5a45414a1e331a8069b9f26b8279ff04f6e7ded1192"
+    },
+    "REJLERS": {
+      "url": "https://mb.cision.com/Main/6235/4303029/3918614.pdf",
+      "sha256": "bcb898f6bc7af79237819078191b06409a1fa343ca7c41817b05146071694238"
+    }
+  },
+  "cases": [
+    {
+      "issuer": "KRONES",
+      "page": 18,
+      "points": [
+        202,
+        139,
+        519,
+        371
+      ],
+      "cuts": [
+        419,
+        463
+      ],
+      "rowCuts": [
+        153,
+        166,
+        183,
+        197,
+        211,
+        226,
+        242,
+        255,
+        269,
+        284,
+        297,
+        312,
+        326,
+        340,
+        354
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "titles": [],
+      "spans": [],
+      "gridSha256": "d6f7c90ca0a703d617dda8ccb8a19aa86175518ee0380e1e37be666f41b60627",
+      "pngSha256": "cb448efaa14e09c7ed3fd27f2eb12e590f29d00864b7804b7f4768012b5ffbdd"
+    },
+    {
+      "issuer": "EBRO",
+      "page": 8,
+      "points": [
+        43,
+        108,
+        548,
+        283
+      ],
+      "cuts": [
+        235,
+        287,
+        341,
+        391,
+        442,
+        493
+      ],
+      "rowCuts": [
+        137,
+        150,
+        161,
+        172,
+        183,
+        194,
+        205,
+        216,
+        227,
+        238,
+        249,
+        260,
+        271
+      ],
+      "headerRows": 1,
+      "labelColumns": 1,
+      "titles": [],
+      "spans": [],
+      "gridSha256": "4dca57783ba121dc79337b1b844b667a04331306d8ff7e87e93e89ba07d01484",
+      "pngSha256": "24c3df7a8ece84d209689725b9df9cf4b91baeb66ffe26eb43bb47a4231d13d8"
+    },
+    {
+      "issuer": "ALMA",
+      "page": 16,
+      "points": [
+        36,
+        286,
+        567,
+        432
+      ],
+      "cuts": [
+        213,
+        270,
+        321,
+        372,
+        422,
+        477,
+        524
+      ],
+      "rowCuts": [
+        304,
+        316,
+        329,
+        342,
+        355,
+        368,
+        381,
+        394,
+        407,
+        420
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "titles": [],
+      "spans": [],
+      "gridSha256": "b11bdc14174a163ae2963219144347cb332f5386ff32b076f84467b8ab42c395",
+      "pngSha256": "b0d0d8289538b184561b556d9be26f3542ecac04a46be0dd1b4dc6f82c7ddb29"
+    },
+    {
+      "issuer": "NEXITY",
+      "page": 15,
+      "points": [
+        35,
+        91,
+        543,
+        388
+      ],
+      "cuts": [
+        369,
+        464
+      ],
+      "rowCuts": [
+        121,
+        149,
+        167,
+        182,
+        196,
+        214,
+        238,
+        256,
+        269,
+        286,
+        310,
+        329,
+        348,
+        366
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "titles": [
+        0
+      ],
+      "spans": [],
+      "gridSha256": "98c7b38a3a3e3914d8ed1e0c9a6f9315f31a705a4889ce33fc342013782b0121",
+      "pngSha256": "73f7f880768e103e665979108430b2113b523ba13810da083552766e94ca34b4"
+    },
+    {
+      "issuer": "MANITOU",
+      "page": 2,
+      "points": [
+        34,
+        222,
+        554,
+        418
+      ],
+      "cuts": [
+        207,
+        258,
+        307,
+        357,
+        410,
+        461,
+        512
+      ],
+      "rowCuts": [
+        255,
+        268,
+        284,
+        301,
+        317,
+        334,
+        350,
+        367,
+        383,
+        400
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "titles": [],
+      "spans": [],
+      "gridSha256": "79d904f60ea2e6ff34f47b08245e23ed7455b23913c5d223b0180144ed4caa84",
+      "pngSha256": "0ed811b4db07a8e8f78722dc8c65838834977a066bbb8d51f810f73644c2bcd9"
+    },
+    {
+      "issuer": "MONDADORI",
+      "page": 16,
+      "points": [
+        60,
+        104,
+        436,
+        390
+      ],
+      "cuts": [
+        275,
+        354
+      ],
+      "rowCuts": [
+        127,
+        155,
+        175,
+        190,
+        204,
+        218,
+        232,
+        247,
+        261,
+        275,
+        289,
+        304,
+        318,
+        332,
+        346,
+        361,
+        375
+      ],
+      "headerRows": 2,
+      "labelColumns": 1,
+      "titles": [
+        0
+      ],
+      "spans": [],
+      "gridSha256": "606a89564ec218a5a8e5ebb9aee0c475481044cae310177276f95e0cd6e3772b",
+      "pngSha256": "76b48f1051a266a271bb078f31eaa82539bc964b04c6f907af8ff48befb6790a"
+    },
+    {
+      "issuer": "KARNELL",
+      "page": 10,
+      "points": [
+        51,
+        93,
+        530,
+        337
+      ],
+      "cuts": [
+        248,
+        296,
+        363,
+        419,
+        487
+      ],
+      "rowCuts": [
+        109,
+        122,
+        136,
+        149,
+        170,
+        189,
+        203,
+        216,
+        230,
+        242,
+        256,
+        270,
+        283,
+        296,
+        310,
+        323
+      ],
+      "headerRows": 2,
+      "labelColumns": 2,
+      "titles": [],
+      "spans": [
+        [
+          0,
+          2,
+          3
+        ],
+        [
+          0,
+          4,
+          5
+        ]
+      ],
+      "gridSha256": "b9973dfde98b821c8a07c6ac0515e1b7499249357c3d974704dbde0006920ccf",
+      "pngSha256": "fc9b1c5061907636e698cd72bdddcdbb66f574b79ffdd5605451727dd7a5fa15"
+    },
+    {
+      "issuer": "REJLERS",
+      "page": 13,
+      "points": [
+        32,
+        132,
+        562,
+        354
+      ],
+      "cuts": [
+        318,
+        387,
+        446,
+        502
+      ],
+      "rowCuts": [
+        147,
+        159,
+        171,
+        184,
+        196,
+        208,
+        223,
+        237,
+        251,
+        267,
+        282,
+        297,
+        309,
+        324,
+        339
+      ],
+      "headerRows": 1,
+      "labelColumns": 1,
+      "titles": [],
+      "spans": [],
+      "gridSha256": "2a76a0c6fed3cc9387a47258ec2d263ef7683ddb8dd2847baaacc671737861ca",
+      "pngSha256": "61ff40ad8e32649c0b13a7ae4d2b3134cbb6d9d5a130229e56d9cdb6ef5d02e5"
+    }
+  ]
+}

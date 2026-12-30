@@ -1,0 +1,8 @@
+ny1966 New_York frbny/1966_frb_newyork.pdf
+atl1968 Atlanta frbatl/1968_frbatl_annualreport.pdf
+ric1952 Richmond frbrich/1952_frb_richmond.pdf
+kc1955 Kansas_City frbkc/1955_frb_kansascity.pdf
+sf1957 San_Francisco frbsf/1957_frb_sanfrancisco.pdf
+dal1955 Dallas frbdal/1955_frb_dallas.pdf
+min1960 Minneapolis frbminn/1960_frb_minneapolis.pdf
+ric1956 Richmond frbrich/1956_frb_richmond.pdf

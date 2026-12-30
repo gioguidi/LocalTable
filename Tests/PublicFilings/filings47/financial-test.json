@@ -1,0 +1,51 @@
+{
+  "dpi": 110,
+  "files": {
+    "images.json": "3f58e5f46863da640556358c064c1bb8f924e7744aa1591c27349f619e2c1c72",
+    "references.json": "0453a05a0cf983efda150f2a860ae0f7d5dff2198e196e079f9dfdda171a2888"
+  },
+  "reports": {
+    "OGS": {
+      "url": "https://companiesmarketcap.com/annual-reports/7115.ar.en.2024.pdf",
+      "sha256": "ad992eecbc752aaa22bdfbeb4b69639383ec7b1bd26bcb43c1d0e0346ac4d27e"
+    },
+    "MORN": {
+      "url": "https://companiesmarketcap.com/annual-reports/6144.ar.en.2024.pdf",
+      "sha256": "f464fe16ae121a94d5b9777f258b7de96c2eba14f3f99ed1fc6a87957c03b992"
+    },
+    "ESQ": {
+      "url": "https://companiesmarketcap.com/annual-reports/141042.ar.en.2024.pdf",
+      "sha256": "45286f60b3c389e90fe72322d66f9fe5451a8e5543d05f47084d98d7b0a7a9cc"
+    },
+    "EBC": {
+      "url": "https://companiesmarketcap.com/annual-reports/52315.ar.en.2024.pdf",
+      "sha256": "a3ebfffc747c827e12ceb115ac2d451672ab7b5692283de497a2205014e5cfc2"
+    },
+    "MTZ": {
+      "url": "https://companiesmarketcap.com/annual-reports/3272.ar.en.2024.pdf",
+      "sha256": "eed3840483e977ab440ed474b5bf918c28d9c6516e2ab917e6a777dcdf5c91e0"
+    },
+    "VLTO": {
+      "url": "https://companiesmarketcap.com/annual-reports/92207.ar.en.2024.pdf",
+      "sha256": "3c14d5caaba31cf452bb46176275a49cc913551573fc7c48723268ab98449a84"
+    },
+    "WD": {
+      "url": "https://companiesmarketcap.com/annual-reports/6751.ar.en.2024.pdf",
+      "sha256": "8d98809b609e85c4e011a8fe6fa7cf793b2b69122b906fd0826512d724856501"
+    },
+    "YETI": {
+      "url": "https://companiesmarketcap.com/annual-reports/615.ar.en.2024.pdf",
+      "sha256": "6790b158532a9e488aac189538009b8f3755e2c155583eb62c1a9063560f76a5"
+    }
+  },
+  "cases": [
+    {"issuer": "OGS", "page": 78, "start": 31, "joins": [], "before": [0, 4, 0, 0], "lineCount": 6, "crop": [89, 744, 787, 156], "gridSha256": "8113d2c12ff343d822d86117e1f93cd0d1f553b21004900249e38416fef3e28b", "unit": 1, "pngSha256": "2c6505285c792ea197bd4212ba4bfaec521650dea22956ced695728ddc1562b6", "yearRow": 1, "periodCell": [0, 1], "unitCell": [2, 1], "sectionRows": []},
+    {"issuer": "MORN", "page": 138, "start": 23, "joins": [], "before": [0, 4, 0, 0], "lineCount": 5, "crop": [39, 714, 747, 129], "gridSha256": "a247754e2f5019202c1981f2638c590f465109d11dd7cc49bc8a9fbe2fb56952", "pngSha256": "5507143929ea5ef9b37977dfd17e356f0193105c91d35a07d57ec09402e38efa", "yearRow": 1, "periodCell": [0, 1], "unitCell": [1, 0], "sectionRows": []},
+    {"issuer": "ESQ", "page": 59, "start": 2, "joins": [], "before": [0, 2, 0], "unit": 1, "lineCount": 13, "crop": [67, 110, 748, 272], "gridSha256": "7aa7c46a1a7eae17b724ccd234caa4677d603fdc98cf940801f872a0c07b1f13", "pngSha256": "d2c7b5d35e8ad1b42287eb8b8f9d8ab0be44a825df683082c7b9b1d473185caf", "yearRow": 1, "periodCell": [0, 1], "unitCell": [2, 1], "sectionRows": [3]},
+    {"issuer": "EBC", "page": 167, "start": 19, "joins": [], "before": [0, 4, 0, 0], "unit": 1, "lineCount": 7, "crop": [50, 416, 805, 202], "gridSha256": "262648af7740497d5f2d2ea76b41a6c178deae0a7f9436e633e86bb6786de8a5", "pngSha256": "f3f182510de53a85de3889557952ccba24845c2299069035c20ef826e1335874", "yearRow": 1, "periodCell": [0, 1], "unitCell": [2, 1], "sectionRows": [4]},
+    {"issuer": "MTZ", "page": 79, "start": 34, "joins": [], "before": [0, 2, 0], "lineCount": 7, "crop": [47, 687, 848, 208], "gridSha256": "ace5aefccb679f3864f61f2f0941d6967d13996f1c40f36f171dacd9389948c6", "pngSha256": "105e7bba257b4276b62176aea89668e5992f927df2c8d6ced645a79c3be91d0c", "yearRow": 1, "periodCell": [0, 1], "unitCell": null, "sectionRows": []},
+    {"issuer": "VLTO", "page": 79, "start": 14, "joins": [], "lineCount": 12, "crop": [64, 383, 809, 280], "gridSha256": "8ebc3ced2b2025207aa3f6182fea2f8a521d82e892928822005b33cce1c153d7", "pngSha256": "1e3e455bfda6174fe38c5112727cdb26774ee02718c8f5d1829f821598aeecfc", "yearRow": 0, "periodCell": null, "unitCell": [0, 0], "sectionRows": [1]},
+    {"issuer": "WD", "page": 55, "start": 4, "joins": [], "before": [0, 2, 0], "lineCount": 11, "crop": [93, 127, 720, 196], "gridSha256": "d623b1b2611e601edc2ed54d080bfca6d60aa0f112e9f95f4600873ad5374720", "pngSha256": "60e7ba1006e19d049d10151e3517b9c58e463d897f670e99a5c80c0e7188d154", "yearRow": 1, "periodCell": [0, 1], "unitCell": [1, 0], "sectionRows": [2]},
+    {"issuer": "YETI", "page": 80, "start": 11, "joins": [], "before": [0, 2, 2, 2], "lineCount": 12, "crop": [55, 309, 800, 273], "gridSha256": "036a4e12e24ec2a8e1d422e7ea81bdfbba0d75d25d173c858fd2d09db1284083", "pngSha256": "d765275b6cca62de1b493b2ca90f5cab233a2ff91539573cb222da8c06a94d98", "yearRow": 1, "periodCell": [0, 1], "unitCell": null, "sectionRows": [2, 7]}
+  ]
+}
