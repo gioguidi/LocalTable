@@ -1,0 +1,38 @@
+{
+  "notes": "Post-freeze visual annotation in original PNG pixels from the top left. Internal cuts follow printed rule centers or the middle of unruled gutters. Wrapped headings and labels stay together. Full-width titles can cross column cuts. In 004 the two omitted spacer rows are split at their midpoints. In 006 the short rule above the total marks the last cut. Outer edges are implicit.",
+  "lockSha256": "555b888db6dc0ec9ae51f7fbfaf613feeefdb74307633d9c05dcfe39ca537a40",
+  "tables": {
+    "textbook47-001": {
+      "x": [290, 474],
+      "y": [45, 131, 175, 219, 263]
+    },
+    "textbook47-002": {
+      "x": [256, 368, 530],
+      "y": [47, 133, 177, 221, 265, 309, 395, 439, 483, 527, 571, 615, 659, 703, 747, 791, 835]
+    },
+    "textbook47-003": {
+      "x": [282, 432, 520],
+      "y": [47, 133, 177, 221, 265, 309, 353, 397, 441, 485, 529]
+    },
+    "textbook47-004": {
+      "x": [327, 481, 613, 767],
+      "y": [54, 140, 184, 228, 272, 338, 404, 470, 536, 580, 624, 668]
+    },
+    "textbook47-005": {
+      "x": [287, 477, 671],
+      "y": [49, 95, 141, 187, 233, 279, 325, 371]
+    },
+    "textbook47-006": {
+      "x": [124, 223, 547, 589],
+      "y": [40, 103, 138, 161, 185, 216]
+    },
+    "textbook47-007": {
+      "x": [567, 764],
+      "y": [56, 97, 128, 160, 191, 222, 251, 281, 311, 344, 375, 406, 436, 465, 495, 527, 558, 587, 620, 648, 680, 709, 739, 772, 803, 834]
+    },
+    "textbook47-008": {
+      "x": [579, 785],
+      "y": [53, 82, 112, 143, 171, 202, 232, 262, 292, 322, 352]
+    }
+  }
+}

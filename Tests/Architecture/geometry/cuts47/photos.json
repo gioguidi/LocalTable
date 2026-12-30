@@ -1,0 +1,14 @@
+{
+  "notes": "Post-freeze diagnostic. Internal cuts estimated by eye from the printed rules in the locked PNGs and checked visually as overlays. Coordinates are original pixels from the top left. Outer edges are implicit at 0 and the image width or height. The first horizontal cut ends the header row. Diagonal captions and clipped fragments are not separate rows. Straight cuts average tilted or curved rules, especially in photo47-005 where the right edge bends down through the last header. Use these as approximate grid positions, not exact text crops. No OCR or recognition scores were used.",
+  "lockSha256": "5473785042e126cea2a23318aeb83dfdaa1bda48668f2631b56a263a6cbf81a5",
+  "tables": {
+    "photo47-001": {"x": [221, 267, 314, 369, 425, 484, 549], "y": [53, 86, 120, 153, 186, 218, 250, 283, 315]},
+    "photo47-002": {"x": [293, 459], "y": [61, 118, 174, 231]},
+    "photo47-003": {"x": [118, 211, 313], "y": [33, 58, 82, 107, 132, 156, 180]},
+    "photo47-004": {"x": [56, 122], "y": [49, 73, 97, 120]},
+    "photo47-005": {"x": [115, 243, 380, 523, 661], "y": [76, 117, 157, 198]},
+    "photo47-006": {"x": [158, 302], "y": [36, 65, 94, 124, 154, 185]},
+    "photo47-007": {"x": [116, 288, 403, 518, 632], "y": [85, 162, 239, 315]},
+    "photo47-008": {"x": [131, 249, 341, 433, 525], "y": [39, 72, 106, 144, 174]}
+  }
+}

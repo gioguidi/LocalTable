@@ -1,0 +1,14 @@
+{
+  "notes": "Independent visual estimates in PNG pixels. x and y are internal cell boundaries from left/top origin, with outer edges implicit at 0 and image width/height. Visible rulings used where available, visual gaps between printed rows otherwise. The arrays follow the full reference grid including headings and section lines, allowing merged spans to cross internal boundaries.",
+  "lockSha256": "25f18ad0f2bdf20d21bd7ea37bb0a761d052a016d17bffcc9943b1dea61f93c1",
+  "tables": {
+    "c1985971-fertility": {"x": [302, 429, 569], "y": [147, 193, 216, 239, 261]},
+    "c1985974-households": {"x": [275, 464], "y": [127, 216, 256, 281, 306, 330, 356, 380, 404, 429, 454]},
+    "c1985976-counties": {"x": [756, 956, 1173], "y": [60, 139, 182, 212, 257, 300, 344, 386, 415]},
+    "sr031acc-hearing": {"x": [737, 860, 1022, 1145], "y": [87, 184, 287, 335, 359, 382, 407, 433, 457, 491, 555, 605, 629, 652, 677, 703, 727]},
+    "wsp0564-menominee": {"x": [385, 485, 586, 669, 769], "y": [68, 136, 170, 186, 202, 218, 233, 249, 266, 282, 298, 314, 330, 354]},
+    "wsp0565-canal": {"x": [478, 578, 680, 763], "y": [47, 82, 107, 123, 140, 156, 177]},
+    "sr019-ages": {"x": [259, 418], "y": [116, 192, 251, 287, 323, 359, 395, 431, 467]},
+    "sr022-deciles": {"x": [551, 644, 747, 838, 930, 1022, 1114, 1205], "y": [100, 192, 244, 277, 309, 342, 375, 408, 440, 473]}
+  }
+}

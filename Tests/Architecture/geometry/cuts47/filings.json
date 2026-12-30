@@ -1,0 +1,14 @@
+{
+  "notes": "Post-freeze visual estimates in original PNG pixels from the top left. Internal cuts only. Use body gutters for x, allowing shared headings to span columns. Use row gutters or rules for y, including section labels. Blank spacers share the adjacent rows.",
+  "lockSha256": "02138029f5145cdbb95689d760cc726ef245b6cb7deb0c552ce60116419ad2fc",
+  "tables": {
+    "ebc-p167": {"x": [271, 508, 653], "y": [26, 50, 74, 98, 123, 147, 171]},
+    "esq-p059": {"x": [406, 646], "y": [25, 40, 54, 72, 90, 107, 125, 143, 161, 179, 197, 215, 243]},
+    "morn-p138": {"x": [368, 596, 675], "y": [20, 43, 62, 78, 96]},
+    "mtz-p079": {"x": [618, 727], "y": [27, 49, 71, 93, 125, 158, 180]},
+    "ogs-p078": {"x": [486, 586, 680], "y": [30, 49, 68, 87, 106, 125]},
+    "vlto-p079": {"x": [496, 693], "y": [27, 50, 73, 96, 119, 142, 165, 188, 211, 234, 257]},
+    "wd-p055": {"x": [433, 597], "y": [15, 30, 47, 63, 79, 94, 109, 125, 140, 155, 170]},
+    "yeti-p080": {"x": [507, 601, 693], "y": [16, 30, 52, 72, 93, 114, 136, 157, 178, 199, 220, 241]}
+  }
+}

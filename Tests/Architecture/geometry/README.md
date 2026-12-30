@@ -60,3 +60,22 @@ Use `--history41` for the [seven new paper scans](../../PublicFilings/history41/
 ```
 
 The regions cover all 284 numeric targets across these seven pages. We marked the visible vertical separators, horizontal midpoints between the printed rows, and offsets for skew by eye. We used one annotation pass after freezing the reader and before inspecting its Census predictions. Printed borders, scan noise, and the width of empty margins can affect overlap. The test only checks location. It gives no credit for better digits or formatting and cannot establish the meaning of a heading.
+
+## Collection 47
+
+The [geometry diagnostic](axes47.py) separates errors in row placement, column placement, and transcription. It runs **after** the frozen comparison. Never feed [the annotations](cuts47/) into the general reader. They are approximate, axis-aligned cuts estimated by AI reviewers using the public images and references, without seeing the predictions. They indicate the intended row and column gutters, including headings and section lines. The outer bounds are the PNG edges. Straight cuts can clip curved tables, including the last heading of photo 005.
+
+Use the [collection 47 comparison](../README.md#collection-47) first. Use the same frozen trial runtime and its recorded inventory.
+
+```sh
+"$PYTHON" -IBS Tests/Architecture/geometry/axes47.py "$WORK/datasets" "$PILOT/runtime" > "$WORK/axes.csv"
+"$PYTHON" -IBS Tests/Architecture/geometry/axes47.py --report "$WORK/axes.csv"
+```
+
+The diagnostic uses the first pixel projection with at least three strips, without help from recognized words. The reader under test has additional paths, including a second projection and the original Vision table. This diagnostic deliberately isolates the first projection on the full-resolution original PNG. It does not evaluate that full reader.
+
+- **Geometry** compares all rectangular regions, including label and heading regions, before selecting numeric targets. A physical match must cover more than half of the annotated box. The stricter overlap measure (IoU) divides the overlapping area by the union and requires at least 50%. Both require a unique match in each direction. The `Column` and `Cell` suffixes also require the right column or the right row and column respectively. Count matches only compare the number of rows or columns
+- **Transcription** reads all rectangles including headings, independently for each grid, with Tesseract English single line and the standard crop preparation. The same Automatic converter receives the full matrix. Exact signed values and percentage scales must match in their reference positions. Each `Lost` column counts previously correct pixel-only placements that were lost with the indicated annotations
+- **Coverage** matters because a missing axis yields zero placements in any variant that requires it. Report both the full sample and the subset where the projection returned both axes. On that subset, compare the same images with only the rows supplied, only the columns supplied, and both supplied. An annotated cut can hurt. None of these variants is an automatic improvement to the add-in
+
+[Photo annotation source and license](../../PublicFilings/photos47/README.md) · [Other sources](../../PublicFilings/README.md#collection-47)

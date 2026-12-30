@@ -1,0 +1,38 @@
+{
+  "notes": "Post-freeze diagnostic. Internal cuts are integer offsets from the top left of each original PNG. The outer edges are implicit. Cuts follow the visible gutters near their midpoints, shifted slightly to clear printed rules and ink. Rows include all headings and section labels. Wrapped labels and the two-line New York earnings title each stay in one row. Column cuts apply from the year row down, excluding spanning titles. The Atlanta assets date extends over the last leader dot. No OCR or scores were used.",
+  "lockSha256": "90a7fef6265db7928bcfdca461969d8437b71055d7bd36a84f375d79f7d84592",
+  "tables": {
+    "ny1966-assets": {
+      "x": [1017, 1269],
+      "y": [66, 175, 293, 358, 425, 491, 569, 653, 740, 807, 873, 950]
+    },
+    "ny1966-earnings": {
+      "x": [1050, 1296],
+      "y": [167, 275, 335, 410, 528, 650, 715, 764, 825, 885, 963]
+    },
+    "atl1968-assets": {
+      "x": [539, 732],
+      "y": [45, 73, 102, 131, 164, 193, 218, 251]
+    },
+    "atl1968-earnings": {
+      "x": [566, 746],
+      "y": [67, 124, 152, 184, 227, 264, 323, 354, 380, 412, 439]
+    },
+    "sf1957-assets": {
+      "x": [1387, 1701],
+      "y": [174, 281, 336, 386, 439, 490, 558, 628, 684, 733]
+    },
+    "sf1957-earnings": {
+      "x": [1390, 1703],
+      "y": [126, 201, 261, 325, 390, 464, 566, 671, 753, 829]
+    },
+    "dal1955-assets": {
+      "x": [523, 707],
+      "y": [51, 84, 112, 136, 156, 177, 199]
+    },
+    "dal1955-earnings": {
+      "x": [563, 723],
+      "y": [52, 87, 112, 138, 173]
+    }
+  }
+}
