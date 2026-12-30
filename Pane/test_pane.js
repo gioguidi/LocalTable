@@ -76,6 +76,7 @@ async function pane(convertBody, host) {
     const {body}=args;
     calls.push({route,body});
     state.signals.push(args.signal);
+    if (route===state.busyRoute) return {ok:false,status:503};
     let result;
     if (route==="/api/pdf") result={pageCount:state.pageCount || 1,maxPages:20};
     else if (route==="/api/page") {
@@ -440,7 +441,7 @@ test("a missing check elsewhere blocks insertion without marking a verified amou
     await flush(); await flush();
     assert.equal(writes.length,0);
     assert.equal($("confidence").dataset.level,"review");
-    assert.match($("checked").textContent,/lack a second reading/);
+    assert.match($("checked").textContent,/1 cell lacks a second reading/);
     assert.match($("confidence").textContent,/unmarked cells/);
     const row=$("grid").tBodies[0].rows[1];
     assert.equal(row.cells[2].classList.contains("flag"),missingPeer);
@@ -827,7 +828,7 @@ test("choosing title rows moves the body and its evidence together and resets co
     pick(n); await flush();
     assert.equal($("insert").textContent,"Insert table");
     assert.equal($("titleLines").children.length,2*n);
-    assert.doesNotMatch($("checked").textContent,/lack a second reading/);
+    assert.doesNotMatch($("checked").textContent,/lacks? a second reading/);
     assert.deepEqual(state.request.cells,wrappedTitle(n).cells);
     assert.equal($("goToRow").textContent,"Row "+(n+2));
     assert.equal($("goToLastRow").textContent,"Row "+(n+3));
@@ -1103,6 +1104,18 @@ test("a partially repaired layout requires manual review even when values agree"
   assert.equal($("insert").textContent,"Insert anyway");
 });
 
+test("busy helper preserves the previous preview and never retries a clipboard read",async()=>{
+  const {$,state,flush,calls,writes,toggle}=await pane();
+  $("paste").onclick(); await flush();
+  toggle("autoInsert");
+  state.busyRoute="/api/clipboard";
+  $("paste").onclick(); await flush(); await flush();
+  assert.match($("notice").textContent,/LocalTable is busy.*try again.*previous picture/);
+  assert.equal($("grid").tBodies[0].rows[1].cells[2].firstChild.value,"100");
+  assert.deepEqual(calls.map(c=>c.route),["/api/clipboard","/api/convert","/api/clipboard"]);
+  assert.equal(writes.length,0);
+});
+
 test("preparation explains the current fallback without polling, rereading, or writing",async()=>{
   const {$,state,writes,calls,toggle,flush}=await pane();
   const cells=grid().cells;
@@ -1235,6 +1248,31 @@ test("PDF joins preserve the second page's flags, masked cells, source, styles a
       assert.equal(collectPages(docs,true).tables.length,2);
     }
   }
+});
+
+test("a later scanned PDF page keeps single readings marked after joining",async()=>{
+  const {$,state,writes,paste,flush}=await pane();
+  state.pageCount=2;
+  const header=["Item","Amount"];
+  state.pages={
+    1:{page:1,pageCount:2,tables:[{source:"pdf-ocr",cells:[header,["Rent","500"]],
+      checks:[header,["Rent","500"]],checkStatus:"complete"}]},
+    2:{page:2,pageCount:2,tables:[{source:"pdf-ocr",cells:[header,["Fees","25"]],
+      checks:[header,["Fees",null]],checkStatus:"partial"}]}
+  };
+  const {collectPages}=await moduleFor("document.js");
+  assert.equal(collectPages(structuredClone(Object.values(state.pages)),true).tables[0].checkStatus,"partial");
+  paste([{type:"application/pdf"}]); await flush();
+  $("joinPages").checked=true;
+  $("readPages").onclick(); await flush(); await flush();
+  assert.deepEqual(state.request.cells,[header,["Rent","500"],["Fees","25"]]);
+  assert.match($("checked").textContent,/1 cell lacks a second reading.*orange/);
+  assert.ok($("grid").tBodies[0].rows[2].cells[2].classList.contains("flag"));
+  $("insert").onclick(); await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("insert").textContent,"Insert anyway");
+  $("insert").onclick(); await flush();
+  assert.deepEqual(structuredClone(writes[0].highlights),[{r:2,c:1}]);
 });
 
 test("PDF row close-ups count towards the shared preview limit",async()=>{
@@ -1561,7 +1599,7 @@ test("heading position rejects invalid rows and resets after restoring the grid"
   state.scan={tables:[{cells,checks:cells,checkStatus:"complete"}]};
   $("paste").onclick();await flush();
   $("fixHeadings").onclick();
-  $("headingText").value="Costs";
+  $("headingText").value="Costs 2024";
   for (const n of ["","0","-1","1.5","3","1e0"]) {
     $("headingRow").value=n;
     $("headingRow").oninput();
@@ -1574,6 +1612,8 @@ test("heading position rejects invalid rows and resets after restoring the grid"
   $("addHeadingRow").onclick();
   assert.match($("headingPreview").textContent,/A2/);
   $("restoreGrid").onclick();
+  assert.doesNotMatch($("checked").textContent,/orange|second reading/);
+  assert.ok(!$("grid").tBodies[0].rows[0].cells[2].classList.contains("flag"));
   $("fixHeadings").onclick();
   assert.equal($("headingRow").value,"1");
   assert.equal($("headingText").value,"");
@@ -1949,9 +1989,45 @@ test("a missing second pass keeps figures marked through a confirmed insert", as
   }
 });
 
-test("editing an unverified figure clears only its own flag", async()=>{
-  const {$,state,flush}=await pane();
-  state.scan={tables:[{cells:[["Item","Due"],["Cash","200"],["Land","100"]],checkStatus:"unavailable"}]};
+test("partial OCR marks only unchecked numbers and asks before a manual write",async()=>{
+  const {$,state,writes,toggle,flush}=await pane();
+  const cells=[["Item","Due"],["Rent","500"],["Cash","(17)"],["Fee","0"],["Land","42"]];
+  state.scan={tables:[{cells,checkStatus:"partial",redacted:["4:1"],
+    checks:[cells[0],cells[1],[null,null],["Fee",null],["Land",""]]}]};
+  toggle("autoInsert");
+  $("paste").onclick(); await flush(); await flush();
+  const rows=$("grid").tBodies[0].rows;
+  assert.equal(writes.length,0);
+  assert.match($("checked").textContent,/3 cells lack a second reading.*orange.*Dotted/);
+  assert.ok($("choicesBar").hidden);
+  assert.ok(rows[2].cells[1].classList.contains("unchecked"));
+  for (const [i,row] of rows.entries()) assert.equal(row.cells[2].classList.contains("flag"),i===2 || i===3);
+  $("insert").onclick(); await flush();
+  assert.equal(writes.length,0);
+  assert.match($("notice").textContent,/only one reading.*Insert anyway/);
+  $("insert").onclick(); await flush();
+  assert.deepEqual(structuredClone(writes[0].highlights),[{r:2,c:1},{r:3,c:1}]);
+  assert.equal(writes[0].values[4][1],"");
+});
+
+test("direct cells need no OCR check or highlight",async()=>{
+  for (const source of ["tsv","html","pdf"]) {
+    const {$,state,writes,flush}=await pane();
+    state.scan={tables:[{...grid(),source,checkStatus:"direct"}]};
+    $("paste").onclick(); await flush();
+    assert.ok(!$("grid").tBodies[0].rows[1].cells[2].classList.contains("flag"));
+    $("insert").onclick(); await flush();
+    assert.equal(writes.length,1);
+    assert.ok(!writes[0].highlights?.length);
+  }
+});
+
+for (const checkStatus of ["unavailable","partial"]) {
+test("editing an unverified figure clears only its own flag when checks are "+checkStatus, async()=>{
+  const {$,state,flush,writes}=await pane();
+  const cells=[["Item","Due"],["Cash","200"],["Land","100"]];
+  const checks=checkStatus==="partial" ? [cells[0],["Cash",null],["Land",null]] : undefined;
+  state.scan={tables:[{cells,checkStatus,checks}]};
   $("paste").onclick();
   await flush(); await flush();
   const rows=$("grid").tBodies[0].rows;
@@ -1960,8 +2036,14 @@ test("editing an unverified figure clears only its own flag", async()=>{
   cell.firstChild.oninput();
   await flush();
   assert.ok(!cell.classList.contains("flag"));
+  assert.equal(cell.classList.contains("unchecked"),checkStatus==="partial");
   assert.ok(rows[2].cells[2].classList.contains("flag"));
+  $("insert").onclick(); await flush();
+  assert.equal(writes.length,0);
+  $("insert").onclick(); await flush();
+  assert.deepEqual(structuredClone(writes[0].highlights),[{r:2,c:1}]);
 });
+}
 
 test("column review narrows the queue without accepting other figures or labels",async()=>{
   const {$,state,flush,toggle,writes}=await pane();

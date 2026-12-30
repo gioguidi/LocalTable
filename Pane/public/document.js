@@ -51,6 +51,7 @@ function appendRows(target, next) {
     return (Number(r)+by)+":"+c;
   }
   target.rowsByPage.push({page:next.page, start:by+1});
+  if (target.source==="pdf-ocr" && next.checkStatus==="partial") target.checkStatus="partial";
   for (const field of ["cells","checks"]) {
     if (field==="checks" && !target.checks && !next.checks) continue;
     target[field] = (target[field] || Array(by+1).fill(null)).concat(

@@ -139,6 +139,7 @@ async function post(route, body, signal, page) {
     headers:{"X-LocalTable-Token":token,...(page ? {"X-LocalTable-Page":String(page)} : {})}, body, signal
   });
   if (response.status === 413) throw new Error("This picture is too large. Crop the table and try again.");
+  if (response.status === 503) throw new Error("LocalTable is busy. Wait a few seconds and try again.");
   if (response.status === 504) throw new Error("Recognition took too long. Please retry with a smaller crop.");
   if (!response.ok) throw new Error("LocalTable couldn’t process this request. Check that the Mac helper is running.");
   const result = await response.json();
@@ -172,11 +173,10 @@ function prepareReview(table,manualTitleRows=0) {
   table.cursor = 0;
   table.reviewing = false;
   table.checked = 0;
-  // A timed-out reader leaves no competing value to show in Review choices.
-  // Keep the figures visible as unverified, without offering a fictitious blank.
+  // A timeout can affect individual cells, even on a later joined PDF page.
+  // Flag the missing check without offering a fictitious blank as an alternative.
   table.unverified = new Set();
-  const singlePass = (!table.source || table.source === "pdf-ocr") &&
-    ["unavailable","estimated"].includes(table.checkStatus);
+  const scanned = !table.source || table.source === "pdf-ocr";
   table.masks = new Set(table.redacted || []);
   table.labels = table.fallback ? ["First pass", "Second pass"] : ["Apple Vision", "Tesseract"];
   table.cells.forEach((row, r) => row.forEach((vision, c) => {
@@ -187,7 +187,7 @@ function prepareReview(table,manualTitleRows=0) {
     }
     const second = table.checks?.[r]?.[c];
     if (typeof second !== "string") {
-      if (singlePass && /\p{Nd}/u.test(vision)) table.unverified.add(key);
+      if (scanned && r>=manualTitleRows && /\p{Nd}/u.test(vision)) table.unverified.add(key);
       return;
     }
     table.checked++;
@@ -595,9 +595,12 @@ function showSummary(table) {
     "Apple Vision was still preparing on this Mac. Check the Tesseract result for missing rows, digits, and separators, or try again in a few minutes." :
     "Tesseract read the table without Apple Vision. Check for missing rows, digits, and separators, or retry when Vision is ready.");
   else if (!table.layoutWarning && table.estimated && !table.source) warnings.push("Estimated layout. Check column alignment.");
-  if (unchecked > 0) warnings.push(!table.checked ?
-    (table.unverified.size ? "Second reading unavailable. Check the orange figures against the picture." :
-      "Second reading unavailable.") : unchecked + " cells lack a second reading. Look for dotted lines.");
+  if (unchecked > 0) {
+    warnings.push(!table.checked ? "Second reading unavailable." :
+      (unchecked===1 ? "1 cell lacks" : unchecked+" cells lack")+" a second reading.");
+    if (table.unverified.size) warnings.push("Check the orange figures against the picture.");
+    if (table.checked && unchecked>table.unverified.size) warnings.push("Dotted lines mark unchecked cells.");
+  }
   if (table.masks.size) warnings.push(table.masks.size === 1 ?
     "One redacted cell left blank." : table.masks.size + " redacted cells left blank.");
   $("checked").classList.toggle("warn", !!warnings.length);
@@ -1195,7 +1198,10 @@ function renderTable() {
       input.addEventListener("input", () => {
         const message=discardRepair(table) || resetFormatsAfterEdit(table);
         table.edited.add(key);
-        if (table.unverified.delete(key)) input.parentElement.classList.remove("flag");
+        if (table.unverified.delete(key)) {
+          input.parentElement.classList.remove("flag");
+          if (table.checked) input.parentElement.classList.add("unchecked");
+        }
         table.reused?.delete(key);
         input.parentElement.classList.remove("remembered");
         input.title = row[c] = input.value;
@@ -1667,7 +1673,7 @@ async function insertTable(expected, numbers, auto) {
             first?.repair ? "Check the shift preview. " :
             first?.skippedPages?.length ? "Some PDF pages were skipped. " :
             requiresLayoutReview(first) ? "Check the table layout. " :
-            first?.unverified.size ? "Check the figures from the single reading. " :
+            first?.unverified.size ? "Check the figures with only one reading. " :
             first?.fallback ? "Check the fallback result. " : "Check the number warnings. ";
           const placement = continuous ? sectionStarts()+" " : "";
           return notice(where+placement+"Choose Insert anyway to keep these values.",true);
