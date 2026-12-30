@@ -2,6 +2,26 @@
 
 Run the [manual boundary diagnostic](geometry/README.md) on development data separately from the [paired experiment](../../docs/PLAN-3.0.md). Neither tool accesses the clipboard, a workbook, or an online recognition API.
 
+## Collection 46
+
+The [plan](../../docs/PLAN-ALIGNMENT.md) covers placement, accuracy, timing, and a separate sidebar exercise. Recheck the published scores without images or a Mac using Python 3.13.
+
+```sh
+python3.13 -IBS Tests/Architecture/geometry45.py --collection 46 --report docs/ACCURACY-ALIGNMENT.csv Tests/Architecture/repeat46.csv
+```
+
+For a fresh run, stage [2.12.0](https://github.com/gioguidi/LocalTable/tree/v2.12.0), [3b7890e](https://github.com/gioguidi/LocalTable/tree/3b7890ec73c96c4f411514db5f6fc52aa8bd0bb7), and [ab096ab](https://github.com/gioguidi/LocalTable/tree/ab096ab719e1bfd8aeff2335256fa3f26422a02e) as `BASE`, `PREVIOUS`, and `PILOT`. Follow the same staging instructions as collection 45. Rebuild the [six groups](../PublicFilings/README.md#collection-46) in a new `$WORK/datasets` folder. The runner schedules the primary and reverse-order batches and checks the inventories again before scoring.
+
+```sh
+source Pane/python.sh
+"$PYTHON" -IBS Tests/Architecture/geometry45.py --collection 46 "$BASE" "$PREVIOUS" "$PILOT" "$WORK"
+node Tests/Architecture/shift_replay.cjs "$WORK/candidate" --headings > "$WORK/headings.jsonl"
+"$PYTHON" -IBS Tests/Architecture/shift_report.py "$WORK/candidate" "$WORK/headings.jsonl"
+"$PYTHON" -IBS Tests/PublicFilings/offsets.py "$WORK"/candidate/*-test
+```
+
+The heading replay checks each offered action using the real pane handlers, a saved conversion, and a simulated Excel host. It checks values, percentages, precision, formatting, highlights, confirmation, and reset. The scorer loads references separately and asks how many placements a perfect choice could recover. The test caption is a placeholder for the new row. Only numeric positions earn credit.
+
 ## Collection 45
 
 The [plan](../../docs/PLAN-GEOMETRY.md) fixes the sample and release criteria before recognition. Recompute the published comparison offline with Python 3.13.

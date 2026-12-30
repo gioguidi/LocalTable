@@ -27,16 +27,65 @@ function verify(raw, output, r, c, up) {
   }
 }
 
-async function inspect(record) {
+async function headings({$,state,writes,flush},cells) {
+  const options=[];
+  if ($("fixHeadings").hidden) return options;
+  for (const add of [true,false]) {
+    $("fixHeadings").onclick();
+    assert.equal($("insert").disabled,true);
+    if (add && !$("headingText").disabled) {
+      $("headingText").value="Sample heading";
+      $("headingText").oninput();
+    }
+    const button=$(add ? "addHeadingRow" : "removeHeadingRow");
+    if (button.hidden || button.disabled) {
+      $("fixHeadings").onclick();
+      continue;
+    }
+    const row=add ? 0 : Number(button.textContent.match(/\d+$/)[0])-1;
+    if (!add) assert.ok(cells[row].every(v=>v===""));
+    button.onclick();
+    assert.ok($("headingAnchors").children.length);
+    $("insert").onclick(); await flush();
+    assert.equal(writes.length,0);
+    assert.equal($("insert").textContent,"Insert anyway");
+    $("insert").onclick(); await flush();
+    assert.equal(writes.length,1,$("notice").textContent);
+    const output=structuredClone(writes.pop());
+    for (const field of ["values","percent","percentDigits"]) {
+      if (!state.payload[field]) continue;
+      const expected=structuredClone(state.payload[field]);
+      if (add) {
+        const extra=Array(cells[0].length).fill(field==="values" ? "" : field==="percent" ? false : 0);
+        if (field==="values") extra[0]="Sample heading";
+        expected.unshift(extra);
+      } else expected.splice(row,1);
+      assert.deepEqual(output[field],expected);
+    }
+    for (const field of ["highlights","styles","generalFormats"]) {
+      const expected=structuredClone(state.payload[field]||[]).filter(s=>add || s.r!==row);
+      for (const item of expected) item.r+=add ? 1 : item.r>row ? -1 : 0;
+      assert.deepEqual(output[field]||[],expected);
+    }
+    options.push({add,row});
+    $("restoreGrid").onclick();
+    assert.equal($("headingPanel").hidden,true);
+    assert.deepEqual(state.request.cells,cells);
+  }
+  return options;
+}
+
+async function inspect(record,checkHeadings) {
   if (!record.automatic || record.result.tables.length!==1) return [];
   const {state,writes,flush,toggle,$}=await pane(()=>structuredClone(record.automatic.payload));
   toggle("formatting");
   state.scan=record.result;
   $("paste").onclick();
   await flush(); await flush();
-  if ($("repair").hidden) return [];
   const cells=record.automatic.request.cells;
   assert.deepEqual(state.request.cells,cells);
+  if (checkHeadings) return headings({$,state,writes,flush},cells);
+  if ($("repair").hidden) return [];
   const options=[];
   for (let r=0;r<cells.length;r++) for (let c=0;c<cells[r].length;c++) {
     if (cells[r][c]!=="") continue;
@@ -68,7 +117,7 @@ async function main(root) {
     const folder=join(root,group,"outputs");
     for (const name of readdirSync(folder).filter(s=>s.endsWith(".json")).sort()) {
       const record=JSON.parse(readFileSync(join(folder,name),"utf8"));
-      const options=await inspect(record);
+      const options=await inspect(record,process.argv.includes("--headings"));
       console.log(JSON.stringify({group,key:name.slice(0,-5),options}));
     }
   }

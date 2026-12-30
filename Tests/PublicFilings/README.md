@@ -13,6 +13,21 @@ The three development sets below contain **41 images of 25 excerpts** and **1,07
 
 For the 2.1 comparison we added [150 filing tables](expansion/README.md) and [22 historical scans](archival/README.md), followed by [16 additional scans with losses and cash flows](archival/README.md#income-and-cash-flows), with fixed positions. Keep them separate from the older cases and the [generated suites](../FINANCIAL_BENCHMARK.md). See [2.2 validation](../../docs/VALIDATION-2.2.md) for results and limitations.
 
+## Collection 46
+
+The [whole-table alignment experiment](../../docs/PLAN-ALIGNMENT.md) uses 48 previously unused public table images and **1,166 amounts**. Each guide links the sources and explains how to reconstruct the inputs under `$WORK/datasets` for the [paired comparison](../Architecture/README.md#collection-46).
+
+| Group | Tables | Source URLs | Amounts | Rebuild guide |
+| --- | ---: | ---: | ---: | --- |
+| `financial-test` | 8 | 6 | 172 | [Digital US reports](filings46/README.md) |
+| `history-test` | 8 | 8 | 275 | [US statistical scans](history46/README.md) |
+| `textbook-test` | 8 | 8 | 213 | [Classroom tables](textbooks46/README.md) |
+| `banks-test` | 8 | 4 | 120 | [Reserve Bank scans](banks46/README.md) |
+| `international-test` | 8 | 8 | 286 | [Decimal-comma reports](international46/README.md) |
+| `photos-test` | 8 | 1 | 100 | [Photographed tables](photos46/README.md) |
+
+The 16 paper scans account for 395 positions. All eight real photos have ruled tables with at least four numeric rows and come from one archive. The sets favor legible print. Some reports and textbooks repeat a publisher or layout. The grids preserve printed values even when a subtotal differs because of rounding or a possible source error. Keep these cases separate from the older development sets.
+
 ## Collection 45
 
 The [printed row experiment](../../docs/PLAN-GEOMETRY.md) covers **96 new public excerpts and 2,103 amounts**. Each guide describes the sources, selection, crop coordinates, and reconstruction checks. Use its group name under a fresh `$WORK/datasets` folder for the [three-reader comparison](../Architecture/README.md#collection-45). No examples are downloaded by the add-in.

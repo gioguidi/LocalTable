@@ -20,6 +20,19 @@ def moved(payload, r, c, up):
         yield field, rows
 
 
+def heading(payload, add, row):
+    for field in ("values", "percent"):
+        rows = payload[field].copy()
+        if add:
+            rows.insert(0, (["Sample heading"] + [""]*(len(rows[0])-1) if field == "values"
+                            else [False]*len(rows[0])))
+        else:
+            if any(rows[row]):
+                raise ValueError("Nonempty row")
+            rows.pop(row)
+        yield field, rows
+
+
 def report(root, replay):
     choices = {}
     for row in replay.read_text().splitlines():
@@ -39,8 +52,13 @@ def report(root, replay):
             record = json.loads((folder / "outputs" / (name+".json")).read_bytes())
             before = correct_cells(ref, record)[0]
             best = safe = 0
-            for r, c, up in options:
-                payload = dict(moved(record["automatic"]["payload"], r, c, up))
+            for option in options:
+                data = record["automatic"]["payload"]
+                if isinstance(option, dict):
+                    payload = dict(heading(data, **option))
+                    counts["add" if option["add"] else "remove"] += 1
+                else:
+                    payload = dict(moved(data, *option))
                 after = correct_cells(ref, dict(automatic=dict(payload=payload, orange=[])))[0]
                 delta = len(after)-len(before)
                 best = max(best, delta)
