@@ -176,7 +176,10 @@ async function test(excel, before) {
     assert.equal(await api.insert(partial,address), "Smoke!C3:F4");
     const checked = excel("sync");
     assert.deepEqual(checked.values[1],data.values[0]);
-    assert.equal(checked.formats[1][1],"#,##0");
+    // D4 began as a percentage. A manual write clears that incompatible
+    // format to General. The grouping default applies only to General cells.
+    assert.equal(checked.formats[1][1],"General");
+    assert.equal(checked.displayed[1][1],"5500");
     assert.equal(await api.undo(), "Smoke!C3:F4");
     assert.deepEqual(excel("sync"), before);
     console.log("Confirmed single reading and Undo", checked.displayed[1]);
