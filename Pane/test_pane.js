@@ -1489,6 +1489,120 @@ function focusCell($,r,c) {
   return input;
 }
 
+for (const add of [true,false]) test("heading preview "+(add ? "adds literal text" : "removes only a blank")+
+    " while retaining typed rows, flags, and source anchors",async()=>{
+  const cells=[["Year","2025","2024"],["","",""],["Sales","$50","$20"],["Growth","3.2%","4%"]];
+  const checks=structuredClone(cells);
+  checks[2][1]="$55";
+  const {$,state,flush,writes,toggle}=await pane(()=>({
+    values:[cells[0],cells[1],["Sales",50,20],["Growth",0.032,0.04]],
+    percent:[...cells.slice(0,3).map(row=>row.map(()=>false)),[false,true,true]],
+    percentDigits:[...cells.slice(0,3).map(row=>row.map(()=>0)),[0,1,0]],
+    reports:[{...clean,scaleRisk:[[3,2]]}]
+  }));
+  const crop="data:image/png;base64,AAAA";
+  state.scan={tables:[{cells,checks,checkStatus:"complete",layoutWarning:true,reviewRow:2,
+    reviewRowCrop:crop,reviewLastRow:3,styles:[{r:2,c:1,bold:true}]}]};
+  toggle("formatting");toggle("autoInsert");
+  $("paste").onclick();await flush();
+  assert.equal($("fixHeadings").hidden,false);
+  $("fixHeadings").onclick();
+  assert.equal($("headingPanel").hidden,false);
+  assert.equal($("insert").disabled,true);
+  assert.equal($("headingAnchors").children[1].src,crop);
+  assert.match($("removeHeadingRow").textContent,/row 2/);
+  const title="=SUM(1,2)";
+  if (add) {
+    $("headingText").value=title;
+    $("headingText").oninput();
+    $("addHeadingRow").onclick();
+    assert.ok($("headingPreview").textContent.includes(title));
+  } else $("removeHeadingRow").onclick();
+  const offset=add ? 1 : -1;
+  assert.match($("headingAnchors").children[0].textContent,new RegExp("Row 3 → "+(3+offset)));
+  assert.ok($("headingAnchors").children.at(-1).textContent.includes("Row 4 → "+(4+offset)));
+  assert.equal($("restoreGrid").hidden,false);
+  assert.equal($("insert").disabled,false);
+  $("reviewChoices").onclick();
+  assert.match($("difference").textContent,/B3/);
+  $("insert").onclick();await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("insert").textContent,"Insert anyway");
+  let blocked=false;
+  $("insert").onkeydown({key:"Enter",repeat:true,preventDefault(){blocked=true;}});
+  assert.equal(blocked,true);
+  $("insert").onclick();await flush();
+  assert.equal(writes.length,1);
+  assert.deepEqual(state.request.cells,cells);
+  const data=structuredClone(writes[0]);
+  assert.equal(data.values.length,cells.length+offset);
+  assert.deepEqual(data.values[0],add ? [title,"",""] : cells[0]);
+  assert.deepEqual(data.values[2+offset],["Sales",50,20]);
+  assert.deepEqual(data.values[3+offset],["Growth",0.032,0.04]);
+  assert.deepEqual(data.percent[3+offset],[false,true,true]);
+  assert.deepEqual(data.percentDigits[3+offset],[0,1,0]);
+  assert.ok(data.styles.some(s=>s.r===2+offset && s.c===1 && s.bold && s.numFormat.includes("$")));
+  assert.deepEqual(data.highlights,[{r:2+offset,c:1},{r:3+offset,c:2}]);
+});
+
+test("removing a blank first row omits only its generated bold formatting",async()=>{
+  const {$,state,flush,writes,toggle}=await pane();
+  const cells=[["",""],["Rent","500"]];
+  state.scan={tables:[{cells,checks:cells,checkStatus:"complete",styles:[{r:1,c:0,bold:true}]}]};
+  toggle("formatting");
+  $("paste").onclick();await flush();
+  $("fixHeadings").onclick();
+  $("removeHeadingRow").onclick();
+  $("insert").onclick();await flush();
+  $("insert").onclick();await flush();
+  assert.equal(writes.length,1);
+  assert.deepEqual(structuredClone(writes[0].values),[cells[1]]);
+  assert.deepEqual(structuredClone(writes[0].styles),[{r:0,c:0,bold:true}]);
+});
+
+test("heading actions block invalid text, competing shifts, and unsafe or occupied rows",async()=>{
+  const {$,state,flush,writes}=await pane();
+  const cells=[["Year","2024"],["",""],["Rent","500"]];
+  for (const extra of [{redacted:["1:0"]},{source:"pdf-ocr",page:1},{source:"html"},
+      {titleOption:{count:1,lines:["A","B"]}}]) {
+    state.scan={tables:[{cells,checks:cells,...extra}]};
+    $("paste").onclick();await flush();
+    assert.equal($("fixHeadings").hidden,true);
+  }
+  for (const extra of [{styles:[{r:1,c:1,bold:true}]},{checks:[cells[0],["","2"],cells[2]]},
+      {cells:[cells[0],["USD",""],cells[2]]}]) {
+    state.scan={tables:[{cells,checks:cells,...extra}]};
+    $("paste").onclick();await flush();
+    $("fixHeadings").onclick();
+    assert.equal($("removeHeadingRow").hidden,true);
+    $("removeHeadingRow").onclick();
+    assert.equal($("restoreGrid").hidden,true);
+  }
+  for (const text of ["","   ","\tSales","Sales\n","x".repeat(201),"Title\u202eX","\u200b","\u2800","\u3164","\ufe0f"]) {
+    $("headingText").value=text;
+    $("headingText").oninput();
+    assert.equal($("addHeadingRow").disabled,true);
+    $("addHeadingRow").onclick();
+    assert.equal($("restoreGrid").hidden,true);
+  }
+  $("fixHeadings").onclick();
+  state.scan={tables:[{cells,checks:cells,checkStatus:"complete"}]};
+  $("paste").onclick();await flush();
+  focusCell($,1,1);
+  $("shiftUp").onclick();
+  $("fixHeadings").onclick();
+  assert.equal($("headingPanel").hidden,true);
+  $("restoreGrid").onclick();
+  $("fixHeadings").onclick();
+  $("removeHeadingRow").onclick();
+  $("insert").onclick();await flush();
+  assert.equal($("insert").textContent,"Insert anyway");
+  $("restoreGrid").onclick();
+  assert.equal($("headingPanel").hidden,true);
+  assert.equal($("insert").textContent,"Insert table");
+  assert.equal(writes.length,0);
+});
+
 test("manual row repair previews all moves and preserves checks, units and styles through confirmation",async()=>{
   const cells=[["Line","Cost","Rate","Note",""],["Income","","$25","12.5%","=2+2"]];
   const checks=structuredClone(cells);

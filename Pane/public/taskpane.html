@@ -193,6 +193,18 @@
         <button class="link" id="resetColumns">Reset column formats</button>
       </div>
       <div id="checked" role="status" hidden></div>
+      <button id="fixHeadings" class="link" aria-controls="headingPanel" aria-expanded="false" hidden>Fix headings</button>
+      <aside id="headingPanel" aria-label="Check heading rows" hidden>
+        <strong id="headingPreview" role="status" tabindex="-1"></strong>
+        <div id="headingAnchors"></div>
+        <div id="headingActions">
+          <label for="headingText">Missing heading in A1</label>
+          <input type="text" id="headingText" autocomplete="off" placeholder="Enter the printed heading">
+          <p id="headingHint" role="status"></p>
+          <button id="addHeadingRow" disabled>Preview new heading</button>
+          <button id="removeHeadingRow" hidden></button>
+        </div>
+      </aside>
       <aside id="repair" aria-label="Move cells into a blank" hidden>
         <div class="heading">
           <strong id="repairTitle" role="status"></strong>

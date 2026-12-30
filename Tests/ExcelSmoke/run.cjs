@@ -76,8 +76,17 @@ function integration(excel) {
   return {api:window.LTExcel, error:() => lastError};
 }
 
-// Simulate the input image and converter. Send the actual sidebar's confirmed
-// shift to Excel so cell types and formats are verified at their destinations.
+// Simulate the scan and conversion. Only a confirmed sidebar payload reaches Excel.
+async function confirmPreview($, flush, writes) {
+  assert.equal(writes.length,0);
+  $("insert").onclick(); await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("insert").textContent,"Insert anyway");
+  $("insert").onclick(); await flush();
+  assert.equal(writes.length,1);
+  return writes[0];
+}
+
 async function shiftedExample() {
   const {pane}=require("../../Pane/test_pane.js");
   const cells=[["","5,500","($42.50)","12.5%"],["Code","0","00123","=1+2"]];
@@ -93,12 +102,28 @@ async function shiftedExample() {
   gap.onfocus();
   assert.equal($("shiftLeft").hidden,false);
   $("shiftLeft").onclick();
-  $("insert").onclick(); await flush();
-  assert.equal(writes.length,0);
-  assert.equal($("insert").textContent,"Insert anyway");
-  $("insert").onclick(); await flush();
-  assert.equal(writes.length,1);
-  return writes[0];
+  return confirmPreview($, flush, writes);
+}
+
+async function headingExample() {
+  const {pane}=require("../../Pane/test_pane.js");
+  const cells=[["5,500","($42.50)","00123","12.5%"]];
+  const {$,state,flush,writes}=await pane(()=>({
+    values:[[5500,-42.5,"00123",0.125]],
+    percent:[[false,false,false,true]], percentDigits:[[0,0,0,1]],
+    reports:[{exact:0,rounded:0,different:0,issues:[]}]
+  }));
+  state.scan={tables:[{cells,checks:cells,checkStatus:"complete"}]};
+  $("paste").onclick(); await flush();
+  assert.equal($("fixHeadings").hidden,false);
+  $("fixHeadings").onclick();
+  assert.equal($("insert").disabled,true);
+  $("headingText").value="=1+2";
+  $("headingText").oninput();
+  assert.equal($("addHeadingRow").disabled,false);
+  $("addHeadingRow").onclick();
+  assert.match($("headingPreview").textContent,/=1\+2/);
+  return confirmPreview($, flush, writes);
 }
 
 async function test(excel, before) {
@@ -137,6 +162,19 @@ async function test(excel, before) {
     assert.equal(await api.undo(), "Smoke!C3:F4");
     assert.deepEqual(excel("sync"), before);
     console.log("Confirmed shift and Undo", moved.displayed[0]);
+    const headed = await headingExample();
+    assert.equal(await api.insert(headed,address), "Smoke!C3:F4");
+    const titled = excel("sync");
+    assert.deepEqual(titled.values, [["=1+2","","",""],[5500,-42.5,"00123",0.125]]);
+    assert.equal(titled.displayed[0][0], "=1+2");
+    assert.deepEqual(titled.displayed[1].map(v => v.replace(/[^0-9]/g, "")),
+      ["5500", "4250", "00123", "125"]);
+    assert.equal(titled.formats[1][0], "#,##0");
+    assert.match(titled.displayed[1][1], /^\(.*\$.*\)$/);
+    assert.equal(titled.formats[1][3], "0.0%");
+    assert.equal(await api.undo(), "Smoke!C3:F4");
+    assert.deepEqual(excel("sync"), before);
+    console.log("Confirmed heading and Undo", titled.displayed);
     await api.insert(data,address);
     const changed = excel("edit");
     assert.equal(changed.values[1][1], 17);

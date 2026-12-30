@@ -14,6 +14,7 @@ A pass requires all of the following.
 - Excel preserves a leading zero, a date-like string, and literal `=1+2` text without creating a formula
 - A second import into occupied cells stops
 - A simulated image and conversion exercise the sidebar’s **Shift row left** confirmation. Excel stores the shifted 5,500, negative $42.50, and 12.5% in their new cells, and Undo restores the original grid
+- **Fix headings** adds a missing heading above a single scanned row only after **Insert anyway**. Excel displays the heading `=1+2` as literal text and preserves the numeric amounts, accounting format, leading zeros, and percentage one row lower. Undo restores the original range
 - LocalTable Undo clears the values and restores all original number formats, including an inherited percentage format
 - A later edit causes Undo to stop, preserving the changed cell
 

@@ -118,7 +118,8 @@ function refresh() {
   if (!joinable) $("continuous").checked=false;
   $("stackHint").textContent=$("continuous").checked ? "without gaps" : "with a blank row";
   const choosingFormat = !$("applyColumn").hidden && !$("applyColumn").disabled;
-  $("insert").disabled = !address || !tables.length || !!pdf || !!pending || writing || !isExcel || choosingFormat;
+  $("insert").disabled = !address || !tables.length || !!pdf || !!pending || writing || !isExcel ||
+    choosingFormat || !!tables[selected]?.headingOpen;
   $("insert").textContent = writing ? "Inserting…" : confirmation ? "Insert anyway" :
     importingAll() ? "Insert all tables" : "Insert table";
   $("review").inert = writing;
@@ -163,6 +164,7 @@ function addHeading(row, label) {
 function prepareReview(table,manualTitleRows=0) {
   table.manualTitleRows=manualTitleRows;
   table.gap=table.repair=table.converted=null;
+  table.headingOpen=false;
   table.flags = [];
   table.filter = "All";
   table.edited = new Set();
@@ -293,7 +295,7 @@ function convertedExample(data,r,c) {
 function updateReadings(sources,data,numbers) {
   let offset=0;
   for (const table of sources) {
-    if (tables.length===1 && !table.source && table.hasGap) table.converted=data;
+    if (tables.length===1 && !table.source) table.converted=data;
     const current = table.reviewing && choices(table)[table.cursor];
     // A user-selected format is not independent evidence for a disputed digit.
     resolveReadings(table,numbers==="automatic" && !table.columnFormats.size ? data : null,offset);
@@ -355,7 +357,7 @@ function markColumns(table) {
 }
 
 function examplePoints(table) {
-  if (table.repair || $("format").value!=="automatic" || table.validationError || table.checking) return [];
+  if (table.repair || table.headingOpen || $("format").value!=="automatic" || table.validationError || table.checking) return [];
   const report=table.arithmetic, positions=new Map();
   for (const kind of ["ambiguous","groupingReview"]) {
     for (const [r,c] of report?.[kind] || []) {
@@ -813,7 +815,7 @@ $("keepRemaining").onclick = () => {
   const table = tables[selected];
   if (table.reviewing!=="uncertain" || $("keepRemaining").hidden) return;
   const accepted=new Set(choices(table));
-  if (table.repair) notice(discardRepair(table));
+  if (table.repair || table.headingOpen) notice(discardRepair(table));
   accepted.forEach(unflag);
   table.flags = table.flags.filter(f=>!accepted.has(f));
   table.filter="All";
@@ -886,12 +888,13 @@ function showReviewRows(table) {
 // A single shift affects the output only. Keep the source grid, OCR choices,
 // image crops, and all checks in their original coordinate system.
 function repairable(t) {
-  return t && t===tables[0] && tables.length===1 && t.hasGap && !t.source && !t.page && !t.rowsByPage &&
+  return t && t===tables[0] && tables.length===1 && !t.source && !t.page && !t.rowsByPage &&
     !t.masks.size && !t.titleOption && !t.manualTitleRows && !t.reused?.size && !t.edited.size &&
     !t.columnFormats.size && t.flags.length===t.readings.size && !t.checking && !t.validationError;
 }
 function discardRepair(table) {
-  if (!table?.repair) return "";
+  if (!table?.repair && !table?.headingOpen) return "";
+  table.headingOpen=false;
   table.gap=table.repair=confirmation=null;
   return "Shift canceled because the preview changed.";
 }
@@ -902,14 +905,114 @@ function blankGap(t) {
     !t.readings.has(key) && !t.marked?.has(key) && !t.checks?.[r]?.[c];
 }
 const locationOf=({r,c})=>columnName(c)+(r+1);
+// These are landmarks for the reviewer, never permission to discard a row.
+function headingRows(t) {
+  let first,last;
+  const {values,percent}=t.converted;
+  if (!Array.isArray(values) || !Array.isArray(percent) || values.length!==t.cells.length ||
+      percent.length!==values.length || t.cells.some((row,r)=>values[r]?.length!==row.length ||
+        percent[r]?.length!==row.length)) return {};
+  t.cells.forEach((row,r)=>{
+    if (row.some((v,c)=>(c || row.length===1) && !year.test(v.trim()) &&
+        (Number.isFinite(values[r][c]) || /^[+−(-]?\s*\p{Sc}?\s*\d[\d,. ]*[%)]?$/u.test(v.trim())))) {
+      first??=r;
+      last=r;
+    }
+  });
+  const styled=new Set(t.styles?.map(s=>s.r));
+  let blank=-1;
+  for (let r=first-1;r>=0;r--) {
+    if (r===t.reviewRow || r===t.reviewLastRow || styled.has(r)) continue;
+    if (t.cells[r].every((v,c)=>v==="" && values[r][c]==="" && percent[r][c]===false &&
+        !t.checks?.[r]?.[c] && !t.decisions?.[r+":"+c] && !t.readings.has(r+":"+c) && !t.marked.has(r+":"+c))) {
+      blank=r;
+      break;
+    }
+  }
+  return {first,last,blank,room:(t.cells.length+1)*t.cells[0].length<=30000};
+}
+function validHeading(text) {
+  return text.length<=200 && !/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(text) &&
+    /[^\s\p{Default_Ignorable_Code_Point}\u2800]/u.test(text);
+}
+function showHeadings(t) {
+  const change=t?.repair?.heading, toggle=$("fixHeadings"), panel=$("headingPanel");
+  const anchors=$("headingAnchors"), input=$("headingText");
+  const rows=repairable(t) && t.converted && !t.repair ? headingRows(t) : null;
+  toggle.hidden=rows?.first==null || (!rows.room && rows.blank<0);
+  toggle.textContent=t?.headingOpen ? "Cancel heading edit" : "Fix headings";
+  toggle.setAttribute("aria-expanded",!!t?.headingOpen);
+  panel.hidden=!change && (!t?.headingOpen || toggle.hidden);
+  anchors.replaceChildren();
+  $("headingPreview").textContent="";
+  if (panel.hidden || change) input.value="";
+  if (panel.hidden) return;
+  const {first,last,blank,room}=change || rows;
+  const delta=!change ? 0 : change.text ? 1 : -1;
+  $("headingPreview").textContent=!change ? "Compare the first and last amounts with the picture." :
+    change.text ? "Add A1 as text · "+change.text : "Remove blank row "+(blank+1);
+  for (const r of new Set([first,last])) {
+    const line=anchors.appendChild(document.createElement("div"));
+    line.textContent="Row "+(r+1)+(delta ? " → "+(r+1+delta) : "")+" · "+t.cells[r].map(v=>v || "—").join("  |  ");
+    const source=rowPanels.find(({field,image})=>t[field]===r && !image.hidden);
+    if (source) {
+      const crop=anchors.appendChild(document.createElement("img"));
+      crop.src=source.image.src;
+      crop.alt=source.image.alt;
+    }
+  }
+  $("headingActions").hidden=!!change;
+  if (change) return;
+  input.disabled=!room;
+  $("addHeadingRow").disabled=!room || !validHeading(input.value);
+  $("headingHint").textContent=!room ? "Another row exceeds 30,000 cells." :
+    input.value && !validHeading(input.value) ? "Use one line of 1–200 visible characters." : "";
+  $("removeHeadingRow").hidden=blank<0;
+  $("removeHeadingRow").disabled=!!input.value;
+  $("removeHeadingRow").textContent="Preview removing blank row "+(blank+1);
+}
+$("fixHeadings").onclick=()=>{
+  const t=tables[selected];
+  if (!repairable(t) || !t.converted || t.repair || pending || writing || pdf || $("fixHeadings").hidden) return;
+  t.headingOpen=!t.headingOpen;
+  confirmation=t.gap=null;
+  closeFormats();
+  notice();
+  showSummary(t);
+  if (t.headingOpen) {
+    if (!$("toggle").hidden) setExpanded(true);
+    $("headingPanel").scrollIntoView?.({block:"nearest"});
+  }
+};
+$("headingText").oninput=()=>showHeadings(tables[selected]);
+function previewHeading(add) {
+  const t=tables[selected];
+  if (!repairable(t) || !t.headingOpen || !t.converted || t.repair || pending || writing || pdf) return;
+  const rows=headingRows(t), raw=$("headingText").value;
+  if (rows.first==null || (add ? !rows.room || !validHeading(raw) : rows.blank<0 || raw)) return;
+  t.repair={heading:{...rows,text:add ? raw.trim() : ""},preview:t.converted};
+  t.headingOpen=false;
+  confirmation=t.gap=null;
+  showSummary(t);
+  refresh();
+  $("headingPreview").focus?.();
+}
+$("addHeadingRow").onclick=()=>previewHeading(true);
+$("removeHeadingRow").onclick=()=>previewHeading(false);
 function showRepair(t) {
   const active=t?.repair, list=$("shiftPreview");
-  $("repair").hidden=!active && !(repairable(t) && t.converted);
+  showHeadings(t);
+  $("repair").hidden=!active && !(repairable(t) && t.hasGap && t.converted && !t.headingOpen);
   $("shiftActions").hidden=true;
   $("restoreGrid").hidden=list.hidden=$("shiftNote").hidden=!active;
   list.replaceChildren();
   $("repairTitle").textContent="";
   if ($("repair").hidden) return;
+  if (active?.heading) {
+    $("repairTitle").textContent="Heading preview";
+    list.hidden=true;
+    return;
+  }
   if (!active) {
     $("repairTitle").textContent="Select a blank cell to shift a row or column.";
     if (!blankGap(t)) return;
@@ -936,7 +1039,7 @@ function showRepair(t) {
 }
 function shift(up) {
   const t=tables[selected];
-  if (!repairable(t) || pending || writing || pdf || t.repair || !blankGap(t)) return;
+  if (!repairable(t) || pending || writing || pdf || t.repair || t.headingOpen || !blankGap(t)) return;
   const path=[];
   let {r,c}=t.gap;
   while (r<t.cells.length && c<t.cells[r].length) {
@@ -964,12 +1067,17 @@ $("restoreGrid").onclick=()=>{
   notice();
   showSummary(table);
   refresh();
-  cellInput(gap).focus?.();
+  (gap ? cellInput(gap) : $("fixHeadings")).focus?.();
 };
 function shiftedOutput(t,data) {
-  const {moves,preview}=t.repair, out={...data};
+  const {moves,preview,heading}=t.repair, out={...data};
   const invalid=new Error("The shift preview changed. Restore the original grid and check again.");
-  if (!repairable(t) || !blankGap(t)) throw invalid;
+  if (!repairable(t) || (!heading && !blankGap(t))) throw invalid;
+  if (heading) {
+    const rows=headingRows(t);
+    if (rows.first!==heading.first || rows.last!==heading.last ||
+        (heading.text ? !rows.room || !validHeading(heading.text) : rows.blank<0 || rows.blank!==heading.blank)) throw invalid;
+  }
   for (const field of ["values","percent","percentDigits"]) {
     if (field==="percentDigits" && !data[field] && !preview[field]) continue;
     const shown=preview[field], fresh=data[field];
@@ -977,16 +1085,33 @@ function shiftedOutput(t,data) {
         shown.length!==fresh.length || fresh.some((row,r)=>!Array.isArray(row) ||
           row.length!==t.cells[r].length || row.length!==shown[r]?.length ||
           row.some((value,c)=>value!==shown[r][c]))) throw invalid;
+    if (heading) {
+      if (heading.text) {
+        const row=Array(fresh[0].length).fill(field==="values" ? "" : field==="percent" ? false : 0);
+        if (field==="values") row[0]=heading.text;
+        out[field]=[row,...fresh];
+      } else out[field]=fresh.filter((_,r)=>r!==heading.blank);
+      continue;
+    }
     out[field]=data[field].map(row=>row.slice());
     for (const {from:{r,c},to} of moves) {
       out[field][to.r][to.c]=data[field][r][c];
     }
   }
-  const destinations=new Map(moves.map(({from,to})=>[from.r+":"+from.c,to]));
+  const destinations=new Map(moves?.map(({from,to})=>[from.r+":"+from.c,to]));
   for (const field of ["styles","generalFormats","highlights"]) {
-    if (data[field]) out[field]=data[field].map(item=>({...item,...destinations.get(item.r+":"+item.c)}));
+    let items=data[field];
+    // Keep formatting synthesizes bold on an empty first row. Explicit
+    // source styles already disqualify that row in headingRows().
+    if (field==="styles" && heading?.blank===0 && !heading.text)
+      items=items?.filter(s=>s.r!==0 || s.bold!==true || Object.keys(s).length!==3);
+    if (items) out[field]=items.map(item=>{
+      if (!heading) return {...item,...destinations.get(item.r+":"+item.c)};
+      if (!heading.text && item.r===heading.blank) throw invalid;
+      return {...item,r:item.r+(heading.text ? 1 : item.r>heading.blank ? -1 : 0)};
+    });
   }
-  if (data.widths && !t.repair.up) {
+  if (data.widths && !heading && !t.repair.up) {
     out.widths=data.widths.slice();
     for (const {from,to} of moves) if (from.c>to.c)
       out.widths[to.c]=Math.max(data.widths[from.c],data.widths[to.c]);
@@ -1193,6 +1318,7 @@ function scheduleChecks(delay=200) {
   confirmation = null;
   const table = tables[selected];
   if (!table || pdf) return;
+  if (table.headingOpen) notice(discardRepair(table));
   refresh();
   const sources = importingAll() ? tables : [table];
   const numbers = $("format").value;
@@ -1510,7 +1636,7 @@ async function insertTable(expected, numbers, auto) {
         t.arithmetic?.groupingReview?.length || t.arithmetic?.mixedCurrency?.length || t.edited.size);
       if (continuous || newWarning || resolved.some(needsReview) || risky || (sources.length>1 && warnings.length)) {
         const key=JSON.stringify([expected,selectionRevision,numbers,continuous,
-          table.repair && [table.gap.r,table.gap.c,table.repair.up],
+          table.repair && (table.repair.heading || [table.gap.r,table.gap.c,table.repair.up]),
           sources.map(t=>[assessment(t),warningKey(t.arithmetic)])]);
         if (confirmation!==key) {
           confirmation=key;
@@ -1520,6 +1646,7 @@ async function insertTable(expected, numbers, auto) {
           const where = continuous && !indices.length ? "" :
             sources.length>1 && indices.length ?
             "Check "+(indices.length===1 ? "table " : "tables ")+indices.join(", ")+". " :
+            first?.repair?.heading ? "Check the heading preview. " :
             first?.repair ? "Check the shift preview. " :
             first?.skippedPages?.length ? "Some PDF pages were skipped. " :
             requiresLayoutReview(first) ? "Check the table layout. " :
@@ -1562,6 +1689,9 @@ async function insertTable(expected, numbers, auto) {
     refresh();
   }
 }
+$("insert").onkeydown = event => {
+  if (event.repeat && event.key==="Enter") event.preventDefault();
+};
 $("insert").onclick = event => {
   if (confirmation && event?.detail>1) return;
   if (!$("insert").disabled) insertTable(address, $("format").value);
