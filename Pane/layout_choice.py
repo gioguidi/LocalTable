@@ -3,7 +3,6 @@ from collections import defaultdict, deque
 import re
 from statistics import median
 import time
-import unicodedata
 
 import amount_rows
 import annual_grid
@@ -99,59 +98,6 @@ def _transfer(before, after, reading, mapping=None):
                 return
             result["arithmetic"][key] = [[mapping[r,c],c] for r,c in report.get(key, [])]
     return result
-
-
-def detached_caption(image, request, table, reading, deadline):
-    """Verify one unplaced line above an otherwise unchanged native grid."""
-    rows, boxes = table["cells"], table.get("boxes") or []
-    lines, rects = request.get("lines", []), request.get("lineRects", [])
-    if (not table.get("layoutWarning") or table.get("estimated") or table.get("fallback")
-            or table.get("redacted") or table.get("recovered") or table.get("_headerParts")
-            or not reading or reading.get("redacted") or reading.get("titleOption")
-            or request.get("factor", 1) != 1 or len(request.get("tables", [])) != 1
-            or request["tables"][0] is not table or image.width*image.height > 4_000_000
-            or not 4 <= len(rows) == len(boxes) == len(reading.get("checks", [])) < 100
-            or not 3 <= len(rows[0]) <= 16 or (len(rows)+1)*len(rows[0]) > 500
-            or not 1 <= len(lines) == len(rects) <= 500 or sum(map(bool, rows[0])) < 2
-            or any(len(row) != len(rows[0]) or len(b) != len(row) or len(check) != len(row)
-                   for row, b, check in zip(rows, boxes, reading["checks"]))):
-        return
-    first = row_alignment.first_amount(rows)
-    if not first or first > 8:
-        return
-    last = len(rows)-1-row_alignment.first_amount(rows[::-1])
-    if last-first < 2:
-        return
-    top = min((b[1] for band in boxes for b in band if b), default=0)
-    outside = [(text, box) for (text, _, y), box in zip(lines, rects) if box[1] < top or y < top]
-    if len(outside) != 1:
-        return
-    title, box = outside[0]
-    left, start, right, end = box
-    if (not (0 <= left < image.width/2 < right <= image.width and 0 <= start < end < top)
-            or right-left < image.width/2 or not .15*(end-start) <= top-end <= 4*(end-start)
-            or len(title) > 200 or not title[:1].isalpha() or not title.isprintable()
-            or len(title.split()) < 3 or sum(c.isalpha() for c in title) < 12
-            or title.casefold() in " ".join(s for row in rows for s in row).casefold()
-            or time.monotonic() >= deadline or fast_layout.solid_bar(image) or fast_layout.redacted(image, box)):
-        return
-    # English Tesseract often drops accents. Require every digit, unit,
-    # punctuation mark and word to agree. Keep the two original readings.
-    def normalized(text):
-        return "".join(c for c in unicodedata.normalize("NFD", text.casefold())
-                       if not unicodedata.combining(c))
-
-    with ocr_crops.line_reader() as api:
-        check, confidence = ocr_crops.recognize(api, ocr_crops.prepare(image, box))
-    if (not check or confidence < 80 or normalized(title) != normalized(check)
-            or time.monotonic() >= deadline):
-        return
-    cells = [[title]+[""]*(len(rows[0])-1)]+rows
-    bounds = [[box]+[None]*(len(rows[0])-1)]+boxes
-    checked = _transfer(rows, cells, reading)
-    if checked:
-        checked["checks"][0][0] = check
-        return dict(table, cells=cells, boxes=bounds, recovered=True), checked
 
 
 def _leading(image, request, table):

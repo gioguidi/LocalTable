@@ -576,8 +576,6 @@ def check(request):
         if not revision:
             try:
                 revision = layout_choice.choose(image, request, tables, results[0], until)
-                if not revision and not recovered and time.monotonic() < until:
-                    revision = layout_choice.detached_caption(image, request, tables[0], results[0], until)
             except (ValueError, TypeError, IndexError, KeyError, ArithmeticError, RuntimeError, OSError):
                 pass
         if revision:

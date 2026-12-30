@@ -49,62 +49,6 @@ def choose(image, request, table, reading):
     return layout_choice.choose(image, request, [table], reading, time.monotonic()+2)
 
 
-class DetachedCaption(unittest.TestCase):
-    title = "Consolidated income statements for 2025"
-
-    def setUp(self):
-        self.image, self.data, self.table, self.reading = sample(self.title)
-        self.table["layoutWarning"] = True
-        self.reader = self.enterContext(patch.object(layout_choice.ocr_crops, "line_reader"))
-        self.recognize = self.enterContext(patch.object(layout_choice.ocr_crops, "recognize",
-                                                       return_value=(self.title, 95)))
-
-    def run_caption(self, budget=1):
-        return layout_choice.detached_caption(self.image, self.data, self.table, self.reading,
-                                               time.monotonic()+budget)
-
-    def test_caption_preserves_the_entire_source(self):
-        before = deepcopy((self.data, self.reading))
-        draft, reading = self.run_caption()
-        self.assertEqual((self.data, self.reading), before)
-        self.assertEqual(draft["cells"], [[self.title, "", ""]]+self.table["cells"])
-        self.assertEqual(draft["boxes"][1:], self.table["boxes"])
-        self.assertTrue(draft["layoutWarning"] and draft["recovered"])
-        self.assertEqual(reading["checks"], [[self.title,None,None]]+self.reading["checks"])
-        self.assertEqual(reading["decisions"]["4:2"], {"contested": True})
-        self.assertEqual(reading["snippets"], {"4:2":"crop"})
-        self.assertEqual(reading["arithmetic"]["issues"], [[4, 2]])
-        self.recognize.assert_called_once()
-
-    def test_missing_weak_or_different_title(self):
-        for check in ((None, 0), (self.title, 40), (self.title[:-1]+"4", 95), (self.title+" %", 99)):
-            self.recognize.return_value = check
-            self.assertIsNone(self.run_caption())
-        self.data["lines"][0][0] = self.title.replace("income", "incôme")
-        self.recognize.return_value = self.title, 95
-        draft, checked = self.run_caption()
-        self.assertNotEqual(draft["cells"][0][0], checked["checks"][0][0])
-
-    def test_no_read_for_ambiguous_or_masked_grid(self):
-        self.assertIsNone(self.run_caption(-1))
-        for item, field, value in ((self.data,"factor",2), (self.table,"estimated",True),
-                                   (self.table,"recovered",True), (self.reading,"redacted",["2:1"]),
-                                   (self.table,"layoutWarning",False), (self.table,"fallback",True)):
-            with patch.dict(item, {field:value}):
-                self.assertIsNone(self.run_caption())
-        with patch.dict(self.data, {"tables":[self.table, self.table]}):
-            self.assertIsNone(self.run_caption())
-        self.data["lineRects"][0][2] = 100
-        self.assertIsNone(self.run_caption())
-        self.data["lineRects"][0][2] = 250
-        self.data["lineRects"][1][1] = 37
-        self.assertIsNone(self.run_caption())
-        self.data["lineRects"][1][1] = 49
-        self.image.paste(0, [40,12,100,24])
-        self.assertIsNone(self.run_caption())
-        self.reader.assert_not_called()
-
-
 class RowAnchors(unittest.TestCase):
     def setUp(self):
         # Isolate the last proposal from earlier full-page OCR strategies.
