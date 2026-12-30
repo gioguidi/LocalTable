@@ -2010,6 +2010,25 @@ test("partial OCR marks only unchecked numbers and asks before a manual write",a
   assert.equal(writes[0].values[4][1],"");
 });
 
+test("a numbered caption stays dotted without clearing unchecked figures or layout review",async()=>{
+  const {$,state,flush,writes,toggle}=await pane();
+  const cells=[["Schedule 4. Annual costs",""],["2023",""],["USD 45",""],["Total as printed $85",""],
+    ["Item","Amount"],["Rental cost 2","15"],["Line item 3",""]];
+  state.scan={tables:[{cells,recovered:true,layoutWarning:true,reviewRow:5,checkStatus:"partial",
+    checks:cells.map((row,r)=>r===4 ? row : [null,null])}]};
+  toggle("autoInsert");
+  $("paste").onclick(); await flush(); await flush();
+  const rows=$("grid").tBodies[0].rows;
+  assert.ok(rows[0].cells[1].classList.contains("unchecked"));
+  assert.ok(!rows[0].cells[1].classList.contains("flag"));
+  for (const i of [1,2,3,5,6]) assert.ok(rows[i].cells[1].classList.contains("flag"));
+  assert.ok(rows[5].cells[2].classList.contains("flag"));
+  assert.equal($("confidence").dataset.level,"review");
+  $("insert").onclick(); await flush();
+  assert.equal(writes.length,0);
+  assert.equal($("insert").textContent,"Insert anyway");
+});
+
 test("direct cells need no OCR check or highlight",async()=>{
   for (const source of ["tsv","html","pdf"]) {
     const {$,state,writes,flush}=await pane();

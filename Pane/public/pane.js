@@ -162,6 +162,17 @@ function addHeading(row, label) {
 }
 // Disagreements are optional to inspect. A decision can only select a value
 // that was actually read. Retain both originals even after choosing a winner.
+// A recovered caption can have no individual cell crops. Leave the dotted
+// line and mandatory layout review, without marking a table number as an amount.
+function uncheckedCaption(table,r,c) {
+  if (c!==0 || !table.recovered || !table.layoutWarning || table.checkStatus!=="partial" ||
+      table.checks?.[r]?.some(value=>typeof value==="string") ||
+      !Number.isInteger(table.reviewRow) || r>=table.reviewRow || !table.cells[table.reviewRow]) return false;
+  const [text,...rest]=table.cells[r];
+  return rest.length>0 && !rest.some(Boolean) && /^\p{L}/u.test(text) &&
+    !/[\p{Sc}%‰]/u.test(text) && (text.match(/\p{L}{2,}/gu) || []).length>=2;
+}
+
 function prepareReview(table,manualTitleRows=0) {
   table.manualTitleRows=manualTitleRows;
   table.gap=table.repair=table.converted=null;
@@ -187,7 +198,8 @@ function prepareReview(table,manualTitleRows=0) {
     }
     const second = table.checks?.[r]?.[c];
     if (typeof second !== "string") {
-      if (scanned && r>=manualTitleRows && /\p{Nd}/u.test(vision)) table.unverified.add(key);
+      if (scanned && r>=manualTitleRows && /\p{Nd}/u.test(vision) && !uncheckedCaption(table,r,c))
+        table.unverified.add(key);
       return;
     }
     table.checked++;
